@@ -39,21 +39,17 @@ jobs:
           rm "$release"/env.example
           tar -C "$release" -cz . | ssh fured edge
 
-  smoke-test:
-    name: Smoke test ${{ matrix.url }}
+  health:
+    name: Health of ${{ matrix.url }}
     needs: deploy
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    permissions: {}
     strategy:
       fail-fast: false
       matrix:
         url: [ "https://live.semantifyr.org", "https://live-staging.semantifyr.org" ]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Smoke test
-        timeout-minutes: 10
-        uses: ./.github/actions/smoke-test
-        with:
-          url: ${{ matrix.url }}
+      - name: Health check
+        env:
+          URL: ${{ matrix.url }}
+        run: curl -fsS -o /dev/null --max-time 10 --retry 20 --retry-delay 5 --retry-max-time 120 --retry-all-errors "$URL/api/health"
