@@ -16,6 +16,7 @@ import {
 } from '@codingame/monaco-vscode-files-service-override';
 import type { OpenEditor } from '@codingame/monaco-vscode-editor-service-override';
 import { getService, ITextModelService } from '@codingame/monaco-vscode-api/services';
+import { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
 import { configureDefaultWorkerFactory } from 'monaco-languageclient/workerFactory';
 import { MonacoVscodeApiWrapper, type MonacoVscodeApiConfig, type ExtensionConfig } from 'monaco-languageclient/vscodeApiWrapper';
 import { LanguageClientWrapper, LcWebSocket, LcWorker, type LanguageClientConfig } from 'monaco-languageclient/lcwrapper';
@@ -110,7 +111,7 @@ export async function openKeptDocument(uri: string): Promise<vscode.TextDocument
   const key = opened.uri.toString();
   if (!keptModels.has(key)) {
     keptModels.set(key, getService(ITextModelService).then((models) => {
-      return models.createModelReference(Uri.parse(key));
+      return models.createModelReference(URI.parse(key));
     }));
   }
   await keptModels.get(key);
@@ -162,7 +163,7 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
   private readonly reads = new Map<string, Promise<void>>();
 
   // the file service stats and reads at once, so both wait for one read
-  private ensureRegistered(resource: vscode.Uri): Promise<void> {
+  private ensureRegistered(resource: URI): Promise<void> {
     const key = resource.toString();
     let read = this.reads.get(key);
     if (!read) {
@@ -175,7 +176,7 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
     return read;
   }
 
-  private async register(resource: vscode.Uri): Promise<void> {
+  private async register(resource: URI): Promise<void> {
     const text = await libraryReader(fileUriOfLibrary(resource.toString()));
     if (text === null) {
       throw FileSystemProviderError.create('library file not found', FileSystemProviderErrorCode.FileNotFound);
@@ -183,12 +184,12 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
     this.registerFile(new RegisteredMemoryFile(resource, text));
   }
 
-  override async stat(resource: vscode.Uri): ReturnType<RegisteredFileSystemProvider['stat']> {
+  override async stat(resource: URI): ReturnType<RegisteredFileSystemProvider['stat']> {
     await this.ensureRegistered(resource);
     return super.stat(resource);
   }
 
-  override async readFile(resource: vscode.Uri): Promise<Uint8Array> {
+  override async readFile(resource: URI): Promise<Uint8Array> {
     await this.ensureRegistered(resource);
     return super.readFile(resource);
   }
@@ -360,7 +361,7 @@ export async function createEditor(
   await initializeMonaco(colorMode);
 
   const fileSystemProvider = new RegisteredFileSystemProvider(false);
-  fileSystemProvider.registerFile(new RegisteredMemoryFile(fileUri, initialCode));
+  fileSystemProvider.registerFile(new RegisteredMemoryFile(URI.from(fileUri), initialCode));
   // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment -- monaco-vscode-api declares the file enums in several modules
   const fsOverlay = registerFileSystemOverlay(1, fileSystemProvider);
 
