@@ -39,7 +39,7 @@
     "@types/node": "^22.13.14",
     "@types/react": "^19.0.12",
     "@types/react-dom": "^19.0.4",
-    "jsdom": "^29.0.0",
+    "jsdom": "^31.0.1",
     "remark-directive": "3.0.1",
     "remark-frontmatter": "5.0.0",
     "remark-gfm": "4.0.1",
