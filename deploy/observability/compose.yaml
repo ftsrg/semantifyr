@@ -61,6 +61,7 @@ services:
     image: grafana/grafana:13.3.2
     restart: unless-stopped
     environment:
+      GF_SERVER_ENABLE_GZIP: "true"
       GF_SERVER_ROOT_URL: https://grafana.semantifyr.org/
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is not set}
       # Caddy in the edge project signs users in through GitHub, the only way in
