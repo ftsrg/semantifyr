@@ -1,0 +1,349 @@
+package _Cascade
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Control : Interface {
+    contains _start: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Link : Interface {
+    contains _ask: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _answer: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Finishing : Interface {
+    contains _start: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _done: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Asker : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _Cascade::_Control
+    }
+    contains _link: RequiredPort subsets ports {
+        redefine contains interface: _Cascade::_Link
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Sent: State subsets states {
+        }
+        contains _Answered: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Sent: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Sent
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._start
+            }
+            contains raise_link_ask: RaiseEventAction subsets actions {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._ask
+            }
+        }
+        contains transition_Sent_to_Answered: Transition subsets transitions {
+            redefine refers from: State = _Sent
+            redefine refers to: State = _Answered
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._answer
+            }
+        }
+    }
+}
+class _Answerer : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _link: ProvidedPort subsets ports {
+        redefine contains interface: _Cascade::_Link
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _Asked: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_Asked: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Asked
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._ask
+            }
+            contains raise_link_answer: RaiseEventAction subsets actions {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._answer
+            }
+        }
+    }
+}
+class _Conversation : CascadeComponent {
+    refers _control: Port subsets ports = _asker._control
+    contains _asker: _Cascade::_Asker subsets components
+    contains _answerer: _Cascade::_Answerer subsets components
+    contains channel_answerer_link_to_asker_link: Channel subsets channels {
+        redefine refers inputPort: Port = _answerer._link
+        redefine refers outputPort: Port = _asker._link
+    }
+}
+class _RepeatedConversation : CascadeComponent {
+    refers _control: Port subsets ports = _asker._control
+    contains _asker: _Cascade::_Asker subsets components
+    contains _answerer: _Cascade::_Answerer subsets components
+    contains channel_answerer_link_to_asker_link: Channel subsets channels {
+        redefine refers inputPort: Port = _answerer._link
+        redefine refers outputPort: Port = _asker._link
+    }
+    contains execute_asker: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _asker
+    }
+    contains execute_answerer: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _answerer
+    }
+    contains execute_asker_2: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _asker
+    }
+}
+class _Counter : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _link: ProvidedPort subsets ports {
+        redefine contains interface: _Cascade::_Link
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _Once: State subsets states {
+        }
+        contains _Twice: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_Once: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Once
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._ask
+            }
+        }
+        contains transition_Once_to_Twice: Transition subsets transitions {
+            redefine refers from: State = _Once
+            redefine refers to: State = _Twice
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _link
+                redefine refers event: Event = _link.interface._ask
+            }
+        }
+    }
+}
+class _CountedConversation : CascadeComponent {
+    refers _control: Port subsets ports = _asker._control
+    contains _asker: _Cascade::_Asker subsets components
+    contains _counter: _Cascade::_Counter subsets components
+    contains channel_counter_link_to_asker_link: Channel subsets channels {
+        redefine refers inputPort: Port = _counter._link
+        redefine refers outputPort: Port = _asker._link
+    }
+    contains execute_asker: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _asker
+    }
+    contains execute_counter: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _counter
+    }
+}
+class _Finisher : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _Cascade::_Finishing
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Finished: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Finished: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Finished
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._start
+            }
+            contains raise_control_done: RaiseEventAction subsets actions {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._done
+            }
+        }
+    }
+}
+class _TwiceFinishing : CascadeComponent {
+    refers _control: Port subsets ports = _finisher._control
+    contains _finisher: _Cascade::_Finisher subsets components
+    contains execute_finisher: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _finisher
+    }
+    contains execute_finisher_2: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _finisher
+    }
+}
+class _SynchronousFinishing : SyncComponent {
+    refers _control: Port subsets ports = _finisher._control
+    contains _finisher: _Cascade::_Finisher subsets components
+}
+class _TwiceSynchronousFinishing : CascadeComponent {
+    refers _control: Port subsets ports = _inner._control
+    contains _inner: _Cascade::_SynchronousFinishing subsets components
+    contains execute_inner: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _inner
+    }
+    contains execute_inner_2: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = _inner
+    }
+}
+@VerificationCase
+class _LaterInstanceSeesTheEventInTheSameCycle : GammaVerificationCase {
+    redefine contains component: _Cascade::_Conversation
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: UnaryNotExpression {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: State = component._asker._Main._Sent
+                }
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._answerer._Main._Asked
+            }
+        }
+    }
+}
+@VerificationCase
+class _EarlierInstanceSeesTheReplyInALaterCycle : GammaVerificationCase {
+    redefine contains component: _Cascade::_Conversation
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._asker._Main._Answered
+        }
+    }
+}
+@VerificationCase
+class _ReplyInTheSameCycleWithoutASecondRunViolated : GammaVerificationCase {
+    redefine contains component: _Cascade::_Conversation
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: UnaryNotExpression {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: State = component._answerer._Main._Asked
+                }
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._asker._Main._Answered
+            }
+        }
+    }
+}
+@VerificationCase
+class _InstanceListedTwiceRunsTwiceInACycle : GammaVerificationCase {
+    redefine contains component: _Cascade::_RepeatedConversation
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: UnaryNotExpression {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: State = component._answerer._Main._Asked
+                }
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._asker._Main._Answered
+            }
+        }
+    }
+}
+@VerificationCase
+class _LaterInstanceMissingTheEventOfItsCycleUnreachable : GammaVerificationCase {
+    redefine contains component: _Cascade::_Conversation
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._asker._Main._Sent
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._answerer._Main._Waiting
+            }
+        }
+    }
+}
+@VerificationCase
+class _RaiseIsDeliveredOnce : GammaVerificationCase {
+    redefine contains component: _Cascade::_CountedConversation
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._counter._Main._Once
+        }
+    }
+}
+@VerificationCase
+class _RaiseDeliveredTwiceUnreachable : GammaVerificationCase {
+    redefine contains component: _Cascade::_CountedConversation
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._counter._Main._Twice
+        }
+    }
+}
+@VerificationCase
+class _CascadeKeepsTheOutputOfAnEarlierRun : GammaVerificationCase {
+    redefine contains component: _Cascade::_TwiceFinishing
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsEventRaisedExpression {
+            redefine refers port: Port = component._finisher._control
+            redefine refers event: Event = component._finisher._control.interface._done
+        }
+    }
+}
+@VerificationCase
+class _SynchronousCompositeRunTwiceKeepingTheOutputUnreachable : GammaVerificationCase {
+    redefine contains component: _Cascade::_TwiceSynchronousFinishing
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsEventRaisedExpression {
+            redefine refers port: Port = component._inner._finisher._control
+            redefine refers event: Event = component._inner._finisher._control.interface._done
+        }
+    }
+}

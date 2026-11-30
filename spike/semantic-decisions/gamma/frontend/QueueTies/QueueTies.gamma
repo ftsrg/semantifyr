@@ -1,0 +1,78 @@
+package QueueTies
+
+interface Go {
+    in event go
+}
+
+interface Signals {
+    out event first
+    out event second
+    out event third
+}
+
+@Asynchronous
+statechart Sender capacity (1) [
+    port control : provides Go,
+    port signals : provides Signals
+] {
+    region Main {
+        initial MainInitial
+        state Idle
+        state Sent
+    }
+
+    transition from MainInitial to Idle
+    transition from Idle to Sent when control.go / raise signals.first; raise signals.second; raise signals.third;
+}
+
+@TransitionPriority = order-based
+statechart Receiver [
+    port signals : requires Signals
+] {
+    region Main {
+        initial MainInitial
+        state Waiting
+        state S
+        state ST
+        state STF
+        state Wrong
+    }
+
+    transition from MainInitial to Waiting
+    transition from Waiting to S when signals.second
+    transition from Waiting to Wrong when signals.first
+    transition from Waiting to Wrong when signals.third
+    transition from S to ST when signals.third
+    transition from S to Wrong when signals.first
+    transition from ST to STF when signals.first
+}
+
+adapter TiedQueues of component receiver : Receiver {
+    when any / run
+    queue low (priority = 1, capacity = 1) {
+        signals.first
+    }
+    queue highDeclaredFirst (priority = 2, capacity = 1) {
+        signals.second
+    }
+    queue highDeclaredSecond (priority = 2, capacity = 1) {
+        signals.third
+    }
+}
+
+async Tied [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : TiedQueues
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
+verification case TiedQueuesAreServedInDeclarationOrderAfterHigherOnes of Tied {
+    EF state receiver -> receiver.Main.STF
+}
+
+verification case AnyOtherServingOrderUnreachable of Tied {
+    EF state receiver -> receiver.Main.Wrong
+}

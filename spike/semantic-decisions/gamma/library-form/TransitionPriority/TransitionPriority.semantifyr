@@ -1,0 +1,248 @@
+package _TransitionPriority
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Control : Interface {
+    contains _go: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _OrderBased : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::OrderBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _TransitionPriority::_Control
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _First: State subsets states {
+        }
+        contains _Second: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_First: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _First
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+        contains transition_Idle_to_Second: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Second
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+    }
+}
+class _Off : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _TransitionPriority::_Control
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _First: State subsets states {
+        }
+        contains _Second: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_First: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _First
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+        contains transition_Idle_to_Second: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Second
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+    }
+}
+class _ValueBased : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::ValueBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _TransitionPriority::_Control
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Low: State subsets states {
+        }
+        contains _High: State subsets states {
+        }
+        contains _AlsoHigh: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Low: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Low
+            redefine refers priority: int = 1
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+        contains transition_Idle_to_High: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _High
+            redefine refers priority: int = 2
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+        contains transition_Idle_to_AlsoHigh: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _AlsoHigh
+            redefine refers priority: int = 2
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+    }
+}
+class _WrittenUnderOff : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _TransitionPriority::_Control
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Low: State subsets states {
+        }
+        contains _High: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Low: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Low
+            redefine refers priority: int = 1
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+        contains transition_Idle_to_High: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _High
+            redefine refers priority: int = 2
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+        }
+    }
+}
+@VerificationCase
+class _OrderBasedFirstDeclaredFires : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_OrderBased
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._First
+        }
+    }
+}
+@VerificationCase
+class _OrderBasedSecondDeclaredUnreachable : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_OrderBased
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._Second
+        }
+    }
+}
+@VerificationCase
+class _PriorityOffSecondDeclaredFires : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_Off
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._Second
+        }
+    }
+}
+@VerificationCase
+class _ValueBasedHighestPriorityFires : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_ValueBased
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._High
+        }
+    }
+}
+@VerificationCase
+class _ValueBasedEqualPrioritiesBothFire : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_ValueBased
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._AlsoHigh
+        }
+    }
+}
+@VerificationCase
+class _ValueBasedLowerPriorityUnreachable : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_ValueBased
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._Low
+        }
+    }
+}
+@VerificationCase
+class _LowerWrittenPriorityFiresUnderPriorityOff : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_WrittenUnderOff
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._Main._Low
+        }
+    }
+}
+@VerificationCase
+class _HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated : GammaVerificationCase {
+    redefine contains component: _TransitionPriority::_WrittenUnderOff
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: UnaryNotExpression {
+            redefine contains body: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Low
+            }
+        }
+    }
+}

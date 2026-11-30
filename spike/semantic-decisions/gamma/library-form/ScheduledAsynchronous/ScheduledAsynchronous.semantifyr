@@ -1,0 +1,139 @@
+package _ScheduledAsynchronous
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Signals : Interface {
+    contains _first: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _second: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Receiver : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::OrderBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _signals: ProvidedPort subsets ports {
+        redefine contains interface: _ScheduledAsynchronous::_Signals
+    }
+    contains _late: Timeout subsets timeouts {
+        redefine refers value: int = 1
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _GotFirst: State subsets states {
+            contains entry_set_late: SetTimeoutAction subsets entryActions {
+                redefine refers timeout: Timeout = _late
+            }
+        }
+        contains _Both: State subsets states {
+        }
+        contains _Late: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_GotFirst: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _GotFirst
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+        contains transition_GotFirst_to_Late: Transition subsets transitions {
+            redefine refers from: State = _GotFirst
+            redefine refers to: State = _Late
+            redefine contains trigger: TimeoutTrigger {
+                redefine refers timeout: Timeout = _late
+            }
+        }
+        contains transition_GotFirst_to_Both: Transition subsets transitions {
+            redefine refers from: State = _GotFirst
+            redefine refers to: State = _Both
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+        }
+    }
+}
+class _Buffered : AsynchronousAdapter {
+    contains _receiver: _ScheduledAsynchronous::_Receiver redefines wrapped
+    refers _signals: Port subsets ports = _receiver._signals
+    refers environmental_messages: bool = true
+    contains _messages: MessageQueue subsets queues {
+        redefine refers capacity: int = 2
+        redefine refers priority: int = 1
+        redefine refers environmental: bool = environmental_messages
+        contains message_signals_first: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._first
+            redefine refers event: Event = _receiver._signals.interface._first
+        }
+        contains message_signals_second: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._second
+            redefine refers event: Event = _receiver._signals.interface._second
+        }
+    }
+}
+class _Once : ScheduledAsynchronousCompositeComponent {
+    refers _signals: Port subsets ports = _buffered._signals
+    contains _buffered: _ScheduledAsynchronous::_Buffered subsets adapters {
+        redefine refers environmental_messages: bool = true
+    }
+}
+class _Twice : ScheduledAsynchronousCompositeComponent {
+    refers _signals: Port subsets ports = _buffered._signals
+    contains _buffered: _ScheduledAsynchronous::_Buffered subsets adapters {
+        redefine refers scheduleCount: int = 2
+        redefine refers environmental_messages: bool = true
+    }
+    contains execute_buffered: AsynchronousExecutionStep subsets executionSteps {
+        redefine refers adapter: AsynchronousAdapter = _buffered
+    }
+    contains execute_buffered_2: AsynchronousExecutionStep subsets executionSteps {
+        redefine refers adapter: AsynchronousAdapter = _buffered
+    }
+}
+@VerificationCase
+class _TwoTurnsInACycleServeTwoMessages : GammaVerificationCase {
+    redefine contains component: _ScheduledAsynchronous::_Twice
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._buffered._receiver._Main._Both
+        }
+    }
+}
+@VerificationCase
+class _ALaterTurnMayComeBeforeTheTimeoutIsUp : GammaVerificationCase {
+    redefine contains component: _ScheduledAsynchronous::_Once
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._buffered._receiver._Main._Both
+        }
+    }
+}
+@VerificationCase
+class _ALaterTurnSeesTheTimeoutUp : GammaVerificationCase {
+    redefine contains component: _ScheduledAsynchronous::_Once
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._buffered._receiver._Main._Late
+        }
+    }
+}

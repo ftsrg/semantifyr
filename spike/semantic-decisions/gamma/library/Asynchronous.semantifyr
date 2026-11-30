@@ -154,8 +154,6 @@ class MessageQueue {
 
     refers capacity: int
     refers priority: int
-    refers position: int
-    refers rank: int
     refers environmental: bool = false
     refers discardsOldest: bool = false
 
@@ -359,16 +357,20 @@ abstract class AsynchronousAdapter : Component {
         }
     }
 
+    // the queues unroll in declaration order, so of equal priorities the first declared is served
     tran receiveMessage() {
         var received: bool := false
-        inline for (turn in queues) {
-            inline for (queue in queues) {
-                inline if (queue.rank == turn.position) {
-                    if (!received && !queue.isEmpty()) {
-                        received := true
-                        inline queue.receive()
-                    }
+        var outranked: bool := false
+        inline for (queue in queues) {
+            outranked := false
+            inline for (other in queues) {
+                inline if (other.priority > queue.priority) {
+                    outranked := outranked || !other.isEmpty()
                 }
+            }
+            if (!received && !outranked && !queue.isEmpty()) {
+                received := true
+                inline queue.receive()
             }
         }
     }
@@ -426,36 +428,28 @@ abstract class AsynchronousAdapter : Component {
     }
 }
 
-class MessageDispatch {
-    refers source: AsynchronousAdapter
-    refers event: Event
-    refers message: StoredMessage
-    refers resetsSource: bool = true
+class ChannelEnd {
+    refers adapter: AsynchronousAdapter
+    refers port: Port
+}
 
-    tran dispatch() {
-        if (event.isRaised) {
-            inline message.queue?.dropOldestWhenFull()
-            if (!message.queue.isFull()) {
-                inline message.queue?.enqueue(message, event)
-            }
-            inline if (resetsSource) {
-                inline event.reset()
-            }
-        }
-    }
+class AsynchronousChannel {
+    contains ends: ChannelEnd[0..*]
+    contains providedEnd: ChannelEnd subsets ends
+    contains requiredEnd: ChannelEnd subsets ends
 }
 
 abstract class AsynchronousComposite : Component {
     contains adapters: AsynchronousAdapter[0..*]
-    contains dispatches: MessageDispatch[0..*]
+    contains channels: AsynchronousChannel[0..*]
 
     redefine init {
         inline for (adapter in adapters) {
             inline adapter.init()
         }
 
-        inline for (dispatch in dispatches) {
-            inline dispatch.dispatch()
+        inline for (adapter in adapters) {
+            inline dispatchOutputsOf(adapter)
         }
     }
 
@@ -473,10 +467,60 @@ abstract class AsynchronousComposite : Component {
 
     tran turn(adapter: AsynchronousAdapter) {
         inline adapter.receiveMessage()
-        inline for (dispatch in dispatches) {
-            inline if (dispatch.source == adapter) {
-                inline dispatch.dispatch()
+        inline dispatchOutputsOf(adapter)
+    }
+
+    tran dispatchOutputsOf(adapter: AsynchronousAdapter) {
+        inline for (port in adapter.ports) {
+            inline for (event in port.outputEvents) {
+                inline dispatch(adapter, port, event)
             }
+        }
+    }
+
+    // an output goes to the first queue of each channel's other end storing it; one led out to the system stays raised
+    tran dispatch(adapter: AsynchronousAdapter, port: Port, event: Event) {
+        var dispatched: bool := false
+        var routed: bool := false
+        inline for (channel in channels) {
+            inline for (source in channel.ends) {
+                inline if (source.adapter == adapter) {
+                    inline if (source.port == port) {
+                        inline for (target in channel.ends) {
+                            inline if (target != source) {
+                                routed := false
+                                inline for (queue in target.adapter.queues) {
+                                    inline for (message in queue.messages) {
+                                        inline if (message.port == target.port) {
+                                            inline if (message.source.declaration == event.declaration) {
+                                                if (!routed) {
+                                                    routed := true
+                                                    dispatched := true
+                                                    if (event.isRaised) {
+                                                        inline queue.dropOldestWhenFull()
+                                                        if (!queue.isFull()) {
+                                                            inline queue.enqueue(message, event)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        var bound: bool := false
+        inline for (systemPort in ports) {
+            inline if (systemPort == port) {
+                bound := true
+            }
+        }
+        if (dispatched && !bound && event.isRaised) {
+            inline event.reset()
         }
     }
 
@@ -507,10 +551,15 @@ class AsynchronousExecutionStep {
 class ScheduledAsynchronousCompositeComponent : AsynchronousComposite {
     contains executionSteps: AsynchronousExecutionStep[0..*]
 
+    // an empty execution list runs each adapter once, in declaration order
     redefine tran schedule() {
         inline tickClocks()
         inline for (step in executionSteps) {
             inline turn(step.adapter)
+        } else {
+            inline for (adapter in adapters) {
+                inline turn(adapter)
+            }
         }
     }
 }

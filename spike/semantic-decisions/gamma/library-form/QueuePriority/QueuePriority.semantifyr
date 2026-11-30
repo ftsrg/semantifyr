@@ -1,0 +1,200 @@
+package _QueuePriority
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Go : Interface {
+    contains _go: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Signals : Interface {
+    contains _first: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _second: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Sender : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _QueuePriority::_Go
+    }
+    contains _signals: ProvidedPort subsets ports {
+        redefine contains interface: _QueuePriority::_Signals
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Sent: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Sent: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Sent
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+            contains raise_signals_first: RaiseEventAction subsets actions {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+            contains raise_signals_second: RaiseEventAction subsets actions {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+        }
+    }
+}
+class adapter_Sender : AsynchronousAdapter {
+    redefine contains wrapped: _QueuePriority::_Sender
+    refers _control: Port subsets ports = wrapped._control
+    refers _signals: Port subsets ports = wrapped._signals
+    refers environmental_SenderQueue: bool = true
+    contains queue_SenderQueue: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers environmental: bool = environmental_SenderQueue
+        contains message_control_go: StoredMessage subsets runningMessages {
+            redefine refers port: Port = wrapped._control
+            redefine refers source: Event = wrapped._control.interface._go
+            redefine refers event: Event = wrapped._control.interface._go
+        }
+    }
+}
+class _Receiver : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::OrderBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _signals: RequiredPort subsets ports {
+        redefine contains interface: _QueuePriority::_Signals
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _GotFirst: State subsets states {
+        }
+        contains _GotSecond: State subsets states {
+        }
+        contains _FirstThenSecond: State subsets states {
+        }
+        contains _SecondThenFirst: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_GotFirst: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _GotFirst
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+        contains transition_Waiting_to_GotSecond: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _GotSecond
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+        }
+        contains transition_GotFirst_to_FirstThenSecond: Transition subsets transitions {
+            redefine refers from: State = _GotFirst
+            redefine refers to: State = _FirstThenSecond
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+        }
+        contains transition_GotSecond_to_SecondThenFirst: Transition subsets transitions {
+            redefine refers from: State = _GotSecond
+            redefine refers to: State = _SecondThenFirst
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+    }
+}
+class _PrioritizedQueues : AsynchronousAdapter {
+    contains _receiver: _QueuePriority::_Receiver redefines wrapped
+    refers _signals: Port subsets ports = _receiver._signals
+    refers environmental_low: bool = true
+    contains _low: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers environmental: bool = environmental_low
+        contains message_signals_first: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._first
+            redefine refers event: Event = _receiver._signals.interface._first
+        }
+    }
+    refers environmental_high: bool = true
+    contains _high: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 2
+        redefine refers environmental: bool = environmental_high
+        contains message_signals_second: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._second
+            redefine refers event: Event = _receiver._signals.interface._second
+        }
+    }
+}
+class _Prioritized : AsynchronousCompositeComponent {
+    refers _control: Port subsets ports = _sender._control
+    contains _sender: _QueuePriority::adapter_Sender subsets adapters {
+        redefine refers environmental_SenderQueue: bool = true
+    }
+    contains _receiver: _QueuePriority::_PrioritizedQueues subsets adapters {
+        redefine refers environmental_low: bool = false
+        redefine refers environmental_high: bool = false
+    }
+    contains channel_sender_signals_to_receiver_signals: AsynchronousChannel subsets channels {
+        redefine contains providedEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _sender
+            redefine refers port: Port = _sender._signals
+        }
+        redefine contains requiredEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _receiver
+            redefine refers port: Port = _receiver._signals
+        }
+    }
+}
+@VerificationCase
+class _TheHigherPriorityQueueIsServedFirst : GammaVerificationCase {
+    redefine contains component: _QueuePriority::_Prioritized
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._receiver._receiver._Main._SecondThenFirst
+        }
+    }
+}
+@VerificationCase
+class _TheDeclaredFirstQueueIsServedFirstUnreachable : GammaVerificationCase {
+    redefine contains component: _QueuePriority::_Prioritized
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._receiver._receiver._Main._FirstThenSecond
+        }
+    }
+}

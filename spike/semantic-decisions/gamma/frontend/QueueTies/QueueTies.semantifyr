@@ -1,0 +1,249 @@
+package _QueueTies
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Go : Interface {
+    contains _go: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Signals : Interface {
+    contains _first: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _second: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+    contains _third: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Sender : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _QueueTies::_Go
+    }
+    contains _signals: ProvidedPort subsets ports {
+        redefine contains interface: _QueueTies::_Signals
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Sent: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Sent: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Sent
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+            contains raise_signals_first: RaiseEventAction subsets actions {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+            contains raise_signals_second: RaiseEventAction subsets actions {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+            contains raise_signals_third: RaiseEventAction subsets actions {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._third
+            }
+        }
+    }
+}
+class adapter_Sender : AsynchronousAdapter {
+    redefine contains wrapped: _QueueTies::_Sender
+    refers _control: Port subsets ports = wrapped._control
+    refers _signals: Port subsets ports = wrapped._signals
+    refers environmental_SenderQueue: bool = true
+    contains queue_SenderQueue: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers position: int = 0
+        redefine refers rank: int = 0
+        redefine refers environmental: bool = environmental_SenderQueue
+        contains message_control_go: StoredMessage subsets runningMessages {
+            redefine refers port: Port = wrapped._control
+            redefine refers source: Event = wrapped._control.interface._go
+            redefine refers event: Event = wrapped._control.interface._go
+        }
+    }
+}
+class _Receiver : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::OrderBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _signals: RequiredPort subsets ports {
+        redefine contains interface: _QueueTies::_Signals
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _S: State subsets states {
+        }
+        contains _ST: State subsets states {
+        }
+        contains _STF: State subsets states {
+        }
+        contains _Wrong: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_S: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _S
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._second
+            }
+        }
+        contains transition_Waiting_to_Wrong_on_signals_first: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Wrong
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+        contains transition_Waiting_to_Wrong_on_signals_third: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Wrong
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._third
+            }
+        }
+        contains transition_S_to_ST: Transition subsets transitions {
+            redefine refers from: State = _S
+            redefine refers to: State = _ST
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._third
+            }
+        }
+        contains transition_S_to_Wrong: Transition subsets transitions {
+            redefine refers from: State = _S
+            redefine refers to: State = _Wrong
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+        contains transition_ST_to_STF: Transition subsets transitions {
+            redefine refers from: State = _ST
+            redefine refers to: State = _STF
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _signals
+                redefine refers event: Event = _signals.interface._first
+            }
+        }
+    }
+}
+class _TiedQueues : AsynchronousAdapter {
+    contains _receiver: _QueueTies::_Receiver redefines wrapped
+    refers _signals: Port subsets ports = _receiver._signals
+    refers environmental_low: bool = true
+    contains _low: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers position: int = 0
+        redefine refers rank: int = 2
+        redefine refers environmental: bool = environmental_low
+        contains message_signals_first: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._first
+            redefine refers event: Event = _receiver._signals.interface._first
+        }
+    }
+    refers environmental_highDeclaredFirst: bool = true
+    contains _highDeclaredFirst: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 2
+        redefine refers position: int = 1
+        redefine refers rank: int = 0
+        redefine refers environmental: bool = environmental_highDeclaredFirst
+        contains message_signals_second: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._second
+            redefine refers event: Event = _receiver._signals.interface._second
+        }
+    }
+    refers environmental_highDeclaredSecond: bool = true
+    contains _highDeclaredSecond: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 2
+        redefine refers position: int = 2
+        redefine refers rank: int = 1
+        redefine refers environmental: bool = environmental_highDeclaredSecond
+        contains message_signals_third: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._signals
+            redefine refers source: Event = _receiver._signals.interface._third
+            redefine refers event: Event = _receiver._signals.interface._third
+        }
+    }
+}
+class _Tied : AsynchronousCompositeComponent {
+    refers _control: Port subsets ports = _sender._control
+    contains _sender: _QueueTies::adapter_Sender subsets adapters {
+        redefine refers environmental_SenderQueue: bool = true
+    }
+    contains _receiver: _QueueTies::_TiedQueues subsets adapters {
+        redefine refers environmental_low: bool = false
+        redefine refers environmental_highDeclaredFirst: bool = false
+        redefine refers environmental_highDeclaredSecond: bool = false
+    }
+    contains dispatch_Tied_sender_signals_first_to_receiver_signals: MessageDispatch subsets dispatches {
+        redefine refers source: AsynchronousAdapter = _sender
+        redefine refers event: Event = _sender.wrapped._signals.interface._first
+        redefine refers message: StoredMessage = _receiver._low.message_signals_first
+    }
+    contains dispatch_Tied_sender_signals_second_to_receiver_signals: MessageDispatch subsets dispatches {
+        redefine refers source: AsynchronousAdapter = _sender
+        redefine refers event: Event = _sender.wrapped._signals.interface._second
+        redefine refers message: StoredMessage = _receiver._highDeclaredFirst.message_signals_second
+    }
+    contains dispatch_Tied_sender_signals_third_to_receiver_signals: MessageDispatch subsets dispatches {
+        redefine refers source: AsynchronousAdapter = _sender
+        redefine refers event: Event = _sender.wrapped._signals.interface._third
+        redefine refers message: StoredMessage = _receiver._highDeclaredSecond.message_signals_third
+    }
+}
+@VerificationCase
+class _TiedQueuesAreServedInDeclarationOrderAfterHigherOnes : GammaVerificationCase {
+    redefine contains component: _QueueTies::_Tied
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._receiver._receiver._Main._STF
+        }
+    }
+}
+@VerificationCase
+class _AnyOtherServingOrderUnreachable : GammaVerificationCase {
+    redefine contains component: _QueueTies::_Tied
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: IsStateActiveExpression {
+            redefine refers state: State = component._receiver._receiver._Main._Wrong
+        }
+    }
+}

@@ -1,0 +1,263 @@
+package _SeveralQueues
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Go : Interface {
+    contains _go: Event subsets inputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+    }
+}
+class _Values : Interface {
+    contains _value: Event subsets outputEvents {
+        @Shared
+        redefine contains declaration: EventDeclaration
+        contains _amount: IntegerParameter subsets parameters {
+            @Shared
+            redefine contains declaration: ParameterDeclaration
+        }
+    }
+}
+class _Sender : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _control: ProvidedPort subsets ports {
+        redefine contains interface: _SeveralQueues::_Go
+    }
+    contains _values: ProvidedPort subsets ports {
+        redefine contains interface: _SeveralQueues::_Values
+    }
+    contains _Main: Region subsets regions {
+        contains _Idle: State subsets states {
+        }
+        contains _Sent: State subsets states {
+        }
+        contains entry_to_Idle: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Idle
+        }
+        contains transition_Idle_to_Sent: Transition subsets transitions {
+            redefine refers from: State = _Idle
+            redefine refers to: State = _Sent
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _control
+                redefine refers event: Event = _control.interface._go
+            }
+            contains raise_values_value: RaiseEventAction subsets actions {
+                redefine refers port: Port = _values
+                redefine refers event: Event = _values.interface._value
+                contains _amount: Argument subsets arguments {
+                    redefine refers parameter: Parameter = _values.interface._value._amount
+                    redefine contains expression: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+        }
+    }
+}
+class adapter_Sender : AsynchronousAdapter {
+    redefine contains wrapped: _SeveralQueues::_Sender
+    refers _control: Port subsets ports = wrapped._control
+    refers _values: Port subsets ports = wrapped._values
+    refers environmental_SenderQueue: bool = true
+    contains queue_SenderQueue: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers environmental: bool = environmental_SenderQueue
+        contains message_control_go: StoredMessage subsets runningMessages {
+            redefine refers port: Port = wrapped._control
+            redefine refers source: Event = wrapped._control.interface._go
+            redefine refers event: Event = wrapped._control.interface._go
+        }
+    }
+}
+class _Receiver : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::OrderBased
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _values: RequiredPort subsets ports {
+        redefine contains interface: _SeveralQueues::_Values
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+        }
+        contains _Three: State subsets states {
+        }
+        contains _Other: State subsets states {
+        }
+        contains _Again: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_Three: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Three
+            redefine contains guard: Guard {
+                redefine contains expression: EqualityOperatorExpression {
+                    redefine contains left: ParameterExpression {
+                        redefine refers parameter: Parameter = _values.interface._value._amount
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _values
+                redefine refers event: Event = _values.interface._value
+            }
+        }
+        contains transition_Waiting_to_Other: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Other
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _values
+                redefine refers event: Event = _values.interface._value
+            }
+        }
+        contains transition_Three_to_Again: Transition subsets transitions {
+            redefine refers from: State = _Three
+            redefine refers to: State = _Again
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _values
+                redefine refers event: Event = _values.interface._value
+            }
+        }
+        contains transition_Other_to_Again: Transition subsets transitions {
+            redefine refers from: State = _Other
+            redefine refers to: State = _Again
+            redefine contains trigger: EventTrigger {
+                redefine refers port: Port = _values
+                redefine refers event: Event = _values.interface._value
+            }
+        }
+    }
+}
+class _Buffered : AsynchronousAdapter {
+    contains _receiver: _SeveralQueues::_Receiver redefines wrapped
+    refers _values: Port subsets ports = _receiver._values
+    refers environmental_messages: bool = true
+    contains _messages: MessageQueue subsets queues {
+        redefine refers capacity: int = 1
+        redefine refers priority: int = 1
+        redefine refers environmental: bool = environmental_messages
+        contains message_values_value: StoredMessage subsets runningMessages {
+            redefine refers port: Port = _receiver._values
+            redefine refers source: Event = _receiver._values.interface._value
+            redefine refers event: Event = _receiver._values.interface._value
+            contains _amount: StoredInteger subsets parameters {
+                redefine refers declaration: ParameterDeclaration = _receiver._values.interface._value._amount.declaration
+                redefine refers parameter: Parameter = _receiver._values.interface._value._amount
+            }
+        }
+    }
+}
+class _Fanout : AsynchronousCompositeComponent {
+    refers _control: Port subsets ports = _sender._control
+    contains _sender: _SeveralQueues::adapter_Sender subsets adapters {
+        redefine refers environmental_SenderQueue: bool = true
+    }
+    contains _left: _SeveralQueues::_Buffered subsets adapters {
+        redefine refers environmental_messages: bool = false
+    }
+    contains _right: _SeveralQueues::_Buffered subsets adapters {
+        redefine refers environmental_messages: bool = false
+    }
+    contains channel_sender_values_to_left_values: AsynchronousChannel subsets channels {
+        redefine contains providedEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _sender
+            redefine refers port: Port = _sender._values
+        }
+        redefine contains requiredEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _left
+            redefine refers port: Port = _left._values
+        }
+    }
+    contains channel_sender_values_to_right_values: AsynchronousChannel subsets channels {
+        redefine contains providedEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _sender
+            redefine refers port: Port = _sender._values
+        }
+        redefine contains requiredEnd: ChannelEnd {
+            redefine refers adapter: AsynchronousAdapter = _right
+            redefine refers port: Port = _right._values
+        }
+    }
+}
+@VerificationCase
+class _AnOutputReachingTwoQueuesIsServedFromBoth : GammaVerificationCase {
+    redefine contains component: _SeveralQueues::_Fanout
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: OrOperatorExpression {
+                redefine contains left: IsStateActiveExpression {
+                    redefine refers state: State = component._left._receiver._Main._Three
+                }
+                redefine contains right: IsStateActiveExpression {
+                    redefine refers state: State = component._left._receiver._Main._Other
+                }
+            }
+            redefine contains right: OrOperatorExpression {
+                redefine contains left: IsStateActiveExpression {
+                    redefine refers state: State = component._right._receiver._Main._Three
+                }
+                redefine contains right: IsStateActiveExpression {
+                    redefine refers state: State = component._right._receiver._Main._Other
+                }
+            }
+        }
+    }
+}
+@VerificationCase
+class _AnOutputReachingTwoQueuesServedTwiceFromOneUnreachable : GammaVerificationCase {
+    redefine contains component: _SeveralQueues::_Fanout
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._left._receiver._Main._Again
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._right._receiver._Main._Again
+            }
+        }
+    }
+}
+@VerificationCase
+class _AnOutputReachingTwoQueuesCarriesItsValueToBoth : GammaVerificationCase {
+    redefine contains component: _SeveralQueues::_Fanout
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._left._receiver._Main._Three
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._right._receiver._Main._Three
+            }
+        }
+    }
+}
+@VerificationCase
+class _AnOutputReachingTwoQueuesWithoutItsValueInOneUnreachable : GammaVerificationCase {
+    redefine contains component: _SeveralQueues::_Fanout
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._left._receiver._Main._Other
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._right._receiver._Main._Other
+            }
+        }
+    }
+}

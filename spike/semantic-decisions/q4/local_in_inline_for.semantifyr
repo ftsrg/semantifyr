@@ -1,0 +1,26 @@
+package spike::q4::locals
+
+class Item {
+    var count: int := 0
+}
+
+@VerificationCase
+class LocalInInlineForBody {
+    contains items: Item[0..*]
+    contains first: Item subsets items
+    contains second: Item subsets items
+
+    redefine tran {
+        inline for (item in items) {
+            var seen: bool := false
+            havoc(seen)
+            if (seen) {
+                item.count := item.count + 1
+            }
+        }
+    }
+
+    redefine prop {
+        return AG (first.count >= 0)
+    }
+}

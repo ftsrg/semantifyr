@@ -12,6 +12,7 @@ import semantifyr::gamma::ports
 abstract class Component {
     contains ports: Port[0..*]
     contains timeouts: Timeout[0..*]
+    contains schedulingConstraints: SchedulingConstraint[0..1]
 
     redefine tran {
         inline schedule()
@@ -143,15 +144,36 @@ class CascadeComponent : CompositeComponent {
     // a channel delivers at the raise; its source's outputs are not state in Gamma, so they are cleared before the source runs again
     redefine tran schedule() {
         inline for (step in executionSteps) {
-            inline for (channel in channels) {
-                inline channel.resetOutputEventsOf(step.component)
-            }
-
-            inline step.component.main()
-
-            inline for (channel in channels) {
-                inline channel.transferOutputEventsOf(step.component)
+            inline runStep(step.component)
+        } else {
+            inline for (component in components) {
+                inline runStep(component)
             }
         }
+    }
+
+    tran runStep(component: Component) {
+        inline for (channel in channels) {
+            inline channel.resetOutputEventsOf(component)
+        }
+
+        inline component.main()
+
+        inline for (channel in channels) {
+            inline channel.transferOutputEventsOf(component)
+        }
+    }
+}
+
+class SchedulingConstraint {
+    refers minimumPeriod: int
+    refers maximumPeriod: int
+
+    var timer: clock := 0
+
+    tran waitPeriod() {
+        assume(timer >= minimumPeriod)
+        assume(timer <= maximumPeriod)
+        timer := 0
     }
 }
