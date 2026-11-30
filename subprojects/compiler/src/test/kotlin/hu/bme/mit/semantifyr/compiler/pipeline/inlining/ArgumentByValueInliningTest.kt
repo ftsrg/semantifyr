@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 
 class ArgumentByValueInliningTest : InliningTestBase() {
@@ -89,6 +90,32 @@ class ArgumentByValueInliningTest : InliningTestBase() {
                 }
             """,
         )
+    }
+
+    @Test
+    fun `a run-time argument of a static parameter is a source error`() {
+        prepare(
+            "Host",
+            """
+                package inlining::tests
+                @VerificationCase
+                class Host {
+                    var counter: int := 0
+                    tran add(static amount: int) {
+                        counter := counter + amount
+                    }
+                    redefine tran {
+                        inline add(counter)
+                    }
+                }
+            """,
+        ) {
+            assertThatThrownBy {
+                inlineAll(it)
+            }
+                .isInstanceOf(IllegalStateException::class.java)
+                .hasMessageContaining("The static parameter 'amount' takes a compile-time argument")
+        }
     }
 
 }

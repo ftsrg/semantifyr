@@ -59,7 +59,11 @@ public class OxstsDeclarationRenderer {
     }
 
     public String renderParameter(ParameterDeclaration parameter) {
-        return parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        var text = parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        if (parameter.isStatic()) {
+            return "static " + text;
+        }
+        return text;
     }
 
     public String renderParameters(ParametricDeclaration declaration) {

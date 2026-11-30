@@ -105,7 +105,7 @@ class StoredMessage {
     refers event: Event[0..1]
     refers clock: Clock[0..1]
 
-    tran store(index: int, raised: Event) {
+    tran store(index: int, static raised: Event) {
         inline for (parameter in parameters) {
             inline for (raisedParameter in raised.parameters) {
                 inline if (parameter.declaration == raisedParameter.declaration) {
@@ -170,7 +170,7 @@ class MessageQueue {
         return size >= capacity
     }
 
-    tran enqueue(message: StoredMessage, raised: Event) {
+    tran enqueue(message: StoredMessage, static raised: Event) {
         inline if (capacity > 0) {
             inline message.store(size, raised)
             inline enqueueTick(message)
@@ -303,7 +303,7 @@ class MessageQueue {
         }
     }
 
-    tran receiveClockTick(clock: Clock) {
+    tran receiveClockTick(static clock: Clock) {
         inline for (message in messages) {
             inline if (message.clock == clock) {
                 inline dropOldestWhenFull()
@@ -389,7 +389,7 @@ abstract class AsynchronousAdapter : Component {
         }
     }
 
-    tran clearOtherQueues(kept: MessageQueue) {
+    tran clearOtherQueues(static kept: MessageQueue) {
         inline for (queue in queues) {
             inline if (queue != kept) {
                 inline queue.clear()
@@ -411,7 +411,7 @@ abstract class AsynchronousAdapter : Component {
         }
     }
 
-    tran offerEnvironmentMessage(queue: MessageQueue) {
+    tran offerEnvironmentMessage(static queue: MessageQueue) {
         var load: int := queue.size
         var constrained: bool := false
         inline for (other in queues) {
@@ -471,7 +471,7 @@ abstract class AsynchronousComposite : Component {
         }
     }
 
-    tran turn(adapter: AsynchronousAdapter) {
+    tran turn(static adapter: AsynchronousAdapter) {
         inline adapter.receiveMessage()
         inline for (dispatch in dispatches) {
             inline if (dispatch.source == adapter) {

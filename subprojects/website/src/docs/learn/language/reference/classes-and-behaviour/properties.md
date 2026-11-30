@@ -59,6 +59,22 @@ class Supervisor {
 }
 ```
 
+### Static Parameters
+
+A parameter is read as the model runs, so the body uses it as it uses a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time): every argument of a static parameter is known at compile time, and the body can use the parameter where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
+
+```oxsts
+class Gauge {
+  var value: int := 0
+
+  tran raise(static step: int) {
+    inline if (step > 0) {
+      value := value + step
+    }
+  }
+}
+```
+
 ## Calling a Property
 
 Call a property by its name, as in `exceeds(10)`, or on another instance, as in `a.atLimit()`:

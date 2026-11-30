@@ -249,7 +249,12 @@ class InlineOperationExpander @Inject constructor(
                 bindings[parameter] = expressionRewriter.omittedArgument(parameter, callExpression)
                 continue
             }
-            if (expressionModalityEvaluatorProvider.evaluate(argument.expression) != Modality.RUNTIME) {
+            val isRuntimeArgument = expressionModalityEvaluatorProvider.evaluate(argument.expression) == Modality.RUNTIME
+            if (parameter.isStatic && isRuntimeArgument) {
+                sourceError(argument.expression, "The static parameter '${parameter.name}' takes a compile-time argument, but this argument is known only at run time.")
+            }
+            // an argument known at compile time cannot change while the body runs, so substituting it binds it by value
+            if (!isRuntimeArgument) {
                 bindings[parameter] = argument.expression
                 continue
             }
