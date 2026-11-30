@@ -44,6 +44,25 @@ class TracedRuntimeArgumentTest : FlatteningTestBase() {
     }
 
     @Test
+    fun `a run-time argument forwarded through a parameter is recorded with the value the caller passed`() {
+        val compilation = flatten("ForwardedIntegerArgument", MODEL)
+
+        val records = compilation.writesOf(compilation.recordedVariable()).filter {
+            it.expression is ElementReference
+        }
+
+        assertThat(records).singleElement().satisfies({
+            val temporaries = generateSequence((it.expression as ElementReference).element as VariableDeclaration) { variable ->
+                ((variable as? LocalVarDeclarationOperation)?.expression as? ElementReference)?.element as? VariableDeclaration
+            }.toList()
+            assertThat(temporaries.dropLast(1)).hasSize(2).allMatch { variable ->
+                variable is LocalVarDeclarationOperation
+            }
+            assertThat(temporaries.last().name).endsWith("count")
+        })
+    }
+
+    @Test
     fun `a recorded boolean argument starts false`() {
         val recorded = flatten("BooleanArgument", MODEL).recordedVariable()
 
@@ -160,9 +179,7 @@ class TracedRuntimeArgumentTest : FlatteningTestBase() {
     }
 
     private fun FlattenedCompilationContext.tracer(): VariableDeclaration {
-        return inlinedOxsts.variables.single {
-            TransitionTracerNames.isTracerName(it.name)
-        }
+        return transitionCallTraces.tracerVariables.single()
     }
 
     private fun FlattenedCompilationContext.recordedVariable(): VariableDeclaration {
