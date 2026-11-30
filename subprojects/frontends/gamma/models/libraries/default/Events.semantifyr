@@ -42,6 +42,12 @@ class Event {
         }
     }
 
+    tran traceParameters() {
+        inline for (parameter in parameters) {
+            inline parameter.trace(parameter.evaluate())
+        }
+    }
+
     tran copyParametersFrom(source: Event) {
         inline for (parameter in parameters) {
             inline for (sourceParameter in source.parameters) {
@@ -66,6 +72,9 @@ abstract class Parameter {
     abstract tran reset()
 
     abstract tran havoc()
+
+    tran trace(value: any) {
+    }
 }
 
 class IntegerParameter : Parameter {
@@ -86,6 +95,10 @@ class IntegerParameter : Parameter {
     redefine tran havoc() {
         havoc(value)
     }
+
+    @Trace
+    redefine tran trace(value: int) {
+    }
 }
 
 class BooleanParameter : Parameter {
@@ -105,6 +118,10 @@ class BooleanParameter : Parameter {
 
     redefine tran havoc() {
         havoc(value)
+    }
+
+    @Trace
+    redefine tran trace(value: bool) {
     }
 }
 

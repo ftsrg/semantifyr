@@ -53,6 +53,7 @@ class Port {
             } or {
                 inline raiseInputEvent(event)
                 inline event.havocParameters()
+                inline event.traceParameters()
             }
         }
     }

@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ScheduleAct
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.StateReferenceExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Step
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.TimeElapseAct
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.UnaryOp
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VariableReferenceExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.tests.InjectWithGamma
 import hu.bme.mit.semantifyr.frontends.gamma.reader.GammaReader
@@ -55,22 +56,87 @@ class GammaTraceGeneratorTest {
     private lateinit var temporaryDirectory: Path
 
     @Test
-    fun `a raise of an event with parameters is an act without its value`() {
+    fun `a raise of an event with parameters is an act with the traced values`() {
         val trace = generate(
             "Parameters.gamma",
             "EnvironmentChoosesTheParameterWithTheRaise",
             listOf(
                 raise(RAISE_INPUT_EVENT, "root.component._measure", "root.component._measure.interface._level"),
+                parameter("root.component._measure.interface._level._value", ReportValue.Integer(-7)),
             ),
-            mapOf(
-                "root.component._Main.activeState" to instance("root.component._Main._Holding"),
-                "root.component._measure.interface._level._value.value" to ReportValue.Integer(7),
-            ),
+            mapOf("root.component._Main.activeState" to instance("root.component._Main._Holding")),
         )
 
         val act = trace.steps.last().acts.filterIsInstance<RaiseEventAct>().single()
         assertThat(listOf(act.port.name, act.event.name)).containsExactly("measure", "level")
-        assertThat(act.arguments).isEmpty()
+        val argument = act.arguments.single() as ArithmeticUnaryOperator
+        assertThat(argument.op).isEqualTo(UnaryOp.MINUS)
+        assertThat((argument.body as LiteralInteger).value).isEqualTo(7)
+    }
+
+    @Test
+    fun `two raises in one step each carry their own traced values`() {
+        val trace = generate(
+            "Parameters.gamma",
+            "EnvironmentChoosesTheParameterWithTheRaise",
+            listOf(
+                raise(RAISE_INPUT_EVENT, "root.component._measure", "root.component._measure.interface._level"),
+                parameter("root.component._measure.interface._level._value", ReportValue.Integer(4)),
+                raise(RAISE_INPUT_EVENT, "root.component._measure", "root.component._measure.interface._sample"),
+                parameter("root.component._measure.interface._sample._value", ReportValue.Integer(9)),
+            ),
+            mapOf("root.component._Main.activeState" to instance("root.component._Main._Holding")),
+        )
+
+        val values = trace.steps.last().acts.filterIsInstance<RaiseEventAct>().associate {
+            it.event.name to (it.arguments.single() as LiteralInteger).value
+        }
+        assertThat(values).containsExactlyInAnyOrderEntriesOf(mapOf("level" to 4, "sample" to 9))
+    }
+
+    @Test
+    fun `a raise of an event with a boolean parameter carries a boolean literal`() {
+        val trace = generate(
+            "Flags.gamma",
+            "LatchCopiesTheFlag",
+            listOf(
+                raise(RAISE_INPUT_EVENT, "root.component._control", "root.component._control.interface._flag"),
+                parameter("root.component._control.interface._flag._on", ReportValue.Bool(true), BOOLEAN_TRACE_PARAMETER),
+            ),
+            mapOf("root.component._Main.activeState" to instance("root.component._Main._Done")),
+            directory = RESOURCES,
+        )
+
+        val act = trace.steps.last().acts.filterIsInstance<RaiseEventAct>().single()
+        assertThat((act.arguments.single() as LiteralBoolean).isValue).isTrue()
+    }
+
+    @Test
+    fun `an output raise asserts the value traced after it`() {
+        val trace = generate(
+            "Parameters.gamma",
+            "EnvironmentChoosesTheParameterWithTheRaise",
+            listOf(
+                raise(SET_OUTPUT_EVENT, "root.component._measure", "root.component._measure.interface._sample"),
+                parameter("root.component._measure.interface._sample._value", ReportValue.Integer(3)),
+            ),
+            mapOf("root.component._Main.activeState" to instance("root.component._Main._Holding")),
+        )
+
+        val raise = trace.steps.last().asserts.filterIsInstance<RaiseEventAct>().single()
+        assertThat((raise.arguments.single() as LiteralInteger).value).isEqualTo(3)
+    }
+
+    @Test
+    fun `a raise of an event whose parameter has no traced value carries no arguments`() {
+        val trace = generate(
+            "Parameters.gamma",
+            "EnvironmentChoosesTheParameterWithTheRaise",
+            listOf(raise(RAISE_INPUT_EVENT, "root.component._measure", "root.component._measure.interface._level")),
+            mapOf("root.component._Main.activeState" to instance("root.component._Main._Holding")),
+        )
+
+        assertThat(trace.steps.last().acts.filterIsInstance<RaiseEventAct>().single().arguments).isEmpty()
     }
 
     @Test
@@ -291,8 +357,9 @@ class GammaTraceGeneratorTest {
         values: Map<String, ReportValue>,
         elapsed: Fraction = Fraction.ZERO,
         timeUnitMilliseconds: Int = 1000,
+        directory: Path = SEMANTICS,
     ): ExecutionTrace {
-        return generateSteps(modelFile, caseName, emptyMap(), listOf(calls to values), elapsed, timeUnitMilliseconds)
+        return generateSteps(modelFile, caseName, emptyMap(), listOf(calls to values), elapsed, timeUnitMilliseconds, directory)
     }
 
     private fun generateSteps(
@@ -302,8 +369,9 @@ class GammaTraceGeneratorTest {
         steps: List<Pair<List<ReportCall>, Map<String, ReportValue>>>,
         elapsed: Fraction = Fraction.ZERO,
         timeUnitMilliseconds: Int = 1000,
+        directory: Path = SEMANTICS,
     ): ExecutionTrace {
-        val gammaPackage = gammaReader.readGammaFile(SEMANTICS.resolve(modelFile).toFile())
+        val gammaPackage = gammaReader.readGammaFile(directory.resolve(modelFile).toFile())
         val nameMap = gammaCompiler.compile(gammaPackage, temporaryDirectory.resolve("model.semantifyr"))
         val verificationCase = gammaPackage.verificationCases.single {
             it.name == caseName
@@ -341,6 +409,14 @@ class GammaTraceGeneratorTest {
         return ReportValue.Text(path)
     }
 
+    private fun parameter(
+        path: String,
+        value: ReportValue,
+        transition: String = TRACE_PARAMETER,
+    ): ReportCall {
+        return ReportCall(path, transition, mapOf("value" to value), emptyList())
+    }
+
     private fun raise(
         transition: String,
         port: String,
@@ -351,8 +427,11 @@ class GammaTraceGeneratorTest {
 
     companion object {
         private val SEMANTICS = Path("..", "models", "semantics")
+        private val RESOURCES = Path("src", "test", "resources", "GammaTraceGeneratorTest")
         private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
         private const val SET_OUTPUT_EVENT = "semantifyr::gamma::ports::Port::setOutputEvent"
+        private const val TRACE_PARAMETER = "semantifyr::gamma::events::IntegerParameter::trace"
+        private const val BOOLEAN_TRACE_PARAMETER = "semantifyr::gamma::events::BooleanParameter::trace"
         private const val FIRE = "semantifyr::gamma::statecharts::Transition::fire"
     }
 }

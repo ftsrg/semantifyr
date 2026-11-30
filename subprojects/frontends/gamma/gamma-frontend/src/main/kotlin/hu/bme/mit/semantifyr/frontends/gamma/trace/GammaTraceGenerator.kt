@@ -23,11 +23,13 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Expression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaFactory
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaUtils
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ParameterDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Region
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.State
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Step
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Transition
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Type
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.UnaryOp
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VariableDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration
@@ -105,8 +107,9 @@ class GammaTraceGenerator @Inject constructor(
         timeUnitMilliseconds: Int,
     ): Step {
         return factory.createStep().also { step ->
-            step.acts += flatten(reportStep.calls).mapNotNull {
-                createInputAct(it, paths)
+            val calls = flatten(reportStep.calls)
+            step.acts += calls.indices.mapNotNull {
+                createInputAct(calls, it, paths)
             }
             if (reportStep.elapsed != Fraction.ZERO) {
                 step.acts += createTimeElapseAct(reportStep.elapsed, timeUnitMilliseconds)
@@ -125,7 +128,8 @@ class GammaTraceGenerator @Inject constructor(
         }
     }
 
-    private fun createInputAct(call: ReportCall, paths: InstancePaths): Act? {
+    private fun createInputAct(calls: List<ReportCall>, index: Int, paths: InstancePaths): Act? {
+        val call = calls[index]
         if (call.transition !in INPUT_CALLS) {
             return null
         }
@@ -134,20 +138,24 @@ class GammaTraceGenerator @Inject constructor(
         return factory.createRaiseEventAct().also {
             it.port = port
             it.event = resolveEvent(call, paths)
+            it.arguments += createArguments(calls, index, it.event, paths)
         }
     }
 
     private fun createTraceAssertions(calls: List<ReportCall>, paths: InstancePaths): List<Expression> {
-        return flatten(calls).mapNotNull {
-            createTraceAssertion(it, paths)
+        val flattened = flatten(calls)
+        return flattened.indices.mapNotNull {
+            createTraceAssertion(flattened, it, paths)
         }
     }
 
-    private fun createTraceAssertion(call: ReportCall, paths: InstancePaths): Expression? {
+    private fun createTraceAssertion(calls: List<ReportCall>, index: Int, paths: InstancePaths): Expression? {
+        val call = calls[index]
         val receiver = paths.resolve(call.self)
         return when (val element = receiver.lastOrNull()) {
             null -> null
             is Transition -> createFiredTransitionAssertion(receiver, element)
+            is ParameterDeclaration -> null
             is PortDeclaration -> {
                 when (call.transition) {
                     in INPUT_CALLS -> null
@@ -156,6 +164,7 @@ class GammaTraceGenerator @Inject constructor(
                             it.instance = createInstanceReference(receiver)
                             it.port = element
                             it.event = resolveEvent(call, paths)
+                            it.arguments += createArguments(calls, index, it.event, paths)
                         }
                     }
                     else -> error("Traced call '${call.transition}' on port '${call.self}' is not an event raise")
@@ -183,6 +192,24 @@ class GammaTraceGenerator @Inject constructor(
             if (GammaUtils.findTransitions(from, to, null).size > 1) {
                 it.trigger = EcoreUtil.copy(transition.trigger)
             }
+        }
+    }
+
+    // the library traces an event's parameters right after its raise, so they are the calls up to the next raise
+    private fun createArguments(calls: List<ReportCall>, index: Int, event: EventDeclaration, paths: InstancePaths): List<Expression> {
+        val eventPath = (calls[index].arguments.values.single() as ReportValue.Text).value
+        val values = calls.drop(index + 1).takeWhile {
+            it.transition !in RAISE_CALLS
+        }.filter {
+            it.transition in TRACE_PARAMETERS && it.self.substringBeforeLast('.') == eventPath
+        }.associate {
+            paths.resolve(it.self).last() to it.arguments.values.single()
+        }
+        if (event.parameters.any { it !in values }) {
+            return emptyList()
+        }
+        return event.parameters.map {
+            createValue(it.type, it.name, values.getValue(it))
         }
     }
 
@@ -229,7 +256,7 @@ class GammaTraceGenerator @Inject constructor(
                     reference.variable = variable
                 }
                 it.op = ComparisonOp.EQ
-                it.right = createValue(variable, variableValue.value)
+                it.right = createValue(variable.type, variable.name, variableValue.value)
             }
         }
         return stateAssertions + variableAssertions
@@ -253,13 +280,13 @@ class GammaTraceGenerator @Inject constructor(
         }
     }
 
-    private fun createValue(variable: VariableDeclaration, value: ReportValue): Expression {
-        if (variable.type is BooleanType) {
+    private fun createValue(type: Type, name: String, value: ReportValue): Expression {
+        if (GammaUtils.resolveType(type) is BooleanType) {
             return factory.createLiteralBoolean().also {
-                it.isValue = (value as? ReportValue.Bool)?.value ?: error("Variable '${variable.name}' holds $value, not a boolean")
+                it.isValue = (value as? ReportValue.Bool)?.value ?: error("'$name' holds $value, not a boolean")
             }
         }
-        val number = (value as? ReportValue.Integer)?.value ?: error("Variable '${variable.name}' holds $value, not an integer")
+        val number = (value as? ReportValue.Integer)?.value ?: error("'$name' holds $value, not an integer")
         val literal = factory.createLiteralInteger().also {
             it.value = Math.absExact(number)
         }
@@ -323,6 +350,15 @@ class GammaTraceGenerator @Inject constructor(
         private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
         private const val SET_OUTPUT_EVENT = "semantifyr::gamma::ports::Port::setOutputEvent"
         private const val RECEIVE_INPUT_MESSAGE = "semantifyr::gamma::ports::Port::receiveInputMessage"
+        private val TRACE_PARAMETERS = setOf(
+            "semantifyr::gamma::events::IntegerParameter::trace",
+            "semantifyr::gamma::events::BooleanParameter::trace",
+        )
+        private val RAISE_CALLS = setOf(
+            RAISE_INPUT_EVENT,
+            RECEIVE_INPUT_MESSAGE,
+            SET_OUTPUT_EVENT,
+        )
         private val INPUT_CALLS = setOf(
             RAISE_INPUT_EVENT,
             RECEIVE_INPUT_MESSAGE,
