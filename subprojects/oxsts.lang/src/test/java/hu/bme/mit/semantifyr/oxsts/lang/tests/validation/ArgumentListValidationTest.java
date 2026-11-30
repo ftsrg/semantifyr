@@ -12,9 +12,12 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import org.eclipse.xtext.diagnostics.Diagnostic;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @InjectWithOxsts
 public class ArgumentListValidationTest {
@@ -69,6 +72,26 @@ public class ArgumentListValidationTest {
                     assertThat(issue.getSeverity()).isEqualTo(Severity.ERROR);
                     assertThat(issue.getOffset()).isEqualTo(source.indexOf("2)"));
                     assertThat(issue.getMessage()).contains("'fourth'");
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "inline add(second = 1, 2, 3, 4)",
+                "inline add(fourth = 1, 2, 3, 4)",
+            })
+    void positionalArgumentsAfterANamedOneGetOnlyTheOrderingError(String statement) {
+        var parsedPackage = parseHelper.parse(COUNTER.formatted(statement), CheckMode.ALL);
+
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR
+                            && !Diagnostic.LINKING_DIAGNOSTIC.equals(issue.getCode());
+                })
+                .hasSize(3)
+                .allSatisfy(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED);
                 });
     }
 
