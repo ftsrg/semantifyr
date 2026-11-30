@@ -71,7 +71,8 @@ const GRAMMAR_FILES: Record<string, unknown> = {
   'sysml': sysmlGrammar,
 } as const;
 
-function themeIdFor(colorMode: ResolvedColorMode): string {
+// the base theme under the customizations, which apply to whichever theme is current
+export function themeIdFor(colorMode: ResolvedColorMode): string {
   return colorMode === 'dark' ? 'Default Dark Modern' : 'Default Light Modern';
 }
 
