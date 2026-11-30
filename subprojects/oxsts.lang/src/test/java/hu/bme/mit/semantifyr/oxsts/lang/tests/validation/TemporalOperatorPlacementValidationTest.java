@@ -113,7 +113,9 @@ public class TemporalOperatorPlacementValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MISPLACED_TEMPORAL_OPERATOR);

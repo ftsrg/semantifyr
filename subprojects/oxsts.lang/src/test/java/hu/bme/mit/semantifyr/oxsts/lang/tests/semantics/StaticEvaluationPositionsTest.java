@@ -133,6 +133,8 @@ public class StaticEvaluationPositionsTest {
                     return text.equals(NodeModelUtils.getTokenText(NodeModelUtils.findActualNodeFor(expression)));
                 })
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("No expression " + text));
+                .orElseThrow(() -> {
+                    return new AssertionError("No expression " + text);
+                });
     }
 }

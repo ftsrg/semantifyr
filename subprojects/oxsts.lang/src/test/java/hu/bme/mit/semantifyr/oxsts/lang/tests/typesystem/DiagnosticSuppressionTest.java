@@ -38,8 +38,12 @@ public class DiagnosticSuppressionTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
-                .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .filter(issue -> {
+                    return OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode());
+                })
                 .toList();
         assertThat(typeMismatches)
                 .as("exactly one type-mismatch error should be reported for the inner arithmetic operand, "
@@ -63,8 +67,12 @@ public class DiagnosticSuppressionTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
-                .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .filter(issue -> {
+                    return OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode());
+                })
                 .toList();
         assertThat(typeMismatches)
                 .as("only the innermost bool-operand error should fire")
@@ -87,8 +95,12 @@ public class DiagnosticSuppressionTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
-                .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .filter(issue -> {
+                    return OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode());
+                })
                 .toList();
         assertThat(typeMismatches)
                 .as("only the guard type error should fire, not the branch compatibility check")
@@ -112,8 +124,12 @@ public class DiagnosticSuppressionTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
-                .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .filter(issue -> {
+                    return OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode());
+                })
                 .toList();
         assertThat(typeMismatches)
                 .as("only the innermost comparison error should fire")

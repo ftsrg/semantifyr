@@ -104,7 +104,9 @@ public class LoopVariableWriteValidationTest {
     private static void assertOnlyLoopVariableWriteAt(WrappedOxstsPackage parsedPackage, int line) {
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT);

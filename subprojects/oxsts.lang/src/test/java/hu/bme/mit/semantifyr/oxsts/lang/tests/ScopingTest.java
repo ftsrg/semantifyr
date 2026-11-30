@@ -288,7 +288,9 @@ public class ScopingTest {
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertHasValidationIssue(OxstsIssueCodes.MULTIPLE_INHERITANCE, "'Right'");
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .allSatisfy(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MULTIPLE_INHERITANCE);
                     assertThat(issue.getLineNumber()).isEqualTo(4);

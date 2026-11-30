@@ -154,7 +154,9 @@ public class ConstantExpressionEvaluatorTest {
             })
     void realArithmeticWithoutAnExactValueHasNoConstantValue(String expressionText, String reason) {
         var initializer = parseRatioInitializer(expressionText);
-        assertThatThrownBy(() -> constantExpressionEvaluatorProvider.evaluate(initializer))
+        assertThatThrownBy(() -> {
+                    constantExpressionEvaluatorProvider.evaluate(initializer);
+                })
                 .isInstanceOf(EvaluationFailureException.class)
                 .hasMessageContaining(reason);
     }
@@ -229,7 +231,9 @@ public class ConstantExpressionEvaluatorTest {
     void divisorsReadingTheStateHaveNoConstantValue(String expressionText) {
         var initializer = parseInitializerBesideAVariable(expressionText);
 
-        assertThatThrownBy(() -> constantExpressionEvaluatorProvider.evaluate(initializer))
+        assertThatThrownBy(() -> {
+                    constantExpressionEvaluatorProvider.evaluate(initializer);
+                })
                 .isInstanceOf(EvaluationFailureException.class);
     }
 

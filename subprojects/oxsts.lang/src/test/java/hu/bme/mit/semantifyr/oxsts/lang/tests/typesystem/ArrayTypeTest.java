@@ -206,7 +206,9 @@ public class ArrayTypeTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .extracting(Issue::getCode, Issue::getLineNumber)
                 .containsExactly(tuple(OxstsIssueCodes.TYPE_MISMATCH, 7), tuple(OxstsIssueCodes.TYPE_MISMATCH, 8));
     }
