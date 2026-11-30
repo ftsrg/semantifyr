@@ -29,6 +29,7 @@ class SysMLCorpusTest {
                 SysMLv2FrontendTestHelper.EXAMPLES_ROOT,
                 SysMLv2FrontendTestHelper.SEMANTICS_ROOT,
                 SysMLv2FrontendTestHelper.TESTS_ROOT,
+                Path("..", "models", "smoke"),
             )
         }
 

@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import hu.bme.mit.semantifyr.verifier.CaseManifest
+import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.walk
@@ -35,6 +37,22 @@ class GammaManifestTest {
         return caseDeclaration.findAll(source).map {
             it.groupValues[1]
         }.toList()
+    }
+
+    @ParameterizedTest
+    @MethodSource("manifestDirectories")
+    fun `the manifest lists every model file that declares cases`(directory: Path) {
+        val modelFiles = directory.walk().filter {
+            it.extension == "gamma" && declaredCases(it).isNotEmpty()
+        }.map {
+            directory.relativize(it).invariantSeparatorsPathString
+        }.toList()
+
+        assertThat(
+            CaseManifest.load(directory).models.map {
+                it.file
+            },
+        ).containsExactlyInAnyOrderElementsOf(modelFiles)
     }
 
     @ParameterizedTest
