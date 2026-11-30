@@ -358,11 +358,11 @@ class BackAnnotationFidelityTest {
             entry("value", ReportValue.Integer(2)),
         )
         assertThat(annotated.trace.variables).noneSatisfy {
-            assertThat(it.variable).contains(TransitionTracerNames.ARGUMENT_PREFIX)
+            assertThat(it.variable).contains(argument)
         }
         assertThat(annotated.trace.states).allSatisfy { state ->
             assertThat(state.values.keys).noneSatisfy {
-                assertThat(it).contains(TransitionTracerNames.ARGUMENT_PREFIX)
+                assertThat(it).contains(argument)
             }
         }
     }

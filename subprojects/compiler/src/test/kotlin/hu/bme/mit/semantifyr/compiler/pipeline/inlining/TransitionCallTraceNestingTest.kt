@@ -87,9 +87,7 @@ class TransitionCallTraceNestingTest : InliningTestBase() {
                 return "${serializer.serialize(trace.self)}.${trace.transitionDeclaration.name}"
             }
 
-            inlined.inlinedOxsts.variables.filter {
-                TransitionTracerNames.isTracerName(it.name)
-            }.map {
+            inlined.transitionCallTraces.tracerVariables.map {
                 val trace = inlined.transitionCallTraces.getTransitionCallTrace(it)
                 nameOf(trace) to trace.parent?.let { parent -> nameOf(parent) }
             }
