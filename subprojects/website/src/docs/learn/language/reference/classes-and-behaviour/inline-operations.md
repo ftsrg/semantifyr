@@ -145,7 +145,7 @@ class Counters {
 }
 ```
 
-The instances come in the order their features are declared. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`.
+The instances come in the order their features are declared. A feature bound to an array of instances, as in `refers picked: Counter[0..*] = [second, first]`, gives the instances in the array's order, each once. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`.
 
 ## `inline for choice`
 

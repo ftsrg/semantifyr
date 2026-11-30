@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality
@@ -368,11 +369,20 @@ class InlineOperationExpander @Inject constructor(
         return inlinedChoice
     }
 
+    private fun instancesOf(evaluation: ArrayEvaluation, rangeExpression: Expression): Set<Instance> {
+        return evaluation.elements.flatMapTo(LinkedHashSet()) {
+            (it as? InstanceEvaluation)?.instances ?: sourceError(rangeExpression, "inline for range must evaluate to instances or a bounded range; got an array of ${it::class.simpleName}")
+        }
+    }
+
     private fun enumerateLoopRange(rangeExpression: Expression, instance: Instance): List<Expression> {
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
         val evaluation = evaluator.evaluate(rangeExpression)
         return when (evaluation) {
             is InstanceEvaluation -> evaluation.instances.map {
+                instanceReferenceProvider.getReference(it)
+            }
+            is ArrayEvaluation -> instancesOf(evaluation, rangeExpression).map {
                 instanceReferenceProvider.getReference(it)
             }
             is RangeEvaluation -> {
