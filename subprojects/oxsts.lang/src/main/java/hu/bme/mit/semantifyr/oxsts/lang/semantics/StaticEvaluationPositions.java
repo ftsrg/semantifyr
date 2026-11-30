@@ -50,7 +50,6 @@ public class StaticEvaluationPositions {
                 || (container instanceof Argument argument && argument.eContainer() instanceof CallSuffixExpression));
     }
 
-    // null where the compiler evaluates the expression at run time
     public Position positionOf(Expression expression) {
         EObject current = expression;
         while (current instanceof Expression currentExpression && !isOutermost(currentExpression)) {

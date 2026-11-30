@@ -25,7 +25,6 @@ import org.eclipse.xtext.resource.ISelectable;
 import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.impl.ScopeBasedSelectable;
 
-// The names a package-level reference sees, besides the global index: its file, its own package and its imports.
 public class PackageLevelNames {
 
     public record ImportSelectables(List<ISelectable> implicitImports, List<ISelectable> explicitImports) {}

@@ -28,7 +28,6 @@ import org.eclipse.xtext.validation.EValidatorRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// The checks of one concern, composed into OxstsValidator through @ComposedChecks.
 public abstract class ComposedOxstsValidator extends AbstractDeclarativeValidator {
 
     private static final Logger logger = LoggerFactory.getLogger(OxstsValidator.class);
