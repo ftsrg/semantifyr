@@ -183,6 +183,8 @@ public class RecordValidator extends ComposedOxstsValidator {
             case FEATURE_BINDING -> "a feature binding";
             case MULTIPLICITY_BOUND -> "a multiplicity";
             case ANNOTATION_ARGUMENT -> "an annotation argument";
+            // the compiler substitutes a static argument as written
+            case STATIC_ARGUMENT -> null;
             // the compiler evaluates a variable's initializer through the record's fields
             case VARIABLE_INITIALIZER -> null;
         };

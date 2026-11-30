@@ -55,6 +55,9 @@ public class StaticEvaluationPositionsTest {
                 prop twice(value: int): int {
                     return value * 2
                 }
+                prop below(static limit: int): bool {
+                    return count < limit
+                }
                 redefine tran {
                     var local: int := count + 2
                     inline if (size > 8) {
@@ -66,6 +69,7 @@ public class StaticEvaluationPositionsTest {
                     for (other in 2..size) {
                         count := other
                     }
+                    assume(below(9))
                 }
             }
             """);
@@ -82,6 +86,7 @@ public class StaticEvaluationPositionsTest {
                 "5         | VARIABLE_INITIALIZER",
                 "size - 1  | MULTIPLICITY_BOUND",
                 "7         | ANNOTATION_ARGUMENT",
+                "9         | STATIC_ARGUMENT",
             })
     void anOutermostExpressionInAStaticPositionHasThatPosition(String text, Position position) {
         var expression = expression(text);
