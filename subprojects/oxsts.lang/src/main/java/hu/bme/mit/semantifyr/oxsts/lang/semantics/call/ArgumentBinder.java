@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.call;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
@@ -70,11 +69,7 @@ public class ArgumentBinder {
         if (typeSpecification == null) {
             return false;
         }
-        try {
-            return multiplicityRangeEvaluator.evaluate(typeSpecification).getLowerBound() == 0;
-        } catch (EvaluationFailureException | IllegalArgumentException _) {
-            // a bound that does not evaluate carries its own diagnostic
-            return false;
-        }
+        var range = multiplicityRangeEvaluator.evaluateOrNull(typeSpecification);
+        return range != null && range.getLowerBound() == 0;
     }
 }

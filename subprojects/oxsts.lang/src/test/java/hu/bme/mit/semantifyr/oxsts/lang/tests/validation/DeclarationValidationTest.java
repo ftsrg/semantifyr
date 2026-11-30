@@ -12,6 +12,8 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import java.util.ArrayList;
+import org.apache.logging.log4j.core.LogEvent;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -509,17 +511,21 @@ public class DeclarationValidationTest {
 
     @Test
     void callingAVariableIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var count: int := 0
-                var result: int := 0
-                redefine tran {
-                    result := count()
-                }
-            }
-            """, CheckMode.ALL);
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return parseHelper.parse("""
+                    package test
+                    class Holder {
+                        var count: int := 0
+                        var result: int := 0
+                        redefine tran {
+                            result := count()
+                        }
+                    }
+                    """, CheckMode.ALL);
+        });
 
+        assertThat(loggedErrors).isEmpty();
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, 6);
     }

@@ -10,8 +10,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator;
@@ -71,11 +69,8 @@ public class ClockValidator extends ComposedOxstsValidator {
         }
         var typeSpecification = variableDeclaration.getTypeSpecification();
         if (typeSpecification.getMultiplicity() != null) {
-            RangeEvaluation range;
-            try {
-                range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-            } catch (EvaluationFailureException | IllegalArgumentException _) {
-                // a multiplicity that does not evaluate carries its own diagnostic
+            var range = multiplicityRangeEvaluator.evaluateOrNull(typeSpecification);
+            if (range == null) {
                 return;
             }
             if (range.getLowerBound() != 1 || range.getUpperBound() != 1) {

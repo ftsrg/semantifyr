@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.write.WriteTargetAnalysis;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineCall;
@@ -33,6 +34,9 @@ public class WriteValidator extends ComposedOxstsValidator {
 
     @Check
     public void noAssignmentsToConstants(AssignmentOperation assignmentOperation) {
+        if (namesUnresolvedElement(assignmentOperation.getReference())) {
+            return;
+        }
         var written = writeTargetAnalysis.writtenDeclaration(assignmentOperation.getReference());
         if (written instanceof ParameterDeclaration parameter) {
             rejectParameterWrite(parameter, assignmentOperation, OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE);
@@ -49,7 +53,7 @@ public class WriteValidator extends ComposedOxstsValidator {
     @Check
     public void checkHavocTargetIsVariable(HavocOperation havocOperation) {
         var reference = havocOperation.getReference();
-        if (reference == null) {
+        if (reference == null || namesUnresolvedElement(reference)) {
             return;
         }
         // a havoc names a whole variable
@@ -64,6 +68,17 @@ public class WriteValidator extends ComposedOxstsValidator {
                     0,
                     OxstsIssueCodes.INCORRECT_ASSIGNMENT);
         }
+    }
+
+    // an unresolved name carries its own linking diagnostic
+    private static boolean namesUnresolvedElement(Expression target) {
+        return switch (WriteTargetAnalysis.withoutIndexing(target)) {
+            case ElementReference reference ->
+                reference.getElement() == null || reference.getElement().eIsProxy();
+            case NavigationSuffixExpression navigation ->
+                navigation.getMember() == null || navigation.getMember().eIsProxy();
+            case null, default -> false;
+        };
     }
 
     // a runtime argument binds to a local before the body and a compile-time one is substituted, so the write is lost

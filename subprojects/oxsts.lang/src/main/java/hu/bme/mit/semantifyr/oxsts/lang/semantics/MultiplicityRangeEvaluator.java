@@ -39,6 +39,14 @@ public class MultiplicityRangeEvaluator {
                 () -> compute(typeSpecification));
     }
 
+    public RangeEvaluation evaluateOrNull(TypeSpecification typeSpecification) {
+        try {
+            return evaluate(typeSpecification);
+        } catch (EvaluationFailureException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     protected RangeEvaluation compute(TypeSpecification typeSpecification) {
         var multiplicity = typeSpecification.getMultiplicity();
 

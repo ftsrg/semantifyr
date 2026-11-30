@@ -8,8 +8,6 @@ package hu.bme.mit.semantifyr.oxsts.lang.validation;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral;
@@ -163,14 +161,8 @@ public class VariableValidator extends ComposedOxstsValidator {
                 || variableDeclaration.eContainer() instanceof RecordDeclaration) {
             return;
         }
-        RangeEvaluation range;
-        try {
-            range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (EvaluationFailureException | IllegalArgumentException _) {
-            // a size that does not evaluate carries its own diagnostic
-            return;
-        }
-        if (range.isPerInstance()) {
+        var range = multiplicityRangeEvaluator.evaluateOrNull(typeSpecification);
+        if (range != null && range.isPerInstance()) {
             acceptError(
                     "The size of local array '"
                             + variableDeclaration.getName()

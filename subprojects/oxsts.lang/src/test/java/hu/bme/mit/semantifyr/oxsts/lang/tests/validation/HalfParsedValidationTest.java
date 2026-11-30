@@ -135,4 +135,43 @@ public class HalfParsedValidationTest {
                     assertThat(issue.getCode()).isIn(Diagnostic.SYNTAX_DIAGNOSTIC, Diagnostic.LINKING_DIAGNOSTIC);
                 });
     }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "inline missing()",
+                "flag := missing()",
+                "missing := true",
+                "worker.missing := true",
+                "havoc(missing)",
+                "havoc(worker.missing)",
+            })
+    void anUnresolvedNameReportsOnlyItsLinkingError(String statement) {
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return packageParseHelper.parse("""
+                    package test
+                    class Worker {
+                        var done: bool := false
+                    }
+                    class Host {
+                        contains worker: Worker
+                        var flag: bool := false
+                        redefine tran {
+                            %s
+                        }
+                    }
+                    """.formatted(statement), CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .singleElement()
+                .satisfies(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(Diagnostic.LINKING_DIAGNOSTIC);
+                });
+    }
 }

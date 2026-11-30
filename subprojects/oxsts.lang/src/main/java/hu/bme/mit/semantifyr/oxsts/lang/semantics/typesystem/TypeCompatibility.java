@@ -10,7 +10,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -296,12 +295,7 @@ public class TypeCompatibility {
         if (typeSpecification.getMultiplicity() == null) {
             return false;
         }
-        try {
-            return isArray(multiplicityRangeEvaluator.evaluate(typeSpecification));
-        } catch (EvaluationFailureException | IllegalArgumentException _) {
-            // a size that does not evaluate carries its own diagnostic
-            return false;
-        }
+        return isArray(multiplicityRangeEvaluator.evaluateOrNull(typeSpecification));
     }
 
     // a class- or feature-typed expression denotes instances, which compare by identity, not slot by slot

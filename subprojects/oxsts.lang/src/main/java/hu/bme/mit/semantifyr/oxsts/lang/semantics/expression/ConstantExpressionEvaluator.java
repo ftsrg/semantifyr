@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.math.BigDecimal;
 import org.eclipse.emf.ecore.EObject;
@@ -262,8 +261,7 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
 
     public ExpressionEvaluation evaluateElement(NamedElement element) {
         if (element.eIsProxy()) {
-            throw new IllegalStateException(
-                    SourceLocation.prefixFor(element) + "Element could not be resolved (unresolved proxy).");
+            throw EvaluationFailureException.at(element, "Element could not be resolved (unresolved proxy).");
         }
 
         return getElementValueEvaluator(element).evaluate(element);
