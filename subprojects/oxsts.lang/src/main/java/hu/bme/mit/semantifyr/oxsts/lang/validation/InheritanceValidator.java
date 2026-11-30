@@ -52,7 +52,7 @@ public class InheritanceValidator extends ComposedOxstsValidator {
     @Inject
     private BuiltinAnnotationHandler builtinAnnotationHandler;
 
-    // TODO: blocked while a concrete class may declare a `features` slot that its subsetters fill
+    // TODO: implement
     //    @Check
     //    public void featuresMustBeInAbstractClass(FeatureDeclaration featureDeclaration) {
     //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
@@ -64,7 +64,7 @@ public class InheritanceValidator extends ComposedOxstsValidator {
     //        }
     //    }
 
-    // TODO: blocked until a feature can be declared abstract, which no feature kind marks today
+    // TODO: implement
     //    @Check
     //    public void featuresMustBeInAbstractFeatures(FeatureDeclaration featureDeclaration) {
     //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
@@ -182,7 +182,7 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         }
     }
 
-    // TODO: blocked while a feature block holds only features and cannot redefine a transition or property
+    // TODO: implement
     //    @Check
     //    public void
     // allInheritedAbstractMembersMustBeRealizedInNonAbstractFeature(FeatureDeclaration
