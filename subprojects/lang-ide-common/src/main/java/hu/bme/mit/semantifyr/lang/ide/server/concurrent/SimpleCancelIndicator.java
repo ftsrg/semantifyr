@@ -12,7 +12,7 @@ import org.eclipse.xtext.util.CancelIndicator;
 
 public class SimpleCancelIndicator implements CancelIndicator, CancelChecker {
 
-    private boolean state = false;
+    private volatile boolean state = false;
 
     @Override
     public void checkCanceled() {
