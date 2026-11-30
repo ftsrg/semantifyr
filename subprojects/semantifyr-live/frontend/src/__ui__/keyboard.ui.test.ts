@@ -119,17 +119,21 @@ describe('the keyboard', () => {
   })
 
   for (const view of ['embed', 'edit-only']) {
-    test(`leaves the editor of an embed by Tab, in the ${view} view`, async ({ ui }) => {
+    test(`indents by Tab in the editor of an embed, in the ${view} view`, async ({ ui }) => {
       const page = await ui.open(`/language/level-crossing?library=gamma&view=${view}`)
       await expect.poll(async () => {
         return page.locator('.view-lines').first().innerText()
       }).toContain('package')
-      // the embed sets the editor's options once its runtime starts, which may follow the first text
+      await page.locator('.view-lines').first().click()
       await expect.poll(async () => {
-        await page.locator('.view-lines').first().click()
-        expect(await focused(page)).toBe('editor')
-        return tabFromText(page)
-      }).toMatch(LEFT)
+        return editorLabel(page)
+      }).toContain('Tab indents')
+      const before = (await page.locator('.view-lines').first().innerText()).length
+      await page.keyboard.press('Tab')
+      expect(await focused(page)).toBe('editor')
+      await expect.poll(async () => {
+        return (await page.locator('.view-lines').first().innerText()).length
+      }).toBeGreaterThan(before)
     })
   }
 })

@@ -45,8 +45,6 @@ export interface TabbedEditorOptions {
   openAt?: LiveEditorLines
   // called once the model is shown, scrolled to its lines
   onShown?: () => void
-  // Tab moves the focus out of the model too, as in an embed
-  tabLeaves?: boolean
 }
 
 export interface TabbedEditor {
@@ -184,9 +182,9 @@ export function bindTabbedEditor(options: TabbedEditorOptions): TabbedEditor {
     const takesText = (target: TextModel): boolean => {
       return target === model ? !modelLocked() : !(options.touchInput?.get() ?? false)
     }
-    // Tab leaves an embed and a document that takes no typing; the full editor's model keeps Tab for indenting and names the key that frees it
+    // Tab leaves a document that takes no typing; the model keeps Tab for indenting and names the key that frees it
     const keyboardOptionsOf = (target: TextModel): monacoEditor.IEditorOptions => {
-      if (options.tabLeaves === true || target !== model || modelLocked()) {
+      if (target !== model || modelLocked()) {
         return { tabFocusMode: true, ariaLabel: 'Editor content' }
       }
       return { tabFocusMode: false, ariaLabel: `Editor content. Tab indents; ${tabHint(tabFocusKey())}.` }
