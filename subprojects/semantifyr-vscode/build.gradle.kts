@@ -6,6 +6,7 @@
 
 import com.github.gradle.node.pnpm.task.PnpmTask
 import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.backendRunService
 import hu.bme.mit.semantifyr.gradle.readsPackage
 import hu.bme.mit.semantifyr.gradle.registerPnpmCheck
 import hu.bme.mit.semantifyr.gradle.runsWithTheta
@@ -92,6 +93,7 @@ tasks.register<PnpmTask>("endToEndTest") {
     inputs.files(bundleExtension).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(isolated.rootProject.projectDirectory.file("oxsts-test-models/smoke/smoke.semantifyr")).withPathSensitivity(PathSensitivity.RELATIVE)
     runsWithTheta()
+    usesService(backendRunService())
 
     pnpmCommand = listOf("run", "test:end-to-end")
     environment.put(
