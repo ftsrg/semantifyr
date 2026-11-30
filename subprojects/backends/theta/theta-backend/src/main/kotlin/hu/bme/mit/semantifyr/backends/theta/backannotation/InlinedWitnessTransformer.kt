@@ -51,7 +51,7 @@ class InlinedWitnessTransformer @Inject constructor(
             val variable = resolver.stateVariableOf(variableValue.variableDeclaration.name) ?: return null
             return WitnessStateValue(
                 variable,
-                xstsExpressionToOxstsExpressionTransformer.transform(variableValue.value, variable),
+                xstsExpressionToOxstsExpressionTransformer.transform(variableValue.value),
             )
         }
     }
