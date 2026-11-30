@@ -31,6 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.lsp4j.ClientCapabilities;
+import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.CompletionItemKind;
+import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.ExecuteCommandCapabilities;
@@ -40,9 +43,11 @@ import org.eclipse.lsp4j.InitializedParams;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.MessageActionItem;
 import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.ProgressParams;
 import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.ShowMessageRequestParams;
+import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
 import org.eclipse.lsp4j.WorkDoneProgressCreateParams;
 import org.eclipse.lsp4j.WorkspaceClientCapabilities;
@@ -144,6 +149,64 @@ class GammaTraceLanguageServerTest {
         assertThat(result.status()).isEqualTo(CompiledOxstsResult.ERRORED);
         assertThat(result.oxsts()).isNull();
         assertThat(result.message()).startsWith("The model has a syntax error");
+    }
+
+    @Test
+    void aStateAtomOffersTheRegionsOfTheTypedInstance() throws Exception {
+        assertThat(completedElementsOfStateAtom("pump.")).containsExactly("Flow");
+    }
+
+    @Test
+    void aStateAtomOffersTheStatesOfTheTypedRegion() throws Exception {
+        assertThat(completedElementsOfStateAtom("motor.Main.")).containsExactly("Idle", "Running");
+    }
+
+    private List<String> completedElementsOfStateAtom(String typed) throws Exception {
+        initialize();
+        var model = workspace.resolve("Plant.gamma");
+        var text = """
+                package Plant
+
+                statechart Motor {
+                    region Main {
+                        initial MainInitial
+                        state Idle
+                        state Running
+                    }
+                    transition from MainInitial to Idle
+                }
+
+                statechart Pump {
+                    region Flow {
+                        initial FlowInitial
+                        state Off
+                        state On
+                    }
+                    transition from FlowInitial to Off
+                }
+
+                sync Plant {
+                    component motor : Motor
+                    component pump : Pump
+                }
+
+                verification case Reachable of Plant {
+                    EF state %s
+                }
+                """.formatted(typed);
+        languageServer.didOpen(new DidOpenTextDocumentParams(new TextDocumentItem(uri(model), "gamma", 1, text)));
+        client.awaitDiagnostics(model);
+        var line = text.substring(0, text.indexOf("state " + typed)).split("\n", -1).length - 1;
+        var character = text.lines().toList().get(line).length();
+
+        var completion = languageServer
+                .completion(new CompletionParams(new TextDocumentIdentifier(uri(model)), new Position(line, character)))
+                .get(1, TimeUnit.MINUTES);
+
+        return completion.getRight().getItems().stream()
+                .filter(it -> it.getKind() != CompletionItemKind.Keyword)
+                .map(CompletionItem::getLabel)
+                .toList();
     }
 
     private Object executeCommand(String command, Object argument) throws Exception {
