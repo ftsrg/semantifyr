@@ -185,6 +185,24 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
     }
 
     @Test
+    suspend fun `a variable with an explicit multiplicity of one is a scalar`() {
+        val lines = xstsLines(
+            """
+                var counter : int[1] := 0
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(lines).contains("var counter: integer = 0")
+    }
+
+    @Test
     suspend fun `a variable without an initializer is rejected`() {
         val exception = assertThrows<IllegalStateException> {
             xsts(
@@ -414,6 +432,42 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
         )
 
         assertThat(lines).contains("prop { !__semantifyr_initialized || !( color == test\$\$colors\$\$Color.Green )")
+    }
+
+    @Test
+    suspend fun `an EF property over a negation parenthesizes the inner negation`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    EF !flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !( !flag )")
+    }
+
+    @Test
+    suspend fun `an AG property over a double negation parenthesizes the inner negation`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG !!flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !( !flag )")
     }
 
     @Test
