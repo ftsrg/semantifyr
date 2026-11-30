@@ -146,7 +146,6 @@ export interface Live {
   // a new session for the open document, after the server ended the last one
   restartSession: () => void
   disconnect: () => Promise<void>
-  refreshCases: () => void
   verifyAll: () => void
   verifyCase: (caseId: string) => void
   cancelVerification: () => void
@@ -555,9 +554,6 @@ export function createLive(options: LiveOptions): Live {
     },
     disconnect: async () => {
       await workspace.get().runtime?.disconnect()
-    },
-    refreshCases: () => {
-      void verification.discover()
     },
     verifyAll: verification.verifyAll,
     verifyCase: verification.verifyCase,
