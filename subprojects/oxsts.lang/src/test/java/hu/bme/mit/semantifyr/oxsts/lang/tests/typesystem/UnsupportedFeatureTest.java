@@ -161,6 +161,70 @@ public class UnsupportedFeatureTest {
     }
 
     @Test
+    void writeThroughNonStaticParameterIsRejected() {
+        var parsedPackage = parseHelper.parse(WORKERS + """
+            class Team {
+                contains lead: Worker
+                tran finish(worker: Worker) {
+                    worker.done := true
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 15);
+    }
+
+    @Test
+    void havocThroughAChainOfANonStaticParameterIsRejected() {
+        var parsedPackage = parseHelper.parse(WORKERS + """
+            class Team {
+                contains lead: Worker
+                tran finish(worker: Worker) {
+                    havoc(worker.part.done)
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 15);
+    }
+
+    @Test
+    void optionalReadThroughNonStaticParameterIsRejected() {
+        var parsedPackage = parseHelper.parse(WORKERS + """
+            class Team {
+                var seen: bool := false
+                tran look(worker: Worker[0..1]) {
+                    seen := worker?.done
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 15);
+    }
+
+    @Test
+    void writeThroughStaticParameterPasses() {
+        var parsedPackage = parseHelper.parse(WORKERS + """
+            class Team {
+                contains lead: Worker
+                tran finish(static worker: Worker) {
+                    worker.done := true
+                    havoc(worker.part.done)
+                }
+                redefine tran {
+                    inline finish(lead)
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationErrors();
+    }
+
+    @Test
     void callsThroughVariablesPass() {
         var parsedPackage = parseHelper.parse(WORKERS + """
             class Team {
