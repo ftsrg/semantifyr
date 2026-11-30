@@ -1,15 +1,6 @@
-// SPDX-FileCopyrightText: The contributors to the Gamma project
 // SPDX-FileCopyrightText: 2023-2026 The Semantifyr Authors
 //
-// SPDX-License-Identifier: EPL-1.0
-
-doc
-/*
- * A spacecraft that sends its data to a ground station while it manages its battery.
- * The station pings the spacecraft when it starts operating and every ten seconds after; the spacecraft then transmits while it has data and charge, and its battery recharges in a parallel region.
- * The spacecraft starts a transmission only while it is not recharging; its charge and its data change in steps of ten.
- * The cases ask whether a transmission can start, whether the charge ever falls below 40, and whether the spacecraft can transmit while it recharges.
- */
+// SPDX-License-Identifier: EPL-2.0
 
 private import ScalarValues::Integer;
 private import ScalarValues::Boolean;
@@ -41,11 +32,13 @@ part def GroundStation {
                 first Waiting
                 accept Data via dataPort
                 if receivedData < 100
-                do assign receivedData := receivedData + 10
+                do assign receivedData := receivedData + 1
                 then Waiting;
         }
 
         transition first Operation accept after 10 [s] then Operation;
+
+        // transition first Operation accept : StopCommand via commandPort then Idle;
     }
 }
 
@@ -80,7 +73,7 @@ part def Spacecraft {
                         accept after 4 [s] 
                         if not (data <= 0 or batteryCharge <= 40) 
                         do action {
-                            assign data := data - 10;
+                            assign data := data - 1;
                             send new Data() via dataPort;
                         }
                         then Sending;
@@ -94,7 +87,7 @@ part def Spacecraft {
                         first Consuming 
                         accept after 2 [s] 
                         if not (batteryCharge <= 40) 
-                        do assign batteryCharge := batteryCharge - 10
+                        do assign batteryCharge := batteryCharge - 1
                         then Consuming;
                 }
             }
@@ -103,6 +96,12 @@ part def Spacecraft {
                 first Transmitting
                 accept after 4 [s] 
                 if data <= 0 or batteryCharge <= 40
+                then WaitingPing;
+
+            transition 
+                first Transmitting
+                accept after 4 [s] 
+                if batteryCharge <= 40
                 then WaitingPing;
         }
 
@@ -127,7 +126,7 @@ part def Spacecraft {
                 first Recharging 
                 accept after 3 [s]
                 if batteryCharge < 100
-                do assign batteryCharge := batteryCharge + 10 
+                do assign batteryCharge := batteryCharge + 1
                 then Recharging;
 
             transition 
@@ -139,14 +138,18 @@ part def Spacecraft {
     }
 }
 
-item def Data;
+item def Data {
+    // Internal attributes are not yet supported!
+    //attribute value: Integer;
+}
 
-item def PingCommand;
-item def StartCommand;
+item def Command;
+item def PingCommand :> Command;
+item def StopCommand :> Command;
+item def StartCommand :> Command;
 
 port def CommandPort {
-    in item ping: PingCommand;
-    in item start: StartCommand;
+    in item command: Command;
 }
 port def DataPort {
     out item data: Data;
@@ -162,49 +165,6 @@ part def Mission {
 
     flow from groundStation.spacecraftCommandPort to spacecraft.commandPort;
     flow from spacecraft.dataPort to groundStation.dataPort;
-}
-
-verification def TransmissionCanStart {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(mission.spacecraft.Behaviour.Communication.Transmitting)
-                )
-            }
-        }
-    }
-}
-
-verification def ChargeNeverBelow40 {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                mustAlways(
-                    mission.spacecraft.batteryCharge >= 40
-                )
-            }
-        }
-    }
-}
-
-verification def CanTransmitWhileRecharging {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(mission.spacecraft.Behaviour.Communication.Transmitting)
-                    and isStateActive(mission.spacecraft.Behaviour.Battery.Recharging)
-                )
-            }
-        }
-    }
 }
 
 verification def StationBehaviorIdleReachable {
@@ -271,6 +231,20 @@ verification def SpacecraftBehaviorCommunicationWaitingPingReachable {
             require constraint {
                 eventually(
                     isStateActive(mission.spacecraft.Behaviour.Communication.WaitingPing)
+                )
+            }
+        }
+    }
+}
+
+verification def SpacecraftBehaviorCommunicationTransmittingReachable {
+    subject mission: Mission;
+
+    objective {
+        verify requirement {
+            require constraint {
+                eventually(
+                    isStateActive(mission.spacecraft.Behaviour.Communication.Transmitting)
                 )
             }
         }
@@ -761,6 +735,20 @@ verification def SpacecraftBatteryAlwaysAbove30 {
             require constraint {
                 mustAlways(
                     mission.spacecraft.batteryCharge >= 30
+                )
+            }
+        }
+    }
+}
+
+verification def SpacecraftBatteryAlwaysAbove40 {
+    subject mission: Mission;
+
+    objective {
+        verify requirement {
+            require constraint {
+                mustAlways(
+                    mission.spacecraft.batteryCharge >= 40
                 )
             }
         }

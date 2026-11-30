@@ -8,7 +8,7 @@ import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { failing, LAMP_CASES, passing, type StatedCase } from './fake/defaults'
-import { casesListed, editor, results, servedExample, statesOf, test, type Ui } from './harness'
+import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
 // a Gamma run writes the case's Gamma trace beside its witness
 function withGammaTrace(stated: StatedCase): StatedCase {
@@ -33,7 +33,10 @@ trace ${name}Trace of ${name} {
 const GAMMA_CASES = LAMP_CASES.map(withGammaTrace)
 
 // named as the Semantifyr model the served SysML level crossing maps to names its cases
-const SYSML_CASES = servedExample('sysml', 'level-crossing').cases.map((name, index) => {
+const SYSML_CASES = [
+  'BarrierDownWhileTrainInCrossing',
+  'TwoTrainsCanBeInTheCrossing',
+].map((name, index) => {
   const id = `semantifyr::sysml::model::${name}`
   return index === 0 ? failing(id, index) : passing(id, index)
 })

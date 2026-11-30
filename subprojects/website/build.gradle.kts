@@ -120,15 +120,6 @@ val pnpmAssemble = tasks.register<PnpmTask>("pnpmAssemble") {
     configureSharedInputs()
     inputs.property("liveBackendUrl", providers.environmentVariable("SEMANTIFYR_LIVE_URL").orElse(""))
     inputs.files(sourceAliasDirectories).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(
-        listOf(
-            "subprojects/frontends/gamma/models/examples",
-            "subprojects/frontends/sysml/models/examples",
-            "subprojects/website/models/examples",
-        ).map {
-            isolated.rootProject.projectDirectory.dir(it)
-        },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneBrandingAssets).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneApiDocs).withPathSensitivity(PathSensitivity.RELATIVE)
 

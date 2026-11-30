@@ -5,8 +5,8 @@
  */
 
 import { addressNameOf } from '@semantifyr/editor-common'
-import { servedExamples } from '@semantifyr/editor-common/examples'
 
+import { servedExamples } from './servedExamples'
 import { exampleDescription, exampleTitle, LANGUAGES } from './texts'
 
 export interface ExamplePage {
@@ -24,11 +24,13 @@ export function withHead(html: string, title: string, description: string): stri
 
 // a preview of a shared link reads the page's head without running it, so each example's address gets a page whose head names the model
 export function examplePages(template: string): ExamplePage[] {
-  return servedExamples.map((example) => {
-    const language = LANGUAGES[example.language]?.name ?? example.language
-    return {
-      fileName: `${addressNameOf(example.language)}/${example.id}/index.html`,
-      source: withHead(template, exampleTitle(example.label, language), exampleDescription(example.label, language, example.description ?? null)),
-    }
+  return Object.entries(servedExamples).flatMap(([language, examples]) => {
+    const name = LANGUAGES[language]?.name ?? language
+    return examples.map((example) => {
+      return {
+        fileName: `${addressNameOf(language)}/${example.id}/index.html`,
+        source: withHead(template, exampleTitle(example.label, name), exampleDescription(example.label, name, example.description ?? null)),
+      }
+    })
   })
 }

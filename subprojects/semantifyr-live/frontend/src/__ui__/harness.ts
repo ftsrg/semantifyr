@@ -7,8 +7,7 @@
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
 import { expect, inject, test as base } from 'vitest'
 
-import { servedExamples, type ExampleLanguage, type ServedExample } from '@semantifyr/editor-common/examples'
-
+import { servedExamples, type ExampleLanguage, type ServedExample } from '../servedExamples'
 import { compiledLabel, LANGUAGES, PRODUCT_NAME } from '../texts'
 import { launchTestBrowser } from '../testBrowser'
 import { keepEvidence, recordEvidence } from './evidence'
@@ -17,11 +16,11 @@ import { FakeBackend } from './fake/backend'
 export const LIVE_URL = inject('liveUrl')
 
 export function servedExample(language: ExampleLanguage, id: string): ServedExample {
-  const example = servedExamples.find((candidate) => {
-    return candidate.language === language && candidate.id === id
+  const example = servedExamples[language].find((candidate) => {
+    return candidate.id === id
   })
   if (example === undefined) {
-    throw new Error(`the registry serves no ${language} example ${id}`)
+    throw new Error(`live serves no ${language} example ${id}`)
   }
   return example
 }

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import CodeBlock from '@theme/CodeBlock';
 import { useColorMode } from '@docusaurus/theme-common';
 import { liveEditorUrl, liveExampleUrl, normalizeBaseUrl, type LiveEditorLines, type LiveEditorView, type LiveEmbedMessage } from '@semantifyr/editor-common';
-import type { ExampleLanguage } from '@semantifyr/editor-common/examples';
+import type { ExampleLanguage } from './index';
 import { FenceContext } from '@site/src/lib/fence';
 import { useLiveBackendUrl } from '@site/src/lib/live';
 import OpenInLiveLink from '@site/src/theme/CodeBlock/OpenInLiveLink';

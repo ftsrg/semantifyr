@@ -13,10 +13,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
+import kotlin.io.path.Path
 import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
+import kotlin.io.path.walk
 
 class SysMLCorpusTest {
 
@@ -28,6 +30,15 @@ class SysMLCorpusTest {
                 SysMLv2FrontendTestHelper.SEMANTICS_ROOT,
                 SysMLv2FrontendTestHelper.TESTS_ROOT,
             )
+        }
+
+        @JvmStatic
+        fun manifestDirectories(): List<Path> {
+            return Path("..", "models").walk().filter {
+                it.name == "manifest.json"
+            }.map {
+                it.parent
+            }.sorted().toList()
         }
     }
 
@@ -55,6 +66,18 @@ class SysMLCorpusTest {
                 it.file
             },
         ).containsExactlyInAnyOrderElementsOf(modelFiles)
+    }
+
+    @ParameterizedTest
+    @MethodSource("manifestDirectories")
+    fun `the manifest lists exactly the cases its model files declare`(directory: Path) {
+        SysMLCorpus.load(directory).models.forEach { model ->
+            assertThat(
+                model.cases.map {
+                    it.name
+                },
+            ).describedAs(model.file).containsExactlyElementsOf(declaredCases(directory.resolve(model.file)))
+        }
     }
 
     @Test

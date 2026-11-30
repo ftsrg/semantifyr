@@ -31,7 +31,7 @@ The library knows nothing of time yet. A statechart may stay in a state for as l
 
 A case that checks how long something lasts has to count. It does its own counting, so that it does not rely on the counting it checks:
 
-<LiveEmbed example={step1} show={['NorthGreenForThreeSteps']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['NorthGreenForThreeSteps']} />
 
 The case contains the junction, as a system contains its parts. It starts the junction in its `init` and steps it in its own main transition. A feature can hold a number, not only an instance. Here `required` is [bound](../reference/classes-and-behaviour/features.md#feature-binding) to 3, and a subclass or a nested block could redefine it, as it redefines a reference. Before the step, the case remembers in a [local variable](../reference/classes-and-behaviour/operations.md#local-variable) whether the north light was green. A local variable lives until the end of the block that declares it, and it may read the state. After the step, an [`if`](../reference/classes-and-behaviour/operations.md#if) counts the steps the light stays green in an integer variable, up to the required number. The condition of an `if` is checked in every step, while the model runs. When the light leaves green before that, `leftGreenEarly` becomes true, and the case requires that it never does.
 

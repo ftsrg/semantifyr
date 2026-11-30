@@ -74,7 +74,7 @@
             ]
         },
         {
-            "file": "spacecraft.sysml",
+            "file": "full_spacecraft.sysml",
             "cases": [
                 { "name": "StationBehaviorIdleReachable", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "StationBehaviorOperationReachable", "verdict": "Unknown", "tier": "Nightly" },
@@ -159,7 +159,7 @@
             ]
         },
         {
-            "file": "compressedspacecraft.sysml",
+            "file": "spacecraft.sysml",
             "cases": [
                 { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
                 { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },

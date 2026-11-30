@@ -12,8 +12,8 @@ import type { Options as ClassicThemeOptions } from '@docusaurus/theme-classic';
 import type { UserThemeConfig } from '@docusaurus/theme-common';
 import type { Config, Plugin } from '@docusaurus/types';
 import { encodeCompressedBase64Url } from '@semantifyr/editor-common';
-import { servedExamples, type CaseManifest, type ExampleLanguage } from '@semantifyr/editor-common/examples';
 import type { PrismTheme } from 'prism-react-renderer';
+import type { ExampleLanguage, ExpectedVerdict } from './src/components/LiveEmbed';
 import remarkFences from './src/plugins/remarkFences';
 import sourceAliases from './source-aliases.json';
 import { addressOf, learnParts, sections, SOURCE_CODE, type LearnPart } from './src/map';
@@ -34,10 +34,19 @@ const REPOSITORY = path.resolve(__dirname, '../..');
 // no registry serves the lessons' stages, so live opens them by their text
 const LESSON_STAGES = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases['@oxsts-lesson-stages']));
 
+interface CaseManifest {
+  models: {
+    file: string;
+    cases: {
+      name: string;
+      verdict: ExpectedVerdict;
+    }[];
+  }[];
+}
+
 interface PageModelSource {
   language: ExampleLanguage;
   file: string;
-  id?: string;
 }
 
 function manifestOf(directory: string): CaseManifest {
@@ -54,13 +63,9 @@ function expectedVerdicts(file: string): Record<string, string> {
 }
 
 function pageModelSources(): Record<string, PageModelSource> {
-  const served = servedExamples.map((example): [string, PageModelSource] => {
-    return [`served-examples/${example.language}/${example.id}`, { language: example.language, file: example.file, id: example.id }];
-  });
-  const stages = manifestOf(LESSON_STAGES).models.map((model): [string, PageModelSource] => {
+  return Object.fromEntries(manifestOf(LESSON_STAGES).models.map((model): [string, PageModelSource] => {
     return [`lesson-stages/${path.basename(model.file, '.semantifyr')}`, { language: 'oxsts', file: `${LESSON_STAGES}/${model.file}` }];
-  });
-  return Object.fromEntries([...served, ...stages]);
+  }));
 }
 
 function pageModelsPlugin(): Plugin {
@@ -80,7 +85,7 @@ function pageModelsPlugin(): Plugin {
       }
     },
     configureWebpack() {
-      return { resolve: { alias: { '@served-examples': `${directory}served-examples`, '@lesson-stages': `${directory}lesson-stages` } } };
+      return { resolve: { alias: { '@lesson-stages': `${directory}lesson-stages` } } };
     },
   };
 }
