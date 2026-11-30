@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
+import org.eclipse.emf.common.util.URI as EmfURI
 import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.emf.ecore.resource.ResourceSet
 import org.eclipse.lsp4j.Diagnostic
@@ -35,7 +36,6 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
-import org.eclipse.emf.common.util.URI as EmfURI
 
 private const val CLIENT_PREFIX = "file:///workspace/"
 
@@ -198,7 +198,7 @@ class SessionDocumentManager @Inject constructor(
     }
 
     fun withClientPaths(text: String): String {
-        return text.replace(workspaceRoot.toString(), "/workspace")
+        return serverToClient(text).replace(workspaceRoot.toString(), "/workspace")
     }
 
     fun toClientUri(serverUri: String): String {
