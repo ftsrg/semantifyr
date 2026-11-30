@@ -37,6 +37,7 @@ public class WriteJob<U, V> extends AbstractJob<V> {
         try {
             lastCancellation.join();
         } catch (CancellationException | CompletionException _) {
+            // a cancelled or failed previous job must not block this one
         }
 
         lockProvider.acquireWriteLock();
