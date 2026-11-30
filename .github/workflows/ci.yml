@@ -56,42 +56,8 @@ jobs:
         with:
           path: subprojects/semantifyr-vscode/.vscode-test/vscode-*
           key: vscode-${{ runner.os }}-${{ hashFiles('subprojects/semantifyr-vscode/package.json') }}
-      - name: Start the resource sampler
-        if: ${{ runner.os == 'Windows' }}
-        shell: pwsh
-        run: |
-          $directory = "$env:RUNNER_TEMP\resources"
-          New-Item -ItemType Directory -Force $directory | Out-Null
-          Get-CimInstance Win32_PageFileUsage | Format-List Name,AllocatedBaseSize,CurrentUsage | Out-File "$directory\pagefile.txt"
-          $sampler = {
-              param($directory)
-              'time,committedMB,commitLimitMB,availableMB,javaProcesses,allProcesses' | Set-Content "$directory\samples.csv"
-              while ($true) {
-                  $memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-                  $java = @(Get-Process java -ErrorAction SilentlyContinue).Count
-                  $all = @(Get-Process).Count
-                  "$(Get-Date -Format HH:mm:ss),$([math]::Round($memory.CommittedBytes / 1MB)),$([math]::Round($memory.CommitLimit / 1MB)),$($memory.AvailableMBytes),$java,$all" | Add-Content "$directory\samples.csv"
-                  Start-Sleep -Seconds 5
-              }
-          }
-          $sampler.ToString() | Set-Content "$directory\sampler.ps1"
-          Start-Process pwsh -WindowStyle Hidden -ArgumentList '-NoProfile', '-File', "$directory\sampler.ps1", $directory
       - name: Run Build
         run: ./gradlew build continuousIntegration --continue
-      - name: Collect the resource samples
-        if: ${{ always() && runner.os == 'Windows' }}
-        shell: pwsh
-        run: |
-          $directory = "$env:RUNNER_TEMP\resources"
-          Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2, 3 } -MaxEvents 200 -ErrorAction SilentlyContinue | Format-Table -AutoSize TimeCreated, Id, ProviderName, Message | Out-String -Width 400 | Set-Content "$directory\events.txt"
-          Import-Csv "$directory\samples.csv" | Sort-Object { [int]$_.committedMB } | Select-Object -Last 1
-      - name: Upload the resource samples
-        if: ${{ always() && runner.os == 'Windows' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-resources
-          path: ${{ runner.temp }}/resources
-          retention-days: 7
       - name: Publish to SonarCloud
         if: ${{ runner.os == 'Linux' }}
         env:
