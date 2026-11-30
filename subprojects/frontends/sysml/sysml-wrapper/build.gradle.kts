@@ -59,7 +59,7 @@ configurations.consumable("nodeDirectoryElements") {
 }
 
 tasks.withType<Test>().configureEach {
-    runsWith(files(nodeDirectory))
+    runsWith(files(nodeDirectory).builtBy(tasks.nodeSetup))
 }
 
 val checkoutSysml = tasks.register<Exec>("checkoutSysml") {
