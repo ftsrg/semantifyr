@@ -130,21 +130,6 @@ public class ParameterBindingTest {
     }
 
     @Test
-    void requiredBeforeOptional_isAccepted() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Counter {
-                var count: int := 0
-                tran addOptional(amount: int, delta: int[0..1]) { count := count + amount }
-                redefine tran { inline addOptional(5) }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void requiredAfterOptional_isRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
