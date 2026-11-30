@@ -300,9 +300,8 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         }
     }
 
-    // Parameter modality is uniform until `static` parameters exist, so only the arity can differ.
     @Check
-    public void checkRedefinitionArity(RedefinableDeclaration declaration) {
+    public void checkRedefinitionSignature(RedefinableDeclaration declaration) {
         if (!declaration.isRedefine() || !(declaration instanceof ParametricDeclaration parametricDeclaration)) {
             return;
         }
@@ -325,6 +324,24 @@ public class InheritanceValidator extends ComposedOxstsValidator {
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
                     OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH);
+            return;
+        }
+        for (int i = 0; i < parameters.size(); i++) {
+            var parameter = parameters.get(i);
+            if (parameter.isStatic() != inheritedParameters.get(i).isStatic()) {
+                acceptError(
+                        "Parameter '"
+                                + parameter.getName()
+                                + "' of the redefinition of '"
+                                + NamingUtil.getName(declaration)
+                                + "' must "
+                                + (inheritedParameters.get(i).isStatic() ? "" : "not ")
+                                + "be static, as in the inherited declaration.",
+                        parameter,
+                        OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                        0,
+                        OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH);
+            }
         }
     }
 

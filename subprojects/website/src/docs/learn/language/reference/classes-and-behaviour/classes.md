@@ -104,7 +104,7 @@ class DoubleCounter : Counter {
 }
 ```
 
-A redefinition takes the same number of parameters as the member it replaces. The type of a redefined property or feature must be the inherited type or a more specific one. Variables cannot be redefined.
+A redefinition takes the same number of parameters as the member it replaces, each [`static`](properties.md#static-parameters) where the replaced one is. The type of a redefined property or feature must be the inherited type or a more specific one. Variables cannot be redefined.
 
 Without `redefine`, a member with the same name does not replace the inherited one. It only hides its name, and you get a warning:
 
