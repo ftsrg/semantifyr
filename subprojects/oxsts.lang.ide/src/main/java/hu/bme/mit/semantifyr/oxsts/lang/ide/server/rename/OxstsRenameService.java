@@ -206,6 +206,11 @@ public class OxstsRenameService extends RenameService2 {
     }
 
     private void checkDeclarationClashes(Set<EObject> renamed, String newName) {
+        checkSiblingClashes(renamed, newName);
+        checkMemberVisibilityClashes(renamed, newName);
+    }
+
+    private void checkSiblingClashes(Set<EObject> renamed, String newName) {
         for (var member : renamed) {
             var container = member.eContainer();
             for (var sibling : container.eContents()) {
@@ -214,7 +219,9 @@ public class OxstsRenameService extends RenameService2 {
                 }
             }
         }
+    }
 
+    private void checkMemberVisibilityClashes(Set<EObject> renamed, String newName) {
         var resourceSet = renamed.iterator().next().eResource().getResourceSet();
         var contents = resourceSet.getAllContents();
         while (contents.hasNext()) {
