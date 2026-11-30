@@ -20,7 +20,7 @@ const STATUS: AdminStatusResponse = {
 const CONFIG: AdminConfigResponse = {
   server: { port: 8080, pingPeriod: 'PT10S', pingTimeout: 'PT30S', webRootDirectory: null, wsHandshakesPerPeriod: 10, wsHandshakeRatePeriod: 'PT1M', maxWsFrameSize: 1024 },
   sessionManager: { maxSessionsGlobal: 64, semanticLibrariesDirectory: null, rootWorkDirectory: '/work' },
-  verification: { concurrency: 4, timeout: 'PT1M' },
+  verification: { concurrency: 4, timeout: 'PT1M', maxPendingPerSession: 32 },
   portfolios: [],
 }
 

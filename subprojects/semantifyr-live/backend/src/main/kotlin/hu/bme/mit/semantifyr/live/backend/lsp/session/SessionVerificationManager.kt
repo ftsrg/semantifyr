@@ -95,7 +95,7 @@ class SessionVerificationManager @Inject constructor(
     }
 
     private data class Registration(
-        val entry: Entry,
+        val entry: Entry?,
         val superseded: List<Entry>,
     )
 
@@ -112,6 +112,16 @@ class SessionVerificationManager @Inject constructor(
     ): CompletableFuture<Any?> {
         val portfolioId = request.portfolio()
         val entry = register(request.toLocation(), kind, portfolioId)
+        if (entry == null) {
+            val limit = backendConfig.verification.maxPendingPerSession
+            Counter.builder("semantifyr.live.verifications.rejected")
+                .tag("kind", kind.name.lowercase())
+                .register(registry)
+                .increment()
+            logger.warn { "Verification refused, the session has $limit pending verifications" }
+            val message = "The session already has $limit pending verifications, wait for some to finish or cancel them"
+            return CompletableFuture.completedFuture(erroredResult(kind, portfolioId, message))
+        }
         val verificationId = entry.verificationId
         notifyActiveChanged()
         val launchContext = currentMdcContextBlocking() + currentSessionScopeElement()
@@ -231,7 +241,7 @@ class SessionVerificationManager @Inject constructor(
         location: Location,
         kind: VerificationKind,
         portfolioId: String,
-    ): Entry {
+    ): Entry? {
         val (entry, superseded) = synchronized(lock) {
             val superseded = verifications.values.filter {
                 it.state == VerificationState.Queued && supersedes(location, kind, it)
@@ -240,6 +250,9 @@ class SessionVerificationManager @Inject constructor(
                 verifications.remove(old.verificationId)
                 old.cancellationMessage = supersededMessage(old.kind)
                 old.cancelled = true
+            }
+            if (verifications.size >= backendConfig.verification.maxPendingPerSession) {
+                return@synchronized Registration(null, superseded)
             }
             val entry = Entry(
                 verificationId = UUID.randomUUID().toString(),
