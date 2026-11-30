@@ -99,6 +99,37 @@ class FlatteningStepsTest : FlatteningTestBase() {
     }
 
     @Test
+    fun `a model with a traced transition compiles with every frame kept`() {
+        flatten(
+            "Host",
+            """
+                package flattening::steps
+                class Worker {
+                    var done: bool := false
+                    @Trace
+                    tran finish(value: int) {
+                        done := value > 0
+                    }
+                }
+                @VerificationCase
+                class Host {
+                    contains worker: Worker
+                    var amount: int := 1
+                    redefine tran {
+                        inline worker.finish(amount)
+                    }
+                    redefine prop {
+                        return EF worker.done
+                    }
+                }
+            """,
+            artifacts = ArtifactConfig.DEBUG,
+        )
+
+        assertThat(steps().map { it.pass() }).contains(CompilationPass.OperationCallInlining.name.lowercase())
+    }
+
+    @Test
     fun `a compilation that keeps no frames writes none`() {
         flatten("Host", everyRewrite, artifacts = ArtifactConfig.ALL)
 
