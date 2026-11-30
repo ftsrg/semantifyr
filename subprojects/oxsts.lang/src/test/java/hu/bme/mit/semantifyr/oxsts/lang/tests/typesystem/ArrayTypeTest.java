@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -88,7 +88,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "array of the same size");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "array of the same size");
     }
 
     @Test
@@ -101,7 +101,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "array of the same size");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "array of the same size");
     }
 
     @Test
@@ -115,7 +115,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "array of the same size");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "array of the same size");
     }
 
     @Test
@@ -151,7 +151,7 @@ public class ArrayTypeTest {
                 })
                 .hasSize(2)
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.TYPE_MISMATCH);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
                 });
     }
 
@@ -168,7 +168,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "numeric");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "numeric");
     }
 
     @Test
@@ -193,7 +193,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "common type");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "common type");
     }
 
     @Test
@@ -205,7 +205,7 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "compile-time upper bound");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "compile-time upper bound");
     }
 
     @Test
@@ -218,7 +218,7 @@ public class ArrayTypeTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "unbounded multiplicity `[]`");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "unbounded multiplicity `[]`");
     }
 
     @Test
@@ -328,6 +328,6 @@ public class ArrayTypeTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "non-array");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "non-array");
     }
 }

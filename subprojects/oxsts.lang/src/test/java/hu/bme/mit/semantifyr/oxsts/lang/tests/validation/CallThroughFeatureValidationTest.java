@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -136,12 +136,12 @@ public class CallThroughFeatureValidationTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.CALL_THROUGH_MANY_VALUED_FEATURE, "'workers'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.CALL_THROUGH_MANY_VALUED_FEATURE, "'workers'");
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.CALL_THROUGH_MANY_VALUED_FEATURE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.CALL_THROUGH_MANY_VALUED_FEATURE);
                     assertThat(issue.getOffset()).isEqualTo(source.indexOf(navigationText));
                 });
     }

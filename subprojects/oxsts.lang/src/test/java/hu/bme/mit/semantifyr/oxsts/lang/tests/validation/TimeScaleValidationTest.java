@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import java.util.List;
 import org.eclipse.xtext.testing.util.ParseHelper;
@@ -43,7 +43,7 @@ public class TimeScaleValidationTest {
         assertThat(validate("witness of semantifyr::Anything timescale 0"))
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_TIME_SCALE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_TIME_SCALE);
                     assertThat(issue.getMessage()).contains("at least 1");
                 });
     }
@@ -53,7 +53,7 @@ public class TimeScaleValidationTest {
         assertThat(validate("inlined oxsts of semantifyr::Anything timescale 1"))
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_TIME_SCALE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_TIME_SCALE);
                     assertThat(issue.getMessage()).contains("Only a witness");
                 });
     }

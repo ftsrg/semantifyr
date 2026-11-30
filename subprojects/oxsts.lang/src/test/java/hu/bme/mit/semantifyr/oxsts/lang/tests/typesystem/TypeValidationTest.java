@@ -11,7 +11,7 @@ import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "assign");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assign");
     }
 
     @Test
@@ -58,7 +58,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "assign");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assign");
     }
 
     @Test
@@ -73,7 +73,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "guard");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "guard");
     }
 
     @Test
@@ -106,7 +106,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "assume");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assume");
     }
 
     @Test
@@ -120,7 +120,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "arithmetic");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "arithmetic");
     }
 
     @Test
@@ -134,7 +134,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "boolean");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "boolean");
     }
 
     @Test
@@ -148,7 +148,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "negation");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "negation");
     }
 
     @Test
@@ -163,7 +163,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "compare");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "compare");
     }
 
     private static final String GAMMA_PORTS = testModel(TypeValidationTest.class, "gamma_ports.semantifyr");
@@ -195,7 +195,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "compare");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "compare");
     }
 
     @Test
@@ -229,7 +229,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "guard");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "guard");
     }
 
     @Test
@@ -245,7 +245,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "incompatible");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "incompatible");
     }
 
     @Test
@@ -283,7 +283,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "is not assignable to variable 'picked'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "is not assignable to variable 'picked'");
     }
 
     @Test
@@ -323,7 +323,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "is not assignable to variable 'picked'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "is not assignable to variable 'picked'");
     }
 
     @Test
@@ -360,7 +360,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "incompatible");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "incompatible");
     }
 
     @Test
@@ -423,7 +423,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "not assignable to parameter");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter");
     }
 
     @Test
@@ -462,7 +462,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "not assignable to parameter 'worker'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter 'worker'");
     }
 
     @Test
@@ -474,7 +474,7 @@ public class TypeValidationTest {
             class Holder { }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "not assignable to parameter");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter");
     }
 
     @Test
@@ -501,7 +501,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "expected to return");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "expected to return");
     }
 
     @Test
@@ -530,7 +530,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "expected to return");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "expected to return");
     }
 
     @Test
@@ -542,7 +542,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "Initializer of type");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Initializer of type");
     }
 
     @Test
@@ -567,7 +567,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "Feature bound expression");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Feature bound expression");
     }
 
     @Test
@@ -594,7 +594,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_ASSIGNMENT, "variable reference");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_ASSIGNMENT, "variable reference");
     }
 
     @Test
@@ -621,7 +621,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "`for` range");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`for` range");
     }
 
     @Test
@@ -656,7 +656,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "Redefinition has type");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Redefinition has type");
     }
 
     @Test
@@ -670,7 +670,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "AG");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "AG");
     }
 
     @Test
@@ -721,7 +721,7 @@ public class TypeValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.TYPE_MISMATCH, 6);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -755,7 +755,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "`EF` body must be boolean");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`EF` body must be boolean");
     }
 
     @Test
@@ -772,7 +772,7 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "`inline if` guard must be boolean");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`inline if` guard must be boolean");
     }
 
     @Test
@@ -789,7 +789,7 @@ public class TypeValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.TYPE_MISMATCH, "unary arithmetic operand must be numeric");
+                OxstsIssueCodes.TYPE_MISMATCH, "unary arithmetic operand must be numeric");
     }
 
     @Test
@@ -805,6 +805,6 @@ public class TypeValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.TYPE_MISMATCH, 5);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 }

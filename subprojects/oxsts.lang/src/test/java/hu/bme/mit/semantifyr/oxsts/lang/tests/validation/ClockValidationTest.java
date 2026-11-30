@@ -13,7 +13,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
@@ -150,7 +150,7 @@ public class ClockValidationTest {
                     return issue.getSeverity() == Severity.ERROR;
                 })
                 .anySatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_CLOCK_USE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
                     assertThat(issue.getMessage()).contains("cannot be an array element");
                 });
     }
@@ -172,7 +172,7 @@ public class ClockValidationTest {
                 .extracting(issue -> {
                     return issue.getCode();
                 })
-                .containsExactlyInAnyOrder(OxstsValidator.TYPE_MISMATCH, OxstsValidator.INCORRECT_CLOCK_USE);
+                .containsExactlyInAnyOrder(OxstsIssueCodes.TYPE_MISMATCH, OxstsIssueCodes.INCORRECT_CLOCK_USE);
     }
 
     @Test
@@ -185,7 +185,7 @@ public class ClockValidationTest {
             """, CheckMode.ALL);
 
         assertThat(parsedPackage.getIssues()).isNotEmpty().noneSatisfy(issue -> {
-            assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_CLOCK_USE);
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
         });
     }
 
@@ -372,7 +372,7 @@ public class ClockValidationTest {
         var lines = source.lines().toList();
         return parsedPackage.getIssues().stream()
                 .filter(issue -> {
-                    return OxstsValidator.CLOCK_TEST_NOT_CLOSED.equals(issue.getCode());
+                    return OxstsIssueCodes.CLOCK_TEST_NOT_CLOSED.equals(issue.getCode());
                 })
                 .map(issue -> {
                     return lines.get(issue.getLineNumber() - 1).trim();
@@ -409,7 +409,7 @@ public class ClockValidationTest {
                 })
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_CLOCK_USE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
                     assertThat(issue.getMessage()).contains(messageFragment);
                 });
     }
