@@ -26,6 +26,22 @@ class FeatureInliningTest : InliningTestBase() {
     }
 
     @Test
+    fun `inline for over an array of instances unrolls over each instance once in order`() {
+        val main = inlinedMain(
+            "Host",
+            testModel(javaClass, "inline_for_over_instance_array.semantifyr"),
+        )
+
+        assertThat(main)
+            .containsSubsequence(
+                "root.second.hits := root.second.hits + 1",
+                "root.first.hits := root.first.hits + 1",
+            )
+            .doesNotContain("root.other.hits")
+        assertThat(main.split("root.second.hits := ")).hasSize(2)
+    }
+
+    @Test
     fun `inline for over a redefined feature unrolls over the subsetters of the redefined feature`() {
         val main = inlinedMain(
             "Host",
