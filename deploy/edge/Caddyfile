@@ -23,6 +23,7 @@
 
 (upstream) {
 	# the upstreams trust a single address in X-Forwarded-For, so it replaces whatever the client sent
+	encode
 	reverse_proxy {args[0]} {
 		header_up X-Forwarded-For {client_ip}
 	}
@@ -32,7 +33,8 @@
 	route {
 		# only forward_auth may set the user header, the upstreams trust it from this proxy
 		request_header -X-Auth-Request-User
-		import sign_in /admin*
+		@admin path /admin /admin/*
+		import sign_in @admin
 		forward_auth /api/admin/* oauth2-proxy:4180 {
 			uri /oauth2/auth
 			copy_headers X-Auth-Request-User
