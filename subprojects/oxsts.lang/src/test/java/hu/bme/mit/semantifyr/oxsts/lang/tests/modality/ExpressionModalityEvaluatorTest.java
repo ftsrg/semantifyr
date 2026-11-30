@@ -22,6 +22,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SelfReference;
 import org.eclipse.xtext.EcoreUtil2;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @InjectWithOxsts
 public class ExpressionModalityEvaluatorTest {
@@ -155,6 +157,35 @@ public class ExpressionModalityEvaluatorTest {
 
         assertThat(modalityEvaluatorProvider.evaluate(assignment.getExpression()))
                 .isEqualTo(Modality.RUNTIME);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                "amount: int; RUNTIME",
+                "static amount: int; COMPILE_TIME",
+            })
+    void parameterReference_isRuntimeUnlessStatic(String parameter, Modality expected) {
+        var parsedPackage = parse("""
+            package test
+            class Holder {
+                var value: int := 0
+                tran add(%s) {
+                    value := amount
+                }
+            }
+            """.formatted(parameter));
+        var assignment = EcoreUtil2.eAllOfType(
+                        parsedPackage
+                                .classByName("Holder")
+                                .namedTransition("add")
+                                .eObject(),
+                        AssignmentOperation.class)
+                .getFirst();
+
+        assertThat(modalityEvaluatorProvider.evaluate(assignment.getExpression()))
+                .isEqualTo(expected);
     }
 
     @Test

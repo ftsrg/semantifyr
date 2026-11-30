@@ -38,7 +38,13 @@ public final class DeclarationSignatures {
 
     public static String parameters(ParametricDeclaration declaration) {
         return declaration.getParameters().stream()
-                .map(parameter -> parameter.getName() + ": " + type(parameter.getTypeSpecification()))
+                .map(parameter -> {
+                    var text = parameter.getName() + ": " + type(parameter.getTypeSpecification());
+                    if (parameter.isStatic()) {
+                        return "static " + text;
+                    }
+                    return text;
+                })
                 .collect(Collectors.joining(", "));
     }
 
