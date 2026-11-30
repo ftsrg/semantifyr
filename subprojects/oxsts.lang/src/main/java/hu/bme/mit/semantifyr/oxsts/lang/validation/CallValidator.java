@@ -46,6 +46,23 @@ public class CallValidator extends ArgumentListValidator {
         }
     }
 
+    // a transition has no value, so the inliner runs it only as an inline call
+    @Check
+    public void checkTransitionCalledInline(CallSuffixExpression callSuffixExpression) {
+        if (callAnalysis.calledDeclaration(callSuffixExpression) instanceof TransitionDeclaration transition
+                && !(callSuffixExpression.eContainer() instanceof InlineCall inlineCall
+                        && inlineCall.getCallExpression() == callSuffixExpression)) {
+            acceptError(
+                    "'"
+                            + NamingUtil.getName(transition)
+                            + "' is a transition, which has no value; it is called only by an inline call.",
+                    callSuffixExpression,
+                    OxstsPackage.Literals.POSTFIX_UNARY_EXPRESSION__PRIMARY,
+                    0,
+                    OxstsIssueCodes.INCORRECT_CALLED_ELEMENT);
+        }
+    }
+
     @Check
     public void checkCallExpressionArgumentCount(CallSuffixExpression callSuffixExpression) {
         if (callAnalysis.calledDeclaration(callSuffixExpression) instanceof ParametricDeclaration called) {
