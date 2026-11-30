@@ -6,12 +6,13 @@
 
 package hu.bme.mit.semantifyr
 
-import hu.bme.mit.semantifyr.gradle.runsWithTheta
+import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.runsWith
 
 plugins {
     id("hu.bme.mit.semantifyr.jvm")
 }
 
 tasks.withType<Test>().configureEach {
-    runsWithTheta()
+    runsWith(artifactsOf("theta-xsts-cli", ":theta-executor"))
 }
