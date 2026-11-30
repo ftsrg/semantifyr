@@ -41,11 +41,11 @@ Why verify a junction at all? Its controller is a few lines of logic, and it is 
 
 Let us start with a single light that only switches between red and green. Its colors are an [enumeration](../reference/foundations/datatypes.md#enumerations):
 
-<LiveEmbed example={step1} show={['LightColor']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['LightColor']} />
 
 The light is a [class](../reference/classes-and-behaviour/classes.md). Its state is held in two [variables](../reference/classes-and-behaviour/variables.md): its color, which starts red, and whether its sensor sees a waiting car. What the light does in one step is its [main transition](../reference/classes-and-behaviour/transitions.md#the-implicit-main-and-init). It is written as `redefine tran`, since every class inherits an empty one and only `redefine` replaces it; a `tran` without `redefine` would be a new transition that no step runs:
 
-<LiveEmbed example={step1} show={['TrafficLight']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['TrafficLight']} />
 
 The step starts with the environment: [`havoc`](../reference/classes-and-behaviour/operations.md#havoc) gives `carWaiting` any value, so that the verifier tries both a waiting car and an empty road. Then a [`choice`](../reference/classes-and-behaviour/operations.md#choice) takes one of its branches. A branch that starts with an [`assume`](../reference/classes-and-behaviour/operations.md#assumption) can only be taken in a state where the assumption holds. So the light turns green only from red and only for a waiting car, and a green light turns red again. The last branch is empty: the light may also stay as it is, since nothing in the model says how long a light keeps its color.
 
@@ -55,7 +55,7 @@ A model starts in the state given by the initial values of its variables, and ev
 
 A question about the model is asked in a verification case. The following case asks whether the light can ever turn green:
 
-<LiveEmbed example={step1} show={['LightCanTurnGreen']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['LightCanTurnGreen']} />
 
 [`@VerificationCase`](../reference/library-and-output/standard-library.md#verificationcase) marks a class that the verifier checks. The case [extends](../reference/classes-and-behaviour/classes.md#inheritance) the light, so it is the light with a [property](../reference/classes-and-behaviour/properties.md#the-verification-property) added, written as `redefine prop` since every class also inherits one, which always holds. `EF` asks whether something can ever happen: whether at least one execution reaches a state where the expression holds.
 

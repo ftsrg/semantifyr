@@ -31,7 +31,12 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
-    listOf("examples", "semantics", "tests").forEach {
+    listOf(
+        "examples",
+        "semantics",
+        "smoke",
+        "tests",
+    ).forEach {
         inputs.dir(layout.projectDirectory.dir("../models/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
     }
 }

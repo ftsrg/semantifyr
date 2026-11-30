@@ -5,10 +5,10 @@
  */
 
 import type { FlavorInfo } from '@semantifyr/editor-common';
-import { fileNameOf, servedExamplesOf, servedLanguages, type ExampleLanguage, type ServedExample } from '@semantifyr/editor-common/examples';
 import { presentationOf } from './lib/language/presentation';
 import { OXSTS_EXTENSION } from './lib/workspace/files';
 import { SYSML_FLAVOR_INFO } from './lib/session/sysmlBridge';
+import { servedExamples, type ExampleLanguage, type ServedExample } from './servedExamples';
 import { BLANK_MODEL, compiledDescription, compiledLabel } from './texts';
 
 const importedExamples = import.meta.glob('/build/imported/snippets/{sysml,gamma,oxsts}/*', {
@@ -37,18 +37,18 @@ function importedText(files: Record<string, unknown>, path: string): string | nu
 }
 
 function sourceExamples(language: ExampleLanguage, flavor: string): LiveExample[] {
-  return servedExamplesOf(language).flatMap((served) => {
-    const code = importedText(importedExamples, `/build/imported/snippets/${language}/${fileNameOf(served)}`);
+  return servedExamples[language].flatMap((served) => {
+    const code = importedText(importedExamples, `/build/imported/snippets/${language}/${served.file}`);
     return code === null ? [] : [{ id: served.id, flavor, label: served.label, description: served.description ?? null, code, served }];
   });
 }
 
 // the library flavors show the compiled OXSTS of the examples live's menu lists for the library's language
 function compiledExamples(language: ExampleLanguage, flavor: string): LiveExample[] {
-  return servedExamplesOf(language).filter((served) => {
+  return servedExamples[language].filter((served) => {
     return served.hidden !== true;
   }).flatMap((served) => {
-    const name = fileNameOf(served);
+    const name = served.file;
     const code = importedText(importedExamples, `/build/imported/snippets/${language}/${name.slice(0, name.lastIndexOf('.'))}${OXSTS_EXTENSION}`);
     return code === null ? [] : [{ id: served.id, flavor, label: compiledLabel(served.label, presentationOf(language).name), description: compiledDescription(presentationOf(language).name), code, served }];
   });
@@ -61,7 +61,7 @@ function blank(flavor: string, code = ''): LiveExample {
 const BUNDLED_EXAMPLES: Readonly<Record<string, LiveExample[]>> = {
   'oxsts': [
     ...sourceExamples('oxsts', 'oxsts'),
-    blank('oxsts', servedLanguages.oxsts.blank),
+    blank('oxsts'),
   ],
   'oxsts-with-gamma-library': [
     ...compiledExamples('gamma', 'oxsts-with-gamma-library'),
@@ -73,11 +73,11 @@ const BUNDLED_EXAMPLES: Readonly<Record<string, LiveExample[]>> = {
   ],
   'gamma': [
     ...sourceExamples('gamma', 'gamma'),
-    blank('gamma', servedLanguages.gamma.blank),
+    blank('gamma', 'package model\n'),
   ],
   [SYSML_FLAVOR_INFO.id]: [
     ...sourceExamples('sysml', SYSML_FLAVOR_INFO.id),
-    blank(SYSML_FLAVOR_INFO.id, servedLanguages.sysml.blank),
+    blank(SYSML_FLAVOR_INFO.id),
   ],
 };
 
