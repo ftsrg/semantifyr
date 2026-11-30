@@ -11,10 +11,14 @@ import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDisc
 import hu.bme.mit.semantifyr.frontends.gamma.lang.tests.InjectWithGamma
 import hu.bme.mit.semantifyr.frontends.gamma.reader.GammaReader
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
+import org.eclipse.xtext.EcoreUtil2
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -108,6 +112,27 @@ class GammaCompilationTests {
             ).describedAs(gammaVerificationCase.qualifiedName).hasSize(2)
             assertThat(clockTestAnalysis.unclosedTests(inlinedOxsts.mainTransition)).describedAs(gammaVerificationCase.qualifiedName).isEmpty()
         }
+    }
+
+    @Test
+    fun `a raise's argument reads the variable named like the event's parameter`(@TempDir temporaryDirectory: Path) {
+        val helper = GammaFrontendTestHelper()
+        val frontend = helper.buildFrontend(
+            portfolio = SingleBackendPortfolio(FakeBackend.verdict("fake", VerificationVerdict.Passed), FakeConfig()),
+            outputDirectory = temporaryDirectory,
+        )
+        val gammaVerificationCase = helper.discover(resources.resolve("Shadowing.gamma")).single()
+
+        val compiledCase = frontend.compile(gammaVerificationCase)
+
+        val raise = compiledCase.verificationCase.classDeclaration.eResource().allContents.asSequence().filterIsInstance<FeatureDeclaration>().single {
+            it.name == "raise_positions_moved"
+        }
+        val read = EcoreUtil2.eAllOfType(raise, ElementReference::class.java).single {
+            (it.eContainer() as? FeatureDeclaration)?.name == "variable"
+        }.element
+        assertThat(read.name).isEqualTo("_position")
+        assertThat(read.eContainer()).isInstanceOf(ClassDeclaration::class.java)
     }
 
     private fun compileSmoke(temporaryDirectory: Path): Path {
