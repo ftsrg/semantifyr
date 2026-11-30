@@ -71,11 +71,13 @@ class VerifyCommand @Inject constructor(
             .optimization(compilationOptions.resolved)
             .build()
 
-        val exitCode = cases.maxOf { case ->
-            verifyCase(output, case.qualifiedName) {
-                verifier.verify(case)
-            }
-        }
+        val exitCode = ExitCode.worst(
+            cases.map { case ->
+                verifyCase(output, case.qualifiedName) {
+                    verifier.verify(case)
+                }
+            },
+        )
         if (exitCode != ExitCode.Success) {
             throw CommandExit(exitCode)
         }

@@ -88,11 +88,13 @@ class GammaVerifyCommand(
             .optimization(compilationOptions.resolved)
             .build()
 
-        val exitCode = cases.maxOf { case ->
-            verifyCase(output, case.qualifiedName) {
-                frontend.verify(case).outcome
-            }
-        }
+        val exitCode = ExitCode.worst(
+            cases.map { case ->
+                verifyCase(output, case.qualifiedName) {
+                    frontend.verify(case).outcome
+                }
+            },
+        )
         if (exitCode != ExitCode.Success) {
             throw CommandExit(exitCode)
         }

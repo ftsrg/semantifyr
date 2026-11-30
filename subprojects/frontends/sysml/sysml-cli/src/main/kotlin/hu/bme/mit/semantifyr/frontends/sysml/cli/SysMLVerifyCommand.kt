@@ -101,11 +101,13 @@ class SysMLVerifyCommand @Inject constructor(
         }
         val cases = caseSpecificationOptions.collectVerificationCases(context)
 
-        val exitCode = cases.maxOf { case ->
-            verifyCase(output, case.qualifiedName) {
-                frontend.verify(case).outcome
-            }
-        }
+        val exitCode = ExitCode.worst(
+            cases.map { case ->
+                verifyCase(output, case.qualifiedName) {
+                    frontend.verify(case).outcome
+                }
+            },
+        )
         if (exitCode != ExitCode.Success) {
             throw CommandExit(exitCode)
         }

@@ -104,7 +104,7 @@ class VerifyCommandTest {
     }
 
     @Test
-    suspend fun `every case runs and the highest exit code wins`(@TempDir artifacts: Path) {
+    suspend fun `every case runs and the most serious exit code wins`(@TempDir artifacts: Path) {
         val portfolio = fakePortfolio("sequence", VerificationVerdict.Timeout, VerificationVerdict.Failed)
         val model = testModels.resolve("semantic/arithmetic.semantifyr")
 
@@ -116,7 +116,7 @@ class VerifyCommandTest {
             portfolios = listOf(portfolio),
         )
 
-        assertThat(result.statusCode).isEqualTo(7)
+        assertThat(result.statusCode).isEqualTo(5)
         assertThat(
             jsonLines<VerifyOutcomeLine>(result.stdout).map {
                 it.exitCode

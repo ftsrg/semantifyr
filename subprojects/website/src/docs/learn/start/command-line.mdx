@@ -29,3 +29,4 @@ semantifyr-gamma verify model.gamma
 
 Each case prints its verdict and where its report and witness are written; see [Artifacts](../backends/artifacts.mdx). `--help` after any command lists its options.
 
+Every case runs, and the command exits with the code of the most serious verdict among them: a failed property (5), then an error (8 for a backend, 4 for a compilation), then a timeout (7), then an inconclusive or unsupported case (6). `--help` lists every code.
