@@ -18,7 +18,11 @@ import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.spin.ReplayingSpinExecutor
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutorKey
+import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -239,5 +243,34 @@ class SpinBackendReplayTest {
                 sum + state.elapsed
             },
         ).isEqualTo(Fraction.of(1))
+    }
+
+    @Test
+    suspend fun `a rejection of the model in the Spin log errors the result with it`() {
+        val executor = object : SpinExecutor {
+            override fun isAvailable(): Boolean {
+                return true
+            }
+
+            override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {
+                specification.logFile!!.writeText("spin: model.pml:3, Error: syntax error")
+                return SpinExecutionResult(0)
+            }
+
+            override suspend fun replayTrail(specification: SpinReplaySpecification): SpinExecutionResult {
+                error("a rejected model has no trail")
+            }
+        }
+        val environment = ExecutionEnvironment.builder().put(SpinExecutorKey) {
+            executor
+        }.build()
+        val artifactDirectory = cleanArtifactDirectory("Rejected")
+        val compilation = models.compileFlattened("control_flow", "ChoiceBound", artifactDirectory)
+        val request = BackendVerificationRequest(compilation.inlinedOxsts, artifactDirectory, transitionCallTraces = compilation.transitionCallTraces)
+
+        val result = SpinBackend().verify(injector, SpinConfig.SafeDfs, request, environment)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).isEqualTo("Spin rejected the model: spin: model.pml:3, Error: syntax error")
     }
 }

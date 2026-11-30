@@ -17,6 +17,9 @@ import hu.bme.mit.semantifyr.backend.enumeration
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
+import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionResult
+import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
+import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.ReplayingNuxmvExecutor
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
@@ -184,5 +187,30 @@ class NuxmvBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).matches("nuxmv:ic3-invar does not support \\S+:2: variables of type real \\(ratio\\)")
+    }
+
+    @Test
+    suspend fun `a rejection of the model in the nuXmv log errors the result with it`() {
+        val executor = object : NuxmvExecutor {
+            override fun isAvailable(): Boolean {
+                return true
+            }
+
+            override suspend fun execute(nuxmvExecutionSpecification: NuxmvExecutionSpecification): NuxmvExecutionResult {
+                nuxmvExecutionSpecification.logFile!!.writeText("ERROR: unexpected token")
+                return NuxmvExecutionResult(1)
+            }
+        }
+        val environment = ExecutionEnvironment.builder().put(NuxmvExecutorKey) {
+            executor
+        }.build()
+        val artifactDirectory = cleanArtifactDirectory("Rejected")
+        val compilation = models.compileFlattened("control_flow", "ChoiceBound", artifactDirectory)
+        val request = BackendVerificationRequest(compilation.inlinedOxsts, artifactDirectory, transitionCallTraces = compilation.transitionCallTraces)
+
+        val result = NuxmvBackend().verify(injector, NuxmvConfig.Ic3Invar, request, environment)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).isEqualTo("nuXmv rejected the model: ERROR: unexpected token")
     }
 }
