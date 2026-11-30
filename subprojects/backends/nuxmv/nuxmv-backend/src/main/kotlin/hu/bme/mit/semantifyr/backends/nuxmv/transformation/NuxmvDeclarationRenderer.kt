@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backends.nuxmv.transformation
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
 
 class NuxmvDeclarationRenderer @Inject constructor(
@@ -27,6 +28,15 @@ class NuxmvDeclarationRenderer @Inject constructor(
                 val variable = nuxmvVariableTransformer.describe(primed.variable)
                 appendLine("${primed.name} : ${renderType(variable)};")
             }
+        }
+    }
+
+    fun renderConstantsSection(builder: IndentingStringBuilder, enums: List<EnumDeclaration>) {
+        for (enum in enums) {
+            val literals = enum.literals.joinToString(", ") {
+                nuxmvVariableTransformer.nameOf(it)
+            }
+            builder.appendLine("CONSTANTS $literals;")
         }
     }
 
