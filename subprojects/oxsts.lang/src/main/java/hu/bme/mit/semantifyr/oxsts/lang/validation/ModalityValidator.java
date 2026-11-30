@@ -58,6 +58,7 @@ public class ModalityValidator extends ComposedOxstsValidator {
             case INLINE_FOR_RANGE -> "`inline for` range expression must be evaluable at compile time";
             case VARIABLE_INITIALIZER -> "Variable initializer must be evaluable at compile time";
             case MULTIPLICITY_BOUND -> "Multiplicity bound must be evaluable at compile time";
+            case STATIC_ARGUMENT -> "Argument of a static parameter must be evaluable at compile time";
             case ANNOTATION_ARGUMENT -> "Annotation argument must be a constant, annotations have no instance context";
         };
         acceptError(

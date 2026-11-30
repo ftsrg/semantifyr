@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.call.CallAnalysis;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
@@ -89,33 +88,6 @@ public class CallValidator extends ArgumentListValidator {
         if (callAnalysis.calledDeclaration(callSuffixExpression) instanceof ParametricDeclaration called) {
             var parameters = called.getParameters();
             checkArgumentTypes(argumentBinder.bind(callSuffixExpression.getArguments(), parameters), parameters);
-        }
-    }
-
-    @Check
-    public void checkStaticArgumentModality(CallSuffixExpression callSuffixExpression) {
-        if (!(callAnalysis.calledDeclaration(callSuffixExpression) instanceof ParametricDeclaration called)) {
-            return;
-        }
-        var parameters = called.getParameters();
-        var binding = argumentBinder.bind(callSuffixExpression.getArguments(), parameters);
-        for (int i = 0; i < parameters.size(); i++) {
-            var parameter = parameters.get(i);
-            var argument = binding.boundArguments().get(i);
-            if (!parameter.isStatic() || argument == null || argument.getExpression() == null) {
-                continue;
-            }
-            var modality = evaluateModalitySafely(argument.getExpression());
-            if (modality != null && !modality.isAtMost(Modality.COMPILE_TIME)) {
-                acceptError(
-                        "The argument of static parameter '"
-                                + parameter.getName()
-                                + "' must be evaluable at compile time (got modality "
-                                + modality
-                                + ").",
-                        argument,
-                        OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH);
-            }
         }
     }
 

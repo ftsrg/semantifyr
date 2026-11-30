@@ -6,6 +6,9 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.semantics;
 
+import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.call.ArgumentBinder;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.call.CallAnalysis;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
@@ -17,6 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FieldAssignment;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import org.eclipse.emf.ecore.EObject;
 
@@ -28,6 +32,7 @@ public class StaticEvaluationPositions {
         INLINE_FOR_RANGE(Modality.COMPILE_TIME),
         VARIABLE_INITIALIZER(Modality.COMPILE_TIME),
         MULTIPLICITY_BOUND(Modality.COMPILE_TIME),
+        STATIC_ARGUMENT(Modality.COMPILE_TIME),
         ANNOTATION_ARGUMENT(Modality.CONSTANT),
         ;
 
@@ -42,12 +47,20 @@ public class StaticEvaluationPositions {
         }
     }
 
-    // a call's arguments and a record literal's field values belong to the expression around them
+    @Inject
+    private CallAnalysis callAnalysis;
+
+    @Inject
+    private ArgumentBinder argumentBinder;
+
+    // a call's run-time arguments and a record literal's field values belong to the expression around them
     public boolean isOutermost(Expression expression) {
         var container = expression.eContainer();
         return !(container instanceof Expression
                 || container instanceof FieldAssignment
-                || (container instanceof Argument argument && argument.eContainer() instanceof CallSuffixExpression));
+                || (container instanceof Argument argument
+                        && argument.eContainer() instanceof CallSuffixExpression
+                        && !bindsStaticParameter(argument)));
     }
 
     public Position positionOf(Expression expression) {
@@ -64,10 +77,27 @@ public class StaticEvaluationPositions {
             case InlineForOperation ignored -> Position.INLINE_FOR_RANGE;
             case DefiniteMultiplicity ignored -> Position.MULTIPLICITY_BOUND;
             case Argument argument when argument.eContainer() instanceof Annotation -> Position.ANNOTATION_ARGUMENT;
+            case Argument argument when bindsStaticParameter(argument) -> Position.STATIC_ARGUMENT;
             case VariableDeclaration variable
             when !OxstsUtils.isLocalVariable(variable) && !OxstsUtils.isLoopVariable(variable) ->
                 Position.VARIABLE_INITIALIZER;
             case null, default -> null;
         };
+    }
+
+    private boolean bindsStaticParameter(Argument argument) {
+        if (!(argument.eContainer() instanceof CallSuffixExpression call)
+                || !(callAnalysis.calledDeclaration(call) instanceof ParametricDeclaration called)) {
+            return false;
+        }
+        var parameters = called.getParameters();
+        var boundArguments =
+                argumentBinder.bind(call.getArguments(), parameters).boundArguments();
+        for (int i = 0; i < parameters.size(); i++) {
+            if (boundArguments.get(i) == argument) {
+                return parameters.get(i).isStatic();
+            }
+        }
+        return false;
     }
 }
