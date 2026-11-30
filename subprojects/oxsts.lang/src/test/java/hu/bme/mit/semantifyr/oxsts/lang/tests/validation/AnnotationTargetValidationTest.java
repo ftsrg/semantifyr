@@ -49,7 +49,36 @@ public class AnnotationTargetValidationTest {
     }
 
     @Test
-    void userAnnotationsMayGoAnywhere() {
+    void aUserAnnotationWithATargetIsCheckedLikeAStandardOne() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            @Target(DeclarationKind::Transition)
+            annotation Step
+            @Step
+            class Holder {
+                @Step
+                tran step() {
+                }
+                @Target(DeclarationKind::Class)
+                var count: int := 0
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@4",
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@9");
+    }
+
+    @Test
+    void userAnnotationsWithoutATargetMayGoAnywhere() {
         var parsedPackage = parseHelper.parse("""
             package test
             annotation Note

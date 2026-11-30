@@ -64,31 +64,54 @@ class Anything {
 }
 
 /*
+ * The kinds of declaration an annotation may be written on.
+ */
+enum DeclarationKind {
+    Class,
+    Transition,
+    ContainmentFeature,
+    Variable,
+    Annotation,
+}
+
+/*
+ * Names the one kind of declaration an annotation may be written on; written on another, the annotation is an error. An annotation without a target may be written on any declaration.
+ */
+@Target(DeclarationKind::Annotation)
+annotation Target(kind: DeclarationKind)
+
+/*
  * Marks a class as a verification case. The optional `summary` is shown for the case in place of its name.
  */
+@Target(DeclarationKind::Class)
 annotation VerificationCase(summary: string[0..1])
 
 /*
  * Gives a verification case a category, such as `@Tag("slow")`, by which the command line selects and skips cases.
  */
+@Target(DeclarationKind::Class)
 annotation Tag(category: string)
 
 /*
  * Marks a variable a backend may track from the start of its search: a hint for speed that changes neither the verdict nor the trace.
  */
+@Target(DeclarationKind::Variable)
 annotation Control
 
 /*
  * Marks a containment whose one instance is shared by every instance of the declaring class, instead of one each.
  */
+@Target(DeclarationKind::ContainmentFeature)
 annotation Shared
 
 /*
  * Marks a transition whose calls the trace lists, each in the step it fired in, with its receiver's path from the root instance, such as `root.kitchen.lamp`, and its arguments' values. No argument of a call to a traced transition may be a record.
  */
+@Target(DeclarationKind::Transition)
 annotation Trace
 
 /*
  * Keeps a variable from the optimizations that could remove or fold it, so that it stays in the compiled model and the witness.
  */
+@Target(DeclarationKind::Variable)
 annotation NonOptimizable
