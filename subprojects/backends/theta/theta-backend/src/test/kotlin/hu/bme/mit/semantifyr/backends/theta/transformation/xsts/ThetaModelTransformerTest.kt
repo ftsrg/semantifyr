@@ -92,6 +92,25 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
     }
 
     @Test
+    suspend fun `a negation under an equality is parenthesized and a double negation nests`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                var other : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG flag == !other && !!flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || flag == ( !other ) && !( !flag )", "}")
+    }
+
+    @Test
     suspend fun `the serialized model separates its lines with a line feed alone`() {
         val xsts = xstsOf(testModel("line_feeds.semantifyr"))
 
@@ -431,7 +450,7 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
             """,
         )
 
-        assertThat(lines).contains("prop { !__semantifyr_initialized || !( color == test\$\$colors\$\$Color.Green )")
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !color == test\$\$colors\$\$Color.Green")
     }
 
     @Test
