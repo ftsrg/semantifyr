@@ -16,7 +16,6 @@ import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationCase
 import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationResult
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.frontends.gamma.lang.GammaStandaloneSetup
-import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EF
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaRoot
 import hu.bme.mit.semantifyr.frontends.gamma.reader.GammaReader
@@ -27,25 +26,11 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.assertVerdict
-import hu.bme.mit.semantifyr.verifier.assumePortfolioAvailable
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
-import org.junit.jupiter.api.Named
-import org.junit.jupiter.params.provider.Arguments
 import java.nio.file.Path
-import java.util.stream.Stream
 import kotlin.io.path.Path
-import kotlin.streams.asStream
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-
-enum class GammaTestBackend(
-    val portfolio: VerificationPortfolio,
-) {
-    Theta(Portfolios.ThetaBoundedKInduction),
-    Nuxmv(Portfolios.NuxmvIc3Invar),
-    Spin(Portfolios.SpinSafeDfs),
-    Uppaal(Portfolios.UppaalDefault),
-}
 
 class GammaFrontendTestHelper {
 
@@ -74,21 +59,6 @@ class GammaFrontendTestHelper {
         }
         val gammaModel = roots.getValue(workspace.resolve(file).toAbsolutePath().normalize()) as GammaModelPackage
         return gammaDiscoverer.discover(gammaModel)
-    }
-
-    fun witnessCasesOnEveryBackend(): Stream<Arguments> {
-        return (GammaCorpus.load(GammaCorpus.examples) + GammaCorpus.load(GammaCorpus.tests)).asSequence().flatMap { entry ->
-            val gammaVerificationCase = discoverInWorkspace(entry.directory, entry.model.file).single {
-                it.declaration.name == entry.case.name
-            }
-            if (gammaVerificationCase.declaration.expression is EF) {
-                GammaTestBackend.entries.asSequence().map {
-                    Arguments.of(Named.of(gammaVerificationCase.qualifiedName, entry), it)
-                }
-            } else {
-                emptySequence()
-            }
-        }.asStream()
     }
 
     fun buildFrontend(
@@ -134,31 +104,6 @@ class GammaFrontendTestHelper {
 
     fun clockTestAnalysis(): ClockTestAnalysis {
         return oxstsInjector.getInstance(ClockTestAnalysis::class.java)
-    }
-
-    suspend fun checkVerificationCaseOn(
-        backend: GammaTestBackend,
-        entry: GammaCorpusEntry,
-        outputDirectory: Path,
-        timeout: Duration,
-        validationPortfolio: VerificationPortfolio? = null,
-    ): GammaVerificationResult {
-        val portfolio = backend.portfolio
-        assumePortfolioAvailable(portfolio)
-
-        val gammaVerificationCase = discoverInWorkspace(entry.directory, entry.model.file).single {
-            it.declaration.name == entry.case.name
-        }
-        val frontend = buildFrontend(portfolio, outputDirectory.resolve(backend.name.lowercase()), timeout = timeout)
-        val result = frontend.verify(gammaVerificationCase)
-        assertVerdict(gammaVerificationCase.qualifiedName, entry.case.expectedVerdict, result.outcome.report.result)
-
-        val witnessPath = result.outcome.witness?.path
-        if (validationPortfolio != null && witnessPath != null) {
-            val validation = frontend.validateWitness(gammaVerificationCase, witnessPath, validationPortfolio).report.result
-            assertVerdict("witness of ${portfolio.id} for ${gammaVerificationCase.qualifiedName} on ${validationPortfolio.id}", VerificationVerdict.Passed, validation)
-        }
-        return result
     }
 
     companion object {
