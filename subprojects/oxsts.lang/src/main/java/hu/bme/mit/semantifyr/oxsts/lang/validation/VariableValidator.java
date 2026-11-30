@@ -98,22 +98,6 @@ public class VariableValidator extends ComposedOxstsValidator {
         }
     }
 
-    // FIXME: this should be removed along with solving the problem in
-    // semantics#OxstsInflator#pullDownVariables()
-    @Check
-    public void checkNoImplicitlyTypeVariables(VariableDeclaration variableDeclaration) {
-        // a nameless variable is half-parsed, and its syntax error is the diagnostic
-        if (OxstsUtils.isLoopVariable(variableDeclaration) || variableDeclaration.getName() == null) {
-            return;
-        }
-        if (variableDeclaration.getTypeSpecification() == null) {
-            acceptError(
-                    "Variable '" + variableDeclaration.getName() + "' needs a declared type.",
-                    variableDeclaration,
-                    OxstsIssueCodes.VARIABLE_WITH_IMPLICIT_TYPE);
-        }
-    }
-
     @Check
     public void checkVariableInitializerType(VariableDeclaration variableDeclaration) {
         if (OxstsUtils.isLoopVariable(variableDeclaration)) {
