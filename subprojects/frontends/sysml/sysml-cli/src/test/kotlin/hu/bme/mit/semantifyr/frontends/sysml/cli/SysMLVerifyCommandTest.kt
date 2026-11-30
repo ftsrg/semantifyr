@@ -71,7 +71,7 @@ class SysMLVerifyCommandTest {
                 writeText(transformed)
             }
         }
-        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Failed)
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Timeout, VerificationVerdict.Failed)
 
         val result = verifyTransformed(portfolio, "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), model.toString())
 
