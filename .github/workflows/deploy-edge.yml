@@ -30,6 +30,10 @@ jobs:
           host: ${{ vars.DEPLOY_HOST }}
           port: ${{ vars.DEPLOY_PORT }}
           user: ${{ vars.DEPLOY_USER }}
+      - name: Validate the Caddyfile
+        run: |
+          image=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' deploy/edge/compose.yaml)
+          docker run --rm -v "$PWD/deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" caddy validate --config /etc/caddy/Caddyfile
       - name: Deploy
         run: |
           release="$RUNNER_TEMP/release"
