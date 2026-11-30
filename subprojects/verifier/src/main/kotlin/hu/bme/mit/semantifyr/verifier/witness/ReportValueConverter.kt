@@ -23,7 +23,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation
-import hu.bme.mit.semantifyr.oxsts.lang.serializer.ExpressionSerializer
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
@@ -51,12 +50,12 @@ import hu.bme.mit.semantifyr.verifier.ReportValue
 class ReportValueConverter @Inject constructor(
     private val oxstsQualifiedNameProvider: OxstsQualifiedNameProvider,
     private val instanceReferenceProvider: InstanceReferenceProvider,
-    private val expressionSerializer: ExpressionSerializer,
+    private val referencePathRenderer: ReferencePathRenderer,
     private val expressionEvaluationSerializer: ExpressionEvaluationSerializer,
 ) {
 
     fun path(expression: Expression): String {
-        return expressionSerializer.serialize(expression)
+        return referencePathRenderer.render(expression)
     }
 
     fun path(evaluation: InstanceEvaluation): String {
@@ -88,14 +87,14 @@ class ReportValueConverter @Inject constructor(
             )
             is ElementReference -> reference(expression)
             is NavigationSuffixExpression, is SelfReference -> ReportValue.Text(path(expression))
-            else -> error("a witness value is a literal or an instance reference, found ${path(expression)}")
+            else -> error("a witness value is a literal or an instance reference, found ${expression.eClass().name}")
         }
     }
 
     private fun negativeInteger(expression: ArithmeticUnaryOperator): ReportValue {
         val body = expression.body
         if (expression.op != UnaryOp.MINUS || body !is LiteralInteger) {
-            error("a witness value is a literal, found ${path(expression)}")
+            error("a witness value is a literal, found ${expression.eClass().name}")
         }
         return ReportValue.Integer(-body.value)
     }
@@ -104,7 +103,7 @@ class ReportValueConverter @Inject constructor(
         return when (val element = expression.element) {
             is EnumLiteral -> ReportValue.Text(element.name)
             is FeatureDeclaration -> ReportValue.Text(path(expression))
-            else -> error("a witness value is a literal or an instance reference, found ${path(expression)}")
+            else -> error("a witness value is a literal or an instance reference, found ${expression.eClass().name}")
         }
     }
 
