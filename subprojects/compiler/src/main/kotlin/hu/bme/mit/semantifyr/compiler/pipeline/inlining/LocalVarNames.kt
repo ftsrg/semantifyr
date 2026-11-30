@@ -12,7 +12,7 @@ object LocalVarNames {
     const val LOCAL_VAR_SUFFIX = $$$$"$$$local"
 
     fun inlinedName(localVar: LocalVarDeclarationOperation, index: Int): String {
-        return "${localVar.name}$LOCAL_VAR_SUFFIX$index"
+        return "${localVar.name.substringBefore(LOCAL_VAR_SUFFIX)}$LOCAL_VAR_SUFFIX$index"
     }
 
     fun isLocalVar(xstsName: String): Boolean {
