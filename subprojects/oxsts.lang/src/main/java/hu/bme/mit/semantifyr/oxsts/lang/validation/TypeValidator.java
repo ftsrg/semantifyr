@@ -10,7 +10,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PropertyTypeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.InvalidTypeEvaluation;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.NothingTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator;
@@ -19,7 +18,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssumptionOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
@@ -30,7 +28,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
@@ -146,44 +143,13 @@ public class TypeValidator extends ComposedOxstsValidator {
         }
         leftType = typeCompatibility.asArrayOfOne(left, leftType, rightType);
         rightType = typeCompatibility.asArrayOfOne(right, rightType, leftType);
-        var equality = operator.getOp() == ComparisonOp.EQ || operator.getOp() == ComparisonOp.NOT_EQ;
-        var leftArray = typeCompatibility.isValueArray(leftType);
-        var rightArray = typeCompatibility.isValueArray(rightType);
         if (!typeCompatibility.isComparable(leftType, rightType, operator)) {
             acceptError(
-                    "Cannot compare values of type " + formatType(leftType) + " and " + formatType(rightType) + ".",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if ((leftType.getDomain() instanceof RecordDeclaration
-                        || rightType.getDomain() instanceof RecordDeclaration)
-                && (leftType instanceof NothingTypeEvaluation
-                        || rightType instanceof NothingTypeEvaluation
-                        || !equality)) {
-            acceptError(
-                    "Records can only be compared with == and != to a record of the same type.",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if ((leftArray || rightArray)
-                && (!leftArray
-                        || !rightArray
-                        || (!leftType.getRange().isPerInstance()
-                                && !rightType.getRange().isPerInstance()
-                                && leftType.getRange().getUpperBound()
-                                        != rightType.getRange().getUpperBound())
-                        || !equality)) {
-            acceptError(
-                    "Arrays can only be compared with == and != to an array of the same size.",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if (!equality
-                && (!typeCompatibility.isNumeric(leftType, operator)
-                        || !typeCompatibility.isNumeric(rightType, operator))) {
-            acceptError(
-                    "Ordering comparisons need numeric operands, found "
+                    "Cannot compare values of type "
                             + formatType(leftType)
                             + " and "
                             + formatType(rightType)
-                            + "; only == and != compare other values.",
+                            + "; records and arrays compare only with == and != to their own type and size, and only numbers are ordered.",
                     operator,
                     OxstsIssueCodes.TYPE_MISMATCH);
         }
