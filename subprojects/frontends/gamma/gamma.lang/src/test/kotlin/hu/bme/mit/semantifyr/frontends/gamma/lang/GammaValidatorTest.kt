@@ -549,6 +549,58 @@ class GammaValidatorTest {
         validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
     }
 
+    private fun typedEventPassing(
+        declarations: String,
+        samplesType: String,
+        signalsType: String,
+    ): GammaRoot {
+        return parseHelper.parse(
+            """
+                package test
+                $declarations
+                interface Samples {
+                    in event first(value : $samplesType)
+                }
+                interface Signals {
+                    in event first(value : $signalsType)
+                }
+                statechart Receiver [
+                    port signals : provides Signals
+                ] {
+                }
+                adapter Buffered of component receiver : Receiver [
+                    port samples : provides Samples
+                ] {
+                    when any / run
+                    queue messages (priority = 1, capacity = 1) {
+                        samples.first -> signals.first
+                    }
+                }
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `an event passing accepts an alias of a type for the type`() {
+        val model = typedEventPassing("type Count : integer", "Count", "integer")
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing accepts one record declaration for itself`() {
+        val model = typedEventPassing("type Sample : record { value : integer }", "Sample", "Sample")
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing with an unresolved parameter type reports only the link error`() {
+        val model = typedEventPassing("", "Missing", "integer")
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
     @Test
     fun `an event passing to an unresolved event is not compared`() {
         val model = eventPassing("in event first(value : integer)", "in event first", "samples.first -> signals.missing")

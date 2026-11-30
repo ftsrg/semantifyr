@@ -375,6 +375,9 @@ public class GammaValidator extends AbstractGammaValidator {
         for (var index = 0; index < sourceParameters.size(); index++) {
             var sourceType = GammaUtils.resolveType(sourceParameters.get(index).getType());
             var targetType = GammaUtils.resolveType(targetParameters.get(index).getType());
+            if (sourceType instanceof TypeReference || targetType instanceof TypeReference) {
+                return true;
+            }
             if (!isSameType(sourceType, targetType)) {
                 return false;
             }
