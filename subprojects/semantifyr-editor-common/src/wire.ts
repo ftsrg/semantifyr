@@ -51,9 +51,9 @@ export const VerificationStatus = {
 
 export type VerificationStatus = (typeof VerificationStatus)[keyof typeof VerificationStatus];
 
-export type ResultStatus = Exclude<VerificationStatus, typeof VerificationStatus.Cancelled>;
+type ResultStatus = Exclude<VerificationStatus, typeof VerificationStatus.Cancelled>;
 
-export type Verdict = "passed" | "failed" | "inconclusive" | "error";
+type Verdict = "passed" | "failed" | "inconclusive" | "error";
 
 export function verdictOfStatus(status: ResultStatus): Verdict {
     switch (status) {
