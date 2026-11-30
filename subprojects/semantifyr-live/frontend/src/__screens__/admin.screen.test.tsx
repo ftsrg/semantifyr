@@ -94,7 +94,7 @@ const SESSIONS: SessionInfo[] = [
 const CONFIG: AdminConfigResponse = {
   server: { port: 8080, pingPeriod: 'PT15S', pingTimeout: 'PT30S', webRootDirectory: '/srv/web', wsHandshakesPerPeriod: 10, wsHandshakeRatePeriod: 'PT1M', maxWsFrameSize: 4194304 },
   sessionManager: { maxSessionsGlobal: 256, semanticLibrariesDirectory: '/srv/libraries', rootWorkDirectory: '/var/lib/semantifyr/work' },
-  verification: { concurrency: 4, timeout: 'PT1M' },
+  verification: { concurrency: 4, timeout: 'PT1M', maxPendingPerSession: 32 },
   portfolios: [
     { id: 'smart', backends: ['nuxmv', 'spin', 'theta'] },
     { id: 'all-agree', backends: ['nuxmv', 'spin', 'theta', 'uppaal'] },

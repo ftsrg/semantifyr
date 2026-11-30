@@ -73,6 +73,7 @@ export function Deployed({ store }: { store: AdminStore }): React.JSX.Element | 
           <dl>
             <Fact label="Sessions" value={String(config.sessionManager.maxSessionsGlobal)} />
             <Fact label="Verifier concurrency" value={String(config.verification.concurrency)} />
+            <Fact label="Pending per session" value={String(config.verification.maxPendingPerSession)} />
             <Fact label="Verifier time" value={formatIsoDuration(config.verification.timeout)} />
           </dl>
         </Group>

@@ -30,6 +30,7 @@ const CONFIG: AdminConfigResponse = {
   verification: {
     concurrency: 4,
     timeout: 'PT5M',
+    maxPendingPerSession: 32,
   },
   portfolios: [
     {
