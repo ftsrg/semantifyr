@@ -81,6 +81,7 @@ export interface AdminSessionManagerConfigResponse {
 export interface AdminVerificationConfigResponse {
   concurrency: number
   timeout: string
+  maxPendingPerSession: number
 }
 
 export interface AdminWhoamiResponse {

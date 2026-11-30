@@ -132,6 +132,7 @@ class AdminHandler @Inject constructor(
             verification = AdminVerificationConfigResponse(
                 concurrency = config.verification.concurrency,
                 timeout = config.verification.timeout,
+                maxPendingPerSession = config.verification.maxPendingPerSession,
             ),
             portfolios = PortfolioRegistry.entries.map {
                 AdminPortfolioResponse(

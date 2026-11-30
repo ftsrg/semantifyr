@@ -266,13 +266,11 @@ suspend fun DefaultClientWebSocketSession.awaitResponseCollectingNotifications(
     return response to collected
 }
 
-suspend fun DefaultClientWebSocketSession.awaitResponsesCollectingNotifications(
+suspend fun DefaultClientWebSocketSession.awaitResponsesFor(
     ids: Set<Int>,
-    method: String,
     timeout: Duration = 30.seconds,
-): Pair<Map<Int, JsonObject>, List<JsonObject>> {
+): Map<Int, JsonObject> {
     val responses = mutableMapOf<Int, JsonObject>()
-    val collected = mutableListOf<JsonObject>()
     withTimeout(timeout) {
         while (responses.size < ids.size) {
             val frame = incoming.receive() as? Frame.Text ?: continue
@@ -282,11 +280,8 @@ suspend fun DefaultClientWebSocketSession.awaitResponsesCollectingNotifications(
                 responses[checkNotNull(id)] = obj
                 continue
             }
-            if (obj.lspMethod() == method) {
-                collected += obj
-            }
             ackIfRequest(obj)
         }
     }
-    return responses to collected
+    return responses
 }
