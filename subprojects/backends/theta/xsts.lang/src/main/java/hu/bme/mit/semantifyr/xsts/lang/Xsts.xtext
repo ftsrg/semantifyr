@@ -262,7 +262,7 @@ UnaryOperator returns Expression:
 ;
 
 NegationOperator:
-	'!' body=UnaryOperator
+	'!' body=PostfixUnaryExpression
 ;
 
 enum UnaryOp:
