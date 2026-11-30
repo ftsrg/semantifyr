@@ -345,7 +345,8 @@ function useReportedHeight(reported: boolean): React.RefObject<HTMLDivElement | 
     }
     let last = -1
     const observer = new ResizeObserver((entries) => {
-      const height = Math.ceil(entries.at(-1)?.borderBoxSize[0]?.blockSize ?? 0)
+      const sizes = entries.at(-1)?.borderBoxSize
+      const height = Math.ceil(sizes?.[0]?.blockSize ?? element.getBoundingClientRect().height)
       if (height !== last) {
         last = height
         reportHeight(height)
