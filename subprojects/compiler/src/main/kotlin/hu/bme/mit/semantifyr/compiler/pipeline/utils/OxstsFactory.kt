@@ -68,6 +68,21 @@ object OxstsFactory : OxstsFactoryImpl() {
         }
     }
 
+    fun createLiteralReal(value: Double): Expression {
+        if (value.compareTo(0.0) >= 0) {
+            return createLiteralReal().also {
+                it.value = value
+            }
+        }
+
+        return createArithmeticUnaryOperator().also {
+            it.op = UnaryOp.MINUS
+            it.body = createLiteralReal().also {
+                it.value = -value
+            }
+        }
+    }
+
     fun createElementReference(element: NamedElement): ElementReference {
         return createElementReference().also {
             it.element = element
