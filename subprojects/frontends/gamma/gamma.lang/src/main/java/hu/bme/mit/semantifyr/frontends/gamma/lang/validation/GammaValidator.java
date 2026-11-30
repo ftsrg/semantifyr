@@ -46,6 +46,11 @@ public class GammaValidator extends AbstractGammaValidator {
     public static final String EQUAL_QUEUE_PRIORITIES = "Gamma.EQUAL_QUEUE_PRIORITIES";
     public static final String INVALID_COMPONENT_KIND = "Gamma.INVALID_COMPONENT_KIND";
     public static final String PORT_IN_CHANNEL_AND_BINDING = "Gamma.PORT_IN_CHANNEL_AND_BINDING";
+    public static final String CHANNEL_ACROSS_INTERFACES = "Gamma.CHANNEL_ACROSS_INTERFACES";
+    public static final String TRANSITION_BETWEEN_ORTHOGONAL_REGIONS = "Gamma.TRANSITION_BETWEEN_ORTHOGONAL_REGIONS";
+    public static final String INITIAL_TRANSITION_TO_ANOTHER_REGION = "Gamma.INITIAL_TRANSITION_TO_ANOTHER_REGION";
+    public static final String EVENT_PASSING_TARGET_KIND = "Gamma.EVENT_PASSING_TARGET_KIND";
+    public static final String INCOMPATIBLE_EVENT_PASSING = "Gamma.INCOMPATIBLE_EVENT_PASSING";
     public static final String NEGATIVE_TIME = "Gamma.NEGATIVE_TIME";
     public static final String MAXIMUM_PERIOD_BELOW_MINIMUM = "Gamma.MAXIMUM_PERIOD_BELOW_MINIMUM";
     public static final String SEVERAL_SCHEDULING_CONSTRAINTS = "Gamma.SEVERAL_SCHEDULING_CONSTRAINTS";
@@ -292,6 +297,172 @@ public class GammaValidator extends AbstractGammaValidator {
             checkEndNotBound(composite, provided, GammaPackage.Literals.CHANNEL__PROVIDED_PORT);
         }
         checkEndNotBound(composite, channel.getRequiredPort(), GammaPackage.Literals.CHANNEL__REQUIRED_PORT);
+    }
+
+    @Check
+    public void checkEventPassing(EventPassing eventPassing) {
+        var source = eventPassing.getSource();
+        var target = eventPassing.getTarget();
+        if (target == null) {
+            return;
+        }
+        if (source instanceof AnyPortEventReference anySource) {
+            if (!(target instanceof AnyPortEventReference anyTarget)) {
+                error(
+                        "An event passing from any event of a port needs any event of a port as its target",
+                        GammaPackage.Literals.EVENT_PASSING__TARGET,
+                        EVENT_PASSING_TARGET_KIND);
+                return;
+            }
+            var sourcePort = anySource.getPort();
+            var targetPort = anyTarget.getPort();
+            if (sourcePort == null
+                    || sourcePort.eIsProxy()
+                    || sourcePort.getInterface() == null
+                    || sourcePort.getInterface().eIsProxy()
+                    || targetPort == null
+                    || targetPort.eIsProxy()
+                    || targetPort.getInterface() == null
+                    || targetPort.getInterface().eIsProxy()) {
+                return;
+            }
+            if (!haveCompatibleEvents(GammaUtils.getInputEvents(sourcePort), GammaUtils.getInputEvents(targetPort))) {
+                error(
+                        "An event passing from any event of a port needs ports whose input events have the same parameters",
+                        GammaPackage.Literals.EVENT_PASSING__TARGET,
+                        INCOMPATIBLE_EVENT_PASSING);
+            }
+        } else if (source instanceof PortEventReference eventSource) {
+            if (!(target instanceof PortEventReference eventTarget)) {
+                error(
+                        "An event passing from an event needs an event as its target",
+                        GammaPackage.Literals.EVENT_PASSING__TARGET,
+                        EVENT_PASSING_TARGET_KIND);
+                return;
+            }
+            var sourceEvent = eventSource.getEvent();
+            var targetEvent = eventTarget.getEvent();
+            if (sourceEvent == null || sourceEvent.eIsProxy() || targetEvent == null || targetEvent.eIsProxy()) {
+                return;
+            }
+            if (!haveCompatibleParameters(sourceEvent, targetEvent)) {
+                error(
+                        "An event passing needs events with the same number and types of parameters",
+                        GammaPackage.Literals.EVENT_PASSING__TARGET,
+                        INCOMPATIBLE_EVENT_PASSING);
+            }
+        }
+    }
+
+    private boolean haveCompatibleEvents(List<EventDeclaration> sourceEvents, List<EventDeclaration> targetEvents) {
+        if (sourceEvents.size() != targetEvents.size()) {
+            return false;
+        }
+        for (var index = 0; index < sourceEvents.size(); index++) {
+            if (!haveCompatibleParameters(sourceEvents.get(index), targetEvents.get(index))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean haveCompatibleParameters(EventDeclaration source, EventDeclaration target) {
+        var sourceParameters = source.getParameters();
+        var targetParameters = target.getParameters();
+        if (sourceParameters.size() != targetParameters.size()) {
+            return false;
+        }
+        for (var index = 0; index < sourceParameters.size(); index++) {
+            var sourceType = GammaUtils.resolveType(sourceParameters.get(index).getType());
+            var targetType = GammaUtils.resolveType(targetParameters.get(index).getType());
+            if (!isSameType(sourceType, targetType)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isSameType(Type source, Type target) {
+        if (source instanceof RecordType || target instanceof RecordType) {
+            return source == target;
+        }
+        return source != null && target != null && source.eClass() == target.eClass();
+    }
+
+    @Check
+    public void checkTransitionRegions(Transition transition) {
+        var from = transition.getFrom();
+        var to = transition.getTo();
+        if (from == null || to == null || from.eContainer() == null || to.eContainer() == null) {
+            return;
+        }
+        if (from instanceof InitialState && from.eContainer() != to.eContainer()) {
+            error(
+                    "An initial transition has to lead to a state of its own region",
+                    GammaPackage.Literals.TRANSITION__TO,
+                    INITIAL_TRANSITION_TO_ANOTHER_REGION);
+        }
+        if (isBetweenOrthogonalRegions(from, to)) {
+            error(
+                    "A transition cannot lead between orthogonal regions",
+                    GammaPackage.Literals.TRANSITION__TO,
+                    TRANSITION_BETWEEN_ORTHOGONAL_REGIONS);
+        }
+    }
+
+    private boolean isBetweenOrthogonalRegions(StateNode from, StateNode to) {
+        var sourceAncestors = ancestors(from);
+        var targetAncestors = ancestors(to);
+        var commonRegion = targetAncestors.stream()
+                .filter(it -> it instanceof Region && sourceAncestors.contains(it))
+                .findFirst();
+        if (commonRegion.isEmpty()) {
+            return true;
+        }
+        var sourceIndex = sourceAncestors.indexOf(commonRegion.get()) - 1;
+        var targetIndex = targetAncestors.indexOf(commonRegion.get()) - 1;
+        EObject sourceSide = sourceIndex >= 0 ? sourceAncestors.get(sourceIndex) : from;
+        EObject targetSide = targetIndex >= 0 ? targetAncestors.get(targetIndex) : to;
+        return sourceSide == targetSide && sourceSide != from && targetSide != to;
+    }
+
+    private List<EObject> ancestors(StateNode stateNode) {
+        var ancestors = new ArrayList<EObject>();
+        var current = stateNode.eContainer();
+        while (current != null && !(current instanceof StatechartDeclaration)) {
+            ancestors.add(current);
+            current = current.eContainer();
+        }
+        return ancestors;
+    }
+
+    @Check
+    public void checkChannelInterfaces(Channel channel) {
+        var provided = channel.getProvidedPort();
+        var required = channel.getRequiredPort();
+        if (provided == null || required == null) {
+            return;
+        }
+        var providedPort = provided.getPort();
+        var requiredPort = required.getPort();
+        if (providedPort == null || providedPort.eIsProxy() || requiredPort == null || requiredPort.eIsProxy()) {
+            return;
+        }
+        var providedInterface = providedPort.getInterface();
+        var requiredInterface = requiredPort.getInterface();
+        if (providedInterface == null
+                || providedInterface.eIsProxy()
+                || requiredInterface == null
+                || requiredInterface.eIsProxy()) {
+            return;
+        }
+        if (providedInterface != requiredInterface) {
+            error(
+                    "Ports connected with a channel must have the same interface, not '" + providedInterface.getName()
+                            + "' and '" + requiredInterface.getName() + "'",
+                    GammaPackage.Literals.CHANNEL__REQUIRED_PORT,
+                    CHANNEL_ACROSS_INTERFACES);
+        }
     }
 
     private void checkEndNotBound(
