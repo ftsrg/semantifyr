@@ -6,9 +6,16 @@
 
 import type React from 'react';
 import { VerdictMark } from '@semantifyr/editor-common/marks';
-import { verdictWords, type Verdict } from '@semantifyr/editor-common/terms';
+import type { Verdict } from '@semantifyr/editor-common';
 import type { ExpectedVerdict, PageModel } from '@site/src/components/LiveEmbed';
 import styles from './styles.module.css';
+
+const VERDICT_WORDS: Readonly<Record<Verdict, string>> = {
+  passed: 'Passed',
+  failed: 'Failed',
+  inconclusive: 'Inconclusive',
+  error: 'Error',
+};
 
 const VERDICT_OF: Readonly<Record<ExpectedVerdict, Verdict | null>> = {
   Passed: 'passed',
@@ -29,7 +36,7 @@ export default function CaseVerdict({ example, name }: { example: PageModel; nam
     <span className={`${styles.verdict} status-${verdict}`}>
       <code>{name}</code>
       <VerdictMark status={verdict} />
-      <span className={styles.word}>{verdictWords[verdict]}</span>
+      <span className={styles.word}>{VERDICT_WORDS[verdict]}</span>
     </span>
   );
 }

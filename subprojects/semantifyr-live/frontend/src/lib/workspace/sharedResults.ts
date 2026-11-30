@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { verdictOfStatus } from '@semantifyr/editor-common/terms'
+import { verdictOfStatus } from '@semantifyr/editor-common'
 
 import type { VerificationCaseState, VerificationState } from '../verification/state'
 import { VERDICT_WORDS } from '../../texts'
