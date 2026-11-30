@@ -266,4 +266,14 @@ class SessionDocumentManagerTest {
         assertThat(hint.severity).isEqualTo(DiagnosticSeverity.Hint)
         assertThat(hint.range).isEqualTo(Range(Position(7, 8), Position(7, 10)))
     }
+
+    @Test
+    fun `withClientPaths names a plain path and a file URI of a message inside the workspace`(@TempDir temporaryDirectory: Path) {
+        val manager = buildManager(temporaryDirectory)
+        val root = manager.workspaceRoot
+
+        val rewritten = manager.withClientPaths("$root/snippet.oxsts does not validate, see ${root.toUri()}snippet.oxsts")
+
+        assertThat(rewritten).isEqualTo("/workspace/snippet.oxsts does not validate, see file:///workspace/snippet.oxsts")
+    }
 }
