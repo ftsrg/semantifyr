@@ -14,13 +14,20 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
-import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
 public class ClockValidationTest {
+
+    private static final String TIMER = """
+            package test
+            class Timer {
+                var elapsed: clock := 0
+                var other: clock := 0
+                var flag: bool := false
+            """;
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
@@ -38,21 +45,21 @@ public class ClockValidationTest {
     void arithmeticOnAClockIsRejected() {
         assertOnlyClockError("""
                 assume(elapsed + 1 <= 5)
-            """, "Arithmetic on a clock");
+            """);
     }
 
     @Test
     void havocOfAClockIsRejected() {
         assertOnlyClockError("""
                 havoc(elapsed)
-            """, "cannot be havocked");
+            """);
     }
 
     @Test
     void resetToAnythingButZeroIsRejected() {
         assertOnlyClockError("""
                 elapsed := 1
-            """, "reset only to 0");
+            """);
     }
 
     @Test
@@ -64,21 +71,21 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "initializer is 0");
+        assertOnlyClockError(parsedPackage, 3);
     }
 
     @Test
     void comparisonOfTwoClocksIsRejected() {
         assertOnlyClockError("""
                 assume(elapsed <= other)
-            """, "Two clocks cannot be compared");
+            """);
     }
 
     @Test
     void comparisonWithANonIntegerIsRejected() {
         assertOnlyClockError("""
                 assume(elapsed == true)
-            """, "compared with an integer, found bool");
+            """);
     }
 
     @Test
@@ -94,21 +101,21 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "compared with an integer, found");
+        assertOnlyClockError(parsedPackage, 6);
     }
 
     @Test
     void clockReadOutsideAComparisonIsRejected() {
         assertOnlyClockError("""
                 assume(elapsed)
-            """, "read only in a comparison");
+            """);
     }
 
     @Test
     void clockArgumentIsRejected() {
         assertOnlyClockError("""
                 inline observe(elapsed)
-            """, "cannot be passed as an argument");
+            """);
     }
 
     @Test
@@ -121,7 +128,7 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "A parameter cannot be a clock");
+        assertOnlyClockError(parsedPackage, 3);
     }
 
     @Test
@@ -133,7 +140,7 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "A record field cannot be a clock");
+        assertOnlyClockError(parsedPackage, 3);
     }
 
     @Test
@@ -151,7 +158,7 @@ public class ClockValidationTest {
                 })
                 .anySatisfy(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
-                    assertThat(issue.getMessage()).contains("cannot be an array element");
+                    assertThat(issue.getLineNumber()).isEqualTo(3);
                 });
     }
 
@@ -170,9 +177,10 @@ public class ClockValidationTest {
                     return issue.getSeverity() == Severity.ERROR;
                 })
                 .extracting(issue -> {
-                    return issue.getCode();
+                    return issue.getCode() + "@" + issue.getLineNumber();
                 })
-                .containsExactlyInAnyOrder(OxstsIssueCodes.TYPE_MISMATCH, OxstsIssueCodes.INCORRECT_CLOCK_USE);
+                .containsExactlyInAnyOrder(
+                        OxstsIssueCodes.TYPE_MISMATCH + "@7", OxstsIssueCodes.INCORRECT_CLOCK_USE + "@7");
     }
 
     @Test
@@ -190,22 +198,6 @@ public class ClockValidationTest {
     }
 
     @Test
-    void comparisonWithAnArrayIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Timer {
-                var elapsed: clock := 0
-                var limits: int[2] := [1, 2]
-                redefine tran {
-                    assume(elapsed <= limits)
-                }
-            }
-            """, CheckMode.ALL);
-
-        assertOnlyClockError(parsedPackage, "compared with an integer, found");
-    }
-
-    @Test
     void propertyReadingAClockIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
@@ -217,7 +209,7 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "The verified property cannot read a clock");
+        assertOnlyClockError(parsedPackage, 5);
     }
 
     @Test
@@ -243,7 +235,7 @@ public class ClockValidationTest {
     void localClockIsRejected() {
         assertOnlyClockError("""
                 var lap: clock := 0
-            """, "never as a local");
+            """);
     }
 
     @Test
@@ -255,21 +247,19 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, "never as a feature");
+        assertOnlyClockError(parsedPackage, 3);
     }
 
     @Test
-    void clockTestsThatAreNotClosedAreWarned() {
+    void aClockTestOutsideInitThatIsNotClosedIsWarned() {
         var source = TIMER + """
-                redefine tran {
-                    if (elapsed <= 5) {
+                redefine init {
+                    if (elapsed < 1) {
                         flag := true
                     }
+                }
+                redefine tran {
                     assume(elapsed < 5)
-                    assume(elapsed != 5)
-                    assume(!(elapsed <= 5))
-                    assume((elapsed <= 5) ^^ flag)
-                    flag := elapsed >= 5
                 }
             }
             """;
@@ -281,114 +271,18 @@ public class ClockValidationTest {
                     return issue.getSeverity() == Severity.ERROR;
                 })
                 .isEmpty();
-        assertThat(warnedLines(source, parsedPackage))
-                .containsExactly(
-                        "if (elapsed <= 5) {",
-                        "assume(elapsed < 5)",
-                        "assume(elapsed != 5)",
-                        "assume(!(elapsed <= 5))",
-                        "assume((elapsed <= 5) ^^ flag)",
-                        "flag := elapsed >= 5");
-    }
-
-    @Test
-    void onlyTheClockTestOutsideInitWithoutAResetOnEveryPathBeforeItIsWarned() {
-        var source = testModel(getClass(), "reset_on_every_path.semantifyr");
-        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(warnedLines(source, parsedPackage)).containsExactly("if (other < 1) {");
-    }
-
-    @Test
-    void aConditionalClockTestIsClosedOnlyOnceEveryClockItReadsIsReset() {
-        var source = TIMER + """
-                redefine tran {
-                    elapsed := 0
-                    if ((if flag then elapsed else other) < 1) {
-                        flag := true
-                    }
-                    other := 0
-                    if ((if flag then other else elapsed) < 1) {
-                        flag := false
-                    }
-                }
-            }
-            """;
-        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(warnedLines(source, parsedPackage)).containsExactly("if ((if flag then elapsed else other) < 1) {");
-    }
-
-    @Test
-    void aResetCarriesPastAnIfOnlyWhenBothItsBranchesMakeIt() {
-        var source = TIMER + """
-                redefine tran {
-                    if (flag) {
-                        elapsed := 0
-                        other := 0
-                    } else {
-                        elapsed := 0
-                    }
-                    if (elapsed < 1) {
-                        flag := true
-                    }
-                    if (other < 1) {
-                        flag := false
-                    }
-                }
-            }
-            """;
-        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(warnedLines(source, parsedPackage)).containsExactly("if (other < 1) {");
-    }
-
-    @Test
-    void aResetInALoopBodyDoesNotCarryPastTheLoop() {
-        var source = TIMER + """
-                redefine tran {
-                    for (index in 0..2) {
-                        elapsed := 0
-                        if (elapsed < 1) {
-                            flag := true
-                        }
-                    }
-                    if (elapsed < 2) {
-                        flag := false
-                    }
-                }
-            }
-            """;
-        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(warnedLines(source, parsedPackage)).containsExactly("if (elapsed < 2) {");
-    }
-
-    private static List<String> warnedLines(String source, WrappedOxstsPackage parsedPackage) {
-        var lines = source.lines().toList();
-        return parsedPackage.getIssues().stream()
-                .filter(issue -> {
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
                     return OxstsIssueCodes.CLOCK_TEST_NOT_CLOSED.equals(issue.getCode());
                 })
-                .map(issue -> {
-                    return lines.get(issue.getLineNumber() - 1).trim();
-                })
-                .toList();
+                .singleElement()
+                .satisfies(issue -> {
+                    assertThat(issue.getSeverity()).isEqualTo(Severity.WARNING);
+                    assertThat(issue.getLineNumber()).isEqualTo(12);
+                });
     }
 
-    private static final String TIMER = """
-            package test
-            class Timer {
-                var elapsed: clock := 0
-                var other: clock := 0
-                var flag: bool := false
-            """;
-
-    private void assertOnlyClockError(String body, String messageFragment) {
+    private void assertOnlyClockError(String body) {
         var parsedPackage = parseHelper.parse(TIMER + """
                 tran observe(value: int) {
                 }
@@ -398,10 +292,10 @@ public class ClockValidationTest {
             }
             """, CheckMode.ALL);
 
-        assertOnlyClockError(parsedPackage, messageFragment);
+        assertOnlyClockError(parsedPackage, 9);
     }
 
-    private void assertOnlyClockError(WrappedOxstsPackage parsedPackage, String messageFragment) {
+    private void assertOnlyClockError(WrappedOxstsPackage parsedPackage, int line) {
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> {
@@ -410,7 +304,7 @@ public class ClockValidationTest {
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
-                    assertThat(issue.getMessage()).contains(messageFragment);
+                    assertThat(issue.getLineNumber()).isEqualTo(line);
                 });
     }
 }

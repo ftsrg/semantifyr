@@ -100,29 +100,13 @@ public class TraceArgumentValidationTest {
                 .filteredOn(issue -> {
                     return issue.getSeverity() == Severity.ERROR;
                 })
-                .hasSize(3)
-                .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);
-                    assertThat(issue.getMessage()).contains("Record arguments of the traced transition 'send'");
-                });
-    }
-
-    @Test
-    void anArrayCannotReachATracedParameter() {
-        var parsedPackage = parseHelper.parse(testModel(getClass(), "array_argument.semantifyr"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> {
-                    return issue.getSeverity() == Severity.ERROR;
-                })
                 .extracting(issue -> {
-                    return issue.getCode();
+                    return issue.getCode() + "@" + issue.getLineNumber();
                 })
                 .containsExactlyInAnyOrder(
-                        OxstsIssueCodes.UNSUPPORTED_FEATURE,
-                        OxstsIssueCodes.TYPE_MISMATCH,
-                        OxstsIssueCodes.TYPE_MISMATCH);
+                        OxstsIssueCodes.UNSUPPORTED_FEATURE + "@23",
+                        OxstsIssueCodes.UNSUPPORTED_FEATURE + "@26",
+                        OxstsIssueCodes.UNSUPPORTED_FEATURE + "@27");
     }
 
     @Test

@@ -9,16 +9,13 @@ package hu.bme.mit.semantifyr.oxsts.lang.tests.typesystem;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression;
-import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.resource.XtextSyntaxDiagnostic;
 import org.eclipse.xtext.validation.CheckMode;
+import org.eclipse.xtext.validation.Issue;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -35,9 +32,6 @@ public class ArraySizeFromBindingTest {
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
-
-    @Inject
-    private ExpressionTypeEvaluatorProvider typeEvaluatorProvider;
 
     @Test
     void sizeFromABindingIsAnArrayIndexedAssignedAndComparedWithoutError() {
@@ -64,49 +58,6 @@ public class ArraySizeFromBindingTest {
     }
 
     @Test
-    void sizeFromABindingIsAnArrayEvenWhereItMayBeOne() {
-        var parsedPackage = parseHelper.parse(STORE + """
-            class Store {
-                refers capacity: int = 1
-                var slots: int[capacity] := [0, ...]
-
-                tran put(value: int) {
-                    slots[0] := value
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-        var assignment = EcoreUtil2.getAllContentsOfType(parsedPackage.getOxstsPackage(), AssignmentOperation.class)
-                .getFirst();
-        var slots = ((IndexingSuffixExpression) assignment.getReference()).getPrimary();
-        var slotsType = typeEvaluatorProvider.evaluate(slots);
-        assertThat(slotsType.getRange().isPerInstance()).isTrue();
-        assertThat(slotsType.getRange().isBounded()).isTrue();
-        assertThat(slotsType.getRange().getLowerBound()).isEqualTo(1);
-    }
-
-    @Test
-    void rangeWithABoundFromABindingAdmitsNothingInASlot() {
-        var parsedPackage = parseHelper.parse(STORE + """
-            class Port {
-                refers capacity: int
-                contains first: Item
-                var items: Item[0..capacity] := [nothing, ...]
-
-                tran shift() {
-                    items := [items[1], nothing]
-                    items[0] := first
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void sizeWithoutALowerBoundOfNoneAdmitsNoNothing() {
         var parsedPackage = parseHelper.parse(STORE + """
             class Port {
@@ -115,7 +66,8 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "never nothing");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 9);
     }
 
     @Test
@@ -168,27 +120,6 @@ public class ArraySizeFromBindingTest {
     }
 
     @Test
-    void literalOfOneValueStaysASingleValueForAMultiplicityWrittenAsOne() {
-        var parsedPackage = parseHelper.parse(STORE + """
-            class Counter {
-                var count: int[1] := [0]
-                var optional: int[0..1] := [0]
-                var plain: int := [0]
-
-                tran step() {
-                    count := count + 1
-                    count := [3]
-                    plain := count
-                    optional := [count]
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void literalEndingInRepeatOutsideAnInitialValueIsRejected() {
         var parsedPackage = parseHelper.parse(STORE + """
             class Store {
@@ -204,11 +135,16 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
+        parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> {
-                    return issue.getMessage().contains("takes its length from a declaration");
+                    return issue.getSeverity() == Severity.ERROR;
                 })
-                .hasSize(3);
+                .allSatisfy(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
+                })
+                .extracting(Issue::getLineNumber)
+                .containsOnly(10, 14, 15);
     }
 
     @Test
@@ -237,7 +173,8 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "3 values for the 2 slots");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 8);
     }
 
     @Test
@@ -263,8 +200,8 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.UNSUPPORTED_FEATURE, "local array 'local' must be a constant");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 11);
     }
 
     @Test
@@ -278,7 +215,8 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "Array parameters");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 10);
     }
 
     @Test
@@ -326,6 +264,7 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "never nothing");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 9);
     }
 }

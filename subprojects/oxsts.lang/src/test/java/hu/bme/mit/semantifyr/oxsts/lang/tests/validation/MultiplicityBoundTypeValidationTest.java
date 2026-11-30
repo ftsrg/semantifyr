@@ -58,7 +58,7 @@ public class MultiplicityBoundTypeValidationTest {
                 })
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getMessage()).startsWith("A multiplicity bound must be an integer");
+                    assertThat(issue.getLineNumber()).isEqualTo(5);
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
                 });
     }

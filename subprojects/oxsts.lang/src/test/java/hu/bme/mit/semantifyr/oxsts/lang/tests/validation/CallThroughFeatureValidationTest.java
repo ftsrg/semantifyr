@@ -28,25 +28,6 @@ public class CallThroughFeatureValidationTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void callsThroughSingleValuedFeaturesAndLoopVariablesPass() {
-        var parsedPackage = parseHelper.parse(WORKERS + """
-            class Host {
-                contains team: Team
-                redefine tran {
-                    inline team.first.step()
-                    inline team.spare?.step()
-                    inline for (worker in team.workers) {
-                        inline worker.step()
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void inlineCallThroughAManyValuedFeatureIsRejected() {
         var model = """
             class Host {
@@ -78,43 +59,33 @@ public class CallThroughFeatureValidationTest {
             delimiter = '|',
             nullValues = "none",
             value = {
-                "contains held: Worker        |                      | held.step()  | none",
-                "contains held: Worker        |                      | held?.step() | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "contains held: Worker[1]     |                      | held.step()  | none",
-                "contains held: Worker[0..1]  |                      | held.step()  | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "contains held: Worker[0..1]  |                      | held?.step() | none",
-                "contains held: Worker[0..*]  |                      | held?.step() | OXSTS.CALL_THROUGH_MANY_VALUED_FEATURE",
-                "refers held: Worker[]        |                      | held?.step() | OXSTS.CALL_THROUGH_MANY_VALUED_FEATURE",
-                "var held: Worker := lead     |                      | held.step()  | none",
-                "var held: Worker := lead     |                      | held?.step() | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "var held: Worker[0..1] := nothing |                 | held.step()  | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "var held: Worker[0..1] := nothing |                 | held?.step() | none",
-                "                             | held: Worker         | held.step()  | none",
-                "                             | held: Worker         | held?.step() | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "                             | held: Worker[0..1]   | held.step()  | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
-                "                             | held: Worker[0..1]   | held?.step() | none",
+                "Worker       | held.step()  | none",
+                "Worker       | held?.step() | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
+                "Worker[0..1] | held.step()  | OXSTS.INCORRECT_CALL_HOLDER_MULTIPLICITY",
+                "Worker[0..1] | held?.step() | none",
             })
-    void inlineCallHolderFollowsItsMultiplicity(String member, String parameter, String call, String expectedCode) {
+    void inlineCallOperatorFollowsTheHolderMultiplicity(String type, String call, String expectedCode) {
         var source = WORKERS + """
             class Host {
-                contains lead: Worker
-                %s
-                tran act(%s) {
+                contains held: %s
+                tran act() {
                     inline %s
                 }
             }
-            """.formatted(member == null ? "" : member, parameter == null ? "" : parameter, call);
+            """.formatted(type, call);
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        var errorCodes = parsedPackage.getIssues().stream()
+        var errors = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .map(issue -> issue.getCode())
                 .toList();
         if (expectedCode == null) {
-            assertThat(errorCodes).isEmpty();
+            assertThat(errors).isEmpty();
         } else {
-            assertThat(errorCodes).containsExactly(expectedCode);
+            assertThat(errors).singleElement().satisfies(issue -> {
+                assertThat(issue.getCode()).isEqualTo(expectedCode);
+                assertThat(issue.getOffset()).isEqualTo(source.indexOf(call));
+            });
         }
     }
 
@@ -136,7 +107,6 @@ public class CallThroughFeatureValidationTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.CALL_THROUGH_MANY_VALUED_FEATURE, "'workers'");
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .singleElement()

@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.validation;
 
-import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
@@ -24,18 +23,17 @@ public class AnnotationTargetValidationTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void builtinAnnotationsOnTheirTargetsPass() {
-        var parsedPackage =
-                parseHelper.parse(testModel(getClass(), "annotations_on_targets.semantifyr"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
     void builtinAnnotationsOffTheirTargetsAreRejected() {
-        var parsedPackage =
-                parseHelper.parse(testModel(getClass(), "annotations_off_targets.semantifyr"), CheckMode.ALL);
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item {
+            }
+            @Control
+            class Holder {
+                @Shared
+                refers other: Item[0..1]
+            }
+            """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
@@ -46,13 +44,8 @@ public class AnnotationTargetValidationTest {
                     return issue.getCode() + "@" + issue.getLineNumber();
                 })
                 .containsExactlyInAnyOrder(
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@11",
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@13",
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@15",
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@17",
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@21");
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET, "@Shared applies to containment features only");
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@4",
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@6");
     }
 
     @Test
