@@ -12,7 +12,7 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 ## Structure
 
 - **Supported:** part and port definitions, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, and the binding of a part's own port to a sub-part's port.
-- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, allocations, and messages.
+- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, allocations, and messages. The frontend refuses an individual, snapshot, or timeslice part usage.
 - **Planned:** packages, the multiplicity `[0..1]`, and usages with more than one typing. Until packages are supported, a model's elements stand at the top level of its file.
 
 ## State Machines
@@ -24,7 +24,7 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 ## Actions
 
 - **Supported:** sends and assignments to the part's own attributes, in entry actions, exit actions, and effects, and composite actions.
-- **Not supported:** `if`, loops, and `perform` by reference.
+- **Not supported:** `if`, loops, `perform` by reference, and the creation and destruction of parts: `new` of a part definition and `terminate`.
 - **Planned:** actions and `perform` in a part definition, and accept actions and control nodes inside an action.
 
 ## Items, Ports, and Flows
