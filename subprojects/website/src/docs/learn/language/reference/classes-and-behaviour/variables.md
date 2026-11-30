@@ -21,6 +21,8 @@ class Counter {
 }
 ```
 
+Without a type, a variable takes the type of its initial value, so `var value := 0` is an `int`.
+
 The initial value is computed at compile time. It can use constants and [feature bindings](features.md#feature-binding), but not other variables:
 
 ```oxsts issue=OXSTS.EXPRESSION_MODALITY_TOO_HIGH
