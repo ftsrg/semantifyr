@@ -24,9 +24,3 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 
 }
-
-tasks.test {
-    val manifest = isolated.rootProject.projectDirectory.file("subprojects/semantifyr-vscode/package.json")
-    inputs.file(manifest).withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("semantifyr.vscodeManifest", projectDir.toPath().relativize(manifest.asFile.toPath()).toString())
-}
