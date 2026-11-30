@@ -10,8 +10,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.StaticEvaluationPositions;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
@@ -103,14 +101,8 @@ public class RecordValidator extends ComposedOxstsValidator {
                 || typeSpecification.getMultiplicity() == null) {
             return;
         }
-        RangeEvaluation range;
-        try {
-            range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (EvaluationFailureException | IllegalArgumentException e) {
-            // a size that does not evaluate carries its own diagnostic
-            return;
-        }
-        if (range.getLowerBound() == 1 && range.getUpperBound() == 1) {
+        var range = multiplicityRangeEvaluator.evaluateOrNull(typeSpecification);
+        if (range == null || (range.getLowerBound() == 1 && range.getUpperBound() == 1)) {
             return;
         }
         if (!typeCompatibility.isArray(typeSpecification)) {

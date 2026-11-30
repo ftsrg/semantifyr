@@ -32,7 +32,11 @@ public class CallAnalysis {
                 && (navigation.getMember() == null || navigation.getMember().eIsProxy())) {
             return null;
         }
-        return metaConstantExpressionEvaluatorProvider.evaluate(call.getPrimary());
+        try {
+            return metaConstantExpressionEvaluatorProvider.evaluate(call.getPrimary());
+        } catch (EvaluationFailureException e) {
+            return null;
+        }
     }
 
     public CallHolder holder(CallSuffixExpression call) {
@@ -54,15 +58,10 @@ public class CallAnalysis {
         if (typeSpecification == null) {
             return null;
         }
-        try {
-            return new CallHolder(
-                    navigation,
-                    (NamedElement) member,
-                    typeSpecification,
-                    multiplicityRangeEvaluator.evaluate(typeSpecification));
-        } catch (EvaluationFailureException | IllegalArgumentException e) {
-            // a size that does not evaluate carries its own diagnostic
+        var range = multiplicityRangeEvaluator.evaluateOrNull(typeSpecification);
+        if (range == null) {
             return null;
         }
+        return new CallHolder(navigation, (NamedElement) member, typeSpecification, range);
     }
 }

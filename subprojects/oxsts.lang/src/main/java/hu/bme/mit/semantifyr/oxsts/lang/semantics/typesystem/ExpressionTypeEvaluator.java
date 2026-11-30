@@ -10,6 +10,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PropertyTypeHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpressionEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
@@ -235,7 +236,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         return switch (member) {
             case VariableDeclaration variableDeclaration -> variableTypeEvaluator.evaluate(variableDeclaration);
             case DomainDeclaration domainDeclaration -> new ImmutableTypeEvaluation(domainDeclaration);
-            default -> throw new IllegalStateException("Unexpected value: " + member);
+            default -> throw EvaluationFailureException.at(expression, "Navigated member has no value!");
         };
     }
 
@@ -248,7 +249,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
             case PropertyDeclaration propertyDeclaration ->
                 fromTypeSpecification(propertyTypeHandler.getPropertyReturnType(propertyDeclaration));
             case RecordDeclaration recordDeclaration -> new ImmutableTypeEvaluation(recordDeclaration);
-            default -> throw new IllegalStateException("Unexpected value: " + called);
+            default -> throw EvaluationFailureException.at(expression, "Called element is not callable!");
         };
     }
 
