@@ -21,6 +21,7 @@ class Region {
     contains states: State[0..*] opposite parentRegion
     refers initial: State
     derived refers transitions: Transition[0..*] opposite scope
+    contains ownTransitions: Transition[0..*]
 
     var active: State[0..1] := nothing
     var fired: Transition[0..1] := nothing
@@ -121,5 +122,40 @@ class InnerTransitionReachable {
 
     redefine prop {
         return EF (machine.top.busy.inner.active == machine.top.busy.inner.high)
+    }
+}
+
+class DeeperFirst : Machine {
+    contains top: Region subsets regions {
+        redefine refers initial: State = idle
+        contains idle: State subsets states
+        contains busy: State subsets states
+        contains broken: State subsets states
+        contains idleToBusy: Transition subsets ownTransitions {
+            redefine refers from: State = idle
+            redefine refers to: State = busy
+        }
+    }
+
+    contains idleToBroken: Transition subsets transitions {
+        redefine refers from: State = top.idle
+        redefine refers to: State = top.broken
+    }
+}
+
+@VerificationCase
+class DeeperDeclaredFirstWinsViolated {
+    contains machine: DeeperFirst
+
+    redefine init {
+        inline machine.init()
+    }
+
+    redefine tran {
+        inline machine.main()
+    }
+
+    redefine prop {
+        return AG (machine.top.active != machine.top.broken)
     }
 }
