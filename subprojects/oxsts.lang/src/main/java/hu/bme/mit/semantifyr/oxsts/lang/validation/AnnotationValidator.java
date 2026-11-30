@@ -20,6 +20,17 @@ public class AnnotationValidator extends ArgumentListValidator {
     private AnnotationTargets annotationTargets;
 
     @Check
+    public void checkAnnotationArgumentCount(Annotation annotation) {
+        var declaration = annotation.getDeclaration();
+        if (declaration != null && !declaration.eIsProxy()) {
+            var arguments = annotation.getArguments();
+            var parameters = declaration.getParameters();
+            checkArgumentCount(
+                    argumentBinder.bind(arguments, parameters), arguments.size(), parameters.size(), annotation);
+        }
+    }
+
+    @Check
     public void checkAnnotationArgumentBindings(Annotation annotation) {
         var declaration = annotation.getDeclaration();
         if (declaration != null && !declaration.eIsProxy()) {
