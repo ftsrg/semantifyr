@@ -212,8 +212,11 @@ public class TypeCompatibility {
         if (assignee instanceof InvalidTypeEvaluation || assigned instanceof InvalidTypeEvaluation) {
             return true;
         }
+        // a slot may hold nothing, a whole array never is nothing
         if (assigned instanceof NothingTypeEvaluation) {
-            return assignee.getRange() != null && assignee.getRange().getLowerBound() == 0;
+            return assignee.getRange() != null
+                    && assignee.getRange().getLowerBound() == 0
+                    && !isArray(assignee.getRange());
         }
         if (!isDomainAssignable(assignee.getDomain(), assigned.getDomain(), context)) {
             return false;

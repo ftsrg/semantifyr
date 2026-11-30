@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.NothingTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeCompatibility;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
@@ -502,6 +503,27 @@ public class TypeCompatibilityTest {
         assertThat(typeCompatibility.isAssignable(bound, typeOf(intDatatype), context))
                 .isFalse();
         assertThat(typeCompatibility.isAssignable(bound, boundAdmittingNothing, context))
+                .isFalse();
+    }
+
+    @Test
+    void nothingFitsAnOptionalValueButNoArray() {
+        var parsedPackage = parse("""
+            package test
+            class Store {
+            }
+            """);
+        var context = parsedPackage.getOxstsPackage();
+        var intDatatype = builtinSymbolResolver.intDatatype(context);
+
+        assertThat(typeCompatibility.isAssignable(
+                        typeOf(intDatatype, RangeEvaluation.OPTIONAL), NothingTypeEvaluation.Instance, context))
+                .isTrue();
+        assertThat(typeCompatibility.isAssignable(
+                        typeOf(intDatatype, RangeEvaluation.of(0, 3)), NothingTypeEvaluation.Instance, context))
+                .isFalse();
+        assertThat(typeCompatibility.isAssignable(
+                        typeOf(intDatatype, RangeEvaluation.perInstance(0)), NothingTypeEvaluation.Instance, context))
                 .isFalse();
     }
 
