@@ -34,6 +34,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineCall
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineChoiceFor
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineSeqFor
@@ -41,6 +42,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 
 class InlineOperationExpander @Inject constructor(
@@ -324,9 +326,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedFor = OxstsFactory.createSequenceOperation()
 
         for (value in values) {
-            val inlinedBody = operation.body.copy()
-            expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
-            inlinedFor.steps += inlinedBody
+            inlinedFor.steps += unrolledBody(operation, value)
         }
 
         if (inlinedFor.steps.isEmpty()) {
@@ -349,9 +349,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedChoice = OxstsFactory.createChoiceOperation()
 
         for (value in values) {
-            val inlinedBody = operation.body.copy()
-            expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
-            inlinedChoice.branches += inlinedBody
+            inlinedChoice.branches += unrolledBody(operation, value)
         }
 
         if (inlinedChoice.branches.isEmpty()) {
@@ -367,6 +365,15 @@ class InlineOperationExpander @Inject constructor(
         }
 
         return inlinedChoice
+    }
+
+    private fun unrolledBody(operation: InlineForOperation, value: Expression): SequenceOperation {
+        val inlinedBody = operation.body.copy()
+        expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
+        for (localVar in inlinedBody.eAllOfType<LocalVarDeclarationOperation>().toList()) {
+            localVariableManager.renameCopy(localVar)
+        }
+        return inlinedBody
     }
 
     private fun instancesOf(evaluation: ArrayEvaluation, rangeExpression: Expression): Set<Instance> {
