@@ -218,7 +218,9 @@ class GammaTraceGenerator @Inject constructor(
         }.associate {
             paths.resolve(it.self).last() to it.arguments.values.single()
         }
-        if (event.parameters.any { it !in values }) {
+        if (event.parameters.any {
+                it !in values
+            }) {
             return emptyList()
         }
         return event.parameters.map {
