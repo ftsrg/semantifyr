@@ -41,7 +41,7 @@ class NeverNegative {
 }
 ```
 
-Unlike in a call, leaving out a required parameter is not an error. Arguments must be constants, because an annotation has no instance: an argument that reads a variable or a feature is an error.
+As in a call, every required parameter takes an argument, and an argument beyond the parameters is an error. Arguments must be constants, because an annotation has no instance: an argument that reads a variable or a feature is an error.
 
 ## Standard Annotations
 
