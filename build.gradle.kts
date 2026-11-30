@@ -18,6 +18,7 @@ dependencies {
     jacocoAggregation(project(":benchmark"))
     jacocoAggregation(project(":corpus-check"))
     jacocoAggregation(project(":gamma-cli"))
+    jacocoAggregation(project(":metamodel-builder"))
     jacocoAggregation(project(":semantifyr-cli"))
     jacocoAggregation(project(":semantifyr-live-backend"))
     jacocoAggregation(project(":sysml-cli"))
