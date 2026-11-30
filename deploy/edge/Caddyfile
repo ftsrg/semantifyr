@@ -23,7 +23,6 @@
 
 (upstream) {
 	# the upstreams trust a single address in X-Forwarded-For, so it replaces whatever the client sent
-	encode
 	reverse_proxy {args[0]} {
 		header_up X-Forwarded-For {client_ip}
 	}
