@@ -1,0 +1,308 @@
+{
+    "modelHash": "fnv1a64:ff332bf1a24bc4ae",
+    "package": "semantifyr::sysml::model",
+    "tick": {
+        "value": "1",
+        "unit": "s"
+    },
+    "entries": [
+        {
+            "sysml": "EventE",
+            "oxsts": "EventE"
+        },
+        {
+            "sysml": "EventF",
+            "oxsts": "EventF"
+        },
+        {
+            "sysml": "PortE",
+            "oxsts": "PortE"
+        },
+        {
+            "sysml": "PortEFOut",
+            "oxsts": "PortEFOut"
+        },
+        {
+            "sysml": "Receiver",
+            "oxsts": "Receiver"
+        },
+        {
+            "sysml": "Receiver::count",
+            "oxsts": "Receiver.count"
+        },
+        {
+            "sysml": "Receiver::input",
+            "oxsts": "Receiver.input",
+            "type": "PortE"
+        },
+        {
+            "sysml": "Receiver::Behaviour",
+            "oxsts": "Receiver.Behaviour"
+        },
+        {
+            "sysml": "Receiver::Behaviour::Idle",
+            "oxsts": "Receiver.Behaviour.Idle"
+        },
+        {
+            "sysml": "Receiver::Behaviour::GotE",
+            "oxsts": "Receiver.Behaviour.GotE"
+        },
+        {
+            "sysml": "Receiver::Behaviour::GotE::#0",
+            "oxsts": "Receiver.Behaviour.GotE.entryAction"
+        },
+        {
+            "sysml": "Receiver::Behaviour::GotE::#0::#0",
+            "oxsts": "Receiver.Behaviour.GotE.entryAction.assignment1"
+        },
+        {
+            "sysml": "Receiver::Behaviour::GotF",
+            "oxsts": "Receiver.Behaviour.GotF"
+        },
+        {
+            "sysml": "Receiver::Behaviour::#3",
+            "oxsts": "Receiver.Behaviour.initial1"
+        },
+        {
+            "sysml": "Receiver::Behaviour::#4",
+            "oxsts": "Receiver.Behaviour.transition1"
+        },
+        {
+            "sysml": "Receiver::Behaviour::#4::#0",
+            "oxsts": "Receiver.Behaviour.transition1.acceptAction"
+        },
+        {
+            "sysml": "Receiver::Behaviour::#5",
+            "oxsts": "Receiver.Behaviour.transition2"
+        },
+        {
+            "sysml": "Receiver::Behaviour::#5::#0",
+            "oxsts": "Receiver.Behaviour.transition2.acceptAction"
+        },
+        {
+            "sysml": "Sender",
+            "oxsts": "Sender"
+        },
+        {
+            "sysml": "Sender::output",
+            "oxsts": "Sender.output",
+            "type": "PortEFOut"
+        },
+        {
+            "sysml": "Sender::Behaviour",
+            "oxsts": "Sender.Behaviour"
+        },
+        {
+            "sysml": "Sender::Behaviour::Idle",
+            "oxsts": "Sender.Behaviour.Idle"
+        },
+        {
+            "sysml": "Sender::Behaviour::Sent",
+            "oxsts": "Sender.Behaviour.Sent"
+        },
+        {
+            "sysml": "Sender::Behaviour::#2",
+            "oxsts": "Sender.Behaviour.initial1"
+        },
+        {
+            "sysml": "Sender::Behaviour::#3",
+            "oxsts": "Sender.Behaviour.transition1"
+        },
+        {
+            "sysml": "Sender::Behaviour::#3::#0",
+            "oxsts": "Sender.Behaviour.transition1.action"
+        },
+        {
+            "sysml": "Sender::Behaviour::#3::#0::#0",
+            "oxsts": "Sender.Behaviour.transition1.action.send1"
+        },
+        {
+            "sysml": "Listener",
+            "oxsts": "Listener"
+        },
+        {
+            "sysml": "Listener::input",
+            "oxsts": "Listener.input",
+            "type": "ConjugatedPortEFOut"
+        },
+        {
+            "sysml": "Listener::Behaviour",
+            "oxsts": "Listener.Behaviour"
+        },
+        {
+            "sysml": "Listener::Behaviour::Idle",
+            "oxsts": "Listener.Behaviour.Idle"
+        },
+        {
+            "sysml": "Listener::Behaviour::Heard",
+            "oxsts": "Listener.Behaviour.Heard"
+        },
+        {
+            "sysml": "Listener::Behaviour::#2",
+            "oxsts": "Listener.Behaviour.initial1"
+        },
+        {
+            "sysml": "Listener::Behaviour::#3",
+            "oxsts": "Listener.Behaviour.transition1"
+        },
+        {
+            "sysml": "Listener::Behaviour::#3::#0",
+            "oxsts": "Listener.Behaviour.transition1.acceptAction"
+        },
+        {
+            "sysml": "Pair",
+            "oxsts": "Pair"
+        },
+        {
+            "sysml": "Pair::sender",
+            "oxsts": "Pair.sender",
+            "type": "Sender"
+        },
+        {
+            "sysml": "Pair::listener",
+            "oxsts": "Pair.listener",
+            "type": "Listener"
+        },
+        {
+            "sysml": "Pair::#2",
+            "oxsts": "Pair.flow1"
+        },
+        {
+            "sysml": "SuccessionPair",
+            "oxsts": "SuccessionPair"
+        },
+        {
+            "sysml": "SuccessionPair::sender",
+            "oxsts": "SuccessionPair.sender",
+            "type": "Sender"
+        },
+        {
+            "sysml": "SuccessionPair::listener",
+            "oxsts": "SuccessionPair.listener",
+            "type": "Listener"
+        },
+        {
+            "sysml": "SuccessionPair::#2",
+            "oxsts": "SuccessionPair.flow1"
+        },
+        {
+            "sysml": "CountStaysSmall",
+            "oxsts": "CountStaysSmall"
+        },
+        {
+            "sysml": "CountStaysSmall::system",
+            "oxsts": "CountStaysSmall.system",
+            "type": "Receiver"
+        },
+        {
+            "sysml": "CountStaysSmall::#1::#0",
+            "oxsts": "CountStaysSmall.objective.requirement1"
+        },
+        {
+            "sysml": "CountStaysSmall::#1::#0::#0",
+            "oxsts": "CountStaysSmall.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "CountNeverTwo",
+            "oxsts": "CountNeverTwo"
+        },
+        {
+            "sysml": "CountNeverTwo::system",
+            "oxsts": "CountNeverTwo.system",
+            "type": "Receiver"
+        },
+        {
+            "sysml": "CountNeverTwo::#1::#0",
+            "oxsts": "CountNeverTwo.objective.requirement1"
+        },
+        {
+            "sysml": "CountNeverTwo::#1::#0::#0",
+            "oxsts": "CountNeverTwo.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "CountNotAlwaysZero",
+            "oxsts": "CountNotAlwaysZero"
+        },
+        {
+            "sysml": "CountNotAlwaysZero::system",
+            "oxsts": "CountNotAlwaysZero.system",
+            "type": "Receiver"
+        },
+        {
+            "sysml": "CountNotAlwaysZero::#1::#0",
+            "oxsts": "CountNotAlwaysZero.objective.requirement1"
+        },
+        {
+            "sysml": "CountNotAlwaysZero::#1::#0::#0",
+            "oxsts": "CountNotAlwaysZero.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "ReceiverGetsE",
+            "oxsts": "ReceiverGetsE"
+        },
+        {
+            "sysml": "ReceiverGetsE::system",
+            "oxsts": "ReceiverGetsE.system",
+            "type": "Receiver"
+        },
+        {
+            "sysml": "ReceiverGetsE::#1::#0",
+            "oxsts": "ReceiverGetsE.objective.requirement1"
+        },
+        {
+            "sysml": "ReceiverGetsE::#1::#0::#0",
+            "oxsts": "ReceiverGetsE.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "ReceiverGetsF",
+            "oxsts": "ReceiverGetsF"
+        },
+        {
+            "sysml": "ReceiverGetsF::system",
+            "oxsts": "ReceiverGetsF.system",
+            "type": "Receiver"
+        },
+        {
+            "sysml": "ReceiverGetsF::#1::#0",
+            "oxsts": "ReceiverGetsF.objective.requirement1"
+        },
+        {
+            "sysml": "ReceiverGetsF::#1::#0::#0",
+            "oxsts": "ReceiverGetsF.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "ListenerHears",
+            "oxsts": "ListenerHears"
+        },
+        {
+            "sysml": "ListenerHears::system",
+            "oxsts": "ListenerHears.system",
+            "type": "Pair"
+        },
+        {
+            "sysml": "ListenerHears::#1::#0",
+            "oxsts": "ListenerHears.objective.requirement1"
+        },
+        {
+            "sysml": "ListenerHears::#1::#0::#0",
+            "oxsts": "ListenerHears.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "SuccessionListenerHears",
+            "oxsts": "SuccessionListenerHears"
+        },
+        {
+            "sysml": "SuccessionListenerHears::system",
+            "oxsts": "SuccessionListenerHears.system",
+            "type": "SuccessionPair"
+        },
+        {
+            "sysml": "SuccessionListenerHears::#1::#0",
+            "oxsts": "SuccessionListenerHears.objective.requirement1"
+        },
+        {
+            "sysml": "SuccessionListenerHears::#1::#0::#0",
+            "oxsts": "SuccessionListenerHears.objective.requirement1.constraint1"
+        }
+    ]
+}
