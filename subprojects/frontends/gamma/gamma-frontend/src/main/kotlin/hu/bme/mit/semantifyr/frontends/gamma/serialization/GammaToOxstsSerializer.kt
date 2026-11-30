@@ -290,10 +290,6 @@ class GammaToOxstsSerializer(
         return GammaUtils.resolveType(type) as? RecordType
     }
 
-    private fun recordDeclarationOf(type: Type): TypeDeclaration? {
-        return recordTypeOf(type)?.eContainer() as? TypeDeclaration
-    }
-
     private fun recordClassName(prefix: String, typeDeclaration: TypeDeclaration): String {
         return "${markQualifiedName(gammaPackageOf(typeDeclaration).name)}::$prefix${markName(typeDeclaration.name)}"
     }
@@ -1479,7 +1475,7 @@ class GammaToOxstsSerializer(
     private fun memberReference(member: NamedElement): String {
         val statechart = member.eContainer() as? StatechartDeclaration ?: return markName(member.name)
         val shadowed = EcoreUtil2.eAllContents(statechart).asSequence().any {
-            (it is Region || it is StateNode) && (it as NamedElement).name == member.name
+            (it is Region || it is StateNode) && it.name == member.name
         }
         if (!shadowed) {
             return markName(member.name)
