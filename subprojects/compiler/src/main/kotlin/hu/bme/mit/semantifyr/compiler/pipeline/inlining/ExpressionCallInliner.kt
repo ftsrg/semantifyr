@@ -18,11 +18,14 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EnumLiteralEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
@@ -334,10 +337,26 @@ class ExpressionCallInliner @AssistedInject constructor(
 
     private fun checkCompileTimeValueFits(expression: CastExpression, castType: TypeEvaluation) {
         val value = compileTimeValueOrNull(expression.body) ?: return
+        val castRange = castType.range
+        if (castRange != null && !castRange.isPerInstance) {
+            val count = valueCountOf(value)
+            if (count < castRange.lowerBound || (castRange.upperBound != RangeEvaluation.INFINITY && count > castRange.upperBound)) {
+                sourceError(expression, "The cast's value holds $count values, outside the range of ${formatType(castType)}.")
+            }
+        }
         for (valueDomain in valueDomainsOf(value, expression)) {
             if (!typeCompatibility.isDomainAssignable(castType.domain, valueDomain, expression)) {
                 sourceError(expression, "The cast's value is not a ${formatType(castType)}.")
             }
+        }
+    }
+
+    private fun valueCountOf(value: ExpressionEvaluation): Int {
+        return when (value) {
+            is NothingEvaluation -> 0
+            is InstanceEvaluation -> value.instances.size
+            is ArrayEvaluation -> value.elements.size
+            else -> 1
         }
     }
 
@@ -350,6 +369,9 @@ class ExpressionCallInliner @AssistedInject constructor(
             is EnumLiteralEvaluation -> listOf(value.literal.eContainer() as EnumDeclaration)
             is InstanceEvaluation -> value.instances.map {
                 it.domain
+            }
+            is ArrayEvaluation -> value.elements.flatMap {
+                valueDomainsOf(it, context)
             }
             else -> emptyList()
         }
