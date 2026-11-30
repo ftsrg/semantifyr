@@ -117,8 +117,7 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
             var primaryEvaluation = expressionTypeEvaluatorProvider.evaluate(primary);
 
             if (primaryEvaluation
-                    instanceof
-                    ImmutableTypeEvaluation(DomainDeclaration domainDeclaration, RangeEvaluation rangeEvaluation)) {
+                    instanceof ImmutableTypeEvaluation(DomainDeclaration domainDeclaration, RangeEvaluation _)) {
                 var members = domainMemberCollectionProvider.getMembers(domainDeclaration);
                 return scopeFor(reference, members);
             }

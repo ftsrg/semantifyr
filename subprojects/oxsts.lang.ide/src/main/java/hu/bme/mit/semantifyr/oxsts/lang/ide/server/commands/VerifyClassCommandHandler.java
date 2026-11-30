@@ -124,7 +124,7 @@ public class VerifyClassCommandHandler
                     witnessOwners.record(URI.createURI(result.witnessUri()), caseResource);
                 }
                 return result;
-            } catch (CancellationException e) {
+            } catch (CancellationException _) {
                 LOGGER.info("LSP verify '{}' cancelled", targetQualifiedName);
                 return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
             } catch (Exception e) {

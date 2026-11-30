@@ -106,21 +106,21 @@ public class OxstsIdeCrossrefProposalProvider extends IdeCrossrefProposalProvide
 
     private String kind(EObject element) {
         return switch (element) {
-            case ClassDeclaration ignored -> ContentAssistEntry.KIND_CLASS;
-            case DataTypeDeclaration ignored -> ContentAssistEntry.KIND_CLASS;
-            case EnumDeclaration ignored -> ContentAssistEntry.KIND_ENUM;
-            case RecordDeclaration ignored -> KIND_STRUCT;
-            case AnnotationDeclaration ignored -> ContentAssistEntry.KIND_INTERFACE;
-            case OxstsModelPackage ignored -> ContentAssistEntry.KIND_MODULE;
-            case EnumLiteral ignored -> KIND_ENUM_MEMBER;
-            case TransitionDeclaration ignored -> ContentAssistEntry.KIND_METHOD;
-            case PropertyDeclaration ignored -> ContentAssistEntry.KIND_FUNCTION;
-            case FeatureDeclaration ignored -> ContentAssistEntry.KIND_PROPERTY;
-            case ParameterDeclaration ignored -> ContentAssistEntry.KIND_VARIABLE;
+            case ClassDeclaration _ -> ContentAssistEntry.KIND_CLASS;
+            case DataTypeDeclaration _ -> ContentAssistEntry.KIND_CLASS;
+            case EnumDeclaration _ -> ContentAssistEntry.KIND_ENUM;
+            case RecordDeclaration _ -> KIND_STRUCT;
+            case AnnotationDeclaration _ -> ContentAssistEntry.KIND_INTERFACE;
+            case OxstsModelPackage _ -> ContentAssistEntry.KIND_MODULE;
+            case EnumLiteral _ -> KIND_ENUM_MEMBER;
+            case TransitionDeclaration _ -> ContentAssistEntry.KIND_METHOD;
+            case PropertyDeclaration _ -> ContentAssistEntry.KIND_FUNCTION;
+            case FeatureDeclaration _ -> ContentAssistEntry.KIND_PROPERTY;
+            case ParameterDeclaration _ -> ContentAssistEntry.KIND_VARIABLE;
             case VariableDeclaration variable
             when variable.eContainer() instanceof ClassDeclaration
                     || variable.eContainer() instanceof RecordDeclaration -> ContentAssistEntry.KIND_FIELD;
-            case VariableDeclaration ignored -> ContentAssistEntry.KIND_VARIABLE;
+            case VariableDeclaration _ -> ContentAssistEntry.KIND_VARIABLE;
             default -> ContentAssistEntry.KIND_REFERENCE;
         };
     }

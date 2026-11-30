@@ -29,16 +29,16 @@ public class OxstsDocumentSymbolKindProvider extends DocumentSymbolMapper.Docume
     @Override
     public SymbolKind getSymbolKind(EObject object) {
         return switch (object) {
-            case OxstsModelPackage ignored -> SymbolKind.Package;
-            case ClassDeclaration ignored -> SymbolKind.Class;
-            case EnumDeclaration ignored -> SymbolKind.Enum;
-            case EnumLiteral ignored -> SymbolKind.EnumMember;
-            case RecordDeclaration ignored -> SymbolKind.Struct;
-            case DataTypeDeclaration ignored -> SymbolKind.TypeParameter;
-            case AnnotationDeclaration ignored -> SymbolKind.Interface;
-            case FeatureDeclaration ignored -> SymbolKind.Property;
-            case TransitionDeclaration ignored -> SymbolKind.Method;
-            case PropertyDeclaration ignored -> SymbolKind.Function;
+            case OxstsModelPackage _ -> SymbolKind.Package;
+            case ClassDeclaration _ -> SymbolKind.Class;
+            case EnumDeclaration _ -> SymbolKind.Enum;
+            case EnumLiteral _ -> SymbolKind.EnumMember;
+            case RecordDeclaration _ -> SymbolKind.Struct;
+            case DataTypeDeclaration _ -> SymbolKind.TypeParameter;
+            case AnnotationDeclaration _ -> SymbolKind.Interface;
+            case FeatureDeclaration _ -> SymbolKind.Property;
+            case TransitionDeclaration _ -> SymbolKind.Method;
+            case PropertyDeclaration _ -> SymbolKind.Function;
             case VariableDeclaration variable -> getVariableKind(variable);
             case null, default -> null;
         };
@@ -46,9 +46,9 @@ public class OxstsDocumentSymbolKindProvider extends DocumentSymbolMapper.Docume
 
     private SymbolKind getVariableKind(VariableDeclaration variable) {
         return switch (variable.eContainer()) {
-            case RecordDeclaration ignored -> SymbolKind.Field;
-            case ClassDeclaration ignored -> SymbolKind.Variable;
-            case InlinedOxsts ignored -> SymbolKind.Variable;
+            case RecordDeclaration _ -> SymbolKind.Field;
+            case ClassDeclaration _ -> SymbolKind.Variable;
+            case InlinedOxsts _ -> SymbolKind.Variable;
             case null, default -> null;
         };
     }

@@ -174,7 +174,7 @@ public class OxstsDeclarationRenderer {
 
     protected String renderMultiplicity(Multiplicity multiplicity) {
         return switch (multiplicity) {
-            case UnboundedMultiplicity ignored -> "[]";
+            case UnboundedMultiplicity _ -> "[]";
             case DefiniteMultiplicity definite -> "[" + renderSize(definite.getExpression()) + "]";
             case null, default -> "";
         };
