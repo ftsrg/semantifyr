@@ -350,4 +350,14 @@ class VerifyCommandTest {
             error("UnavailablePortfolio.verify was called")
         }
     }
+
+    @Test
+    suspend fun `a tag filter that matches no case is an input error`() {
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
+
+        val result = runCli("verify", "--portfolio", portfolio.id, "--include-tag", "no-such-tag", smokeModel.toString(), portfolios = listOf(portfolio))
+
+        assertThat(result.statusCode).isEqualTo(3)
+        assertThat(result.stderr).contains("No verification case matches")
+    }
 }
