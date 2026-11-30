@@ -1,0 +1,125 @@
+package spike::q4::scope
+
+class Machine {
+    contains regions: Region[0..*]
+    contains transitions: Transition[0..*]
+
+    redefine init {
+        inline for (region in regions) {
+            inline region.initialize()
+        }
+    }
+
+    redefine tran {
+        inline for (region in regions) {
+            inline region.fireFirstEnabled()
+        }
+    }
+}
+
+class Region {
+    contains states: State[0..*] opposite parentRegion
+    refers initial: State
+    derived refers transitions: Transition[0..*] opposite scope
+
+    var active: State[0..1] := nothing
+    var fired: Transition[0..1] := nothing
+
+    tran initialize() {
+        active := initial
+        inline for (state in states) {
+            inline for (region in state.regions) {
+                inline region.initialize()
+            }
+        }
+    }
+
+    tran fireFirstEnabled() {
+        var done: bool := false
+        inline for (transition in transitions) {
+            if (!done && active == transition.from) {
+                done := true
+                fired := transition
+                active := transition.to
+            }
+        }
+        inline for (state in states) {
+            inline for (region in state.regions) {
+                inline region.fireFirstEnabled()
+            }
+        }
+    }
+}
+
+class State {
+    container parentRegion: Region[1] opposite states
+    contains regions: Region[0..*]
+}
+
+class Transition {
+    refers from: State
+    refers to: State
+    refers scope: Region opposite transitions = from.parentRegion
+}
+
+class TwoRegions : Machine {
+    contains top: Region subsets regions {
+        redefine refers initial: State = idle
+        contains idle: State subsets states
+        contains busy: State subsets states {
+            contains inner: Region subsets regions {
+                redefine refers initial: State = low
+                contains low: State subsets states
+                contains high: State subsets states
+            }
+        }
+        contains broken: State subsets states
+    }
+
+    contains idleToBusy: Transition subsets transitions {
+        redefine refers from: State = top.idle
+        redefine refers to: State = top.busy
+    }
+    contains lowToHigh: Transition subsets transitions {
+        redefine refers from: State = top.busy.inner.low
+        redefine refers to: State = top.busy.inner.high
+    }
+    contains idleToBroken: Transition subsets transitions {
+        redefine refers from: State = top.idle
+        redefine refers to: State = top.broken
+    }
+}
+
+@VerificationCase
+class FirstDeclaredWins {
+    contains machine: TwoRegions
+
+    redefine init {
+        inline machine.init()
+    }
+
+    redefine tran {
+        inline machine.main()
+    }
+
+    redefine prop {
+        return AG (machine.top.active != machine.top.broken)
+    }
+}
+
+@VerificationCase
+class InnerTransitionReachable {
+    contains machine: TwoRegions
+
+    redefine init {
+        inline machine.init()
+    }
+
+    redefine tran {
+        inline machine.main()
+    }
+
+    redefine prop {
+        return EF (machine.top.busy.inner.active == machine.top.busy.inner.high)
+    }
+}

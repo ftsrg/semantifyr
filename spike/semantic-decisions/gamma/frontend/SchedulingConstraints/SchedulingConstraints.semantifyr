@@ -1,0 +1,274 @@
+package _SchedulingConstraints
+
+import semantifyr::gamma::expressions
+import semantifyr::gamma::variables
+import semantifyr::gamma::statecharts
+import semantifyr::gamma::components
+import semantifyr::gamma::triggers
+import semantifyr::gamma::actions
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::verification
+import semantifyr::gamma::asynchronous
+
+class _Fixed : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _steps: IntegerVariable subsets variables {
+        redefine refers defaultValue: int = 0
+    }
+    contains _beat: Timeout subsets timeouts {
+        redefine refers value: int = 1
+    }
+    contains _delay: Timeout subsets timeouts {
+        redefine refers value: int = 5
+    }
+    contains _Counter: Region subsets regions {
+        contains _Counting: State subsets states {
+            contains entry_set_beat: SetTimeoutAction subsets entryActions {
+                redefine refers timeout: Timeout = _beat
+            }
+        }
+        contains entry_to_Counting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Counting
+        }
+        contains transition_Counting_to_Counting: Transition subsets transitions {
+            redefine refers from: State = _Counting
+            redefine refers to: State = _Counting
+            redefine contains guard: Guard {
+                redefine contains expression: LessThanOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = _steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 4
+                    }
+                }
+            }
+            redefine contains trigger: TimeoutTrigger {
+                redefine refers timeout: Timeout = _beat
+            }
+            contains assign_steps: AssignmentAction subsets actions {
+                redefine refers variable: Variable = _steps
+                redefine contains expression: PlusOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = _steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 1
+                    }
+                }
+            }
+        }
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+            contains entry_set_delay: SetTimeoutAction subsets entryActions {
+                redefine refers timeout: Timeout = _delay
+            }
+        }
+        contains _Done: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_Done: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Done
+            redefine contains trigger: TimeoutTrigger {
+                redefine refers timeout: Timeout = _delay
+            }
+        }
+    }
+}
+class _Ranged : Statechart {
+    redefine refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
+    redefine refers transitionPriority: TransitionPriority = TransitionPriority::Off
+    redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::OnTheFly
+    contains _steps: IntegerVariable subsets variables {
+        redefine refers defaultValue: int = 0
+    }
+    contains _beat: Timeout subsets timeouts {
+        redefine refers value: int = 1
+    }
+    contains _delay: Timeout subsets timeouts {
+        redefine refers value: int = 5
+    }
+    contains _Counter: Region subsets regions {
+        contains _Counting: State subsets states {
+            contains entry_set_beat: SetTimeoutAction subsets entryActions {
+                redefine refers timeout: Timeout = _beat
+            }
+        }
+        contains entry_to_Counting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Counting
+        }
+        contains transition_Counting_to_Counting: Transition subsets transitions {
+            redefine refers from: State = _Counting
+            redefine refers to: State = _Counting
+            redefine contains guard: Guard {
+                redefine contains expression: LessThanOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = _steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 4
+                    }
+                }
+            }
+            redefine contains trigger: TimeoutTrigger {
+                redefine refers timeout: Timeout = _beat
+            }
+            contains assign_steps: AssignmentAction subsets actions {
+                redefine refers variable: Variable = _steps
+                redefine contains expression: PlusOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = _steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 1
+                    }
+                }
+            }
+        }
+    }
+    contains _Main: Region subsets regions {
+        contains _Waiting: State subsets states {
+            contains entry_set_delay: SetTimeoutAction subsets entryActions {
+                redefine refers timeout: Timeout = _delay
+            }
+        }
+        contains _Done: State subsets states {
+        }
+        contains entry_to_Waiting: EntryTransition subsets entryTransitions {
+            redefine refers to: State = _Waiting
+        }
+        contains transition_Waiting_to_Done: Transition subsets transitions {
+            redefine refers from: State = _Waiting
+            redefine refers to: State = _Done
+            redefine contains trigger: TimeoutTrigger {
+                redefine refers timeout: Timeout = _delay
+            }
+        }
+    }
+}
+@VerificationCase
+class _AFixedPeriodBringsTheThirdStepAfterTheTimeout : GammaVerificationCase {
+    redefine contains component: _SchedulingConstraints::_Fixed
+    contains scheduling: SchedulingConstraint subsets schedulingConstraint {
+        redefine refers minimumPeriod: int = 2
+        redefine refers maximumPeriod: int = 2
+    }
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: UnaryNotExpression {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = component._steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Done
+            }
+        }
+    }
+}
+@VerificationCase
+class _AFixedPeriodBringingTheSecondStepAfterTheTimeoutUnreachable : GammaVerificationCase {
+    redefine contains component: _SchedulingConstraints::_Fixed
+    contains scheduling: SchedulingConstraint subsets schedulingConstraint {
+        redefine refers minimumPeriod: int = 2
+        redefine refers maximumPeriod: int = 2
+    }
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Done
+            }
+            redefine contains right: EqualityOperatorExpression {
+                redefine contains left: VariableExpression {
+                    redefine refers variable: Variable = component._steps
+                }
+                redefine contains right: LiteralIntegerExpression {
+                    redefine refers value: int = 2
+                }
+            }
+        }
+    }
+}
+@VerificationCase
+class _APeriodRangeBringsTheFirstStepBeforeTheTimeout : GammaVerificationCase {
+    redefine contains component: _SchedulingConstraints::_Ranged
+    contains scheduling: SchedulingConstraint subsets schedulingConstraint {
+        redefine refers minimumPeriod: int = 2
+        redefine refers maximumPeriod: int = 4
+    }
+    redefine contains propertyExpression: MustAlways {
+        redefine contains body: OrOperatorExpression {
+            redefine contains left: UnaryNotExpression {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: VariableExpression {
+                        redefine refers variable: Variable = component._steps
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 1
+                    }
+                }
+            }
+            redefine contains right: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Waiting
+            }
+        }
+    }
+}
+@VerificationCase
+class _APeriodRangeLetsTheSecondStepComeAfterTheTimeout : GammaVerificationCase {
+    redefine contains component: _SchedulingConstraints::_Ranged
+    contains scheduling: SchedulingConstraint subsets schedulingConstraint {
+        redefine refers minimumPeriod: int = 2
+        redefine refers maximumPeriod: int = 4
+    }
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Done
+            }
+            redefine contains right: EqualityOperatorExpression {
+                redefine contains left: VariableExpression {
+                    redefine refers variable: Variable = component._steps
+                }
+                redefine contains right: LiteralIntegerExpression {
+                    redefine refers value: int = 2
+                }
+            }
+        }
+    }
+}
+@VerificationCase
+class _APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable : GammaVerificationCase {
+    redefine contains component: _SchedulingConstraints::_Ranged
+    contains scheduling: SchedulingConstraint subsets schedulingConstraint {
+        redefine refers minimumPeriod: int = 2
+        redefine refers maximumPeriod: int = 4
+    }
+    redefine contains propertyExpression: Eventually {
+        redefine contains body: AndOperatorExpression {
+            redefine contains left: IsStateActiveExpression {
+                redefine refers state: State = component._Main._Waiting
+            }
+            redefine contains right: EqualityOperatorExpression {
+                redefine contains left: VariableExpression {
+                    redefine refers variable: Variable = component._steps
+                }
+                redefine contains right: LiteralIntegerExpression {
+                    redefine refers value: int = 3
+                }
+            }
+        }
+    }
+}

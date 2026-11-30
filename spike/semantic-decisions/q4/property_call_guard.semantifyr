@@ -1,0 +1,57 @@
+package spike::q4::guard
+
+class Queue {
+    refers priority: int
+
+    prop outranks(other: Queue): bool {
+        return priority > other.priority
+    }
+}
+
+@VerificationCase
+class PropertyCallInInlineIf {
+    contains high: Queue {
+        redefine refers priority: int = 2
+    }
+    contains low: Queue {
+        redefine refers priority: int = 1
+    }
+
+    var served: int := 0
+
+    redefine tran {
+        inline if (high.outranks(low)) {
+            served := 1
+        } else {
+            served := 2
+        }
+    }
+
+    redefine prop {
+        return AG (served != 2)
+    }
+}
+
+@VerificationCase
+class PropertyCallInBinding {
+    contains high: Queue {
+        redefine refers priority: int = 2
+    }
+    contains low: Queue {
+        redefine refers priority: int = 1
+    }
+
+    refers highOutranks: bool = high.outranks(low)
+
+    var served: int := 0
+
+    redefine tran {
+        inline if (highOutranks) {
+            served := 1
+        }
+    }
+
+    redefine prop {
+        return AG (served != 2)
+    }
+}
