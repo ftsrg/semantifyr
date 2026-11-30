@@ -10,7 +10,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PropertyTypeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.InvalidTypeEvaluation;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.NothingTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation;
@@ -20,7 +19,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssumptionOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
@@ -31,7 +29,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
@@ -130,9 +127,18 @@ public class TypeValidator extends ComposedOxstsValidator {
             checkClockComparison(operator, leftType, rightType, leftClock, rightClock);
             return;
         }
-        var adjustedLeftType = typeCompatibility.asArrayOfOne(left, leftType, rightType);
-        var adjustedRightType = typeCompatibility.asArrayOfOne(right, rightType, adjustedLeftType);
-        checkValueComparison(operator, adjustedLeftType, adjustedRightType);
+        leftType = typeCompatibility.asArrayOfOne(left, leftType, rightType);
+        rightType = typeCompatibility.asArrayOfOne(right, rightType, leftType);
+        if (!typeCompatibility.isComparable(leftType, rightType, operator)) {
+            acceptError(
+                    "Cannot compare values of type "
+                            + formatType(leftType)
+                            + " and "
+                            + formatType(rightType)
+                            + "; records and arrays compare only with == and != to their own type and size, and only numbers are ordered.",
+                    operator,
+                    OxstsIssueCodes.TYPE_MISMATCH);
+        }
     }
 
     private void checkClockComparison(
@@ -157,56 +163,6 @@ public class TypeValidator extends ComposedOxstsValidator {
                     operator,
                     OxstsIssueCodes.INCORRECT_CLOCK_USE);
         }
-    }
-
-    private void checkValueComparison(ComparisonOperator operator, TypeEvaluation leftType, TypeEvaluation rightType) {
-        var equality = operator.getOp() == ComparisonOp.EQ || operator.getOp() == ComparisonOp.NOT_EQ;
-        if (!typeCompatibility.isComparable(leftType, rightType, operator)) {
-            acceptError(
-                    "Cannot compare values of type " + formatType(leftType) + " and " + formatType(rightType) + ".",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if (isInvalidRecordComparison(leftType, rightType, equality)) {
-            acceptError(
-                    "Records can only be compared with == and != to a record of the same type.",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if (isInvalidArrayComparison(leftType, rightType, equality)) {
-            acceptError(
-                    "Arrays can only be compared with == and != to an array of the same size.",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        } else if (!equality
-                && (!typeCompatibility.isNumeric(leftType, operator)
-                        || !typeCompatibility.isNumeric(rightType, operator))) {
-            acceptError(
-                    "Ordering comparisons need numeric operands, found "
-                            + formatType(leftType)
-                            + " and "
-                            + formatType(rightType)
-                            + "; only == and != compare other values.",
-                    operator,
-                    OxstsIssueCodes.TYPE_MISMATCH);
-        }
-    }
-
-    private static boolean isInvalidRecordComparison(
-            TypeEvaluation leftType, TypeEvaluation rightType, boolean equality) {
-        return (leftType.getDomain() instanceof RecordDeclaration || rightType.getDomain() instanceof RecordDeclaration)
-                && (leftType instanceof NothingTypeEvaluation || rightType instanceof NothingTypeEvaluation || !equality);
-    }
-
-    private boolean isInvalidArrayComparison(TypeEvaluation leftType, TypeEvaluation rightType, boolean equality) {
-        var leftArray = typeCompatibility.isValueArray(leftType);
-        var rightArray = typeCompatibility.isValueArray(rightType);
-        return (leftArray || rightArray)
-                && (!leftArray
-                        || !rightArray
-                        || (!leftType.getRange().isPerInstance()
-                                && !rightType.getRange().isPerInstance()
-                                && leftType.getRange().getUpperBound()
-                                        != rightType.getRange().getUpperBound())
-                        || !equality);
     }
 
     @Check

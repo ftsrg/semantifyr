@@ -19,6 +19,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
@@ -34,6 +36,25 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 @InjectWithOxsts
 public class TypeCompatibilityTest {
+
+    private static final String COMPARISONS = """
+            package test
+            record Point {
+                var x: int := 0
+            }
+            enum Color {
+                Red,
+            }
+            class Counter {
+                var count: int := 0
+                prop same(): bool {
+                    return count == count
+                }
+                prop below(): bool {
+                    return count < count
+                }
+            }
+            """;
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
@@ -577,6 +598,56 @@ public class TypeCompatibilityTest {
         assertThat(typeCompatibility.asArrayOfOne(plain, plainType, bound)).isSameAs(plainType);
     }
 
+    @Test
+    void aRecordComparesOnlyByEqualityToARecordOfItsType() {
+        var parsedPackage = parse(COMPARISONS);
+        var point = typeOf(declaration(parsedPackage, RecordDeclaration.class, "Point"));
+        var equality = comparison(parsedPackage, ComparisonOp.EQ);
+        var ordering = comparison(parsedPackage, ComparisonOp.LESS);
+
+        assertThat(typeCompatibility.isComparable(point, point, equality)).isTrue();
+        assertThat(typeCompatibility.isComparable(point, point, ordering)).isFalse();
+        assertThat(typeCompatibility.isComparable(point, NothingTypeEvaluation.Instance, equality))
+                .isFalse();
+    }
+
+    @Test
+    void anArrayComparesOnlyByEqualityToAnArrayOfItsSize() {
+        var parsedPackage = parse(COMPARISONS);
+        var intDatatype = builtinSymbolResolver.intDatatype(parsedPackage.getOxstsPackage());
+        var two = typeOf(intDatatype, RangeEvaluation.of(2));
+        var three = typeOf(intDatatype, RangeEvaluation.of(3));
+        var bound = typeOf(intDatatype, RangeEvaluation.perInstance(1));
+        var equality = comparison(parsedPackage, ComparisonOp.EQ);
+        var ordering = comparison(parsedPackage, ComparisonOp.LESS);
+
+        assertThat(typeCompatibility.isComparable(two, two, equality)).isTrue();
+        assertThat(typeCompatibility.isComparable(bound, three, equality)).isTrue();
+        assertThat(typeCompatibility.isComparable(two, three, equality)).isFalse();
+        assertThat(typeCompatibility.isComparable(two, typeOf(intDatatype), equality))
+                .isFalse();
+        assertThat(typeCompatibility.isComparable(two, two, ordering)).isFalse();
+    }
+
+    @Test
+    void onlyNumbersAreOrdered() {
+        var parsedPackage = parse(COMPARISONS);
+        var context = parsedPackage.getOxstsPackage();
+        var intType = typeOf(builtinSymbolResolver.intDatatype(context));
+        var realType = typeOf(builtinSymbolResolver.realDatatype(context));
+        var boolType = typeOf(builtinSymbolResolver.boolDatatype(context));
+        var color = typeOf(parsedPackage.enumByName("Color").eObject());
+        var equality = comparison(parsedPackage, ComparisonOp.EQ);
+        var ordering = comparison(parsedPackage, ComparisonOp.LESS);
+
+        assertThat(typeCompatibility.isComparable(intType, intType, ordering)).isTrue();
+        assertThat(typeCompatibility.isComparable(realType, realType, ordering)).isTrue();
+        assertThat(typeCompatibility.isComparable(boolType, boolType, ordering)).isFalse();
+        assertThat(typeCompatibility.isComparable(color, color, ordering)).isFalse();
+        assertThat(typeCompatibility.isComparable(color, color, equality)).isTrue();
+        assertThat(typeCompatibility.isComparable(intType, boolType, equality)).isFalse();
+    }
+
     private WrappedOxstsPackage parse(String source) {
         var parsedPackage = parseHelper.parse(source);
         parsedPackage.assertNoResourceErrors();
@@ -602,6 +673,15 @@ public class TypeCompatibilityTest {
         return EcoreUtil2.getAllContentsOfType(parsedPackage.getOxstsPackage(), type).stream()
                 .filter(declaration -> {
                     return name.equals(declaration.getName());
+                })
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static ComparisonOperator comparison(WrappedOxstsPackage parsedPackage, ComparisonOp op) {
+        return EcoreUtil2.getAllContentsOfType(parsedPackage.getOxstsPackage(), ComparisonOperator.class).stream()
+                .filter(comparison -> {
+                    return comparison.getOp() == op;
                 })
                 .findFirst()
                 .orElseThrow();

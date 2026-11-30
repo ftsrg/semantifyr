@@ -13,11 +13,14 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import org.eclipse.emf.ecore.EObject;
 
@@ -139,6 +142,30 @@ public class TypeCompatibility {
         }
         return isDomainAssignable(leftDomain, rightDomain, context)
                 || isDomainAssignable(rightDomain, leftDomain, context);
+    }
+
+    public boolean isComparable(TypeEvaluation left, TypeEvaluation right, ComparisonOperator operator) {
+        if (!isComparable(left, right, (EObject) operator)) {
+            return false;
+        }
+        var equality = operator.getOp() == ComparisonOp.EQ || operator.getOp() == ComparisonOp.NOT_EQ;
+        if ((left.getDomain() instanceof RecordDeclaration || right.getDomain() instanceof RecordDeclaration)
+                && (!equality || left instanceof NothingTypeEvaluation || right instanceof NothingTypeEvaluation)) {
+            return false;
+        }
+        var leftArray = isValueArray(left);
+        var rightArray = isValueArray(right);
+        if ((leftArray || rightArray)
+                && (!equality
+                        || !leftArray
+                        || !rightArray
+                        || (!left.getRange().isPerInstance()
+                                && !right.getRange().isPerInstance()
+                                && left.getRange().getUpperBound()
+                                        != right.getRange().getUpperBound()))) {
+            return false;
+        }
+        return equality || (isNumeric(left, operator) && isNumeric(right, operator));
     }
 
     public boolean isJoinable(TypeEvaluation left, TypeEvaluation right, EObject context) {
