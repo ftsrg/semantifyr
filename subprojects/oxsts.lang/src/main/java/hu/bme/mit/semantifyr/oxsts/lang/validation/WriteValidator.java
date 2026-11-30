@@ -177,7 +177,7 @@ public class WriteValidator extends ComposedOxstsValidator {
     }
 
     @Check
-    public void checkNoWriteOrOptionalNavigationThroughVariable(NavigationSuffixExpression expression) {
+    public void checkNoWriteOrOptionalNavigationThroughRuntimeHolder(NavigationSuffixExpression expression) {
         // the unresolved member carries its own linking diagnostic
         if (expression.getMember() == null || expression.getMember().eIsProxy()) {
             return;
@@ -192,22 +192,34 @@ public class WriteValidator extends ComposedOxstsValidator {
             return;
         }
         var holder = writeTargetAnalysis.writtenDeclaration(expression.getPrimary());
-        if (!(holder instanceof VariableDeclaration variable)
-                || evaluateModalitySafely(expression.getPrimary()) != Modality.RUNTIME) {
+        var holderKind = switch (holder) {
+            case VariableDeclaration ignored -> "variable";
+            case ParameterDeclaration ignored -> "parameter";
+            case null, default -> null;
+        };
+        if (holderKind == null || evaluateModalitySafely(expression.getPrimary()) != Modality.RUNTIME) {
             return;
         }
         if (OxstsUtils.isWriteExpression(expression)) {
             acceptError(
-                    "Writing through variable '"
-                            + variable.getName()
-                            + "' is not yet supported by the compiler; only a read or a call through a variable dispatches over the instances it may hold.",
+                    "Writing through "
+                            + holderKind
+                            + " '"
+                            + holder.getName()
+                            + "' is not yet supported by the compiler; only a read or a call through a "
+                            + holderKind
+                            + " dispatches over the instances it may hold.",
                     expression,
                     OxstsIssueCodes.UNSUPPORTED_FEATURE);
         } else if (expression.isOptional()) {
             acceptError(
-                    "Optional navigation '?.' through variable '"
-                            + variable.getName()
-                            + "' is not yet supported by the compiler; a read or a property call with '.' dispatches over the instances the variable may hold.",
+                    "Optional navigation '?.' through "
+                            + holderKind
+                            + " '"
+                            + holder.getName()
+                            + "' is not yet supported by the compiler; a read or a property call with '.' dispatches over the instances the "
+                            + holderKind
+                            + " may hold.",
                     expression,
                     OxstsIssueCodes.UNSUPPORTED_FEATURE);
         }
