@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionE
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
@@ -127,6 +128,65 @@ public class ConstantExpressionEvaluatorTest {
     @CsvSource(
             delimiter = ';',
             value = {
+                "1.5 + 2.25; 3.75",
+                "0.1 + 0.2; 0.3",
+                "1.0 - 2.5; -1.5",
+                "2 * 1.5; 3.0",
+                "7 / 2.0; 3.5",
+                "1.0 / 8; 0.125",
+                "-(0.5 * 3); -1.5",
+            })
+    void realArithmeticEvaluatesExactly(String expressionText, double expected) {
+        assertThat(constantExpressionEvaluatorProvider.evaluate(parseRatioInitializer(expressionText)))
+                .isEqualTo(new RealEvaluation(expected));
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                "1.0 / 3.0; no finite decimal form",
+                "1.5 / 0.0; Division by zero",
+                "1.0 / 0; Division by zero",
+                "1.0E308 * 10.0; outside the reals",
+                "1.0E-300 * 1.0E-300; outside the reals",
+            })
+    void realArithmeticWithoutAnExactValueHasNoConstantValue(String expressionText, String reason) {
+        var initializer = parseRatioInitializer(expressionText);
+        assertThatThrownBy(() -> constantExpressionEvaluatorProvider.evaluate(initializer))
+                .isInstanceOf(EvaluationFailureException.class)
+                .hasMessageContaining(reason);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                "0.1 + 0.2 == 0.3; true",
+                "1.5 != 1.5; false",
+                "1.5 < 2.0; true",
+                "2.0 <= 2.0; true",
+                "-1.5 > 1.0; false",
+                "2.5 >= 3.0; false",
+            })
+    void realComparisonsEvaluate(String expressionText, boolean expected) {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Host {
+                var flag: bool := %s
+            }
+            """.formatted(expressionText));
+        parsedPackage.assertNoResourceErrors();
+        var initializer =
+                parsedPackage.classByName("Host").variableByName("flag").initializer();
+        assertThat(constantExpressionEvaluatorProvider.evaluate(initializer))
+                .isEqualTo(new BooleanEvaluation(expected));
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
                 "true && false; false",
                 "true && true; true",
                 "false || true; true",
@@ -160,6 +220,17 @@ public class ConstantExpressionEvaluatorTest {
             """.formatted(expressionText));
         parsedPackage.assertNoResourceErrors();
         return parsedPackage.classByName("Host").variableByName("total").initializer();
+    }
+
+    private Expression parseRatioInitializer(String expressionText) {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Host {
+                var ratio: real := %s
+            }
+            """.formatted(expressionText));
+        parsedPackage.assertNoResourceErrors();
+        return parsedPackage.classByName("Host").variableByName("ratio").initializer();
     }
 
     private RangeEvaluation evaluateFirstRange(String rangeText) {
