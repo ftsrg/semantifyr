@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.runsWith
+
 plugins {
     id("hu.bme.mit.semantifyr.theta")
     id("hu.bme.mit.semantifyr.suites")
@@ -31,6 +34,7 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
+    runsWith(artifactsOf("node-directory", ":sysml-wrapper"))
     listOf("examples", "semantics", "tests").forEach {
         inputs.dir(layout.projectDirectory.dir("../models/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
     }
