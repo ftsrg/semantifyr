@@ -168,6 +168,7 @@ object Oxsts : MetaPackage(
     }
 
     object ParameterDeclaration : MetaClass(NamedElement) {
+        val static by attribute(EBoolean, ONE, default = false)
         val typeSpecification by contains { TypeSpecification }
     }
 

@@ -76,13 +76,13 @@ class Swapper {
 }
 ```
 
-A constant, a feature, or an instance passed as an argument is substituted into the body, so an `inline if` or an `inline for` in the body can use it. A step of this counter increments `value` three times:
+A [`static` parameter](properties.md#static-parameters) takes a constant, a feature, or an instance, which is substituted into the body, so an `inline if` or an `inline for` in the body can use it. A step of this counter increments `value` three times:
 
 ```oxsts
 class Counter {
   var value: int := 0
 
-  tran increment(times: int) {
+  tran increment(static times: int) {
     inline for (index in 1..times) {
       value := value + 1
     }

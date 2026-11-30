@@ -42,7 +42,7 @@ class Event {
         }
     }
 
-    tran copyParametersFrom(source: Event) {
+    tran copyParametersFrom(static source: Event) {
         inline for (parameter in parameters) {
             inline for (sourceParameter in source.parameters) {
                 inline if (parameter.declaration == sourceParameter.declaration) {

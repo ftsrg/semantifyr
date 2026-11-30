@@ -60,7 +60,7 @@ class Channel {
         inline outputPort.transferOutputEvents(inputPort)
     }
 
-    tran resetOutputEventsOf(component: Component) {
+    tran resetOutputEventsOf(static component: Component) {
         inline for (port in component.ports) {
             inline if (port == inputPort) {
                 inline inputPort.resetOutputEvents()
@@ -71,7 +71,7 @@ class Channel {
         }
     }
 
-    tran transferOutputEventsOf(component: Component) {
+    tran transferOutputEventsOf(static component: Component) {
         inline for (port in component.ports) {
             inline if (port == inputPort) {
                 inline inputPort.transferOutputEvents(outputPort)

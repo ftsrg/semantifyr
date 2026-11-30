@@ -11,7 +11,7 @@ class Marker {
 class Recorder {
     var value: int := 0
     var marked: bool := false
-    tran store(value: int, marker: Marker[0..1]) {
+    tran store(value: int, static marker: Marker[0..1]) {
         self.value := value
         inline if (marker == nothing) {
             marked := false
