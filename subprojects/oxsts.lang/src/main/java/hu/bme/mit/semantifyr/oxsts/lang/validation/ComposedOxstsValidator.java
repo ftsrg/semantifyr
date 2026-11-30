@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEva
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.InvalidTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.NothingTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeCompatibility;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeEvaluation;
@@ -72,7 +73,11 @@ public abstract class ComposedOxstsValidator extends AbstractDeclarativeValidato
     }
 
     protected TypeEvaluation declaredType(EObject context, TypeSpecification typeSpecification) {
-        return typeEvaluatorProvider.getEvaluator(context).fromTypeSpecification(typeSpecification);
+        try {
+            return typeEvaluatorProvider.getEvaluator(context).fromTypeSpecification(typeSpecification);
+        } catch (EvaluationFailureException e) {
+            return InvalidTypeEvaluation.Instance;
+        }
     }
 
     protected Modality evaluateModalitySafely(Expression expression) {

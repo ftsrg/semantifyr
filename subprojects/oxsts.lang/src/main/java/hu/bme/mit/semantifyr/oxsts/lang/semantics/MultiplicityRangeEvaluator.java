@@ -14,12 +14,15 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnboundedMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.util.Tuples;
 
 public class MultiplicityRangeEvaluator {
@@ -63,7 +66,7 @@ public class MultiplicityRangeEvaluator {
         try {
             evaluation = constantExpressionEvaluatorProvider.evaluate(definiteMultiplicity.getExpression());
         } catch (EvaluationFailureException e) {
-            if (!holdsValues(definiteMultiplicity)) {
+            if (!holdsValues(definiteMultiplicity) || namesUnresolvedElement(definiteMultiplicity.getExpression())) {
                 throw e;
             }
             return RangeEvaluation.perInstance(lowerBoundOf(definiteMultiplicity.getExpression()));
@@ -78,6 +81,19 @@ public class MultiplicityRangeEvaluator {
         }
 
         throw new IllegalArgumentException("Expression could not be evaluated to a range!");
+    }
+
+    private static boolean namesUnresolvedElement(Expression expression) {
+        return EcoreUtil2.eAllOfType(expression, ElementReference.class).stream()
+                        .anyMatch(reference -> {
+                            return reference.getElement() == null
+                                    || reference.getElement().eIsProxy();
+                        })
+                || EcoreUtil2.eAllOfType(expression, NavigationSuffixExpression.class).stream()
+                        .anyMatch(navigation -> {
+                            return navigation.getMember() == null
+                                    || navigation.getMember().eIsProxy();
+                        });
     }
 
     private static boolean holdsValues(DefiniteMultiplicity definiteMultiplicity) {
