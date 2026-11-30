@@ -107,7 +107,7 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
         return evaluation instanceof IntegerEvaluation || evaluation instanceof RealEvaluation;
     }
 
-    // a real literal denotes the decimal it is written as, so reals are evaluated exactly on their shortest decimal form
+    // a real literal denotes the decimal it is written as, so reals are evaluated exactly
     private static BigDecimal exactValue(ExpressionEvaluation evaluation) {
         return switch (evaluation) {
             case IntegerEvaluation(int value) -> BigDecimal.valueOf(value);
@@ -120,7 +120,8 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
         return new BigDecimal(Double.toString(value));
     }
 
-    private static RealEvaluation realArithmetic(ArithmeticBinaryOperator expression, BigDecimal left, BigDecimal right) {
+    private static RealEvaluation realArithmetic(
+            ArithmeticBinaryOperator expression, BigDecimal left, BigDecimal right) {
         BigDecimal value;
         try {
             value = switch (expression.getOp()) {
@@ -140,7 +141,8 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
         var result = value.doubleValue();
         if (!Double.isFinite(result) || exactValue(result).compareTo(value) != 0) {
             throw EvaluationFailureException.at(
-                    expression, "The value " + value.toPlainString() + " lies outside the reals the compiler evaluates!");
+                    expression,
+                    "The value " + value.toPlainString() + " lies outside the reals the compiler evaluates!");
         }
         return new RealEvaluation(result);
     }

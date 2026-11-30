@@ -177,10 +177,15 @@ public class ExpressionModalityEvaluatorTest {
             }
             """.formatted(parameter));
         var assignment = EcoreUtil2.eAllOfType(
-                        parsedPackage.classByName("Holder").namedTransition("add").eObject(), AssignmentOperation.class)
+                        parsedPackage
+                                .classByName("Holder")
+                                .namedTransition("add")
+                                .eObject(),
+                        AssignmentOperation.class)
                 .getFirst();
 
-        assertThat(modalityEvaluatorProvider.evaluate(assignment.getExpression())).isEqualTo(expected);
+        assertThat(modalityEvaluatorProvider.evaluate(assignment.getExpression()))
+                .isEqualTo(expected);
     }
 
     @Test
