@@ -18,6 +18,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsResourceDescriptionManager
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsGlobalScopeProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsLocalScopeProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.serializer.SerializerGrammarAnalyses;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsCompositeEValidator;
 import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.conversion.impl.AbstractIDValueConverter;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
@@ -77,10 +78,8 @@ public class OxstsRuntimeModule extends AbstractOxstsRuntimeModule {
     }
 
     @SuppressWarnings("unused")
-    public void configureUseEObjectValidator(Binder binder) {
-        binder.bind(Boolean.class)
-                .annotatedWith(Names.named(CompositeEValidator.USE_EOBJECT_VALIDATOR))
-                .toInstance(false);
+    public Class<? extends CompositeEValidator> bindCompositeEValidator() {
+        return OxstsCompositeEValidator.class;
     }
 
     @SuppressWarnings("unused")
