@@ -23,7 +23,6 @@ if (!vsix) {
 const testDirectory = fileURLToPath(new URL('../../.vscode-test', import.meta.url));
 const suite = path.join(testDirectory, 'suite.cjs');
 const extensionsDirectory = path.join(testDirectory, 'extensions');
-const userDataDirectory = path.join(testDirectory, 'user-data');
 const version = packageJson.engines.vscode.replace('^', '');
 
 await esbuild.build({
@@ -46,6 +45,8 @@ writeFileSync(path.join(harness, 'package.json'), JSON.stringify({
 }));
 
 const workspace = mkdtempSync(path.join(os.tmpdir(), 'semantifyr-vscode-'));
+// macOS caps a socket path at 103 characters, and VS Code puts its IPC socket in the user data directory
+const userDataDirectory = mkdtempSync(path.join(os.tmpdir(), 'semantifyr-user-data-'));
 copyFileSync(fileURLToPath(new URL('../../../../oxsts-test-models/smoke/smoke.semantifyr', import.meta.url)), path.join(workspace, 'smoke.semantifyr'));
 
 // keeps the window off a desktop session, and a VS Code terminal would run Electron as plain Node
@@ -163,4 +164,5 @@ try {
     }
 } finally {
     rmSync(workspace, { recursive: true, force: true });
+    rmSync(userDataDirectory, { recursive: true, force: true });
 }

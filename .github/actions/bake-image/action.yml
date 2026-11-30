@@ -6,7 +6,7 @@ name: bake-image
 description: Builds and loads an image from the context the build job packed.
 inputs:
   name:
-    description: The image, live or vscode-server.
+    description: The image, live.
     required: true
   save:
     description: Whether to upload the image for the push job.
