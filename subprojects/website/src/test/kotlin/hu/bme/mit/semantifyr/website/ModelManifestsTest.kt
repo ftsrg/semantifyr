@@ -6,44 +6,28 @@
 
 package hu.bme.mit.semantifyr.website
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.name
 import kotlin.io.path.readText
+import kotlin.io.path.walk
 
 class ModelManifestsTest {
 
-    @Serializable
-    data class Manifest(
-        val models: List<Model>,
-    )
-
-    @Serializable
-    data class Model(
-        val file: String,
-        val cases: List<Case>,
-    )
-
-    @Serializable
-    data class Case(
-        val name: String,
-    )
-
     companion object {
-        private val manifestFormat = Json {
-            ignoreUnknownKeys = true
-        }
-
         @JvmStatic
         fun manifestDirectories(): List<Path> {
-            return listOf(
-                Path("models", "examples"),
-                Path("models", "tutorial"),
-            )
+            return Path("models").walk().filter {
+                it.name == "manifest.json"
+            }.map {
+                it.parent
+            }.sorted().toList()
         }
     }
 
@@ -59,8 +43,24 @@ class ModelManifestsTest {
 
     @ParameterizedTest
     @MethodSource("manifestDirectories")
+    fun `the manifest lists every model file that declares cases`(directory: Path) {
+        val modelFiles = directory.walk().filter {
+            it.extension == "semantifyr" && declaredCases(it).isNotEmpty()
+        }.map {
+            directory.relativize(it).invariantSeparatorsPathString
+        }.toList()
+
+        assertThat(
+            CaseManifest.load(directory).models.map {
+                it.file
+            },
+        ).containsExactlyInAnyOrderElementsOf(modelFiles)
+    }
+
+    @ParameterizedTest
+    @MethodSource("manifestDirectories")
     fun `the manifest lists exactly the cases its model files declare`(directory: Path) {
-        manifestFormat.decodeFromString<Manifest>(directory.resolve("manifest.json").readText()).models.forEach { model ->
+        CaseManifest.load(directory).models.forEach { model ->
             assertThat(
                 model.cases.map {
                     it.name

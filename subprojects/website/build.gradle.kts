@@ -29,6 +29,7 @@ val tutorialDirectory = layout.projectDirectory.dir("models/tutorial")
 
 dependencies {
     testImplementation(project(":compiler"))
+    testImplementation(project(":corpus-check"))
     testImplementation(testFixtures(project(":oxsts.lang")))
     testImplementation(libs.kotlinx.serialization.json)
 
@@ -163,6 +164,16 @@ val extractFences = tasks.register<PnpmTask>("extractFences") {
 tasks.named<Test>("test") {
     inputs.files(extractFences).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(layout.projectDirectory.dir("models")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+testing {
+    suites {
+        named<JvmTestSuite>("integrationTest") {
+            dependencies {
+                implementation(project(":corpus-check"))
+            }
+        }
+    }
 }
 
 tasks.named("integrationTest") {

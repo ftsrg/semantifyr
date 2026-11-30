@@ -24,6 +24,7 @@ dependencies {
     testImplementation(testFixtures(project(":verifier")))
     testImplementation(libs.kotlinx.serialization.json)
 
+    testFixturesApi(project(":corpus-check"))
     testFixturesApi(libs.junit.params)
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(project(":portfolios"))

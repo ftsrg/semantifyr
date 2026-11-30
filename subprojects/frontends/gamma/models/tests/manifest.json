@@ -1,6 +1,23 @@
 {
     "models": [
         {
+            "file": "Crossroads.gamma",
+            "cases": [
+                { "name": "PoliceCanInterrupt", "verdict": "Passed", "tier": "Integration" },
+                { "name": "LightACanBlink", "verdict": "Passed", "tier": "Integration" },
+                { "name": "RoadBCanGetGreen", "verdict": "Passed", "tier": "Integration" },
+                { "name": "NeverBothGreen", "verdict": "Passed", "tier": "Integration" }
+            ]
+        },
+        {
+            "file": "Spacecraft.gamma",
+            "cases": [
+                { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
+                { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },
+                { "name": "CanTransmitWhileRecharging", "verdict": "Passed", "tier": "Integration" }
+            ]
+        },
+        {
             "file": "CrossroadsFurtherCases.gamma",
             "cases": [
                 { "name": "ControllerOperatingReachable", "verdict": "Passed", "tier": "Integration" },

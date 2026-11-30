@@ -10,11 +10,6 @@ import hu.bme.mit.semantifyr.cli.common.CaseFailureLine
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.jsonLineFormat
-import hu.bme.mit.semantifyr.verifier.CaseManifest
-import hu.bme.mit.semantifyr.verifier.ManifestCase
-import hu.bme.mit.semantifyr.verifier.ManifestModel
-import hu.bme.mit.semantifyr.verifier.ManifestTier
-import hu.bme.mit.semantifyr.verifier.ManifestVerdict
 import kotlinx.serialization.SerializationException
 import java.nio.file.Path
 import kotlin.time.DurationUnit
