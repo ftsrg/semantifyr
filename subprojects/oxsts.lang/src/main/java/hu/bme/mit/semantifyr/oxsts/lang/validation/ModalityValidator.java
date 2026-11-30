@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureEx
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.InvalidTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
@@ -58,7 +59,12 @@ public class ModalityValidator extends ComposedOxstsValidator {
             case INLINE_FOR_RANGE -> "`inline for` range expression must be evaluable at compile time";
             case VARIABLE_INITIALIZER -> "Variable initializer must be evaluable at compile time";
             case MULTIPLICITY_BOUND -> "Multiplicity bound must be evaluable at compile time";
-            case STATIC_ARGUMENT -> "Argument of a static parameter must be evaluable at compile time";
+            case STATIC_ARGUMENT ->
+                "The argument of static parameter '"
+                        + staticEvaluationPositions
+                                .staticParameterOf((Argument) expression.eContainer())
+                                .getName()
+                        + "' must be evaluable at compile time";
             case ANNOTATION_ARGUMENT -> "Annotation argument must be a constant, annotations have no instance context";
         };
         acceptError(

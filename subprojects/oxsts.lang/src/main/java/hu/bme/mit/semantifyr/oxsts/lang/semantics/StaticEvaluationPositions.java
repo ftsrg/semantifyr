@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FieldAssignment;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import org.eclipse.emf.ecore.EObject;
@@ -60,7 +61,7 @@ public class StaticEvaluationPositions {
                 || container instanceof FieldAssignment
                 || (container instanceof Argument argument
                         && argument.eContainer() instanceof CallSuffixExpression
-                        && !bindsStaticParameter(argument)));
+                        && staticParameterOf(argument) == null));
     }
 
     public Position positionOf(Expression expression) {
@@ -77,7 +78,7 @@ public class StaticEvaluationPositions {
             case InlineForOperation ignored -> Position.INLINE_FOR_RANGE;
             case DefiniteMultiplicity ignored -> Position.MULTIPLICITY_BOUND;
             case Argument argument when argument.eContainer() instanceof Annotation -> Position.ANNOTATION_ARGUMENT;
-            case Argument argument when bindsStaticParameter(argument) -> Position.STATIC_ARGUMENT;
+            case Argument argument when staticParameterOf(argument) != null -> Position.STATIC_ARGUMENT;
             case VariableDeclaration variable
             when !OxstsUtils.isLocalVariable(variable) && !OxstsUtils.isLoopVariable(variable) ->
                 Position.VARIABLE_INITIALIZER;
@@ -85,19 +86,19 @@ public class StaticEvaluationPositions {
         };
     }
 
-    private boolean bindsStaticParameter(Argument argument) {
+    public ParameterDeclaration staticParameterOf(Argument argument) {
         if (!(argument.eContainer() instanceof CallSuffixExpression call)
                 || !(callAnalysis.calledDeclaration(call) instanceof ParametricDeclaration called)) {
-            return false;
+            return null;
         }
         var parameters = called.getParameters();
         var boundArguments =
                 argumentBinder.bind(call.getArguments(), parameters).boundArguments();
         for (int i = 0; i < parameters.size(); i++) {
-            if (boundArguments.get(i) == argument) {
-                return parameters.get(i).isStatic();
+            if (boundArguments.get(i) == argument && parameters.get(i).isStatic()) {
+                return parameters.get(i);
             }
         }
-        return false;
+        return null;
     }
 }

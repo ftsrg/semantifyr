@@ -312,6 +312,7 @@ public class ModalityValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 8);
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "'step'");
     }
 
     @Test
@@ -330,5 +331,6 @@ public class ModalityValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 8);
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "'bound'");
     }
 }
