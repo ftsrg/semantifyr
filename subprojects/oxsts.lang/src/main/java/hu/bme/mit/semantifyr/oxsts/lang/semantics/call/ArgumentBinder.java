@@ -57,7 +57,7 @@ public class ArgumentBinder {
 
         return new ArgumentBinding(
                 boundArguments,
-                arguments.size() > parameters.size(),
+                arguments.size() - positionalAfterNamed.size() > parameters.size(),
                 firstNamed,
                 positionalAfterNamed,
                 boundTwice,

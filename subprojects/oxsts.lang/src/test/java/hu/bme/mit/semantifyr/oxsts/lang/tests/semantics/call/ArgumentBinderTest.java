@@ -133,6 +133,14 @@ public class ArgumentBinderTest {
     }
 
     @Test
+    void positionalArgumentsAfterANamedOneAreNoExcess() {
+        var binding = bindCall("add(third = 3, 1, 2, 4)");
+
+        assertThat(binding.excessArguments()).isFalse();
+        assertThat(texts(binding.positionalAfterNamed())).containsExactly("1", "2", "4");
+    }
+
+    @Test
     void annotationArgumentsBindTheParametersOfTheirNames() {
         assertThat(texts(bindAnnotation("second = 1, first = 2").boundArguments()))
                 .containsExactly("first = 2", "second = 1");
