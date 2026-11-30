@@ -4,9 +4,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { formatSeconds, isoDurationToMs } from '@semantifyr/editor-common'
+import { formatSeconds, isoDurationToMs, verdictOfStatus } from '@semantifyr/editor-common'
 import type { VerdictStatus } from '@semantifyr/editor-common/marks'
-import { verdictOfStatus } from '@semantifyr/editor-common/terms'
 
 import { CASE_MESSAGES, VERDICT_WORDS } from '../../texts'
 import type { VerificationCaseState } from '../verification/state'
