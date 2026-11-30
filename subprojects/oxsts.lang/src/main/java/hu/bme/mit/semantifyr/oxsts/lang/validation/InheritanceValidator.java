@@ -12,7 +12,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.AbstractMemberAnalysis;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PropertyTypeHandler;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinersFinder;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -27,6 +26,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -38,9 +39,6 @@ public class InheritanceValidator extends ComposedOxstsValidator {
 
     @Inject
     private RedefinitionHandler redefinitionHandler;
-
-    @Inject
-    private RedefinersFinder redefinersFinder;
 
     @Inject
     private DomainMemberCollectionProvider domainMemberCollectionProvider;
@@ -243,34 +241,55 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         }
     }
 
-    // the member collection keeps only the last redefinition of an inherited member
     @Check
-    public void checkSingleRedefinitionPerInheritedMember(RedefinableDeclaration redefinableDeclaration) {
-        var redefined = redefinitionHandler.getRedefinedDeclaration(redefinableDeclaration);
-        if (redefined == null) {
-            return;
-        }
-        var container = redefinableDeclaration.eContainer();
-        var redefiningNames = new LinkedHashSet<String>();
-        for (var redefiner : redefinersFinder.getRedefinerDeclarations(redefined)) {
-            if (redefiner.eContainer() == container) {
-                redefiningNames.add("'" + NamingUtil.getName(redefiner) + "'");
+    public void checkSingleRedefinitionPerInheritedMember(ClassDeclaration classDeclaration) {
+        checkSingleRedefinitionPerInheritedMember(classDeclaration.getMembers());
+    }
+
+    @Check
+    public void checkSingleRedefinitionPerInheritedMember(FeatureDeclaration featureDeclaration) {
+        checkSingleRedefinitionPerInheritedMember(featureDeclaration.getInnerFeatures());
+    }
+
+    // the member collection keeps only the last redefinition of an inherited member
+    private void checkSingleRedefinitionPerInheritedMember(List<? extends Declaration> members) {
+        var redefinitions = new LinkedHashMap<RedefinableDeclaration, List<RedefinableDeclaration>>();
+        for (var member : members) {
+            if (!(member instanceof RedefinableDeclaration redefinable)) {
+                continue;
+            }
+            var redefined = redefinitionHandler.getRedefinedDeclaration(redefinable);
+            if (redefined != null) {
+                redefinitions
+                        .computeIfAbsent(redefined, ignored -> {
+                            return new ArrayList<>();
+                        })
+                        .add(redefinable);
             }
         }
-        // members of one name are already a duplicate name
-        if (redefiningNames.size() < 2) {
-            return;
+        for (var entry : redefinitions.entrySet()) {
+            var redefiningNames = new LinkedHashSet<String>();
+            for (var redefining : entry.getValue()) {
+                redefiningNames.add("'" + NamingUtil.getName(redefining) + "'");
+            }
+            // members of one name are already a duplicate name
+            if (redefiningNames.size() < 2) {
+                continue;
+            }
+            var message = "Inherited '"
+                    + NamingUtil.getName(entry.getKey())
+                    + "' is redefined by "
+                    + String.join(" and ", redefiningNames)
+                    + ", and only the last redefinition takes effect.";
+            for (var redefining : entry.getValue()) {
+                acceptError(
+                        message,
+                        redefining,
+                        OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                        0,
+                        OxstsIssueCodes.DUPLICATE_REDEFINITION);
+            }
         }
-        acceptError(
-                "Inherited '"
-                        + NamingUtil.getName(redefined)
-                        + "' is redefined by "
-                        + String.join(" and ", redefiningNames)
-                        + ", and only the last redefinition takes effect.",
-                redefinableDeclaration,
-                OxstsPackage.Literals.NAMED_ELEMENT__NAME,
-                0,
-                OxstsIssueCodes.DUPLICATE_REDEFINITION);
     }
 
     @Check
