@@ -49,7 +49,6 @@ jobs:
         with:
           gradle-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Install the backends
-        if: ${{ runner.os == 'Linux' }}
         uses: ./.github/actions/backends
       - name: Cache the VS Code download
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
