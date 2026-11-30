@@ -175,8 +175,7 @@ public class OxstsUtils {
         return argument.getExpression();
     }
 
-    // By name, so a call resolved against a base declaration also binds the redefinition's parameters; a positional
-    // argument after a named one binds nothing.
+    // by name, so a call resolved against a base declaration binds the redefinition's parameters too
     public static Argument getArgumentFor(List<Argument> arguments, ParameterDeclaration parameter, int position) {
         for (var argument : arguments) {
             var named = argument.getParameter();
