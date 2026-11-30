@@ -14,6 +14,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import java.util.ArrayList;
+import org.apache.logging.log4j.core.LogEvent;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -181,6 +183,24 @@ public class ClockValidationTest {
                 })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.TYPE_MISMATCH + "@7", OxstsIssueCodes.INCORRECT_CLOCK_USE + "@7");
+    }
+
+    @Test
+    void clockWhoseMultiplicityDoesNotEvaluateGetsNoClockError() {
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return parseHelper.parse("""
+                    package test
+                    class Timer {
+                        var elapsed: clock[missing] := 0
+                    }
+                    """, CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+        assertThat(parsedPackage.getIssues()).isNotEmpty().noneSatisfy(issue -> {
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_CLOCK_USE);
+        });
     }
 
     @Test

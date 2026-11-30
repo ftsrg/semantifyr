@@ -205,6 +205,21 @@ public class ArraySizeFromBindingTest {
     }
 
     @Test
+    void localArraySizedByAnUnresolvedNameGetsNoSizeError() {
+        var parsedPackage = parseHelper.parse(STORE + """
+            class Store {
+                redefine tran {
+                    var local: int[missing] := [0]
+                }
+            }
+            """, CheckMode.ALL);
+
+        assertThat(parsedPackage.getIssues()).isNotEmpty().noneSatisfy(issue -> {
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);
+        });
+    }
+
+    @Test
     void parameterSizedFromABindingIsAnArrayParameter() {
         var parsedPackage = parseHelper.parse(STORE + """
             class Store {
