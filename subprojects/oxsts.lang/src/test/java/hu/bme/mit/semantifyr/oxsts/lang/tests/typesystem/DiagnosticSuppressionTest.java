@@ -25,7 +25,7 @@ public class DiagnosticSuppressionTest {
 
     @Test
     void arithmeticErrorDoesNotCascadeToAssignment() {
-        var parsedPackage = parseHelper.parse("""
+        var source = """
             package test
             class Holder {
                 var counter: int := 0
@@ -34,7 +34,8 @@ public class DiagnosticSuppressionTest {
                     counter := flag + 1
                 }
             }
-            """, CheckMode.ALL);
+            """;
+        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
@@ -44,12 +45,12 @@ public class DiagnosticSuppressionTest {
                 .as("exactly one type-mismatch error should be reported for the inner arithmetic operand, "
                         + "not a cascade to the enclosing assignment")
                 .hasSize(1);
-        assertThat(typeMismatches.getFirst().getMessage()).contains("arithmetic");
+        assertThat(typeMismatches.getFirst().getOffset()).isEqualTo(source.indexOf("flag + 1"));
     }
 
     @Test
     void booleanErrorDoesNotCascadeToAG() {
-        var parsedPackage = parseHelper.parse("""
+        var source = """
             package test
             @VerificationCase
             class Holder {
@@ -58,7 +59,8 @@ public class DiagnosticSuppressionTest {
                 redefine tran { counter := counter + 1 }
                 redefine prop { return AG (flag && counter) }
             }
-            """, CheckMode.ALL);
+            """;
+        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
@@ -67,12 +69,12 @@ public class DiagnosticSuppressionTest {
         assertThat(typeMismatches)
                 .as("only the innermost bool-operand error should fire")
                 .hasSize(1);
-        assertThat(typeMismatches.getFirst().getMessage()).contains("boolean");
+        assertThat(typeMismatches.getFirst().getOffset()).isEqualTo(source.indexOf("&& counter") + "&& ".length());
     }
 
     @Test
     void ifGuardErrorDoesNotCascadeToBranches() {
-        var parsedPackage = parseHelper.parse("""
+        var source = """
             package test
             class Holder {
                 var counter: int := 0
@@ -81,7 +83,8 @@ public class DiagnosticSuppressionTest {
                     result := if counter then 1 else 2
                 }
             }
-            """, CheckMode.ALL);
+            """;
+        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
@@ -90,12 +93,12 @@ public class DiagnosticSuppressionTest {
         assertThat(typeMismatches)
                 .as("only the guard type error should fire, not the branch compatibility check")
                 .hasSize(1);
-        assertThat(typeMismatches.getFirst().getMessage()).contains("guard");
+        assertThat(typeMismatches.getFirst().getOffset()).isEqualTo(source.indexOf("counter then"));
     }
 
     @Test
     void comparisonErrorDoesNotCascadeToBooleanOperator() {
-        var parsedPackage = parseHelper.parse("""
+        var source = """
             package test
             class Holder {
                 var flag: bool := false
@@ -105,7 +108,8 @@ public class DiagnosticSuppressionTest {
                     result := flag && (counter < true)
                 }
             }
-            """, CheckMode.ALL);
+            """;
+        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
@@ -114,7 +118,7 @@ public class DiagnosticSuppressionTest {
         assertThat(typeMismatches)
                 .as("only the innermost comparison error should fire")
                 .hasSize(1);
-        assertThat(typeMismatches.getFirst().getMessage()).containsIgnoringCase("compare");
+        assertThat(typeMismatches.getFirst().getOffset()).isEqualTo(source.indexOf("counter < true"));
     }
 
     @Test

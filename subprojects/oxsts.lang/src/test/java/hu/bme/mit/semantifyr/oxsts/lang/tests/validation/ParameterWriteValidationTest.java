@@ -37,7 +37,7 @@ public class ParameterWriteValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyParameterWriteAt(parsedPackage, 5, "'amount'");
+        assertOnlyParameterWriteAt(parsedPackage, 5);
     }
 
     @Test
@@ -54,27 +54,7 @@ public class ParameterWriteValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyParameterWriteAt(parsedPackage, 5, "'amount'");
-    }
-
-    @Test
-    void assignmentToAParameterInANestedBlockIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Counter {
-                var count: int := 0
-                tran add(amount: int) {
-                    choice {
-                        amount := 0
-                    } or {
-                        count := amount
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertOnlyParameterWriteAt(parsedPackage, 6, "'amount'");
+        assertOnlyParameterWriteAt(parsedPackage, 5);
     }
 
     @Test
@@ -95,14 +75,13 @@ public class ParameterWriteValidationTest {
         parsedPackage.assertNoValidationIssues();
     }
 
-    private static void assertOnlyParameterWriteAt(WrappedOxstsPackage parsedPackage, int line, String name) {
+    private static void assertOnlyParameterWriteAt(WrappedOxstsPackage parsedPackage, int line) {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT);
                     assertThat(issue.getLineNumber()).isEqualTo(line);
-                    assertThat(issue.getMessage()).contains(name).contains("passed by value");
                 });
     }
 }

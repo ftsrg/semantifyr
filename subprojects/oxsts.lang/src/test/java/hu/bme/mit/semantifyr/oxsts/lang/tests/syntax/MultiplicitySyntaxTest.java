@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.syntax;
 
+import static hu.bme.mit.semantifyr.oxsts.lang.tests.IssueAssertions.assertErrorAt;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
@@ -112,7 +113,7 @@ public class MultiplicitySyntaxTest {
             class Leaf { }
             class Host { contains leaves: Leaf[*] }
             """, CheckMode.ALL);
-        parsedPackage.assertHasValidationIssue("OXSTS.TYPE_MISMATCH", "`[*]` is not a valid multiplicity");
+        assertErrorAt(parsedPackage, "OXSTS.TYPE_MISMATCH", 3);
         var typeSpec = parsedPackage.classByName("Host").featureByName("leaves").typeSpecification();
         var multiplicity = (DefiniteMultiplicity) typeSpec.getMultiplicity();
         assertThat(multiplicity.getExpression()).isInstanceOf(LiteralInfinity.class);

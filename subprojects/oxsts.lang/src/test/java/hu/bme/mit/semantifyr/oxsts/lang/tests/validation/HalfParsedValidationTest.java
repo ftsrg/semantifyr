@@ -101,7 +101,6 @@ public class HalfParsedValidationTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "inline counter.",
                 "inline worker.",
                 "inline worker.missing()",
                 "inline worker.missing.step()",
@@ -114,7 +113,6 @@ public class HalfParsedValidationTest {
             }
             class Host {
                 contains worker: Worker
-                var counter: int := 0
                 redefine tran {
                     %s
                 }

@@ -16,8 +16,11 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SelfReference;
 import org.eclipse.xtext.EcoreUtil2;
@@ -282,6 +285,92 @@ public class ExpressionModalityEvaluatorTest {
                 .getFirst();
 
         assertThat(modalityEvaluatorProvider.evaluate(ifThenElse)).isEqualTo(Modality.RUNTIME);
+    }
+
+    @Test
+    void loopVariableOfAnInlineFor_isCompileTime() {
+        var guard = inlineIfGuardInsideALoop("inline for");
+
+        assertThat(modalityEvaluatorProvider.evaluate(guard)).isEqualTo(Modality.COMPILE_TIME);
+    }
+
+    @Test
+    void loopVariableOfARuntimeFor_isRuntime() {
+        var guard = inlineIfGuardInsideALoop("for");
+
+        assertThat(modalityEvaluatorProvider.evaluate(guard)).isEqualTo(Modality.RUNTIME);
+    }
+
+    @Test
+    void featureComparisonAndFeatureRange_areCompileTime() {
+        var parsedPackage = parse("""
+            package test
+            class Worker {
+                var done: bool := false
+            }
+            class Factory {
+                contains first: Worker[1]
+                contains second: Worker[1]
+                contains workers: Worker[2]
+                redefine tran {
+                    if (first == second) {
+                        first.done := true
+                    }
+                    for (worker in workers) {
+                        worker.done := true
+                    }
+                }
+            }
+            """);
+        var transition = parsedPackage.classByName("Factory").anonymousMain().eObject();
+        var guard =
+                EcoreUtil2.eAllOfType(transition, IfOperation.class).getFirst().getGuard();
+        var range =
+                EcoreUtil2.eAllOfType(transition, ForOperation.class).getFirst().getRangeExpression();
+
+        assertThat(modalityEvaluatorProvider.evaluate(guard)).isEqualTo(Modality.COMPILE_TIME);
+        assertThat(modalityEvaluatorProvider.evaluate(range)).isEqualTo(Modality.COMPILE_TIME);
+    }
+
+    @Test
+    void rangeWithARuntimeBound_isRuntime() {
+        var parsedPackage = parse("""
+            package test
+            class Factory {
+                var count: int := 0
+                redefine tran {
+                    for (index in 0..count) {
+                        count := index
+                    }
+                }
+            }
+            """);
+        var range = EcoreUtil2.eAllOfType(
+                        parsedPackage.classByName("Factory").anonymousMain().eObject(), ForOperation.class)
+                .getFirst()
+                .getRangeExpression();
+
+        assertThat(modalityEvaluatorProvider.evaluate(range)).isEqualTo(Modality.RUNTIME);
+    }
+
+    private Expression inlineIfGuardInsideALoop(String loopKeyword) {
+        var parsedPackage = parse("""
+            package test
+            class Holder {
+                var total: int := 0
+                redefine tran {
+                    %s (index in 1..3) {
+                        inline if (index == 2) {
+                            total := total + index
+                        }
+                    }
+                }
+            }
+            """.formatted(loopKeyword));
+        return EcoreUtil2.eAllOfType(
+                        parsedPackage.classByName("Holder").anonymousMain().eObject(), InlineIfOperation.class)
+                .getFirst()
+                .getGuard();
     }
 
     private WrappedOxstsPackage parse(String source) {
