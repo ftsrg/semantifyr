@@ -85,6 +85,29 @@ class IntegerArgument {
 }
 
 @VerificationCase
+class ForwardedIntegerArgument {
+    contains port: Port
+    var count: int := 0
+
+    tran relay(value: int) {
+        inline port.send(value)
+    }
+
+    redefine tran {
+        choice {
+            count := 1
+        } or {
+            count := 2
+        }
+        inline relay(count)
+    }
+
+    redefine prop {
+        return AG port.item >= 0
+    }
+}
+
+@VerificationCase
 class BooleanArgument {
     contains device: Switch
     var requested: bool := false
