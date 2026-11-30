@@ -54,7 +54,7 @@ Second, let a statechart choose before it moves. It remembers its choice in a [v
 
 Third, switch the system: after the sensors, every part chooses, and then every part moves. Before you verify, decide the verdict of each case.
 
-This time three of them fail: <CaseVerdict example={final} name="NeverBothGreen" />, <CaseVerdict example={final} name="NorthGreenOnlyWhileEastRed" /> and <CaseVerdict example={final} name="WalkOnlyWhileEastRed" />. The other two still pass, <CaseVerdict example={final} name="NorthCanTurnGreen" /> and <CaseVerdict example={final} name="PedestriansCanWalk" />. In the trace of `NeverBothGreen`, both lights turn green in the same step:
+This time three of them fail: <CaseVerdict name="NeverBothGreen" verdict="Failed" />, <CaseVerdict name="NorthGreenOnlyWhileEastRed" verdict="Failed" /> and <CaseVerdict name="WalkOnlyWhileEastRed" verdict="Failed" />. The other two still pass, <CaseVerdict name="NorthCanTurnGreen" verdict="Passed" /> and <CaseVerdict name="PedestriansCanWalk" verdict="Passed" />. In the trace of `NeverBothGreen`, both lights turn green in the same step:
 
 <TraceTimeline rows={[{ name: 'north', lamps: ['Red', 'Green'] }, { name: 'east', lamps: ['Red', 'Green'] }, { name: 'north car', flags: [false, true] }, { name: 'east car', flags: [false, true] }]} broken="NeverBothGreen" />
 

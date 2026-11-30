@@ -53,14 +53,14 @@ With these three classes, a traffic light is data:
 
 The light [extends](../reference/classes-and-behaviour/classes.md#inheritance) `Statechart`. Its three states [subset](../reference/classes-and-behaviour/features.md#subsets) the inherited `states`, so they are states of the light, and its three transitions subset `transitions`. The nested block of a transition [redefines](../reference/classes-and-behaviour/features.md#redefine-and-redefines) the references it inherits: `redefine refers from: State = red` [binds](../reference/classes-and-behaviour/features.md#feature-binding) the source of this transition to the light's red state at compile time. The light has no sensor yet, so it turns green whenever it likes.
 
-Press **Open** on the block and verify all: `LightCanTurnGreen` passes, <CaseVerdict example={step1} name="LightCanTurnGreen" />, and the *Calls* view of its trace shows `redToGreen` firing.
+Press **Open** on the block and verify all: `LightCanTurnGreen` passes, <CaseVerdict name="LightCanTurnGreen" verdict="Passed" />, and the *Calls* view of its trace shows `redToGreen` firing.
 
 The pedestrian light is the first light to reuse the library.
 
 - Write a class `PedestrianLight` on the library. It shows stop or walk, starts at stop, and can switch between the two.
 - Add the case `PedestriansCanWalk`, which asks whether it can show walk.
 
-The case passes, <CaseVerdict example={step2} name="PedestriansCanWalk" />, and your pedestrian light says nothing about how it runs. Compare it with <LiveLink example={step2}>one solution</LiveLink>.
+The case passes, <CaseVerdict name="PedestriansCanWalk" verdict="Passed" />, and your pedestrian light says nothing about how it runs. Compare it with <LiveLink example={step2}>one solution</LiveLink>.
 
 ## Guards
 
@@ -86,7 +86,7 @@ The junction holds two traffic lights and their sensors, and fills in what each 
 
 The north and the east light are two instances of `TrafficLight`, each with its own states, transitions and active state. A light contained in the junction does nothing unless the junction calls it: the junction's `init` starts both lights, and its main transition lets the environment set both sensors and then steps one of the lights.
 
-Open <LiveLink example={step3}>the junction on the library</LiveLink> and verify all. The requirements of the first lesson hold as they did on its model: <CaseVerdict example={step3} name="NorthCanTurnGreen" />, <CaseVerdict example={step3} name="NeverBothGreen" /> and <CaseVerdict example={step3} name="NorthGreenOnlyWhileEastRed" />. In the *Calls* view of `NorthCanTurnGreen`, a transition is named by its path from the [root instance](../compilation/index.mdx#instantiation), such as `root.north.redToGreen`, which tells the two lights apart.
+Open <LiveLink example={step3}>the junction on the library</LiveLink> and verify all. The requirements of the first lesson hold as they did on its model: <CaseVerdict name="NorthCanTurnGreen" verdict="Passed" />, <CaseVerdict name="NeverBothGreen" verdict="Passed" /> and <CaseVerdict name="NorthGreenOnlyWhileEastRed" verdict="Passed" />. In the *Calls* view of `NorthCanTurnGreen`, a transition is named by its path from the [root instance](../compilation/index.mdx#instantiation), such as `root.north.redToGreen`, which tells the two lights apart.
 
 ## The crosswalk
 
@@ -96,11 +96,11 @@ Now let us add the crosswalk of the running example to the junction, without cha
 - The junction contains the pedestrian light and its button, which the environment presses or releases in every step, as it sets the sensors.
 - `PedestriansCanWalk` becomes a case of the junction, and the case `WalkOnlyWhileEastRed` requires that pedestrians walk only while the east light is red.
 
-Before you verify, decide whether `WalkOnlyWhileEastRed` holds. The pedestrians can walk, <CaseVerdict example={step4} name="PedestriansCanWalk" />, but with the crosswalk of <LiveLink example={step4}>this state of the junction</LiveLink> the requirement fails: <CaseVerdict example={step4} name="WalkOnlyWhileEastRed" />. Read its trace in Live. When do the pedestrians start to walk, and what does the east light do after that?
+Before you verify, decide whether `WalkOnlyWhileEastRed` holds. The pedestrians can walk, <CaseVerdict name="PedestriansCanWalk" verdict="Passed" />, but with the crosswalk of <LiveLink example={step4}>this state of the junction</LiveLink> the requirement fails: <CaseVerdict name="WalkOnlyWhileEastRed" verdict="Failed" />. Read its trace in Live. When do the pedestrians start to walk, and what does the east light do after that?
 
 The problem is in the model, and the library and the traffic light can stay as they are. Find and fix it!
 
-When it is fixed, every case of the junction passes, <CaseVerdict example={final} name="WalkOnlyWhileEastRed" /> among them. Compare your repair with <LiveLink example={final}>the final state of this lesson</LiveLink>.
+When it is fixed, every case of the junction passes, <CaseVerdict name="WalkOnlyWhileEastRed" verdict="Passed" /> among them. Compare your repair with <LiveLink example={final}>the final state of this lesson</LiveLink>.
 
 A guard is checked only at the moment its transition fires, and not afterwards. The pedestrians started to walk while the east light was red. After that, nothing kept the east light red, since it waited only for the north light:
 
