@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,8 @@ public class ParameterBindingTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "Missing an argument for the required parameter 'amount'");
+                OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT,
+                "Missing an argument for the required parameter 'amount'");
     }
 
     @Test
@@ -64,7 +65,7 @@ public class ParameterBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "second");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "second");
     }
 
     @Test
@@ -78,7 +79,7 @@ public class ParameterBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "at most");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "at most");
     }
 
     @Test
@@ -126,7 +127,7 @@ public class ParameterBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "amount");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "amount");
     }
 
     @Test
@@ -140,7 +141,7 @@ public class ParameterBindingTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "cannot follow optional parameter");
+                OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "cannot follow optional parameter");
     }
 
     @Test
@@ -168,7 +169,7 @@ public class ParameterBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "'second'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "'second'");
     }
 
     @Test
@@ -179,7 +180,7 @@ public class ParameterBindingTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "cannot follow optional parameter");
+                OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "cannot follow optional parameter");
     }
 
     @Test
@@ -216,6 +217,6 @@ public class ParameterBindingTest {
             class Annotated { }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "parameter 'second'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "parameter 'second'");
     }
 }

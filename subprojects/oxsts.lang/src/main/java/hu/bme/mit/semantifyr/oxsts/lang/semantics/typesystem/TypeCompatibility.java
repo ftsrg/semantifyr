@@ -8,13 +8,18 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import org.eclipse.emf.ecore.EObject;
 
 public class TypeCompatibility {
@@ -24,6 +29,9 @@ public class TypeCompatibility {
 
     @Inject
     private SubsetHandler subsetHandler;
+
+    @Inject
+    private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
 
     public boolean isEnumType(TypeEvaluation typeEvaluation) {
         return typeEvaluation != null && typeEvaluation.getDomain() instanceof EnumDeclaration;
@@ -276,8 +284,55 @@ public class TypeCompatibility {
         return assignee.getLowerBound() == 0 || assigned.getLowerBound() > 0;
     }
 
-    private static boolean isArray(RangeEvaluation range) {
-        return range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
+    // the one definition of an array: a bounded number of slots above one
+    public static boolean isArray(RangeEvaluation range) {
+        return range != null && range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
+    }
+
+    public boolean isArray(TypeSpecification typeSpecification) {
+        if (typeSpecification.getMultiplicity() == null) {
+            return false;
+        }
+        try {
+            return isArray(multiplicityRangeEvaluator.evaluate(typeSpecification));
+        } catch (EvaluationFailureException | IllegalArgumentException _) {
+            // a size that does not evaluate carries its own diagnostic
+            return false;
+        }
+    }
+
+    // a class- or feature-typed expression denotes instances, which compare by identity, not slot by slot
+    public boolean isValueArray(TypeEvaluation type) {
+        return isArray(type.getRange())
+                && !(type.getDomain() instanceof ClassDeclaration || type.getDomain() instanceof FeatureDeclaration);
+    }
+
+    // a one-value literal fills an array whose size comes from a binding
+    public TypeEvaluation asArrayOfOne(Expression expression, TypeEvaluation type, TypeEvaluation other) {
+        if (expression instanceof ArrayLiteral literal
+                && !literal.isRepeatsLast()
+                && literal.getValues().size() == 1
+                && other != null
+                && other.getRange() != null
+                && other.getRange().isPerInstance()
+                && type.getRange() != null) {
+            return new ImmutableTypeEvaluation(
+                    type.getDomain(),
+                    RangeEvaluation.perInstance(type.getRange().getLowerBound()));
+        }
+        return type;
+    }
+
+    // a slot of an array whose lower bound is 0 admits nothing
+    public TypeEvaluation asWrittenSlot(TypeEvaluation slotType, TypeEvaluation arrayType) {
+        if (slotType instanceof InvalidTypeEvaluation
+                || slotType.getRange() == null
+                || arrayType == null
+                || arrayType.getRange() == null
+                || arrayType.getRange().getLowerBound() != 0) {
+            return slotType;
+        }
+        return new ImmutableTypeEvaluation(slotType.getDomain(), RangeEvaluation.OPTIONAL);
     }
 
     private boolean isSubclassOf(ClassDeclaration candidate, ClassDeclaration target) {

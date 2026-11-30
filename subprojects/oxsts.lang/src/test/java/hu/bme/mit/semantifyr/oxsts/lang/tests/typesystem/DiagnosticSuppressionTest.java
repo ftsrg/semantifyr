@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Diagnostic;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
@@ -38,7 +38,7 @@ public class DiagnosticSuppressionTest {
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsValidator.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
                 .toList();
         assertThat(typeMismatches)
                 .as("exactly one type-mismatch error should be reported for the inner arithmetic operand, "
@@ -62,7 +62,7 @@ public class DiagnosticSuppressionTest {
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsValidator.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
                 .toList();
         assertThat(typeMismatches)
                 .as("only the innermost bool-operand error should fire")
@@ -85,7 +85,7 @@ public class DiagnosticSuppressionTest {
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsValidator.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
                 .toList();
         assertThat(typeMismatches)
                 .as("only the guard type error should fire, not the branch compatibility check")
@@ -109,7 +109,7 @@ public class DiagnosticSuppressionTest {
 
         var typeMismatches = parsedPackage.getIssues().stream()
                 .filter(issue -> issue.getSeverity() == Severity.ERROR)
-                .filter(issue -> OxstsValidator.TYPE_MISMATCH.equals(issue.getCode()))
+                .filter(issue -> OxstsIssueCodes.TYPE_MISMATCH.equals(issue.getCode()))
                 .toList();
         assertThat(typeMismatches)
                 .as("only the innermost comparison error should fire")

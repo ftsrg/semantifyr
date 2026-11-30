@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
@@ -134,7 +134,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "not assignable to variable 'slots'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to variable 'slots'");
     }
 
     @Test
@@ -204,7 +204,7 @@ public class VariableInitializerValidationTest {
         var issues = resourceValidator.validate(inlinedOxsts.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
 
         assertThat(issues).singleElement().satisfies(issue -> {
-            assertThat(issue.getCode()).isEqualTo(OxstsValidator.MISSING_INITIALIZER);
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MISSING_INITIALIZER);
             assertThat(issue.getMessage()).contains("'count'");
         });
     }
@@ -214,7 +214,7 @@ public class VariableInitializerValidationTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .isNotEmpty()
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.MISSING_INITIALIZER);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MISSING_INITIALIZER);
                     assertThat(issue.getMessage()).contains(messageSubstring);
                 });
     }

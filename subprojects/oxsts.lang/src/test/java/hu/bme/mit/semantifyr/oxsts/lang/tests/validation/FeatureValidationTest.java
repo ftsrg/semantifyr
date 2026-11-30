@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -33,8 +33,8 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.UNSUPPORTED_FEATURE + "@3");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "'neighbours' has none");
+        assertErrors(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE + "@3");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'neighbours' has none");
     }
 
     @Test
@@ -86,8 +86,8 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.INCORRECT_SUBSETS + "@7");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_SUBSETS, "'extra' cannot subset 'chosen'");
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@7");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_SUBSETS, "'extra' cannot subset 'chosen'");
     }
 
     @Test
@@ -104,7 +104,7 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.INCORRECT_SUBSETS + "@4");
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@4");
     }
 
     @Test
@@ -135,8 +135,8 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED + "@6");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED, "'payload'");
+        assertErrors(parsedPackage, OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED + "@6");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED, "'payload'");
     }
 
     @Test
@@ -150,7 +150,7 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED + "@3");
+        assertErrors(parsedPackage, OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED + "@3");
     }
 
     @Test

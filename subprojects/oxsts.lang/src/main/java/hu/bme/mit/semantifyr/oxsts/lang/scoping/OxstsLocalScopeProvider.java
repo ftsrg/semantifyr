@@ -10,10 +10,9 @@ import com.google.common.collect.Iterables;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.ImportCollector;
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.PackageLevelNames;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.PackageSelectableProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.selectables.CompositeSelectable;
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.selectables.TrimPrefixSelectable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +40,7 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     private DomainMemberCollectionProvider domainMemberCollectionProvider;
 
     @Inject
-    private ImportCollector importCollector;
+    private PackageLevelNames packageLevelNames;
 
     @Inject
     private PackageSelectableProvider packageSelectableProvider;
@@ -80,7 +79,7 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         var packageScope = importsScope;
         if (packageName != null) {
             packageScope = SelectableBasedScope.createScope(
-                    importsScope, new TrimPrefixSelectable(index, packageName), type, ignoreCase);
+                    importsScope, packageLevelNames.ownPackageSelectable(index, packageName), type, ignoreCase);
         }
         var fileSelectable = packageSelectableProvider.getFileSelectable(_package);
         return SelectableBasedScope.createScope(packageScope, fileSelectable, type, ignoreCase);
@@ -93,24 +92,11 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
             QualifiedName packageName,
             EClass type,
             boolean ignoreCase) {
-        var implicitImports = new ArrayList<ISelectable>();
-        var explicitImports = new ArrayList<ISelectable>();
-        for (var importEntry : importCollector.getDirectImports(resource)) {
-            if (importEntry.packageName().equals(packageName)) {
-                continue;
-            }
-            var importSelectable = new TrimPrefixSelectable(index, importEntry.packageName());
-            if (importEntry.isImplicit()) {
-                implicitImports.add(importSelectable);
-            } else {
-                explicitImports.add(importSelectable);
-            }
-        }
-
+        var imports = packageLevelNames.importSelectables(resource, index, packageName);
         var implicitImportsScope = SelectableBasedScope.createScope(
-                globalScope, CompositeSelectable.of(implicitImports), type, ignoreCase);
+                globalScope, CompositeSelectable.of(imports.implicitImports()), type, ignoreCase);
         return SelectableBasedScope.createScope(
-                implicitImportsScope, CompositeSelectable.of(explicitImports), type, ignoreCase);
+                implicitImportsScope, CompositeSelectable.of(imports.explicitImports()), type, ignoreCase);
     }
 
     protected IScope getInlinedOxstsScope(InlinedOxsts inlinedOxsts, EReference reference) {

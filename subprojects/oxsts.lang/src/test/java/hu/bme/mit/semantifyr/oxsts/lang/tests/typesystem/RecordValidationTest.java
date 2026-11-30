@@ -13,7 +13,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.linking.impl.XtextLinkingDiagnostic;
 import org.eclipse.xtext.validation.CheckMode;
@@ -58,7 +58,7 @@ public class RecordValidationTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.TYPE_MISMATCH);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
                     assertThat(issue.getLineNumber()).isEqualTo(25);
                 });
     }
@@ -79,7 +79,7 @@ public class RecordValidationTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .hasSize(2)
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_ASSIGNMENT);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT);
                     assertThat(issue.getMessage()).contains("passed by value");
                 });
     }
@@ -95,7 +95,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.RECURSIVE_RECORD, "'Node'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.RECURSIVE_RECORD, "'Node'");
     }
 
     @Test
@@ -112,7 +112,7 @@ public class RecordValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsValidator.RECURSIVE_RECORD.equals(issue.getCode()))
+                .filteredOn(issue -> OxstsIssueCodes.RECURSIVE_RECORD.equals(issue.getCode()))
                 .hasSize(2);
     }
 
@@ -126,7 +126,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "only be compared with == and !=");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
     }
 
     @Test
@@ -138,7 +138,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "only be compared with == and !=");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
     }
 
     @Test
@@ -150,7 +150,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "Cannot compare");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Cannot compare");
     }
 
     @Test
@@ -163,7 +163,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "Cannot assign");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Cannot assign");
     }
 
     @Test
@@ -175,7 +175,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH);
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH);
     }
 
     @Test
@@ -187,7 +187,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_CALLED_ELEMENT, "cannot be called");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, "cannot be called");
     }
 
     @Test
@@ -226,7 +226,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "data, enum or record type");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "data, enum or record type");
     }
 
     @Test
@@ -283,7 +283,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_NAME_ISSUE, "'x' is assigned more than once");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'x' is assigned more than once");
     }
 
     @Test
@@ -324,7 +324,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.TYPE_MISMATCH, "not assignable to field 'x'");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "not assignable to field 'x'");
     }
 
     @Test
@@ -337,7 +337,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.TYPE_MISMATCH, "Cannot assign");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "Cannot assign");
     }
 
     @Test
@@ -350,7 +350,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "RUNTIME");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "RUNTIME");
     }
 
     @Test
@@ -370,7 +370,7 @@ public class RecordValidationTest {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .hasSize(3)
-                .allSatisfy(issue -> assertThat(issue.getCode()).isEqualTo(OxstsValidator.INCORRECT_ASSIGNMENT));
+                .allSatisfy(issue -> assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT));
     }
 
     @Test
@@ -385,7 +385,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .extracting(Issue::getMessage)
@@ -412,7 +412,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .extracting(Issue::getMessage)
@@ -432,7 +432,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_NAME_ISSUE, "'first'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'first'");
     }
 
     @Test
@@ -444,7 +444,7 @@ public class RecordValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "only be compared with == and !=");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
     }
 
     @Test
@@ -457,7 +457,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.TYPE_MISMATCH, "'Point' is a record type, not a value");
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "'Point' is a record type, not a value");
     }
 
     private static void assertOnlyErrorsAre(WrappedOxstsPackage parsedPackage, String code, String messageSubstring) {
@@ -475,7 +475,7 @@ public class RecordValidationTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .isNotEmpty()
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.UNSUPPORTED_FEATURE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);
                     assertThat(issue.getMessage()).contains(messageSubstring);
                 });
     }

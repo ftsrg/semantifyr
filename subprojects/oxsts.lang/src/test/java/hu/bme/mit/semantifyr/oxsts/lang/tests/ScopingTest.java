@@ -17,7 +17,7 @@ import com.google.inject.util.Modules;
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsRuntimeModule;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
@@ -286,11 +286,11 @@ public class ScopingTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.MULTIPLE_INHERITANCE, "'Right'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.MULTIPLE_INHERITANCE, "'Right'");
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.MULTIPLE_INHERITANCE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MULTIPLE_INHERITANCE);
                     assertThat(issue.getLineNumber()).isEqualTo(4);
                 });
     }
