@@ -53,5 +53,6 @@ tasks.register("continuousIntegration") {
         testing.suites.named("semanticTest"),
         testing.suites.named("integrationTest"),
         testing.suites.named("endToEndTest"),
+        tasks.named("nightlyTestClasses"),
     )
 }
