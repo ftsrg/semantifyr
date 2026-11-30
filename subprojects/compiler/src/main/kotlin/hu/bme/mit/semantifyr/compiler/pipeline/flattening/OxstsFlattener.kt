@@ -18,6 +18,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.InstanceIdMapping
 import hu.bme.mit.semantifyr.compiler.pipeline.context.RecordField
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.ConstantExpressionEvaluationTransformer
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeDeclarer
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
@@ -89,6 +90,7 @@ class OxstsFlattener @Inject constructor(
     private val arrayFlatteningPass: ArrayFlatteningPass,
     private val recordFlatteningPass: RecordFlatteningPass,
     private val localVariableManager: LocalVariableManager,
+    private val inferredTypeDeclarer: InferredTypeDeclarer,
 ) {
 
     private val logger by loggerFactory()
@@ -291,6 +293,7 @@ class OxstsFlattener @Inject constructor(
         variableInstanceDomain: MutableMap<VariableDeclaration, Set<Instance>>,
     ): VariableDeclaration {
         val actualVariable = domainVariable.copy()
+        inferredTypeDeclarer.declareInferredType(actualVariable, domainVariable)
         val declaredDomain = actualVariable.typeSpecification.domain
 
         when (declaredDomain) {

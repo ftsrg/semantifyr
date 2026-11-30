@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeDeclarer
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.RedefinitionAwareReferenceResolver
@@ -56,6 +57,7 @@ class InlineOperationExpander @Inject constructor(
     private val localVariableManager: LocalVariableManager,
     private val instanceCollector: InstanceCollector,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
+    private val inferredTypeDeclarer: InferredTypeDeclarer,
 ) {
 
     fun expand(
@@ -177,6 +179,7 @@ class InlineOperationExpander @Inject constructor(
         val inlined = OxstsFactory.createChoiceOperation().also {
             for (currentOperation in actualTransition.branches) {
                 val inlinedOperation = currentOperation.copy()
+                declareInferredLocalTypes(currentOperation, inlinedOperation)
 
                 expressionRewriter.rewriteExpressionsToContext(inlinedOperation, containerInstanceReference)
                 expressionRewriter.rewriteExpressionsToBindings(inlinedOperation, arguments.bindings)
@@ -281,6 +284,15 @@ class InlineOperationExpander @Inject constructor(
             },
             bindings,
         )
+    }
+
+    // a copied local is typed in its original's context, where its initializer is typed before rewriting
+    private fun declareInferredLocalTypes(original: Operation, copy: Operation) {
+        val originals = original.eAllOfType<LocalVarDeclarationOperation>().toList()
+        val copies = copy.eAllOfType<LocalVarDeclarationOperation>().toList()
+        for ((copiedLocal, originalLocal) in copies.zip(originals)) {
+            inferredTypeDeclarer.declareInferredType(copiedLocal, originalLocal)
+        }
     }
 
     private fun rewriteLocalVariables(operation: Operation, containerInstance: Instance) {
