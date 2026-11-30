@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.tests.modality;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +56,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "compile time");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "compile time");
     }
 
     @Test
@@ -86,7 +86,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
     }
 
     @Test
@@ -163,7 +163,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
     }
 
     @Test
@@ -209,7 +209,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
     }
 
     @Test
@@ -224,7 +224,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
     }
 
     @Test
@@ -242,7 +242,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "inline for");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline for");
     }
 
     @Test
@@ -282,7 +282,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "initializer");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "initializer");
     }
 
     @Test
@@ -342,6 +342,6 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH, "Multiplicity");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Multiplicity");
     }
 }

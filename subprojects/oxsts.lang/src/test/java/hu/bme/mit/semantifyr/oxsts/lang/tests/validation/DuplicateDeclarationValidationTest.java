@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -37,8 +37,10 @@ public class DuplicateDeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(
-                parsedPackage, OxstsValidator.DUPLICATE_NAME_ISSUE + "@4", OxstsValidator.DUPLICATE_NAME_ISSUE + "@4");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_NAME_ISSUE, "'amount'");
+                parsedPackage,
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4",
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'amount'");
     }
 
     @Test
@@ -57,7 +59,9 @@ public class DuplicateDeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(
-                parsedPackage, OxstsValidator.DUPLICATE_NAME_ISSUE + "@4", OxstsValidator.DUPLICATE_NAME_ISSUE + "@5");
+                parsedPackage,
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4",
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@5");
     }
 
     @Test
@@ -92,7 +96,9 @@ public class DuplicateDeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(
-                parsedPackage, OxstsValidator.DUPLICATE_NAME_ISSUE + "@5", OxstsValidator.DUPLICATE_NAME_ISSUE + "@6");
+                parsedPackage,
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@5",
+                OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@6");
     }
 
     @Test
@@ -134,9 +140,9 @@ public class DuplicateDeclarationValidationTest {
         parsedPackage.assertNoResourceErrors();
         assertErrors(
                 parsedPackage,
-                OxstsValidator.DUPLICATE_REDEFINITION + "@7",
-                OxstsValidator.DUPLICATE_REDEFINITION + "@8");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_REDEFINITION, "'first' and 'second'");
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@7",
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@8");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_REDEFINITION, "'first' and 'second'");
     }
 
     @Test
@@ -156,8 +162,8 @@ public class DuplicateDeclarationValidationTest {
         parsedPackage.assertNoResourceErrors();
         assertErrors(
                 parsedPackage,
-                OxstsValidator.DUPLICATE_REDEFINITION + "@7",
-                OxstsValidator.DUPLICATE_REDEFINITION + "@8");
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@7",
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@8");
     }
 
     @Test
@@ -180,8 +186,8 @@ public class DuplicateDeclarationValidationTest {
         parsedPackage.assertNoResourceErrors();
         assertErrors(
                 parsedPackage,
-                OxstsValidator.DUPLICATE_REDEFINITION + "@9",
-                OxstsValidator.DUPLICATE_REDEFINITION + "@10");
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@9",
+                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@10");
     }
 
     @Test

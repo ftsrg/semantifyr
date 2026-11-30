@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression;
 import org.eclipse.xtext.EcoreUtil2;
@@ -115,7 +115,7 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "never nothing");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "never nothing");
     }
 
     @Test
@@ -143,7 +143,7 @@ public class ArraySizeFromBindingTest {
                 })
                 .hasSize(6)
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.TYPE_MISMATCH);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
                 });
     }
 
@@ -237,7 +237,7 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "3 values for the 2 slots");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "3 values for the 2 slots");
     }
 
     @Test
@@ -264,7 +264,7 @@ public class ArraySizeFromBindingTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.UNSUPPORTED_FEATURE, "local array 'local' must be a constant");
+                OxstsIssueCodes.UNSUPPORTED_FEATURE, "local array 'local' must be a constant");
     }
 
     @Test
@@ -278,7 +278,7 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "Array parameters");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "Array parameters");
     }
 
     @Test
@@ -290,7 +290,7 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH);
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH);
     }
 
     @Test
@@ -326,6 +326,6 @@ public class ArraySizeFromBindingTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "never nothing");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "never nothing");
     }
 }

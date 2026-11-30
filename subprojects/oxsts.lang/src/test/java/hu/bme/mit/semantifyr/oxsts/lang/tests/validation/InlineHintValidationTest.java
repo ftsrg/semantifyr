@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
@@ -223,7 +223,7 @@ public class InlineHintValidationTest {
 
         assertThat(issues)
                 .filteredOn(issue -> {
-                    return OxstsValidator.COULD_BE_INLINE.equals(issue.getCode());
+                    return OxstsIssueCodes.COULD_BE_INLINE.equals(issue.getCode());
                 })
                 .isEmpty();
     }
@@ -234,7 +234,7 @@ public class InlineHintValidationTest {
         parsedPackage.assertNoValidationErrors();
         return parsedPackage.getIssues().stream()
                 .filter(issue -> {
-                    return OxstsValidator.COULD_BE_INLINE.equals(issue.getCode());
+                    return OxstsIssueCodes.COULD_BE_INLINE.equals(issue.getCode());
                 })
                 .toList();
     }

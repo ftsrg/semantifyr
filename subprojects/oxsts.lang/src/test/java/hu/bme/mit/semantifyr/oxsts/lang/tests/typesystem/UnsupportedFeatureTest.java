@@ -13,7 +13,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -87,7 +87,7 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "Array parameter");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "Array parameter");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 4);
     }
 
@@ -149,7 +149,7 @@ public class UnsupportedFeatureTest {
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
+                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 17);
     }
 
@@ -167,7 +167,7 @@ public class UnsupportedFeatureTest {
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertHasValidationIssue(
-                OxstsValidator.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
+                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
     }
 
@@ -186,7 +186,8 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "Writing through variable 'worker'");
+        parsedPackage.assertHasValidationIssue(
+                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'worker'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 17);
     }
 
@@ -203,7 +204,7 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
     }
 
@@ -220,7 +221,7 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
     }
 
@@ -270,7 +271,7 @@ public class UnsupportedFeatureTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .isNotEmpty()
                 .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.UNSUPPORTED_FEATURE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);
                     assertThat(issue.getLineNumber()).isEqualTo(line);
                 });
     }
