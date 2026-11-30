@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { servedExamplesOf } from '@semantifyr/editor-common/examples';
 import {
   findExample,
   findFlavor,
@@ -13,6 +12,7 @@ import {
   liveFlavors,
 } from '../../examples';
 import { SYSML_FLAVOR_INFO } from '../../lib/session/sysmlBridge';
+import { servedExamples } from '../../servedExamples';
 import { servedFlavors } from '../fixtures/flavors';
 
 const servedLiveFlavors = liveFlavors(servedFlavors);
@@ -56,14 +56,14 @@ describe('liveFlavors', () => {
     ]);
   });
 
-  it('the sysml flavor offers the registry\'s SysML examples as SysML source', () => {
+  it('the sysml flavor offers the served SysML examples as SysML source', () => {
     const flavor = findFlavor(servedLiveFlavors, 'sysml');
 
     expect(flavor?.languageId).toBe('sysml');
     expect(flavor?.examples.map((example) => {
       return example.id;
     })).toEqual([
-      ...servedExamplesOf('sysml').map((example) => {
+      ...servedExamples.sysml.map((example) => {
         return example.id;
       }),
       'blank',
@@ -85,13 +85,13 @@ describe('liveFlavors', () => {
   });
 });
 
-describe('the registry\'s examples', () => {
+describe('the served examples', () => {
   it('a library offers the compiled form of each example its language\'s menu lists', () => {
     for (const [flavorId, language] of [['oxsts-with-sysml-library', 'sysml'], ['oxsts-with-gamma-library', 'gamma']] as const) {
       const compiled = listedExamples(findFlavor(servedLiveFlavors, flavorId)!).map((example) => {
         return example.id;
       });
-      const listed = servedExamplesOf(language).filter((example) => {
+      const listed = servedExamples[language].filter((example) => {
         return example.hidden !== true;
       }).map((example) => {
         return example.id;

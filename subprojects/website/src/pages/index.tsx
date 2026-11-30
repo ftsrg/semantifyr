@@ -11,7 +11,7 @@ import { LanguageMark } from '@semantifyr/editor-common/marks';
 import Architecture from '@site/src/components/Architecture';
 import { EmbeddedExample } from '@site/src/components/LiveEmbed/EmbeddedExample';
 import { addressOf, learnParts } from '@site/src/map';
-import spacecraft from '@served-examples/sysml/spacecraft';
+import spacecraft from '@sysml-examples/spacecraft.sysml';
 import Layout from '@theme/Layout';
 import ThemedImage from '@theme/ThemedImage';
 import clsx from 'clsx';
@@ -72,7 +72,7 @@ function Doors(): React.JSX.Element {
 }
 
 function Still(): React.JSX.Element {
-  const lines = spacecraft.text.split('\n');
+  const lines = spacecraft.split('\n');
   const start = lines.indexOf(SHOWN_PART);
   if (start === -1) {
     throw new Error(`The spacecraft has no line ${SHOWN_PART}`);
@@ -87,7 +87,7 @@ function Still(): React.JSX.Element {
   const shown = lines.slice(start, end + 1).join('\n');
   return (
     <div className={styles.still}>
-      <EmbeddedExample model={spacecraft.text} example={spacecraft.id} shown={shown} lines={{ first: start + 1, last: end + 1 }} language="sysml" view="embed" />
+      <EmbeddedExample model={spacecraft} example="spacecraft" shown={shown} lines={{ first: start + 1, last: end + 1 }} language="sysml" view="embed" />
       <p className={styles.stillNote}>{'A SysML v2 model after OpenMBEE\'s Simple Space Mission: a battery-limited satellite sending its data down to a ground station.'}</p>
     </div>
   );

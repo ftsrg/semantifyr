@@ -37,19 +37,19 @@ The junction keeps the requirements of the first lesson and gets two more:
 
 A library is a handful of ordinary classes. In ours, a state is an object, and a statechart is an object that contains its states and holds the active one:
 
-<LiveEmbed example={step1} show={['State', 'Statechart']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['State', 'Statechart']} />
 
 A `Statechart` [contains](../reference/classes-and-behaviour/features.md#contains) any number of states, `[0..*]`. Each `State` knows the statechart that contains it through its [`container`](../reference/classes-and-behaviour/features.md#container) feature, and [`opposite`](../reference/classes-and-behaviour/features.md#opposite) ties the two directions together. The type of `activeState` is a feature, `states`, so the variable holds one of this statechart's states, or `nothing` ([feature-typed variables](../reference/classes-and-behaviour/variables.md#feature-typed-variables)). A state is active when `activeState` holds it, and activating a state assigns it to `activeState`. The statechart's `init` activates its initial state once, before the first step. In every step, [`inline for choice`](../reference/classes-and-behaviour/inline-operations.md#inline-for-choice) fires one of the transitions that can fire, or the statechart stays as it is.
 
 A transition is an object too:
 
-<LiveEmbed example={step1} show={['Transition']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['Transition']} />
 
 It [refers](../reference/classes-and-behaviour/features.md#refers) to the state it leaves and the state it enters, without owning them. Its main transition can be taken only while its source is active, and it activates its target. [`inline`](../reference/classes-and-behaviour/inline-operations.md#inline-call) puts the body of the called transition in its place. [`@Trace`](../reference/library-and-output/standard-library.md#trace) makes the *Calls* view of a trace list each transition that fires.
 
 With these three classes, a traffic light is data:
 
-<LiveEmbed example={step1} show={['TrafficLight', 'LightCanTurnGreen']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['TrafficLight', 'LightCanTurnGreen']} />
 
 The light [extends](../reference/classes-and-behaviour/classes.md#inheritance) `Statechart`. Its three states [subset](../reference/classes-and-behaviour/features.md#subsets) the inherited `states`, so they are states of the light, and its three transitions subset `transitions`. The nested block of a transition [redefines](../reference/classes-and-behaviour/features.md#redefine-and-redefines) the references it inherits: `redefine refers from: State = red` [binds](../reference/classes-and-behaviour/features.md#feature-binding) the source of this transition to the light's red state at compile time. The light has no sensor yet, so it turns green whenever it likes.
 
@@ -66,23 +66,23 @@ The case passes, <CaseVerdict example={step2} name="PedestriansCanWalk" />, and 
 
 A traffic light of the running example turns green only for a waiting car, and only while the crossing traffic is stopped. Such conditions are the guards of a transition. A guard can be a sensor, which the environment sets, as it set the car sensor in the first lesson. A guard can also be a state of another statechart, and then it holds while that state is active:
 
-<LiveEmbed example={step3} show={['Condition', 'Sensor', 'State']} />
+<LiveEmbed model={step3.text} language="oxsts" show={['Condition', 'Sensor', 'State']} />
 
 `Condition` is an [abstract class](../reference/classes-and-behaviour/classes.md#abstract-classes): it says that a condition can be active, and leaves it to its subclasses to say when. A transition refers to any number of guards, and [`inline for`](../reference/classes-and-behaviour/inline-operations.md#inline-for-sequence) assumes each of them before the transition fires:
 
-<LiveEmbed example={step3} show={['Transition']} />
+<LiveEmbed model={step3.text} language="oxsts" show={['Transition']} />
 
 <LibraryClasses />
 
 The traffic light refers to its sensor and to the states it waits for, in which the crossing traffic is stopped. A light may wait for any number of states, so `waitsFor` is `[0..*]`. Its transition to green declares the sensor and every state in `waitsFor` as guards. The light leaves open which sensor and which states those are:
 
-<LiveEmbed example={step3} show={['TrafficLight']} />
+<LiveEmbed model={step3.text} language="oxsts" show={['TrafficLight']} />
 
 <LightAsData />
 
 The junction holds two traffic lights and their sensors, and fills in what each light left open. A light has one sensor, so the junction redefines `sensor`. A light waits for any number of states, so the junction names each of them in a reference of its own that subsets `waitsFor`, as the transition named each of its guards. Here the north light waits for the east light's red state, and the east light for the north light's:
 
-<LiveEmbed example={step3} show={['Junction']} />
+<LiveEmbed model={step3.text} language="oxsts" show={['Junction']} />
 
 The north and the east light are two instances of `TrafficLight`, each with its own states, transitions and active state. A light contained in the junction does nothing unless the junction calls it: the junction's `init` starts both lights, and its main transition lets the environment set both sensors and then steps one of the lights.
 
