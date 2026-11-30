@@ -259,6 +259,26 @@ class SpinModelTransformerTest : SpinTransformationTestBase() {
     }
 
     @Test
+    suspend fun `an enum whose literals no variable holds is declared`() {
+        val lines = promelaLines(
+            """
+                var counter : int := 0
+                init {
+                }
+                tran {
+                    assume(if test::colors::Color::Green == test::colors::Color::Green then counter < 2 else counter < 3)
+                    counter := counter + 1
+                }
+                prop {
+                    AG counter < 3
+                }
+            """,
+        )
+
+        assertThat(lines).contains("mtype:test__colors__Color_t = { test__colors__Color_eRed, test__colors__Color_eGreen };")
+    }
+
+    @Test
     suspend fun `the state vector holds four hundred integers`() {
         val declarations = (0..<400).joinToString("\n") {
             "var counter$it : int := 0"
