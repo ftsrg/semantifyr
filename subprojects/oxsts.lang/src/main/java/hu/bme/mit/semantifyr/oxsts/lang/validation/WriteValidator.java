@@ -200,7 +200,7 @@ public class WriteValidator extends ComposedOxstsValidator {
         if (holderKind == null || evaluateModalitySafely(expression.getPrimary()) != Modality.RUNTIME) {
             return;
         }
-        if (OxstsUtils.isWriteExpression(expression)) {
+        if (OxstsUtils.isPrimaryOfWrittenExpression(expression.getPrimary())) {
             acceptError(
                     "Writing through "
                             + holderKind

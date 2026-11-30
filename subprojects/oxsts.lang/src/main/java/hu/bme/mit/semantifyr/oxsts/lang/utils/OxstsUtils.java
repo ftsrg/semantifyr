@@ -195,14 +195,15 @@ public class OxstsUtils {
         return arguments.get(position);
     }
 
-    // The primary of a navigation, an indexing or a call that is written is written too.
     public static boolean isWriteExpression(Expression expression) {
-        EObject current = expression;
-        while (current.eContainer() instanceof PostfixUnaryExpression postfix && postfix.getPrimary() == current) {
-            current = postfix;
-        }
-        return current.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
-                || current.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+        return expression.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
+                || expression.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+    }
+
+    public static boolean isPrimaryOfWrittenExpression(Expression expression) {
+        return expression.eContainer() instanceof PostfixUnaryExpression postfix
+                && postfix.getPrimary() == expression
+                && (isWriteExpression(postfix) || isPrimaryOfWrittenExpression(postfix));
     }
 
     public static boolean isClassLevelVariable(EObject element) {

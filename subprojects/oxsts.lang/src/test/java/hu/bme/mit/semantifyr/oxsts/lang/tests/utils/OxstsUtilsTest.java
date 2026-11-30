@@ -27,7 +27,7 @@ public class OxstsUtilsTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void thePrimaryOfAWrittenIndexingOrNavigationIsWrittenButNotTheIndex() {
+    void onlyTheTargetIsWrittenAndItsPrimariesArePrimariesOfAWrittenExpression() {
         var parsedPackage = parseHelper.parse("""
             package test
             record Point {
@@ -54,23 +54,25 @@ public class OxstsUtilsTest {
                         .getFirst()
                         .getReference();
         var havockedSlot = (IndexingSuffixExpression) havocked.getPrimary();
-
-        assertWritten(List.of(slotWrite, slotWrite.getPrimary(), fieldWrite.getPrimary(), havockedSlot.getPrimary()));
-        assertNotWritten(List.of(
+        var written = List.<Expression>of(slotWrite, fieldWrite, havocked);
+        var primaries =
+                List.of(slotWrite.getPrimary(), fieldWrite.getPrimary(), havockedSlot, havockedSlot.getPrimary());
+        var neither = List.of(
                 slotWrite.getIndex(),
                 havockedSlot.getIndex(),
-                assignments.get(0).getExpression()));
-    }
+                assignments.get(0).getExpression());
 
-    private static void assertWritten(List<Expression> expressions) {
-        assertThat(expressions).allSatisfy(expression -> {
+        assertThat(written).allSatisfy(expression -> {
             assertThat(OxstsUtils.isWriteExpression(expression)).isTrue();
+            assertThat(OxstsUtils.isPrimaryOfWrittenExpression(expression)).isFalse();
         });
-    }
-
-    private static void assertNotWritten(List<Expression> expressions) {
-        assertThat(expressions).allSatisfy(expression -> {
+        assertThat(primaries).allSatisfy(expression -> {
             assertThat(OxstsUtils.isWriteExpression(expression)).isFalse();
+            assertThat(OxstsUtils.isPrimaryOfWrittenExpression(expression)).isTrue();
+        });
+        assertThat(neither).allSatisfy(expression -> {
+            assertThat(OxstsUtils.isWriteExpression(expression)).isFalse();
+            assertThat(OxstsUtils.isPrimaryOfWrittenExpression(expression)).isFalse();
         });
     }
 }
