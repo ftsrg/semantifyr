@@ -50,25 +50,14 @@ class VerificationCaseSpecificationOptionGroup(
         .multiple()
         .help("Qualified name of a case, repeatable.")
 
-    val includeTags by option("--include-tag")
-        .multiple()
-        .help("Select the cases with this tag, repeatable.")
-
-    val excludeTags by option("--exclude-tag")
-        .multiple()
-        .help("Skip the cases with this tag, repeatable.")
-
-    fun collectVerificationCases(context: SemantifyrModelContext): List<VerificationCase> {
+    fun collectVerificationCases(context: SemantifyrModelContext, filter: CaseFilter = CaseFilter.All): List<VerificationCase> {
         if (caseNames.isNotEmpty()) {
             return caseNames.map {
                 verificationCaseDiscoverer.findByQualifiedNameOrNull(context, it)
                     ?: throw CommandExit(ExitCode.Input, "No verification case is named '$it'.")
             }
         }
-        val cases = verificationCaseDiscoverer.discover(
-            context,
-            CaseFilter.Tags(including = includeTags.toSet(), excluding = excludeTags.toSet()),
-        )
+        val cases = verificationCaseDiscoverer.discover(context, filter)
         if (cases.isEmpty()) {
             throw CommandExit(ExitCode.Input, "No verification case matches the selection.")
         }
