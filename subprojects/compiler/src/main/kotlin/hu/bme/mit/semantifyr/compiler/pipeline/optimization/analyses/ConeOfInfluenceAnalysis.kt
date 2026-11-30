@@ -12,7 +12,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpress
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.evaluateTyped
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTraceTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Analysis
-import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Worklist
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableReadExpressions
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableWrites
@@ -60,76 +59,62 @@ class ConeOfInfluenceComputation(
     private val observedVariables: Set<VariableDeclaration>,
 ) {
 
+    private val variableWrites = inlinedOxsts.variableWrites(evaluator)
+
     fun compute(): ConeOfInfluenceInfo {
-        val variableAssignments = inlinedOxsts.variableWrites(evaluator)
-
-        val relevantVariables = mutableSetOf<VariableDeclaration>()
-        val relevantAssignments = mutableSetOf<Operation>()
-
-        val variableWorklist = Worklist<VariableDeclaration>()
-
-        for (variable in variablesReadsIn(inlinedOxsts.property.expression)) {
-            if (relevantVariables.add(variable)) {
-                variableWorklist.add(variable)
-            }
+        val relevantVariables = closure(seedVariables()) {
+            dependenciesOf(it)
         }
-
-        for (variable in observedVariables) {
-            if (relevantVariables.add(variable)) {
-                variableWorklist.add(variable)
-            }
-        }
-
-        for (assumption in inlinedOxsts.eAllOfType<AssumptionOperation>()) {
-            for (variable in variablesReadsIn(assumption.expression) + guardVariablesFor(assumption)) {
-                if (relevantVariables.add(variable)) {
-                    variableWorklist.add(variable)
-                }
-            }
-        }
-
-        while (variableWorklist.isNotEmpty()) {
-            val variable = variableWorklist.pop()
-            val assignments = variableAssignments[variable] ?: emptyList()
-
-            val initializerReads = variable.expression?.let {
-                variablesReadsIn(it)
-            }.orEmpty()
-            for (read in initializerReads) {
-                if (relevantVariables.add(read)) {
-                    variableWorklist.add(read)
-                }
-            }
-
-            for (assignment in assignments) {
-                if (!relevantAssignments.add(assignment)) {
-                    continue
-                }
-
-                val reads = when (assignment) {
-                    is AssignmentOperation -> variablesReadsIn(assignment.expression)
-                    is HavocOperation -> emptySet()
-                    else -> error("Unexpected write operation: ${assignment::class.simpleName}")
-                }
-
-                for (read in reads) {
-                    if (relevantVariables.add(read)) {
-                        variableWorklist.add(read)
-                    }
-                }
-
-                for (guardVariable in guardVariablesFor(assignment)) {
-                    if (relevantVariables.add(guardVariable)) {
-                        variableWorklist.add(guardVariable)
-                    }
-                }
-            }
+        val relevantAssignments = relevantVariables.flatMapTo(mutableSetOf()) {
+            variableWrites[it].orEmpty()
         }
 
         return ConeOfInfluenceInfo(
-            relevantVariables = relevantVariables.toSet(),
-            relevantAssignments = relevantAssignments.toSet(),
+            relevantVariables = relevantVariables,
+            relevantAssignments = relevantAssignments,
         )
+    }
+
+    private fun seedVariables(): Set<VariableDeclaration> {
+        val assumptionVariables = inlinedOxsts.eAllOfType<AssumptionOperation>().flatMap {
+            variablesReadsIn(it.expression) + guardVariablesFor(it)
+        }
+
+        return variablesReadsIn(inlinedOxsts.property.expression) + observedVariables + assumptionVariables
+    }
+
+    private fun dependenciesOf(variable: VariableDeclaration): Set<VariableDeclaration> {
+        val initializerReads = variable.expression?.let {
+            variablesReadsIn(it)
+        }.orEmpty()
+        val writeDependencies = variableWrites[variable].orEmpty().flatMap {
+            readsOf(it) + guardVariablesFor(it)
+        }
+
+        return initializerReads + writeDependencies
+    }
+
+    private fun readsOf(write: Operation): Set<VariableDeclaration> {
+        return when (write) {
+            is AssignmentOperation -> variablesReadsIn(write.expression)
+            is HavocOperation -> emptySet()
+            else -> error("Unexpected write operation: ${write::class.simpleName}")
+        }
+    }
+
+    private fun <T> closure(seeds: Set<T>, next: (T) -> Iterable<T>): Set<T> {
+        val visited = seeds.toMutableSet()
+        val worklist = ArrayDeque(visited)
+
+        while (worklist.isNotEmpty()) {
+            for (successor in next(worklist.removeFirst())) {
+                if (visited.add(successor)) {
+                    worklist.addLast(successor)
+                }
+            }
+        }
+
+        return visited
     }
 
     private fun variablesReadsIn(expression: Expression): Set<VariableDeclaration> {
