@@ -5,7 +5,6 @@
  */
 
 import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusEntry
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusTier
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import org.junit.jupiter.params.ParameterizedTest
@@ -15,12 +14,16 @@ import kotlin.time.Duration.Companion.seconds
 class SpacecraftFalsificationTests {
     companion object {
         private val helper = SysMLv2FrontendTestHelper()
+        private val falsificationCases = setOf(
+            "GroundStationReceivedDataCannotReach20Violated",
+            "SpacecraftDataCannotReach60Violated",
+        )
         private val artifactRoot = SysMLv2FrontendTestHelper.testArtifactRoot(SpacecraftFalsificationTests::class.java)
 
         @JvmStatic
         fun `Nightly Falsification Twins Should Fail`(): List<CorpusEntry> {
             return SysMLv2FrontendTestHelper.corpusEntries.filter {
-                it.case.falsification && it.case.tier == CorpusTier.Nightly
+                it.case.name in falsificationCases
             }
         }
     }

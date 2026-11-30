@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusTier
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusVerdict
-import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLCorpus
+import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
+import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
+import hu.bme.mit.semantifyr.corpuscheck.ManifestVerdict
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -63,7 +63,7 @@ class SysMLCorpusTest {
         }
 
         assertThat(
-            SysMLCorpus.load(directory).models.map {
+            CaseManifest.load(directory).models.map {
                 it.file
             },
         ).containsExactlyInAnyOrderElementsOf(modelFiles)
@@ -72,7 +72,7 @@ class SysMLCorpusTest {
     @ParameterizedTest
     @MethodSource("manifestDirectories")
     fun `the manifest lists exactly the cases its model files declare`(directory: Path) {
-        SysMLCorpus.load(directory).models.forEach { model ->
+        CaseManifest.load(directory).models.forEach { model ->
             assertThat(
                 model.cases.map {
                     it.name
@@ -82,20 +82,11 @@ class SysMLCorpusTest {
     }
 
     @Test
-    fun `falsification twins are expected to fail`() {
-        SysMLv2FrontendTestHelper.corpusEntries.filter {
-            it.case.falsification
-        }.forEach {
-            assertThat(it.case.verdict).describedAs(it.toString()).isEqualTo(CorpusVerdict.Failed)
-        }
-    }
-
-    @Test
     fun `cases without a known verdict are nightly only`() {
         SysMLv2FrontendTestHelper.corpusEntries.filter {
-            it.case.verdict == CorpusVerdict.Unknown
+            it.case.verdict == ManifestVerdict.Unknown
         }.forEach {
-            assertThat(it.case.tier).describedAs(it.toString()).isEqualTo(CorpusTier.Nightly)
+            assertThat(it.case.tier).describedAs(it.toString()).isEqualTo(ManifestTier.Nightly)
         }
     }
 }

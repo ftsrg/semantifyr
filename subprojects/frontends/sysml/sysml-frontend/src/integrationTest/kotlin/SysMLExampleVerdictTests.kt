@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.frontends.sysml
 
+import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
 import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusEntry
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusTier
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLCorpus
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
@@ -22,7 +22,7 @@ class SysMLExampleVerdictTests {
         @JvmStatic
         fun `Example Cases Reach Their Expected Verdict`(): List<CorpusEntry> {
             return SysMLCorpus.entries(SysMLv2FrontendTestHelper.EXAMPLES_ROOT).filter {
-                it.case.tier != CorpusTier.Nightly
+                it.case.tier != ManifestTier.Nightly
             }
         }
     }
