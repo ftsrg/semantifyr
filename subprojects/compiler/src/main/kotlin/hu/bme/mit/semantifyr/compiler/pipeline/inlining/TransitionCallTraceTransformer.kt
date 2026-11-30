@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
@@ -31,7 +32,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineOperation
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration
@@ -77,7 +77,10 @@ class TransitionCallTraceTransformer @Inject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
+    request: CompilationRequest,
 ) {
+
+    private val inlinedOxsts = request.inlinedOxsts
 
     private var tracerCount = 0
     private val tracerAssignments = mutableMapOf<AssignmentOperation, TransitionCallTrace>()
@@ -128,6 +131,11 @@ class TransitionCallTraceTransformer @Inject constructor(
             parent = parent,
         )
         enclose(body, transitionCallTrace)
+        // declared at once, so every frame written while inlining names only declared variables
+        inlinedOxsts.variables += tracerVariable
+        inlinedOxsts.variables += transitionCallTrace.recordedArguments.map {
+            it.variable
+        }
 
         val tracerAssignment = createTracerAssignment(tracerVariable, value = true)
         tracerAssignments[tracerAssignment] = transitionCallTrace
@@ -147,20 +155,17 @@ class TransitionCallTraceTransformer @Inject constructor(
         return traceMapOf(tracerAssignments.entries)
     }
 
-    fun declareTracers(inlinedOxsts: InlinedOxsts) {
+    fun resetTracers() {
         val observedVariables = traceMap().observedVariables
-        if (observedVariables.isNotEmpty()) {
-            inlinedOxsts.variables += observedVariables
-            for (branch in inlinedOxsts.mainTransition.branches) {
-                for (variable in observedVariables.reversed()) {
-                    branch.steps.addFirst(createReset(variable))
-                }
+        for (branch in inlinedOxsts.mainTransition.branches) {
+            for (variable in observedVariables.reversed()) {
+                branch.steps.addFirst(createReset(variable))
             }
         }
     }
 
     // a tracer whose assignment the optimizer removed belongs to a call that cannot execute
-    fun finalize(inlinedOxsts: InlinedOxsts): TransitionCallTraceMap {
+    fun finalize(): TransitionCallTraceMap {
         val (calledTraces, uncalledTraces) = tracerAssignments.entries.partition {
             EcoreUtil.isAncestor(inlinedOxsts, it.key)
         }
