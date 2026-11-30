@@ -37,7 +37,9 @@ import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.io.IOException
 import java.nio.file.Files
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.isWritable
+import kotlin.io.path.listDirectoryEntries
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -117,6 +119,15 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
             CompilationStepsConfig.Off
         }
         ArtifactConfig(enabled = resolved, enabledCompilationSteps = compilationSteps)
+    }
+
+    fun removeTemporaryDirectoryIfEmpty() {
+        if (artifactDirectory != null) {
+            return
+        }
+        if (resolvedOutputDirectory.listDirectoryEntries().isEmpty()) {
+            resolvedOutputDirectory.deleteExisting()
+        }
     }
 
     fun checkOutputDirectory() {
