@@ -134,6 +134,8 @@ public class WriteTargetAnalysisTest {
                     return text.equals(NodeModelUtils.getTokenText(NodeModelUtils.findActualNodeFor(reference)));
                 })
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("No assignment to " + text));
+                .orElseThrow(() -> {
+                    return new AssertionError("No assignment to " + text);
+                });
     }
 }

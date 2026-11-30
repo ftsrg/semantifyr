@@ -66,7 +66,9 @@ public class ArgumentListValidationTest {
 
         assertThat(parsedPackage.getResourceErrors()).isNotEmpty();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED.equals(issue.getCode()))
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED.equals(issue.getCode());
+                })
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getSeverity()).isEqualTo(Severity.ERROR);

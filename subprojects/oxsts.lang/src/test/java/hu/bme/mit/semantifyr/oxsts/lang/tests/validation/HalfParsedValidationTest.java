@@ -129,7 +129,9 @@ public class HalfParsedValidationTest {
         assertThat(oxstsPackage.eResource().getErrors()).noneMatch(ExceptionDiagnostic.class::isInstance);
         var issues = resourceValidator.validate(oxstsPackage.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
         assertThat(issues)
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .isNotEmpty()
                 .allSatisfy(issue -> {
                     assertThat(issue.getCode()).isIn(Diagnostic.SYNTAX_DIAGNOSTIC, Diagnostic.LINKING_DIAGNOSTIC);

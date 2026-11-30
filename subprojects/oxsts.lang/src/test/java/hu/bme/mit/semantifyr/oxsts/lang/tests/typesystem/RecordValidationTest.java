@@ -96,7 +96,9 @@ public class RecordValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.RECURSIVE_RECORD.equals(issue.getCode()))
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.RECURSIVE_RECORD.equals(issue.getCode());
+                })
                 .hasSize(2);
     }
 
@@ -280,8 +282,12 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         assertThat(parsedPackage.getResourceErrors())
-                .allSatisfy(error -> assertThat(error).isInstanceOf(XtextLinkingDiagnostic.class))
-                .anySatisfy(error -> assertThat(error.getMessage()).contains("'Worker'"));
+                .allSatisfy(error -> {
+                    assertThat(error).isInstanceOf(XtextLinkingDiagnostic.class);
+                })
+                .anySatisfy(error -> {
+                    assertThat(error.getMessage()).contains("'Worker'");
+                });
     }
 
     @Test
@@ -400,8 +406,12 @@ public class RecordValidationTest {
 
     private static void assertOnlyErrorsAt(WrappedOxstsPackage parsedPackage, String code, Integer... lines) {
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .allSatisfy(issue -> assertThat(issue.getCode()).isEqualTo(code))
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .allSatisfy(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(code);
+                })
                 .extracting(Issue::getLineNumber)
                 .containsExactlyInAnyOrder(lines);
     }

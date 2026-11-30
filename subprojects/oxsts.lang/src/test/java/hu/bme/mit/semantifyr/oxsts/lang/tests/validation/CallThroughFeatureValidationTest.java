@@ -77,7 +77,9 @@ public class CallThroughFeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         var errors = parsedPackage.getIssues().stream()
-                .filter(issue -> issue.getSeverity() == Severity.ERROR)
+                .filter(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .toList();
         if (expectedCode == null) {
             assertThat(errors).isEmpty();
@@ -108,7 +110,9 @@ public class CallThroughFeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.CALL_THROUGH_MANY_VALUED_FEATURE);

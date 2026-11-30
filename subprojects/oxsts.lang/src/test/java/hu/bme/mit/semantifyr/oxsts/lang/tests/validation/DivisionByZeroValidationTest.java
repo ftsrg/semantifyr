@@ -62,7 +62,9 @@ public class DivisionByZeroValidationTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
         parsedPackage.assertNoResourceErrors();
         return parsedPackage.getIssues().stream()
-                .filter(it -> OxstsIssueCodes.DIVISION_BY_ZERO.equals(it.getCode()))
+                .filter(it -> {
+                    return OxstsIssueCodes.DIVISION_BY_ZERO.equals(it.getCode());
+                })
                 .toList();
     }
 }

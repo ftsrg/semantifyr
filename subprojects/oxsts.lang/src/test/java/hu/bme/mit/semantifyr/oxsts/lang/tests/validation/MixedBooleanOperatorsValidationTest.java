@@ -75,7 +75,9 @@ public class MixedBooleanOperatorsValidationTest {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
         parsedPackage.assertNoResourceErrors();
         return parsedPackage.getIssues().stream()
-                .filter(it -> OxstsIssueCodes.MIXED_BOOLEAN_OPERATORS.equals(it.getCode()))
+                .filter(it -> {
+                    return OxstsIssueCodes.MIXED_BOOLEAN_OPERATORS.equals(it.getCode());
+                })
                 .toList();
     }
 }

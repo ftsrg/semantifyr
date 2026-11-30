@@ -267,7 +267,9 @@ public class UnsupportedFeatureTest {
 
     private static void assertOnlyErrorsAreUnsupportedAtLine(WrappedOxstsPackage parsedPackage, int line) {
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .isNotEmpty()
                 .allSatisfy(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);

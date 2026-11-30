@@ -133,8 +133,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE + "@5",
                         OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE + "@6",
@@ -245,7 +249,9 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.ELEMENT_SHADOWED + "@4",
                         OxstsIssueCodes.ELEMENT_SHADOWED + "@7",
@@ -265,8 +271,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.ANONYMOUS_ABSTRACT_MEMBER + "@3",
                         OxstsIssueCodes.ANONYMOUS_ABSTRACT_MEMBER + "@4",
@@ -293,8 +303,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4", OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@10");
     }
@@ -316,8 +330,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4", OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@7");
     }
@@ -332,8 +350,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(2, 3);
     }
 
@@ -349,8 +371,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(3, 4);
     }
 
@@ -367,8 +393,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(3, 5);
     }
 
@@ -393,8 +423,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(11, 12);
     }
 
@@ -455,8 +489,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
                         OxstsIssueCodes.INCORRECT_OPPOSITE + "@4", OxstsIssueCodes.INCORRECT_OPPOSITE + "@7");
     }
