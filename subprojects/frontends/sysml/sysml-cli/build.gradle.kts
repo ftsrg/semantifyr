@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.runsWith
+
 plugins {
     id("hu.bme.mit.semantifyr.distribution-test")
     kotlin("jvm")
@@ -36,6 +39,10 @@ distributions.main {
             into("libraries/sysmlv2")
         }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    runsWith(artifactsOf("node-directory", ":sysml-wrapper"))
 }
 
 listOf(
