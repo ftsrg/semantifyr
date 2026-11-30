@@ -264,4 +264,71 @@ public class ModalityValidationTest {
 
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 6);
     }
+
+    @Test
+    void compileTimeArgumentsOfStaticParametersPass() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                refers size: int = 3
+                var value: int := 0
+                tran raise(static step: int) {
+                    value := value + step
+                }
+                tran raiseTwice(static step: int) {
+                    inline raise(step)
+                    inline raise(step = size)
+                }
+                prop atLeast(static bound: int): bool {
+                    return value >= bound
+                }
+                redefine tran {
+                    inline raise(2)
+                    inline raiseTwice(size)
+                }
+                redefine prop {
+                    return EF atLeast(size * 2)
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationErrors();
+    }
+
+    @Test
+    void runtimeArgumentOfAStaticTransitionParameterIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var value: int := 0
+                tran raise(static step: int) {
+                    value := value + step
+                }
+                redefine tran {
+                    inline raise(value)
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 8);
+    }
+
+    @Test
+    void nonStaticParameterAsArgumentOfAStaticPropertyParameterIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var value: int := 0
+                prop atLeast(static bound: int): bool {
+                    return value >= bound
+                }
+                prop check(limit: int): bool {
+                    return atLeast(bound = limit)
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 8);
+    }
 }

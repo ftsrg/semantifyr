@@ -61,7 +61,7 @@ class Supervisor {
 
 ### Static Parameters
 
-A parameter is read as the model runs, so the body uses it as it uses a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time): every argument of a static parameter is known at compile time, and the body can use the parameter where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
+A parameter is read as the model runs, so the body uses it as it uses a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time), so the body can use it where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
 
 ```oxsts
 class Gauge {
@@ -74,6 +74,8 @@ class Gauge {
   }
 }
 ```
+
+An argument of a static parameter must be known at compile time: one that reads a variable or a parameter that is not static is an error.
 
 ## Calling a Property
 
