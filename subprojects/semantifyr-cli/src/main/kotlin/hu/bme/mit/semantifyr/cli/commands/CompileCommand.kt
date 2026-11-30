@@ -74,8 +74,12 @@ class CompileCommand @Inject constructor(
             }
         }
         val compiler = SemantifyrCompiler(injector, artifactOptions.resolved, compilationOptions.resolved)
-        for ((case, target) in cases.zip(targets)) {
-            writeCase(compiler, case, target)
+        try {
+            for ((case, target) in cases.zip(targets)) {
+                writeCase(compiler, case, target)
+            }
+        } finally {
+            artifactOptions.removeTemporaryDirectoryIfEmpty()
         }
     }
 
