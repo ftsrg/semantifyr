@@ -85,6 +85,32 @@ public class ArgumentListValidationTest {
         assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
     }
 
+    @Test
+    void annotationWithMoreArgumentsThanParametersIsRejected() {
+        var source = """
+                package test
+                annotation Pair(first: int, second: bool)
+                @Pair(1, true, 2)
+                class Annotated {
+                }
+                """;
+
+        assertOnlyErrorAt(source, OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "@Pair");
+    }
+
+    @Test
+    void annotationLeavingARequiredParameterUnboundIsRejected() {
+        var source = """
+                package test
+                annotation Pair(first: int, second: bool, third: int[0..1])
+                @Pair(second = true)
+                class Annotated {
+                }
+                """;
+
+        assertOnlyErrorAt(source, OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "@Pair");
+    }
+
     private void assertOnlyErrorAt(String source, String code, String argumentText) {
         var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
