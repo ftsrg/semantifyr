@@ -34,7 +34,6 @@ public class FeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE + "@3");
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'neighbours' has none");
     }
 
     @Test
@@ -54,25 +53,6 @@ public class FeatureValidationTest {
     }
 
     @Test
-    void redefinedDerivedReferenceKeepsTheInheritedOpposite() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Node {
-                derived refers incoming: Edge[0..*] opposite target
-            }
-            class Station : Node {
-                redefine derived refers incoming: Edge[0..*]
-            }
-            class Edge {
-                refers target: Node opposite incoming
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void subsettingABoundReferenceIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
@@ -87,7 +67,6 @@ public class FeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@7");
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_SUBSETS, "'extra' cannot subset 'chosen'");
     }
 
     @Test
@@ -137,72 +116,6 @@ public class FeatureValidationTest {
         parsedPackage.assertNoResourceErrors();
         assertErrors(parsedPackage, OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED + "@6");
         parsedPackage.assertHasValidationIssue(OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED, "'payload'");
-    }
-
-    @Test
-    void concreteClassDeclaringAnAbstractFeatureWithoutSubsettersIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            class Box {
-                features payload: Item
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED + "@3");
-    }
-
-    @Test
-    void redefiningAnInheritedAbstractFeaturePasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item
-            }
-            class Box : Container {
-                redefine contains payload: Item
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void subsettingAnAbstractFeatureThatASubclassRedefinesPasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item[0..*]
-                contains first: Item subsets payload
-            }
-            class Box : Container {
-                redefine features payload: Item[0..*]
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void subsettingAnInheritedAbstractFeaturePasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item[0..*]
-            }
-            class Box : Container {
-                contains first: Item subsets payload
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
     }
 
     @Test

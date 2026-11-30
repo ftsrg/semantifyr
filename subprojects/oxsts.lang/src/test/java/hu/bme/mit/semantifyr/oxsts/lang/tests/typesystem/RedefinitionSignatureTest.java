@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.typesystem;
 
+import static hu.bme.mit.semantifyr.oxsts.lang.tests.IssueAssertions.assertErrorAt;
+
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
@@ -50,7 +52,7 @@ public class RedefinitionSignatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, "1 parameter");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 7);
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 7);
     }
 
@@ -66,6 +68,6 @@ public class RedefinitionSignatureTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, "0 parameters");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 6);
     }
 }

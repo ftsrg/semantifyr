@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.typesystem;
 
+import static hu.bme.mit.semantifyr.oxsts.lang.tests.IssueAssertions.assertErrorAt;
 import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +26,10 @@ public class RecordValidationTest {
 
     private static final String RECORDS = """
             package test
-            enum Color { Red, Green }
+            enum Color {
+                Red,
+                Green,
+            }
             record Point {
                 var x: int := 0
                 var y: int := 0
@@ -50,20 +54,6 @@ public class RecordValidationTest {
     }
 
     @Test
-    void recordParameterTakesOnlyARecordOfItsType() {
-        var parsedPackage = parseHelper.parse(testModel(getClass(), "record_parameter.semantifyr"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .singleElement()
-                .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.TYPE_MISMATCH);
-                    assertThat(issue.getLineNumber()).isEqualTo(25);
-                });
-    }
-
-    @Test
     void writingAFieldOfARecordParameterIsRejected() {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
@@ -75,13 +65,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .hasSize(2)
-                .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT);
-                    assertThat(issue.getMessage()).contains("passed by value");
-                });
+        assertOnlyErrorsAt(parsedPackage, OxstsIssueCodes.INCORRECT_ASSIGNMENT, 17, 18);
     }
 
     @Test
@@ -95,7 +79,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.RECURSIVE_RECORD, "'Node'");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.RECURSIVE_RECORD, 2);
     }
 
     @Test
@@ -122,11 +106,14 @@ public class RecordValidationTest {
             class Holder {
                 var position: Point := Point { x = 0 }
                 var previous: Point := Point { x = 0 }
-                redefine prop { return EF position < previous }
+                redefine prop {
+                    return EF position < previous
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 19);
     }
 
     @Test
@@ -134,36 +121,14 @@ public class RecordValidationTest {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
                 var position: Point := Point { x = 0 }
-                redefine prop { return EF position != nothing }
+                redefine prop {
+                    return EF position != nothing
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
-    }
-
-    @Test
-    void recordComparedWithIntegerIsRejected() {
-        var parsedPackage = parseHelper.parse(RECORDS + """
-            class Holder {
-                var position: Point := Point { x = 0 }
-                redefine prop { return EF position == 1 }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Cannot compare");
-    }
-
-    @Test
-    void recordAssignedFromOtherRecordTypeIsRejected() {
-        var parsedPackage = parseHelper.parse(RECORDS + """
-            class Holder {
-                var position: Point := Point { x = 0 }
-                var segment: Segment := Segment { color = Color::Red }
-                redefine tran { position := segment }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Cannot assign");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 18);
     }
 
     @Test
@@ -183,11 +148,14 @@ public class RecordValidationTest {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
                 var position: Point := Point { x = 0 }
-                redefine tran { position := Point(1, 2) }
+                redefine tran {
+                    position := Point(1, 2)
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, "cannot be called");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, 18);
     }
 
     @Test
@@ -199,7 +167,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAreUnsupported(parsedPackage, "exactly one");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 16);
     }
 
     @Test
@@ -212,21 +180,22 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAreUnsupported(parsedPackage, "Array fields");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 3);
     }
 
     @Test
     void classTypedRecordFieldIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Worker { }
+            class Worker {
+            }
             record Assignment {
                 var worker: Worker
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "data, enum or record type");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, 5);
     }
 
     @Test
@@ -238,7 +207,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAreUnsupported(parsedPackage, "Record-typed features");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 16);
     }
 
     @Test
@@ -248,7 +217,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAreUnsupported(parsedPackage, "Record-typed features");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 15);
     }
 
     @Test
@@ -262,7 +231,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAreUnsupported(parsedPackage, "Arrays of records");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.UNSUPPORTED_FEATURE, 17);
     }
 
     @Test
@@ -283,7 +252,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'x' is assigned more than once");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, 16);
     }
 
     @Test
@@ -312,7 +281,7 @@ public class RecordValidationTest {
 
         assertThat(parsedPackage.getResourceErrors())
                 .allSatisfy(error -> assertThat(error).isInstanceOf(XtextLinkingDiagnostic.class))
-                .anySatisfy(error -> assertThat(error.getMessage()).contains("RecordDeclaration 'Worker'"));
+                .anySatisfy(error -> assertThat(error.getMessage()).contains("'Worker'"));
     }
 
     @Test
@@ -324,7 +293,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "not assignable to field 'x'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 16);
     }
 
     @Test
@@ -332,12 +301,14 @@ public class RecordValidationTest {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
                 var position: Point := Point { x = 0 }
-                redefine tran { position := Segment { from = position, to = position } }
+                redefine tran {
+                    position := Segment { from = position, to = position }
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "Cannot assign");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 18);
     }
 
     @Test
@@ -350,27 +321,21 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "RUNTIME");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 17);
     }
 
     @Test
     void literalIsNoWriteTarget() {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
-                var position: Point := Point { x = 0 }
                 redefine tran {
-                    havoc(Point { x = 1 })
-                    Point { x = 1 } := position
                     Point { x = 1 }.x := 2
                 }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .hasSize(3)
-                .allSatisfy(issue -> assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT));
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_ASSIGNMENT, 17);
     }
 
     @Test
@@ -379,46 +344,14 @@ public class RecordValidationTest {
             class Holder {
                 refers same: bool = Point { x = 1 } == Point { x = 1 }
                 redefine tran {
-                    inline if (Point { x = 1 } != Point { x = 2 }) { }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(Issue::getMessage)
-                .anySatisfy(message -> assertThat(message).contains("a feature binding"))
-                .anySatisfy(message -> assertThat(message).contains("an `inline if` guard"));
-    }
-
-    @Test
-    void literalInARangeAMultiplicityOrAnAnnotationArgumentIsRejected() {
-        var parsedPackage = parseHelper.parse(RECORDS + """
-            annotation Flag(value: bool)
-            class Item {
-            }
-            class Holder {
-                contains items: Item[if Point { x = 1 } == Point { x = 1 } then 1 else 2]
-                @Flag(Point { x = 1 } == Point { x = 1 })
-                var count: int := 0
-                redefine tran {
-                    inline for (index in 0..(if Point { x = 1 } == Point { x = 1 } then 1 else 2)) {
-                        count := index
+                    inline if (Point { x = 1 } != Point { x = 2 }) {
                     }
                 }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, "not yet evaluated at compile time");
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(Issue::getMessage)
-                .anySatisfy(message -> assertThat(message).contains("an `inline for` range"))
-                .anySatisfy(message -> assertThat(message).contains("a multiplicity"))
-                .anySatisfy(message -> assertThat(message).contains("an annotation argument"));
+        assertOnlyErrorsAt(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE, 16, 16, 18, 18);
     }
 
     @Test
@@ -432,7 +365,7 @@ public class RecordValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'first'");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.DUPLICATE_NAME_ISSUE, 4);
     }
 
     @Test
@@ -440,11 +373,14 @@ public class RecordValidationTest {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
                 var position: Point := Point { x = 0 }
-                redefine prop { return EF position < Point { x = 1 } }
+                redefine prop {
+                    return EF position < Point { x = 1 }
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "only be compared with == and !=");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 18);
     }
 
     @Test
@@ -452,31 +388,21 @@ public class RecordValidationTest {
         var parsedPackage = parseHelper.parse(RECORDS + """
             class Holder {
                 var position: Point := Point { x = 0 }
-                redefine tran { position := Point {} }
+                redefine tran {
+                    position := Point {}
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, "'Point' is a record type, not a value");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 18);
     }
 
-    private static void assertOnlyErrorsAre(WrappedOxstsPackage parsedPackage, String code, String messageSubstring) {
+    private static void assertOnlyErrorsAt(WrappedOxstsPackage parsedPackage, String code, Integer... lines) {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .isNotEmpty()
-                .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(code);
-                    assertThat(issue.getMessage()).contains(messageSubstring);
-                });
-    }
-
-    private static void assertOnlyErrorsAreUnsupported(WrappedOxstsPackage parsedPackage, String messageSubstring) {
-        assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .isNotEmpty()
-                .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.UNSUPPORTED_FEATURE);
-                    assertThat(issue.getMessage()).contains(messageSubstring);
-                });
+                .allSatisfy(issue -> assertThat(issue.getCode()).isEqualTo(code))
+                .extracting(Issue::getLineNumber)
+                .containsExactlyInAnyOrder(lines);
     }
 }

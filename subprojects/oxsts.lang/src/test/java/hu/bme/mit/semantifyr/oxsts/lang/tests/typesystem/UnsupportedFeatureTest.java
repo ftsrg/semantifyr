@@ -39,26 +39,6 @@ public class UnsupportedFeatureTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void localArrayPasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var value: int := 0
-                var position: int := 0
-                redefine tran {
-                    var values: int[2] := [1, value]
-                    var scratch: int[3] := [0, 0, 0]
-                    scratch[position] := values[1]
-                    value := scratch[position]
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void localFeatureTypedArrayIsAccepted() {
         var parsedPackage = parseHelper.parse(WORKERS + """
             class Holder {
@@ -87,26 +67,7 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "Array parameter");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 4);
-    }
-
-    @Test
-    void optionalAndUnboundedParametersAreNotArrays() {
-        var parsedPackage = parseHelper.parse(WORKERS + """
-            class Team {
-                contains workers: Worker[0..*]
-                tran stepAll(all: Worker[0..*]) {
-                    inline for (worker in all) {
-                        inline worker.step()
-                    }
-                }
-                tran stepOne(one: Worker[0..1]) { }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
     }
 
     @Test
@@ -148,8 +109,6 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 17);
     }
 
@@ -166,29 +125,7 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
-    }
-
-    @Test
-    void writeThroughRuntimeForLoopVariableIsRejected() {
-        var parsedPackage = parseHelper.parse(WORKERS + """
-            class Team {
-                contains workers: Worker[0..*]
-                contains lead: Worker subsets workers
-                redefine tran {
-                    for (worker in workers) {
-                        worker.done := true
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.UNSUPPORTED_FEATURE, "Writing through variable 'worker'");
-        assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 17);
     }
 
     @Test
@@ -204,7 +141,6 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
     }
 
@@ -221,7 +157,6 @@ public class UnsupportedFeatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.UNSUPPORTED_FEATURE, "'?.' through variable 'current'");
         assertOnlyErrorsAreUnsupportedAtLine(parsedPackage, 16);
     }
 

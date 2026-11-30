@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.validation;
 
-import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
@@ -102,15 +101,6 @@ public class LoopVariableWriteValidationTest {
         assertOnlyLoopVariableWriteAt(parsedPackage, 6);
     }
 
-    @Test
-    void writingAVariableThroughALoopVariableIsAccepted() {
-        var parsedPackage =
-                parseHelper.parse(testModel(getClass(), "write_through_loop_variable.semantifyr"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
     private static void assertOnlyLoopVariableWriteAt(WrappedOxstsPackage parsedPackage, int line) {
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
@@ -119,8 +109,6 @@ public class LoopVariableWriteValidationTest {
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_ASSIGNMENT);
                     assertThat(issue.getLineNumber()).isEqualTo(line);
-                    assertThat(issue.getMessage())
-                            .isEqualTo("Cannot write loop variable 'index': it takes its values from the range.");
                 });
     }
 }

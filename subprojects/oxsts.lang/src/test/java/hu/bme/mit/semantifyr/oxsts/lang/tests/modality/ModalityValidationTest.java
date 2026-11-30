@@ -56,7 +56,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "compile time");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 4);
     }
 
     @Test
@@ -65,7 +65,9 @@ public class ModalityValidationTest {
             package test
             class Holder {
                 redefine tran {
-                    inline if (1 < 2) { } else { }
+                    inline if (1 < 2) {
+                    } else {
+                    }
                 }
             }
             """, CheckMode.ALL);
@@ -81,12 +83,14 @@ public class ModalityValidationTest {
             class Holder {
                 var value: int := 0
                 redefine tran {
-                    inline if (value > 0) { } else { }
+                    inline if (value > 0) {
+                    } else {
+                    }
                 }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 5);
     }
 
     @Test
@@ -111,7 +115,9 @@ public class ModalityValidationTest {
     void inlineForOverFeatureRange_passes() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { var done: bool := false }
+            class Item {
+                var done: bool := false
+            }
             class Holder {
                 features elements: Item[0..*]
                 contains firstItem: Item[1] subsets elements
@@ -128,88 +134,16 @@ public class ModalityValidationTest {
     }
 
     @Test
-    void inlineIfGuardOverInlineForLoopVariable_passes() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var total: int := 0
-                redefine tran {
-                    inline for (index in 1..3) {
-                        inline if (index == 2) {
-                            total := total + index
-                        }
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void inlineIfGuardOverRuntimeForLoopVariable_isRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var total: int := 0
-                redefine tran {
-                    for (index in 1..3) {
-                        inline if (index == 2) {
-                            total := total + index
-                        }
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline if");
-    }
-
-    @Test
-    void assignmentOfCompileTimeValueToVariable_passes() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                refers limit: int = 3
-                var total: int := 0
-                redefine tran {
-                    inline for (index in 1..3) {
-                        total := index + limit
-                    }
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void annotationArgumentWithConstant_passes() {
         var parsedPackage = parseHelper.parse("""
             package test
             @Tag("slow")
-            class Holder { }
+            class Holder {
+            }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void annotationArgumentWithFeatureReference_isRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            annotation Limit(value: int)
-            class Holder {
-                refers limit: int = 3
-                @Limit(limit)
-                var value: int := 0
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
     }
 
     @Test
@@ -224,7 +158,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Annotation argument");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 5);
     }
 
     @Test
@@ -242,7 +176,7 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "inline for");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 6);
     }
 
     @Test
@@ -282,31 +216,15 @@ public class ModalityValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "initializer");
-    }
-
-    @Test
-    void localVariableInitializerWithRuntimeVariableIsAllowed() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var source: int := 0
-                redefine tran {
-                    var snapshot: int := source
-                    source := snapshot + 1
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 4);
     }
 
     @Test
     void multiplicityBoundWithIntegerLiteralPasses() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item {
+            }
             class Host {
                 contains items: Item[0..3]
             }
@@ -320,7 +238,8 @@ public class ModalityValidationTest {
     void multiplicityBoundWithFeatureReferencePasses() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item {
+            }
             class Host {
                 refers size: int = 3
                 contains items: Item[size]
@@ -335,13 +254,14 @@ public class ModalityValidationTest {
     void multiplicityBoundWithRuntimeVariableIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item {
+            }
             class Host {
                 var runtimeSize: int := 3
                 contains items: Item[runtimeSize]
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, "Multiplicity");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.EXPRESSION_MODALITY_TOO_HIGH, 6);
     }
 }

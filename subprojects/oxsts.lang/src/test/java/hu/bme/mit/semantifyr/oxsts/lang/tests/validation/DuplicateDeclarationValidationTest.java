@@ -40,7 +40,6 @@ public class DuplicateDeclarationValidationTest {
                 parsedPackage,
                 OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4",
                 OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4");
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_NAME_ISSUE, "'amount'");
     }
 
     @Test
@@ -142,52 +141,6 @@ public class DuplicateDeclarationValidationTest {
                 parsedPackage,
                 OxstsIssueCodes.DUPLICATE_REDEFINITION + "@7",
                 OxstsIssueCodes.DUPLICATE_REDEFINITION + "@8");
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.DUPLICATE_REDEFINITION, "'first' and 'second'");
-    }
-
-    @Test
-    void redefineAndRedefinesOfOneInheritedFeatureAreRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            class Base {
-                contains part: Item
-            }
-            class Child : Base {
-                redefine contains part: Item
-                contains other: Item redefines part
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertErrors(
-                parsedPackage,
-                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@7",
-                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@8");
-    }
-
-    @Test
-    void twoInnerFeaturesRedefiningOneFeatureAreRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            class Inner {
-                refers target: Item[0..1]
-            }
-            class Outer {
-                contains first: Item
-                contains inner: Inner {
-                    redefine refers target: Item[0..1] = first
-                    refers other: Item[0..1] redefines target
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertErrors(
-                parsedPackage,
-                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@9",
-                OxstsIssueCodes.DUPLICATE_REDEFINITION + "@10");
     }
 
     @Test

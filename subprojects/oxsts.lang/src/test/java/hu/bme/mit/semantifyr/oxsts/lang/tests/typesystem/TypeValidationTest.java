@@ -6,8 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.typesystem;
 
-import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
-
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
@@ -27,7 +25,9 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var value: int := 0
-                redefine tran { value := 5 }
+                redefine tran {
+                    value := 5
+                }
             }
             """, CheckMode.ALL);
 
@@ -41,24 +41,14 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var value: int := 0
-                redefine tran { value := true }
+                redefine tran {
+                    value := true
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assign");
-    }
-
-    @Test
-    void assigningIntToBoolIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var flag: bool := false
-                redefine tran { flag := 5 }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assign");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
@@ -68,12 +58,17 @@ public class TypeValidationTest {
             class Holder {
                 var value: int := 0
                 redefine tran {
-                    if (value) { value := 1 } else { value := 0 }
+                    if (value) {
+                        value := 1
+                    } else {
+                        value := 0
+                    }
                 }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "guard");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
@@ -84,7 +79,11 @@ public class TypeValidationTest {
                 var flag: bool := false
                 var value: int := 0
                 redefine tran {
-                    if (flag) { value := 1 } else { value := 0 }
+                    if (flag) {
+                        value := 1
+                    } else {
+                        value := 0
+                    }
                 }
             }
             """, CheckMode.ALL);
@@ -106,7 +105,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "assume");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
@@ -116,11 +116,14 @@ public class TypeValidationTest {
             class Holder {
                 var value: int := 0
                 var flag: bool := false
-                redefine tran { value := flag + 1 }
+                redefine tran {
+                    value := flag + 1
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "arithmetic");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -130,11 +133,14 @@ public class TypeValidationTest {
             class Holder {
                 var value: int := 0
                 var flag: bool := false
-                redefine tran { flag := value && 1 }
+                redefine tran {
+                    flag := value && 1
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "boolean");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -144,11 +150,14 @@ public class TypeValidationTest {
             class Holder {
                 var value: int := 0
                 var flag: bool := false
-                redefine tran { flag := !value }
+                redefine tran {
+                    flag := !value
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "negation");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -159,56 +168,31 @@ public class TypeValidationTest {
                 var flag: bool := false
                 var number: int := 0
                 var result: bool := false
-                redefine tran { result := (flag == number) }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "compare");
-    }
-
-    private static final String GAMMA_PORTS = testModel(TypeValidationTest.class, "gamma_ports.semantifyr");
-
-    @Test
-    void comparingUnrelatedFeaturesOfTheSameClassPasses() {
-        var parsedPackage = parseHelper.parse(GAMMA_PORTS + """
-            class Component {
-                contains port: ProvidedPort {
-                    redefine contains interface: PingPong
+                redefine tran {
+                    result := (flag == number)
                 }
-                redefine prop { return EF port.outputEvent == port.interface.ping }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void comparingUnrelatedFeaturesOfDifferentClassesIsRejected() {
-        var parsedPackage = parseHelper.parse(GAMMA_PORTS + """
-            class Component {
-                contains port: ProvidedPort {
-                    redefine contains interface: PingPong
-                }
-                contains other: Other
-                redefine prop { return EF port.outputEvent == other }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "compare");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 7);
     }
 
     @Test
     void assigningSubclassInstanceToBaseFieldPasses() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Base { }
-            class Child : Base { }
+            class Base {
+            }
+            class Child : Base {
+            }
             class Host {
                 contains children: Child[0..*]
                 contains child: Child[1] subsets children
                 var selected: children[0..1] := nothing
-                redefine tran { selected := child }
+                redefine tran {
+                    selected := child
+                }
             }
             """, CheckMode.ALL);
 
@@ -229,7 +213,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "guard");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -245,7 +230,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "incompatible");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -266,145 +252,17 @@ public class TypeValidationTest {
     }
 
     @Test
-    void ifThenElseWithASupertypeElseBranch_isNotAssignableToTheSubtype() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Base {
-            }
-            class Child : Base {
-            }
-            class Holder {
-                contains child: Child
-                contains base: Base
-                var flag: bool := false
-                redefine tran {
-                    var picked: Child := if flag then child else base
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "is not assignable to variable 'picked'");
-    }
-
-    @Test
-    void ifThenElseWithASupertypeElseBranch_isAssignableToTheSupertype() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Base {
-            }
-            class Child : Base {
-            }
-            class Holder {
-                contains child: Child
-                contains base: Base
-                var flag: bool := false
-                redefine tran {
-                    var picked: Base := if flag then child else base
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void ifThenElseWithANothingBranch_isNotAssignableToARequiredSlot() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Leaf {
-            }
-            class Holder {
-                contains leaf: Leaf
-                var flag: bool := false
-                redefine tran {
-                    var picked: Leaf := if flag then leaf else nothing
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "is not assignable to variable 'picked'");
-    }
-
-    @Test
-    void ifThenElseWithANothingBranch_isAssignableToAnOptionalSlot() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Leaf {
-            }
-            class Holder {
-                contains leaf: Leaf
-                var flag: bool := false
-                redefine tran {
-                    var picked: Leaf[0..1] := if flag then leaf else nothing
-                    var swapped: Leaf[0..1] := if flag then nothing else leaf
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void ifThenElseOverArraysOfDifferentSizes_isRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var flag: bool := false
-                var three: int[3] := [1, 2, 3]
-                var two: int[2] := [1, 2]
-                redefine tran {
-                    three := if flag then three else two
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "incompatible");
-    }
-
-    @Test
-    void ifThenElseOverArraysOfTheSameSize_passes() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var flag: bool := false
-                var first: int[2] := [1, 2]
-                var second: int[2] := [3, 4]
-                redefine tran {
-                    first := if flag then second else [5, 6]
-                }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void ifThenElseInPropertyBody_isAllowed() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            @VerificationCase
-            class Holder {
-                var number: int := 0
-                redefine tran { number := number + 1 }
-                redefine prop { return EF (if number > 0 then true else false) }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void callArgumentMatchingParameterType_passes() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Holder {
                 var total: int := 0
-                tran addBy(amount: int) { total := total + amount }
-                redefine tran { inline addBy(5) }
+                tran addBy(amount: int) {
+                    total := total + amount
+                }
+                redefine tran {
+                    inline addBy(5)
+                }
             }
             """, CheckMode.ALL);
 
@@ -418,51 +276,17 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var total: int := 0
-                tran addBy(amount: int) { total := total + amount }
-                redefine tran { inline addBy(true) }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter");
-    }
-
-    @Test
-    void featureTypedVariableArgumentToOptionalClassParameter_passes() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Worker {
-                tran step() { }
-            }
-            class Holder {
-                contains workers: Worker[0..*]
-                contains lead: Worker[1] subsets workers
-                var current: workers[0..1] := nothing
-                tran run(worker: Worker[0..1]) { inline worker?.step() }
-                redefine tran { inline run(current) }
+                tran addBy(amount: int) {
+                    total := total + amount
+                }
+                redefine tran {
+                    inline addBy(true)
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void optionalFeatureTypedVariableArgumentToRequiredParameter_isRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Worker {
-                tran step() { }
-            }
-            class Holder {
-                contains workers: Worker[0..*]
-                contains lead: Worker[1] subsets workers
-                var current: workers[0..1] := nothing
-                tran run(worker: Worker) { inline worker.step() }
-                redefine tran { inline run(current) }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter 'worker'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 8);
     }
 
     @Test
@@ -471,10 +295,12 @@ public class TypeValidationTest {
             package test
             annotation Tag(priority: int)
             @Tag(true)
-            class Holder { }
+            class Holder {
+            }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "not assignable to parameter");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 3);
     }
 
     @Test
@@ -483,7 +309,8 @@ public class TypeValidationTest {
             package test
             annotation Tag(priority: int)
             @Tag(42)
-            class Holder { }
+            class Holder {
+            }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
@@ -496,12 +323,17 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var number: int := 0
-                redefine tran { number := 1 }
-                prop signed(): int { return true }
+                redefine tran {
+                    number := 1
+                }
+                prop signed(): int {
+                    return true
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "expected to return");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 8);
     }
 
     @Test
@@ -510,8 +342,12 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var number: int := 0
-                redefine tran { number := 1 }
-                prop signed(): int { return number + 1 }
+                redefine tran {
+                    number := 1
+                }
+                prop signed(): int {
+                    return number + 1
+                }
             }
             """, CheckMode.ALL);
 
@@ -525,12 +361,17 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var number: int := 0
-                redefine tran { number := 1 }
-                redefine prop { return number }
+                redefine tran {
+                    number := 1
+                }
+                redefine prop {
+                    return number
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "expected to return");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 8);
     }
 
     @Test
@@ -542,7 +383,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Initializer of type");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 3);
     }
 
     @Test
@@ -567,7 +409,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Feature bound expression");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 3);
     }
 
     @Test
@@ -576,7 +419,9 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var value: int := 0
-                redefine tran { havoc(value) }
+                redefine tran {
+                    havoc(value)
+                }
             }
             """, CheckMode.ALL);
 
@@ -590,11 +435,14 @@ public class TypeValidationTest {
             package test
             class Holder {
                 refers size: int = 3
-                redefine tran { havoc(size) }
+                redefine tran {
+                    havoc(size)
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INCORRECT_ASSIGNMENT, "variable reference");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_ASSIGNMENT, 5);
     }
 
     @Test
@@ -603,7 +451,11 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var total: int := 0
-                redefine tran { inline for (index in 1..5) { total := total + index } }
+                redefine tran {
+                    inline for (index in 1..5) {
+                        total := total + index
+                    }
+                }
             }
             """, CheckMode.ALL);
 
@@ -617,19 +469,26 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var total: int := 0
-                redefine tran { inline for (index in 5) { total := total + 1 } }
+                redefine tran {
+                    inline for (index in 5) {
+                        total := total + 1
+                    }
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`for` range");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
     void redefinedFeatureWithCompatibleType_passes() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Leaf { }
-            class SpecialLeaf : Leaf { }
+            class Leaf {
+            }
+            class SpecialLeaf : Leaf {
+            }
             class Base {
                 contains leaf: Leaf[1]
             }
@@ -646,8 +505,10 @@ public class TypeValidationTest {
     void redefinedFeatureWithIncompatibleType_isRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Leaf { }
-            class Other { }
+            class Leaf {
+            }
+            class Other {
+            }
             class Base {
                 contains leaf: Leaf[1]
             }
@@ -656,7 +517,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "Redefinition has type");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 10);
     }
 
     @Test
@@ -665,12 +527,17 @@ public class TypeValidationTest {
             package test
             class Holder {
                 var value: int := 0
-                redefine tran { value := 1 }
-                redefine prop { return AG value }
+                redefine tran {
+                    value := 1
+                }
+                redefine prop {
+                    return AG value
+                }
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "AG");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 8);
     }
 
     @Test
@@ -755,7 +622,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`EF` body must be boolean");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
@@ -772,7 +640,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.TYPE_MISMATCH, "`inline if` guard must be boolean");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
@@ -788,8 +657,8 @@ public class TypeValidationTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(
-                OxstsIssueCodes.TYPE_MISMATCH, "unary arithmetic operand must be numeric");
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test

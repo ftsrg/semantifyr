@@ -44,7 +44,7 @@ public class TimeScaleValidationTest {
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_TIME_SCALE);
-                    assertThat(issue.getMessage()).contains("at least 1");
+                    assertThat(issue.getLineNumber()).isEqualTo(1);
                 });
     }
 
@@ -54,7 +54,7 @@ public class TimeScaleValidationTest {
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.INCORRECT_TIME_SCALE);
-                    assertThat(issue.getMessage()).contains("Only a witness");
+                    assertThat(issue.getLineNumber()).isEqualTo(1);
                 });
     }
 
