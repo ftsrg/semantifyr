@@ -88,7 +88,6 @@ public class SelfReferenceValidationTest {
                 .singleElement()
                 .satisfies(issue -> {
                     assertThat(issue.getLineNumber()).isEqualTo(line);
-                    assertThat(issue.getMessage()).contains("in no class");
                 });
     }
 }

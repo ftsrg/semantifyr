@@ -24,6 +24,7 @@ import org.eclipse.xtext.EcoreUtil2;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @InjectWithOxsts
 public class ConstantExpressionEvaluatorTest {
@@ -209,6 +210,39 @@ public class ConstantExpressionEvaluatorTest {
                 parsedPackage.classByName("Host").variableByName("flag").initializer();
         assertThat(constantExpressionEvaluatorProvider.evaluate(initializer))
                 .isEqualTo(new BooleanEvaluation(expected));
+    }
+
+    @Test
+    void divisorsOfConstantsEvaluateToTheirValue() {
+        assertThat(constantExpressionEvaluatorProvider.evaluate(parseInitializerBesideAVariable("(2 - 2)")))
+                .isEqualTo(new IntegerEvaluation(0));
+        assertThat(constantExpressionEvaluatorProvider.evaluate(parseInitializerBesideAVariable("0.0")))
+                .isEqualTo(new RealEvaluation(0.0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "divisor",
+                "(divisor - divisor)",
+            })
+    void divisorsReadingTheStateHaveNoConstantValue(String expressionText) {
+        var initializer = parseInitializerBesideAVariable(expressionText);
+
+        assertThatThrownBy(() -> constantExpressionEvaluatorProvider.evaluate(initializer))
+                .isInstanceOf(EvaluationFailureException.class);
+    }
+
+    private Expression parseInitializerBesideAVariable(String expressionText) {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Host {
+                var divisor: int := 0
+                var result: real := %s
+            }
+            """.formatted(expressionText));
+        parsedPackage.assertNoResourceErrors();
+        return parsedPackage.classByName("Host").variableByName("result").initializer();
     }
 
     private Expression parseTotalInitializer(String expressionText) {

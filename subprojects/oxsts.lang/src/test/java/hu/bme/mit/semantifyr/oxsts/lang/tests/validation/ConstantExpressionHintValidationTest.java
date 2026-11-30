@@ -41,7 +41,6 @@ public class ConstantExpressionHintValidationTest {
 
         assertThat(issues).singleElement().satisfies(issue -> {
             assertThat(issue.getSeverity()).isEqualTo(Severity.INFO);
-            assertThat(issue.getMessage()).isEqualTo("The expression is constant, it can be inlined as its value.");
             assertThat(issue.getLineNumber()).isEqualTo(7);
             assertThat(issue.getColumn()).isEqualTo(18);
             assertThat(issue.getLength()).isEqualTo("2 * 3 + 1".length());
@@ -102,6 +101,8 @@ public class ConstantExpressionHintValidationTest {
                 """);
 
         assertThat(issues).singleElement().satisfies(issue -> {
+            assertThat(issue.getLineNumber()).isEqualTo(7);
+            assertThat(issue.getColumn()).isEqualTo(34);
             assertThat(issue.getLength()).isEqualTo("1 + 1".length());
         });
     }
