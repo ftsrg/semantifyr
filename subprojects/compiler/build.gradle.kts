@@ -19,6 +19,10 @@ dependencies {
 
     implementation(project(":logging"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.refinery.store.query.interpreter) {
+        // reload4j already provides the log4j 1 API that Xtext configures
+        exclude(group = "org.slf4j", module = "log4j-over-slf4j")
+    }
 
     testImplementation(testFixtures(project(":oxsts.lang")))
 }

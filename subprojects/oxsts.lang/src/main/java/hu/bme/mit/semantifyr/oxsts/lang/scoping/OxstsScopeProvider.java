@@ -64,6 +64,10 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
             return calculateOppositeScope(context, reference);
         }
 
+        if (reference == OxstsPackage.Literals.PATTERN_ATOM__SYMBOL) {
+            return calculatePatternSymbolScope(context, reference);
+        }
+
         if (reference == OxstsPackage.Literals.TYPE_SPECIFICATION__DOMAIN) {
             if (context instanceof TypeSpecification) {
                 var container = context.eContainer();
@@ -126,6 +130,25 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         }
 
         return super.getScope(context, reference);
+    }
+
+    protected IScope calculatePatternSymbolScope(EObject context, EReference reference) {
+        var outerScope = super.getScope(context, reference);
+        var modelPackage = EcoreUtil2.getContainerOfType(context, OxstsModelPackage.class);
+        if (modelPackage == null) {
+            return outerScope;
+        }
+
+        var features = modelPackage.getDeclarations().stream()
+                .filter(ClassDeclaration.class::isInstance)
+                .flatMap(declaration -> ((ClassDeclaration) declaration).getMembers().stream())
+                .filter(FeatureDeclaration.class::isInstance)
+                .toList();
+        var simpleNameScope = Scopes.scopeFor(features, QualifiedName.wrapper(NamingUtil::getName), outerScope);
+        return Scopes.scopeFor(
+                features,
+                feature -> QualifiedName.create(NamingUtil.getName(feature.eContainer()), NamingUtil.getName(feature)),
+                simpleNameScope);
     }
 
     protected IScope calculateOppositeScope(EObject context, EReference reference) {

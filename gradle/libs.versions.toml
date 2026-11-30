@@ -38,6 +38,7 @@ cvc5 = "1.4.2"
 bitwuzla = "0.7.0-13.1-g595512ae"
 opensmt = "2.9.0-gef441e1c"
 gson = "2.15.0"
+refinery = "0.3.0"
 
 [libraries]
 ecore = { group = "org.eclipse.emf", name = "org.eclipse.emf.ecore" }
@@ -69,6 +70,7 @@ xtext-ide = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.ide", versi
 xtext-generator-antlr = { group = "org.eclipse.xtext", name = "xtext-antlr-generator", version.ref = "xtextAntlrGenerator" }
 xtext-generator = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.xtext.generator", version.ref = "xtext" }
 xtext-testing = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.testing", version.ref = "xtext" }
+refinery-store-query-interpreter = { group = "tools.refinery", name = "refinery-store-query-interpreter", version.ref = "refinery" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 guava = { group = "com.google.guava", name = "guava" }
 antlr-runtime = { group = "org.antlr", name = "antlr-runtime" }

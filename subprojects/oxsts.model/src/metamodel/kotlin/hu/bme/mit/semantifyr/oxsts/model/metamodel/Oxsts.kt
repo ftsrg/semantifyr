@@ -153,10 +153,32 @@ object Oxsts : MetaPackage(
     }
 
     object PatternDeclaration : MetaClass(Namespace, TopLevelDeclaration, ParametricDeclaration) {
+        val error by attribute(EBoolean, ONE, default = false)
         val bodies by contains(MANY) { Conjunction }
     }
 
-    object Conjunction : MetaClass(Element)
+    object Conjunction : MetaClass(Element) {
+        val literals by contains(MANY) { PatternLiteral }
+    }
+
+    object PatternLiteral : AbstractMetaClass(Element)
+
+    object PatternAtom : MetaClass(PatternLiteral) {
+        val negated by attribute(EBoolean, ONE, default = false)
+        val transitiveClosure by attribute(EBoolean, ONE, default = false)
+        val symbol by refers(ONE) { NamedElement }
+        val arguments by contains(MANY) { PatternVariable }
+    }
+
+    object PatternEquality : MetaClass(PatternLiteral) {
+        val negated by attribute(EBoolean, ONE, default = false)
+        val left by contains(ONE) { PatternVariable }
+        val right by contains(ONE) { PatternVariable }
+    }
+
+    object PatternVariable : MetaClass(Element) {
+        val variable by attribute(EString, ONE)
+    }
 
     enum class TransitiveClosureKind {
         None,

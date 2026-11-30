@@ -126,8 +126,43 @@ TopLevelDeclaration returns Declaration:
         // '{'
         //     expression=Expression
         // '}'
-    // | PatternDeclaration
+    |
+        {PatternDeclaration.annotation=current}
+        (error?='error' 'pred'? | 'pred') name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
+        ('<->' bodies += Conjunction (';' bodies += Conjunction)*)?
+        '.'
     )
+;
+
+PatternParameter returns ParameterDeclaration:
+    typeSpecification=PatternParameterType? name=Identifier
+;
+
+PatternParameterType returns TypeSpecification:
+    domain=[DomainDeclaration|QualifiedIdentifier]
+;
+
+Conjunction:
+    literals += PatternLiteral (',' literals += PatternLiteral)*
+;
+
+PatternLiteral:
+    PatternAtom
+    | PatternEquality
+;
+
+PatternAtom:
+    negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?='+'?
+    '(' (arguments += PatternVariable (',' arguments += PatternVariable)*)? ')'
+;
+
+PatternEquality:
+    left=PatternVariable ('==' | negated?='!=') right=PatternVariable
+;
+
+PatternVariable:
+    variable=Identifier
 ;
 
 enum TopLevelFeatureKind returns FeatureKind:
