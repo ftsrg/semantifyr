@@ -48,11 +48,6 @@ data class ManifestModel(
     val cases: List<ManifestCase>,
 )
 
-private val manifestFormat = Json {
-    ignoreUnknownKeys = true
-}
-
-// the expected verdicts of the models beside it, in the shape the corpora share; the SysML v2 corpus adds keys of its own
 @Serializable
 data class CaseManifest(
     val models: List<ManifestModel>,
@@ -69,7 +64,7 @@ data class CaseManifest(
 
     companion object {
         fun load(directory: Path): CaseManifest {
-            return manifestFormat.decodeFromString(directory.resolve("manifest.json").readText())
+            return Json.decodeFromString(directory.resolve("manifest.json").readText())
         }
     }
 }
