@@ -9,14 +9,11 @@ package hu.bme.mit.semantifyr.oxsts.lang.tests.validation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
-import com.google.inject.Injector;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
-import java.util.HashMap;
-import java.util.Map;
-import org.eclipse.emf.common.util.BasicDiagnostic;
+import java.util.ArrayList;
+import org.apache.logging.log4j.core.LogEvent;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.diagnostics.Diagnostic;
 import org.eclipse.xtext.diagnostics.ExceptionDiagnostic;
@@ -24,7 +21,6 @@ import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.testing.util.ParseHelper;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.eclipse.xtext.validation.CheckMode;
-import org.eclipse.xtext.validation.EValidatorRegistrar;
 import org.eclipse.xtext.validation.IResourceValidator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,9 +30,6 @@ public class HalfParsedValidationTest {
 
     @Inject
     private ParseHelper<OxstsModelPackage> parseHelper;
-
-    @Inject
-    private Injector injector;
 
     @Inject
     private OxstsPackageParseHelper packageParseHelper;
@@ -67,12 +60,11 @@ public class HalfParsedValidationTest {
             """.formatted(member));
         assertThat(oxstsPackage.eResource().getErrors()).isNotEmpty();
 
-        var validator = injector.getInstance(RethrowingValidator.class);
-        var diagnostics = new BasicDiagnostic();
-        Map<Object, Object> context = new HashMap<>(Map.of(CheckMode.KEY, CheckMode.ALL));
-        oxstsPackage.eAllContents().forEachRemaining(element -> {
-            validator.validate(element.eClass(), element, diagnostics, context);
+        var loggedErrors = new ArrayList<LogEvent>();
+        ValidatorErrorLog.recording(loggedErrors, () -> {
+            return resourceValidator.validate(oxstsPackage.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
         });
+        assertThat(loggedErrors).isEmpty();
     }
 
     @ParameterizedTest
@@ -130,12 +122,11 @@ public class HalfParsedValidationTest {
             """.formatted(statement));
         EcoreUtil.resolveAll(oxstsPackage);
 
-        var validator = injector.getInstance(RethrowingValidator.class);
-        var diagnostics = new BasicDiagnostic();
-        Map<Object, Object> context = new HashMap<>(Map.of(CheckMode.KEY, CheckMode.ALL));
-        oxstsPackage.eAllContents().forEachRemaining(element -> {
-            validator.validate(element.eClass(), element, diagnostics, context);
+        var loggedErrors = new ArrayList<LogEvent>();
+        ValidatorErrorLog.recording(loggedErrors, () -> {
+            return resourceValidator.validate(oxstsPackage.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
         });
+        assertThat(loggedErrors).isEmpty();
 
         assertThat(oxstsPackage.eResource().getErrors()).noneMatch(ExceptionDiagnostic.class::isInstance);
         var issues = resourceValidator.validate(oxstsPackage.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
@@ -145,16 +136,5 @@ public class HalfParsedValidationTest {
                 .allSatisfy(issue -> {
                     assertThat(issue.getCode()).isIn(Diagnostic.SYNTAX_DIAGNOSTIC, Diagnostic.LINKING_DIAGNOSTIC);
                 });
-    }
-
-    public static class RethrowingValidator extends OxstsValidator {
-        // registered beside OxstsValidator it would report every issue of the later tests twice
-        @Override
-        public void register(EValidatorRegistrar registrar) {}
-
-        @Override
-        protected void handleExceptionDuringValidation(Throwable exception) {
-            throw new AssertionError("A check threw on the half-parsed model", exception);
-        }
     }
 }

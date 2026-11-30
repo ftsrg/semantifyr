@@ -175,7 +175,8 @@ public class OxstsUtils {
         return argument.getExpression();
     }
 
-    // By name, so a call resolved against a base declaration also binds the redefinition's parameters.
+    // By name, so a call resolved against a base declaration also binds the redefinition's parameters; a positional
+    // argument after a named one binds nothing.
     public static Argument getArgumentFor(List<Argument> arguments, ParameterDeclaration parameter, int position) {
         for (var argument : arguments) {
             var named = argument.getParameter();
@@ -183,17 +184,30 @@ public class OxstsUtils {
                 return argument;
             }
         }
-        if (position >= 0
-                && position < arguments.size()
-                && arguments.get(position).getParameter() == null) {
-            return arguments.get(position);
+        if (position < 0 || position >= arguments.size()) {
+            return null;
         }
-        return null;
+        for (var index = 0; index <= position; index++) {
+            if (arguments.get(index).getParameter() != null) {
+                return null;
+            }
+        }
+        return arguments.get(position);
     }
 
+    // The primary of a navigation, an indexing or a call that is written is written too.
     public static boolean isWriteExpression(Expression expression) {
-        return expression.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
-                || expression.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+        EObject current = expression;
+        while (current.eContainer() instanceof PostfixUnaryExpression postfix && postfix.getPrimary() == current) {
+            current = postfix;
+        }
+        return current.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
+                || current.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+    }
+
+    public static boolean isClassLevelVariable(EObject element) {
+        return element instanceof VariableDeclaration
+                && (element.eContainer() instanceof ClassDeclaration || element.eContainer() instanceof InlinedOxsts);
     }
 
     public static VariableDeclaration requireVariableReference(EObject expression) {

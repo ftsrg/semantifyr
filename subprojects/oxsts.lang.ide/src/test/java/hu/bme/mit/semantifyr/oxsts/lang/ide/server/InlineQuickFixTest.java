@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import hu.bme.mit.semantifyr.oxsts.lang.ide.MarkedText;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.OxstsLanguageServerTest;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import java.util.Comparator;
 import java.util.List;
 import org.eclipse.lsp4j.CodeAction;
@@ -54,7 +54,7 @@ class InlineQuickFixTest extends OxstsLanguageServerTest {
                         }
                     }
                 }
-                """, OxstsValidator.COULD_BE_INLINE, "Make inline");
+                """, OxstsIssueCodes.COULD_BE_INLINE, "Make inline");
 
         assertThat(fixed).isEqualTo(TRAFFIC_LIGHT + """
 
@@ -86,7 +86,7 @@ class InlineQuickFixTest extends OxstsLanguageServerTest {
                         }
                     }
                 }
-                """, OxstsValidator.COULD_BE_INLINE, "Make inline");
+                """, OxstsIssueCodes.COULD_BE_INLINE, "Make inline");
 
         assertThat(fixed).isEqualTo(TRAFFIC_LIGHT + """
 
@@ -105,7 +105,7 @@ class InlineQuickFixTest extends OxstsLanguageServerTest {
     @Test
     void inlineAsConstantReplacesAnArithmeticConstantByItsValue() throws Exception {
         var fixed = applyQuickFix(
-                COUNTER.formatted("<|>2 * 3 + 1"), OxstsValidator.CONSTANT_EXPRESSION, "Inline as constant");
+                COUNTER.formatted("<|>2 * 3 + 1"), OxstsIssueCodes.CONSTANT_EXPRESSION, "Inline as constant");
 
         assertThat(fixed).isEqualTo(COUNTER.formatted("7"));
     }
@@ -113,7 +113,7 @@ class InlineQuickFixTest extends OxstsLanguageServerTest {
     @Test
     void inlineAsConstantWritesANegativeValueAsANegatedLiteral() throws Exception {
         var fixed =
-                applyQuickFix(COUNTER.formatted("<|>1 - 4"), OxstsValidator.CONSTANT_EXPRESSION, "Inline as constant");
+                applyQuickFix(COUNTER.formatted("<|>1 - 4"), OxstsIssueCodes.CONSTANT_EXPRESSION, "Inline as constant");
 
         assertThat(fixed).isEqualTo(COUNTER.formatted("-3"));
     }
@@ -130,7 +130,7 @@ class InlineQuickFixTest extends OxstsLanguageServerTest {
                         open := <|>1 < 2
                     }
                 }
-                """, OxstsValidator.CONSTANT_EXPRESSION, "Inline as constant");
+                """, OxstsIssueCodes.CONSTANT_EXPRESSION, "Inline as constant");
 
         assertThat(fixed).isEqualTo("""
                 package example::gate

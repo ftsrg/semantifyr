@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
@@ -128,7 +128,7 @@ public class PackageScopingTest {
         assertThat(validatedFirst.getIssues()).isEmpty();
         assertThat(validatedSecond.getIssues()).singleElement().satisfies(issue -> {
             assertThat(issue.getSeverity()).isEqualTo(Severity.WARNING);
-            assertThat(issue.getCode()).isEqualTo(OxstsValidator.DECLARED_IN_ANOTHER_FILE);
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.DECLARED_IN_ANOTHER_FILE);
             assertThat(issue.getLineNumber()).isEqualTo(2);
             assertThat(issue.getMessage())
                     .isEqualTo("'example::house::Lamp' is also declared in "
@@ -376,7 +376,7 @@ public class PackageScopingTest {
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.AMBIGUOUS_REFERENCE);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.AMBIGUOUS_REFERENCE);
                     assertThat(issue.getLineNumber()).isEqualTo(5);
                     assertThat(issue.getMessage())
                             .isEqualTo("Ambiguous reference 'Lamp': it names both example::lights::Lamp and"
@@ -411,7 +411,7 @@ public class PackageScopingTest {
         var validatedStreet = validate(street);
 
         validatedStreet.assertHasValidationIssue(
-                OxstsValidator.AMBIGUOUS_REFERENCE, "example::street::Lamp and example::lights::Lamp");
+                OxstsIssueCodes.AMBIGUOUS_REFERENCE, "example::street::Lamp and example::lights::Lamp");
     }
 
     @Test

@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.CallValidator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import org.eclipse.emf.ecore.util.EcoreUtil;
@@ -56,7 +56,7 @@ public class HalfWrittenCallValidationTest {
         EcoreUtil.resolveAll(oxstsPackage);
         assertThat(oxstsPackage.eResource().getErrors()).isNotEmpty();
 
-        var validator = injector.getInstance(OxstsValidator.class);
+        var validator = injector.getInstance(CallValidator.class);
         var calls = EcoreUtil2.eAllOfType(oxstsPackage, CallSuffixExpression.class);
         assertThat(calls).isNotEmpty();
         for (var call : calls) {

@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -47,35 +47,35 @@ public class ArgumentListValidationTest {
     void parameterNamedTwiceIsRejectedAtTheSecondArgument() {
         var source = COUNTER.formatted("inline add(first = 1, first = 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "first = 2");
+        assertOnlyErrorAt(source, OxstsIssueCodes.PARAMETER_BOUND_TWICE, "first = 2");
     }
 
     @Test
     void parameterBoundByPositionAndByNameIsRejectedAtTheNamedArgument() {
         var source = COUNTER.formatted("inline add(1, first = 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "first = 2");
+        assertOnlyErrorAt(source, OxstsIssueCodes.PARAMETER_BOUND_TWICE, "first = 2");
     }
 
     @Test
     void positionalArgumentAfterANamedOneIsRejected() {
         var source = COUNTER.formatted("inline add(second = 1, 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "2)");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "2)");
     }
 
     @Test
     void positionalArgumentBetweenNamedOnesIsRejected() {
         var source = COUNTER.formatted("inline add(first = 1, 2, second = 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "2, second");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "2, second");
     }
 
     @Test
     void requiredParameterLeftUnboundBesideNamedOptionalOnesIsRejected() {
         var parsedPackage = parseHelper.parse(COUNTER.formatted("inline add(second = 2)"), CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "first");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "first");
     }
 
     @Test
@@ -88,7 +88,7 @@ public class ArgumentListValidationTest {
                 }
                 """;
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
     }
 
     @Test
@@ -101,7 +101,7 @@ public class ArgumentListValidationTest {
                 }
                 """;
 
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "second = 2");
+        assertOnlyErrorAt(source, OxstsIssueCodes.PARAMETER_BOUND_TWICE, "second = 2");
     }
 
     private void assertOnlyErrorAt(String source, String code, String argumentText) {
