@@ -6,19 +6,13 @@
 
 package hu.bme.mit.semantifyr
 
-import hu.bme.mit.semantifyr.gradle.BackendRunService
+import hu.bme.mit.semantifyr.gradle.backendRunService
 
 plugins {
     id("hu.bme.mit.semantifyr.jvm")
 }
 
-val backendRuns = providers.gradleProperty("backendRuns").map {
-    it.toInt()
-}.orElse(1)
-
-val backendRunServiceProvider = gradle.sharedServices.registerIfAbsent("backendRunService", BackendRunService::class) {
-    maxParallelUsages = backendRuns
-}
+val backendRunServiceProvider = backendRunService()
 
 testing {
     suites {
