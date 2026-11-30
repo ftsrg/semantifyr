@@ -492,16 +492,19 @@ public class DeclarationValidationTest {
     }
 
     @Test
-    void variableWithoutATypeIsRejected() {
+    void variableWithoutATypeTakesTheTypeOfItsInitialValue() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Holder {
                 var count := 0
+                redefine tran {
+                    count := true
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.VARIABLE_WITH_IMPLICIT_TYPE, 3);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
