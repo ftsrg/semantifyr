@@ -333,7 +333,6 @@ class SessionVerificationManagerTest {
                     twoRunning.complete(Unit)
                 }
                 release.await()
-                running.decrementAndGet()
                 result(VerificationKind.Verify)
             }
         }

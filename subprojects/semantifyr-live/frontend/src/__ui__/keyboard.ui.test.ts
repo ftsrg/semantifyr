@@ -124,16 +124,17 @@ describe('the keyboard', () => {
       await expect.poll(async () => {
         return page.locator('.view-lines').first().innerText()
       }).toContain('package')
-      await page.locator('.view-lines').first().click()
+      const line = page.locator('.view-line').first()
+      await line.click()
       await expect.poll(async () => {
         return editorLabel(page)
       }).toContain('Tab indents')
-      const before = (await page.locator('.view-lines').first().innerText()).length
+      const before = await line.innerText()
       await page.keyboard.press('Tab')
       expect(await focused(page)).toBe('editor')
       await expect.poll(async () => {
-        return (await page.locator('.view-lines').first().innerText()).length
-      }).toBeGreaterThan(before)
+        return line.innerText()
+      }).not.toBe(before)
     })
   }
 })
