@@ -169,4 +169,117 @@ class CastInliningTest : InliningTestBase() {
         }
     }
 
+    @Test
+    fun `a cast of a compile-time value of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_constant
+                @VerificationCase
+                class Case {
+                    var count: int := 0
+                    tran take(static anything: any) {
+                        count := anything as int
+                    }
+                    redefine tran {
+                        inline take(true)
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertThatThrownBy {
+                inlineAll(it)
+            }.isInstanceOf(IllegalStateException::class.java)
+        }
+    }
+
+    @Test
+    fun `a cast of a data feature whose value is of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_data_feature
+                @VerificationCase
+                class Case {
+                    refers anything: any = true
+                    var count: int := 0
+                    redefine tran {
+                        count := anything as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertThatThrownBy {
+                inlineAll(it)
+            }.isInstanceOf(IllegalStateException::class.java)
+        }
+    }
+
+    @Test
+    fun `a cast of an instance feature to a class its instance is not is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_instance_feature
+                class Base {
+                }
+                class Left : Base {
+                }
+                class Right : Base {
+                }
+                @VerificationCase
+                class Case {
+                    contains left: Left[1]
+                    refers base: Base = left
+                    redefine tran {
+                        var narrowed: Right[0..1] := nothing
+                        narrowed := base as Right
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertThatThrownBy {
+                inlineAll(it)
+            }.isInstanceOf(IllegalStateException::class.java)
+        }
+    }
+
+    @Test
+    fun `a cast of an instance feature to the class of its instance is erased`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_fitting_instance_feature
+                class Base {
+                }
+                class Left : Base {
+                }
+                @VerificationCase
+                class Case {
+                    contains left: Left[1]
+                    refers base: Base = left
+                    redefine tran {
+                        var narrowed: Left[0..1] := nothing
+                        narrowed := base as Left
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            val inlined = inlineAll(it).inlinedOxsts
+            assertThat(inlined.eAllOfType<CastExpression>().toList()).isEmpty()
+        }
+    }
+
 }
