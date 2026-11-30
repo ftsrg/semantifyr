@@ -27,7 +27,6 @@ public class CallAnalysis {
     @Inject
     private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
 
-    // null for a half-written navigation, which carries its own syntax or linking diagnostic
     public NamedElement calledDeclaration(CallSuffixExpression call) {
         if (call.getPrimary() instanceof NavigationSuffixExpression navigation
                 && (navigation.getMember() == null || navigation.getMember().eIsProxy())) {
@@ -36,8 +35,6 @@ public class CallAnalysis {
         return metaConstantExpressionEvaluatorProvider.evaluate(call.getPrimary());
     }
 
-    // the feature, variable or parameter a call navigates through, null when there is none or its size does not
-    // evaluate
     public CallHolder holder(CallSuffixExpression call) {
         if (!(call.getPrimary() instanceof NavigationSuffixExpression navigation)) {
             return null;

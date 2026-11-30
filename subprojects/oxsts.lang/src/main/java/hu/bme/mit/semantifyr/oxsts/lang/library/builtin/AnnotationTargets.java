@@ -21,7 +21,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.util.Tuples;
 
-// An annotation's target is the `DeclarationKind` its `@Target` names in the library.
 public class AnnotationTargets {
 
     private static final String CACHE_KEY =
@@ -66,7 +65,6 @@ public class AnnotationTargets {
     @Inject
     private ConstantExpressionEvaluatorProvider constantExpressionEvaluatorProvider;
 
-    // null for an annotation that may go anywhere
     public Target targetOf(AnnotationDeclaration declaration) {
         return cache.get(Tuples.create(CACHE_KEY, declaration), declaration.eResource(), () -> {
             return computeTargetOf(declaration);

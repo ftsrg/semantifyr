@@ -42,12 +42,10 @@ public class WriteTargetAnalysis {
         return current;
     }
 
-    // null for a literal or another value that names no declaration
     public NamedElement writtenDeclaration(Expression target) {
         return declarationOf(withoutIndexing(target));
     }
 
-    // null for a slot, a literal or another value that names no declaration
     public NamedElement declarationOf(Expression expression) {
         try {
             return metaConstantExpressionEvaluatorProvider.evaluate(expression);

@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 
-// The argument lists of calls and annotations, which bind alike.
 public abstract class ArgumentListValidator extends ComposedOxstsValidator {
 
     @Inject
