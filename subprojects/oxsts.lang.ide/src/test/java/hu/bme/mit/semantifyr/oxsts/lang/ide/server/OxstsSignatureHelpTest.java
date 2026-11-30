@@ -69,4 +69,26 @@ class OxstsSignatureHelpTest extends OxstsLanguageServerTest {
         });
         assertThat(signatureHelp.getActiveParameter()).isEqualTo(0);
     }
+
+    @Test
+    void signatureHelpMarksAStaticParameter() throws Exception {
+        var signatureHelp = signatureHelp("""
+                tran repeat(color: LightColor, static times: int) {
+                    inline light.blink(color, times)
+                }
+
+                tran blinkRed() {
+                    inline repeat(LightColor::Red, <|>2)
+                }
+                """);
+
+        assertThat(signatureHelp.getSignatures()).singleElement().satisfies(signature -> {
+            assertThat(signature.getLabel()).isEqualTo("repeat(color: LightColor, static times: int)");
+            assertThat(signature.getParameters())
+                    .extracting(parameter -> {
+                        return parameterLabel(signature.getLabel(), parameter);
+                    })
+                    .containsExactly("color: LightColor", "static times: int");
+        });
+    }
 }

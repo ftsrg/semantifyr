@@ -19,12 +19,12 @@ class Port {
         return event.isRaised
     }
 
-    tran setInputEvent(event: Event) {
+    tran setInputEvent(static event: Event) {
         event.isRaised := true
     }
 
     @Trace
-    tran setOutputEvent(event: Event) {
+    tran setOutputEvent(static event: Event) {
         event.isRaised := true
     }
 
@@ -58,7 +58,7 @@ class Port {
     }
 
     @Trace
-    tran raiseInputEvent(event: Event) {
+    tran raiseInputEvent(static event: Event) {
         event.isRaised := true
     }
 
@@ -66,7 +66,7 @@ class Port {
     tran receiveInputMessage(event: Event) {
     }
 
-    tran transferOutputEvents(target: Port) {
+    tran transferOutputEvents(static target: Port) {
         inline for (event in outputEvents) {
             inline for (targetEvent in target.inputEvents) {
                 inline if (event.declaration == targetEvent.declaration) {

@@ -96,7 +96,7 @@ public class UnsupportedFeatureTest {
         var parsedPackage = parseHelper.parse(WORKERS + """
             class Team {
                 contains workers: Worker[0..*]
-                tran stepAll(all: Worker[0..*]) {
+                tran stepAll(static all: Worker[0..*]) {
                     inline for (worker in all) {
                         inline worker.step()
                     }
