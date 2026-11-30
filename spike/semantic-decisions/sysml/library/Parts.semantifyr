@@ -103,3 +103,5 @@ class Flow {
         }
     }
 }
+
+class SuccessionFlow : Flow

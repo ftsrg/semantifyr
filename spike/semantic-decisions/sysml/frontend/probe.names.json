@@ -1,5 +1,5 @@
 {
-    "modelHash": "fnv1a64:ff332bf1a24bc4ae",
+    "modelHash": "fnv1a64:541f1bbf7572de4e",
     "package": "semantifyr::sysml::model",
     "tick": {
         "value": "1",
@@ -303,6 +303,23 @@
         {
             "sysml": "SuccessionListenerHears::#1::#0::#0",
             "oxsts": "SuccessionListenerHears.objective.requirement1.constraint1"
+        },
+        {
+            "sysml": "ConjugatedListenerHearsTheEnvironment",
+            "oxsts": "ConjugatedListenerHearsTheEnvironment"
+        },
+        {
+            "sysml": "ConjugatedListenerHearsTheEnvironment::system",
+            "oxsts": "ConjugatedListenerHearsTheEnvironment.system",
+            "type": "Listener"
+        },
+        {
+            "sysml": "ConjugatedListenerHearsTheEnvironment::#1::#0",
+            "oxsts": "ConjugatedListenerHearsTheEnvironment.objective.requirement1"
+        },
+        {
+            "sysml": "ConjugatedListenerHearsTheEnvironment::#1::#0::#0",
+            "oxsts": "ConjugatedListenerHearsTheEnvironment.objective.requirement1.constraint1"
         }
     ]
 }

@@ -3,6 +3,10 @@ package semantifyr::sysml::ports
 import semantifyr::sysml::items
 
 abstract class Port {
+    refers inItems: Item[0..*]
+    refers outItems: Item[0..*]
+    refers acceptedItems: Item[0..*]
+
     var incomingItem: Item[0..1] := nothing
     var outgoingItem: Item[0..1] := nothing
 
@@ -66,8 +70,17 @@ abstract class Port {
         outgoingItem := nothing
     }
 
+    // the environment offers only the items the port accepts, by their exact type
     tran havocIncomingItem() {
-        havoc(incomingItem)
+        choice {
+            incomingItem := nothing
+        } or {
+            inline for choice (item in acceptedItems) {
+                incomingItem := item
+            } else {
+                incomingItem := nothing
+            }
+        }
     }
 
     tran havocOutgoingItem() {
@@ -75,5 +88,10 @@ abstract class Port {
     }
 }
 
-class NormalPort : Port
-class ConjugatedPort : Port
+class NormalPort : Port {
+    redefine refers acceptedItems: Item[0..*] = inItems
+}
+
+class ConjugatedPort : Port {
+    redefine refers acceptedItems: Item[0..*] = outItems
+}

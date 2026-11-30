@@ -13,6 +13,14 @@ class Constraint : Expression {
     redefine prop evaluate(): bool {
         return requiredConstraint.evaluate() as bool
     }
+
+    redefine prop holds(): bool {
+        return requiredConstraint.holds()
+    }
+
+    redefine prop negationHolds(): bool {
+        return requiredConstraint.negationHolds()
+    }
 }
 
 class Requirement : Constraint {
@@ -23,6 +31,14 @@ class Requirement : Constraint {
 
     redefine prop evaluate(): bool {
         return checkedConstraint.evaluate() as bool
+    }
+
+    redefine prop holds(): bool {
+        return checkedConstraint.holds()
+    }
+
+    redefine prop negationHolds(): bool {
+        return checkedConstraint.negationHolds()
     }
 }
 
@@ -41,6 +57,6 @@ class VerificationCaseDefinition {
     }
 
     redefine prop {
-        return objective.evaluate()
+        return objective.holds()
     }
 }

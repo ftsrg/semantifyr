@@ -250,3 +250,17 @@ class SuccessionListenerHears : VerificationCaseDefinition {
         }
     }
 }
+
+@VerificationCase
+class ConjugatedListenerHearsTheEnvironment : VerificationCaseDefinition {
+    contains system: Listener[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Heard
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,3609 @@
+package semantifyr::sysml::model
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::attributes
+import semantifyr::sysml::states
+import semantifyr::sysml::parts
+import semantifyr::sysml::ports
+import semantifyr::sysml::items
+import semantifyr::sysml::actions
+import semantifyr::sysml::triggers
+import semantifyr::sysml::verification
+
+class EventE : Item
+
+global containment global_EventE: EventE[1]
+
+class EventF : Item
+
+global containment global_EventF: EventF[1]
+
+class EventG : Item
+
+global containment global_EventG: EventG[1]
+
+class MessageM : Item
+
+global containment global_MessageM: MessageM[1]
+
+class PortE : NormalPort
+
+class ConjugatedPortE : ConjugatedPort
+
+class PortFG : NormalPort
+
+class ConjugatedPortFG : ConjugatedPort
+
+class PortMOut : NormalPort
+
+class ConjugatedPortMOut : ConjugatedPort
+
+class PortEFOut : NormalPort
+
+class ConjugatedPortEFOut : ConjugatedPort
+
+class EntryActionModel : Part {
+    contains entered: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains S1: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = entered
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = S1
+        }
+    }
+}
+
+class ExitActionModel : Part {
+    contains exited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains S1: State subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = exited
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+        contains S2: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = S1
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = S1
+            redefine refers to: StateNode = S2
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class TransitionDoActionModel : Part {
+    contains actionFired: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains S1: State subsets states
+        contains S2: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = S1
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = S1
+            redefine refers to: StateNode = S2
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+            redefine contains action: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = actionFired
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+class HierarchicalEntryModel : Part {
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            contains Inner: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Inner
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+    }
+}
+
+class HierarchicalExitModel : Part {
+    contains outerExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = outerExited
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains S1: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = S1
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Outer
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class TransitionPriorityModel : Part {
+    contains innerFired: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains outerFired: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            contains Inner: State subsets states
+            contains InnerDone: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Inner
+            }
+            contains transition1: Transition subsets transitions {
+                redefine refers from: StateNode = Inner
+                redefine refers to: StateNode = InnerDone
+                redefine contains acceptAction: AcceptItemAction {
+                    redefine refers viaPort: Port = input
+                    redefine refers payload: Item = global_EventE
+                }
+                redefine contains action: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = innerFired
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+            }
+        }
+        contains OuterDone: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Outer
+            redefine refers to: StateNode = OuterDone
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+            redefine contains action: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = outerFired
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+class ParallelRegionsModel : Part {
+    contains input: PortFG subsets ports
+    contains Behaviour: ExhibitedParallelState redefines exhibitState {
+        contains R1: State subsets states {
+            contains A: State subsets states
+            contains B: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = A
+            }
+            contains transition1: Transition subsets transitions {
+                redefine refers from: StateNode = A
+                redefine refers to: StateNode = B
+                redefine contains acceptAction: AcceptItemAction {
+                    redefine refers viaPort: Port = input
+                    redefine refers payload: Item = global_EventF
+                }
+            }
+        }
+        contains R2: State subsets states {
+            contains C: State subsets states
+            contains D: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = C
+            }
+            contains transition1: Transition subsets transitions {
+                redefine refers from: StateNode = C
+                redefine refers to: StateNode = D
+                redefine contains acceptAction: AcceptItemAction {
+                    redefine refers viaPort: Port = input
+                    redefine refers payload: Item = global_EventG
+                }
+            }
+        }
+    }
+}
+
+class TimeoutTransitionModel : Part {
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Waiting: State subsets states
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Waiting
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Waiting
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptTimeoutAction {
+                redefine refers afterTime: int = 1
+            }
+        }
+    }
+}
+
+class SimultaneousDeadlinesModel : Part {
+    contains left: TimeoutTransitionModel subsets parts
+    contains right: TimeoutTransitionModel subsets parts
+}
+
+class GuardedTransitionModel : Part {
+    contains counter: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Counting: State subsets states
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Counting
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Counting
+            redefine refers to: StateNode = Counting
+            redefine contains guard: Guard {
+                redefine contains expression: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+            redefine contains action: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = counter
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = counter
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                }
+            }
+        }
+        contains transition2: Transition subsets transitions {
+            redefine refers from: StateNode = Counting
+            redefine refers to: StateNode = Done
+            redefine contains guard: Guard {
+                redefine contains expression: GreaterThanOrEqualsOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+        }
+    }
+}
+
+class SenderPartModel : Part {
+    contains output: PortMOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Sent: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Sent
+            redefine contains action: CompositeAction {
+                contains send1: SendItemAction subsets children {
+                    redefine refers viaPort: Port = output
+                    redefine refers payload: Item = global_MessageM
+                }
+            }
+        }
+    }
+}
+
+class ReceiverPartModel : Part {
+    contains received: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: ConjugatedPortMOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Got: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = received
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Got
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_MessageM
+            }
+        }
+    }
+}
+
+class ItemFlowModel : Part {
+    contains sender: SenderPartModel subsets parts
+    contains receiver: ReceiverPartModel subsets parts
+    contains flow1: Flow subsets flows {
+        redefine refers source: Port = sender.output
+        redefine refers target: Port = receiver.input
+    }
+}
+
+class CrossHierarchyTransitionModel : Part {
+    contains middleExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains outerExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains otherEntered: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains deepEntered: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = outerExited
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains Middle: State subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = middleExited
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+                contains Inner: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = Inner
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Middle
+            }
+        }
+        contains Other: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = otherEntered
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains Deep: State subsets states {
+                redefine contains entryAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = deepEntered
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Deep
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Outer
+            redefine refers to: StateNode = Other
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class ExitActionOrderModel : Part {
+    contains step: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains innerExitStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains middleExitStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains outerExitStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = outerExitStep
+                    redefine contains expression: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = step
+                    }
+                }
+                contains assignment2: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = step
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = step
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                }
+            }
+            contains Middle: State subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = middleExitStep
+                        redefine contains expression: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = step
+                        }
+                    }
+                    contains assignment2: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = step
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = step
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 1
+                            }
+                        }
+                    }
+                }
+                contains Inner: State subsets states {
+                    redefine contains exitAction: CompositeAction {
+                        contains assignment1: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = innerExitStep
+                            redefine contains expression: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = step
+                            }
+                        }
+                        contains assignment2: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = step
+                            redefine contains expression: PlusOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = step
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 1
+                                }
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = Inner
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Middle
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Outer
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class EntryActionOrderModel : Part {
+    contains step: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains targetEntryStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains middleEntryStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains innerEntryStep: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Source: State subsets states
+        contains Target: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = targetEntryStep
+                    redefine contains expression: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = step
+                    }
+                }
+                contains assignment2: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = step
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = step
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                }
+            }
+            contains Middle: State subsets states {
+                redefine contains entryAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = middleEntryStep
+                        redefine contains expression: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = step
+                        }
+                    }
+                    contains assignment2: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = step
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = step
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 1
+                            }
+                        }
+                    }
+                }
+                contains Inner: State subsets states {
+                    redefine contains entryAction: CompositeAction {
+                        contains assignment1: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = innerEntryStep
+                            redefine contains expression: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = step
+                            }
+                        }
+                        contains assignment2: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = step
+                            redefine contains expression: PlusOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = step
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 1
+                                }
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = Inner
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Middle
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Source
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Source
+            redefine refers to: StateNode = Target
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class ParallelStateExitModel : Part {
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            contains R1: State subsets states {
+                contains R1On: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = R1On
+                }
+            }
+            contains R2: State subsets states {
+                contains R2On: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = R2On
+                }
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Running
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class ParallelNestedInSequentialModel : Part {
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            contains Inner: ParallelState subsets states {
+                contains P1: State subsets states {
+                    contains P1A: State subsets states
+                    contains initial1: Transition subsets transitions {
+                        redefine refers from: StateNode = start
+                        redefine refers to: StateNode = P1A
+                    }
+                }
+                contains P2: State subsets states {
+                    contains P2A: State subsets states
+                    contains initial1: Transition subsets transitions {
+                        redefine refers from: StateNode = start
+                        redefine refers to: StateNode = P2A
+                    }
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Inner
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Outer
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class SpontaneousTransitionModel : Part {
+    contains transitioned: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains S1: State subsets states
+        contains S2: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = S1
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = S1
+            redefine refers to: StateNode = S2
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: LiteralBooleanExpression {
+                    redefine refers value: bool = true
+                }
+            }
+            redefine contains action: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = transitioned
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+class GuardedSpontaneousTransitionModel : Part {
+    contains counter: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Incrementing: State subsets states
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Incrementing
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Incrementing
+            redefine refers to: StateNode = Incrementing
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+            redefine contains action: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = counter
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = counter
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                }
+            }
+        }
+        contains transition2: Transition subsets transitions {
+            redefine refers from: StateNode = Incrementing
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: GreaterThanOrEqualsOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+        }
+    }
+}
+
+class ParallelStateRegionExitModel : Part {
+    contains parallelExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = parallelExited
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains R1: State subsets states {
+                contains A: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = A
+                }
+                contains transition1: Transition subsets transitions {
+                    redefine refers from: StateNode = A
+                    redefine refers to: StateNode = Done
+                    redefine contains acceptAction: AcceptItemAction {
+                        redefine refers viaPort: Port = input
+                        redefine refers payload: Item = global_EventE
+                    }
+                }
+            }
+            contains R2: State subsets states {
+                contains C: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = C
+                }
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+    }
+}
+
+class ParallelRegionExitActionModel : Part {
+    contains regionExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains idleExited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            contains R1: State subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = regionExited
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+                contains A: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = A
+                }
+            }
+            contains R2: State subsets states {
+                contains C: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = C
+                }
+            }
+        }
+        contains Other: State subsets states {
+            contains Idle: ParallelState subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = idleExited
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+                contains R3: State subsets states {
+                    contains E: State subsets states
+                    contains initial1: Transition subsets transitions {
+                        redefine refers from: StateNode = start
+                        redefine refers to: StateNode = E
+                    }
+                }
+            }
+            contains Busy: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Busy
+            }
+        }
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Running
+            redefine refers to: StateNode = Other
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+        contains transition2: Transition subsets transitions {
+            redefine refers from: StateNode = Other
+            redefine refers to: StateNode = Done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class ExhibitedStateEntryActionModel : Part {
+    contains entered: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains enteredBeforeS1: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        redefine contains entryAction: CompositeAction {
+            contains assignment1: AssignmentAction subsets children {
+                redefine refers attribute: Attribute = entered
+                redefine contains expression: LiteralBooleanExpression {
+                    redefine refers value: bool = true
+                }
+            }
+        }
+        contains S1: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = enteredBeforeS1
+                    redefine contains expression: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = entered
+                    }
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = S1
+        }
+    }
+}
+
+class ParallelExitOrderModel : Part {
+    contains order: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            redefine contains exitAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 5
+                        }
+                    }
+                }
+            }
+            contains R1: State subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = order
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: MultiplicationOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = order
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 10
+                                }
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 2
+                            }
+                        }
+                    }
+                }
+                contains A: State subsets states {
+                    redefine contains exitAction: CompositeAction {
+                        contains assignment1: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = order
+                            redefine contains expression: PlusOperatorExpression {
+                                redefine contains left: MultiplicationOperatorExpression {
+                                    redefine contains left: AttributeReferenceExpression {
+                                        redefine refers attribute: Attribute = order
+                                    }
+                                    redefine contains right: LiteralIntegerExpression {
+                                        redefine refers value: int = 10
+                                    }
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 1
+                                }
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = A
+                }
+                contains transition1: Transition subsets transitions {
+                    redefine refers from: StateNode = A
+                    redefine refers to: StateNode = Done
+                    redefine contains acceptAction: AcceptItemAction {
+                        redefine refers viaPort: Port = input
+                        redefine refers payload: Item = global_EventE
+                    }
+                    redefine contains action: CompositeAction {
+                        contains assignment1: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = order
+                            redefine contains expression: PlusOperatorExpression {
+                                redefine contains left: MultiplicationOperatorExpression {
+                                    redefine contains left: AttributeReferenceExpression {
+                                        redefine refers attribute: Attribute = order
+                                    }
+                                    redefine contains right: LiteralIntegerExpression {
+                                        redefine refers value: int = 10
+                                    }
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 6
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            contains R2: State subsets states {
+                redefine contains exitAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = order
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: MultiplicationOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = order
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 10
+                                }
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 4
+                            }
+                        }
+                    }
+                }
+                contains C: State subsets states {
+                    redefine contains exitAction: CompositeAction {
+                        contains assignment1: AssignmentAction subsets children {
+                            redefine refers attribute: Attribute = order
+                            redefine contains expression: PlusOperatorExpression {
+                                redefine contains left: MultiplicationOperatorExpression {
+                                    redefine contains left: AttributeReferenceExpression {
+                                        redefine refers attribute: Attribute = order
+                                    }
+                                    redefine contains right: LiteralIntegerExpression {
+                                        redefine refers value: int = 10
+                                    }
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 3
+                                }
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = C
+                }
+            }
+        }
+        contains Done: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains assignment1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 7
+                        }
+                    }
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+    }
+}
+
+class RegionEntryActionModel : Part {
+    contains regionEntered: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            contains R1: State subsets states {
+                redefine contains entryAction: CompositeAction {
+                    contains assignment1: AssignmentAction subsets children {
+                        redefine refers attribute: Attribute = regionEntered
+                        redefine contains expression: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+                contains A: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = A
+                }
+            }
+            contains R2: State subsets states {
+                contains C: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = C
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+    }
+}
+
+class SharedItemModel : Part {
+    contains input: PortE subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Running: ParallelState subsets states {
+            contains R1: State subsets states {
+                contains A: State subsets states
+                contains B: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = A
+                }
+                contains transition1: Transition subsets transitions {
+                    redefine refers from: StateNode = A
+                    redefine refers to: StateNode = B
+                    redefine contains acceptAction: AcceptItemAction {
+                        redefine refers viaPort: Port = input
+                        redefine refers payload: Item = global_EventE
+                    }
+                }
+                contains transition2: Transition subsets transitions {
+                    redefine refers from: StateNode = B
+                    redefine refers to: StateNode = A
+                }
+            }
+            contains R2: State subsets states {
+                contains C: State subsets states
+                contains D: State subsets states
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = C
+                }
+                contains transition1: Transition subsets transitions {
+                    redefine refers from: StateNode = C
+                    redefine refers to: StateNode = D
+                    redefine contains acceptAction: AcceptItemAction {
+                        redefine refers viaPort: Port = input
+                        redefine refers payload: Item = global_EventE
+                    }
+                }
+                contains transition2: Transition subsets transitions {
+                    redefine refers from: StateNode = D
+                    redefine refers to: StateNode = C
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+    }
+}
+
+class InitSenderModel : Part {
+    contains output: PortMOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Sending: State subsets states {
+            redefine contains entryAction: CompositeAction {
+                contains send1: SendItemAction subsets children {
+                    redefine refers viaPort: Port = output
+                    redefine refers payload: Item = global_MessageM
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Sending
+        }
+    }
+}
+
+class InitSendModel : Part {
+    contains sender: InitSenderModel subsets parts
+    contains receiver: ReceiverPartModel subsets parts
+    contains flow1: Flow subsets flows {
+        redefine refers source: Port = sender.output
+        redefine refers target: Port = receiver.input
+    }
+}
+
+class LateReceiverModel : Part {
+    contains input: ConjugatedPortMOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Waiting: State subsets states
+        contains Ready: State subsets states
+        contains Got: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Waiting
+        }
+        contains transition2: Transition subsets transitions {
+            redefine refers from: StateNode = Waiting
+            redefine refers to: StateNode = Ready
+        }
+        contains transition3: Transition subsets transitions {
+            redefine refers from: StateNode = Ready
+            redefine refers to: StateNode = Got
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_MessageM
+            }
+        }
+    }
+}
+
+class LateReceiverFlowModel : Part {
+    contains sender: SenderPartModel subsets parts
+    contains receiver: LateReceiverModel subsets parts
+    contains flow1: Flow subsets flows {
+        redefine refers source: Port = sender.output
+        redefine refers target: Port = receiver.input
+    }
+}
+
+class ExhibitedDoneModel : Part {
+    contains input: PortE subsets ports
+    contains finished: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains exited: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        redefine contains exitAction: CompositeAction {
+            contains assignment1: AssignmentAction subsets children {
+                redefine refers attribute: Attribute = exited
+                redefine contains expression: LiteralBooleanExpression {
+                    redefine refers value: bool = true
+                }
+            }
+        }
+        contains Running: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Running
+            redefine refers to: StateNode = done
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+            redefine contains action: AssignmentAction {
+                redefine refers attribute: Attribute = finished
+                redefine contains expression: LiteralBooleanExpression {
+                    redefine refers value: bool = true
+                }
+            }
+        }
+    }
+}
+
+class CrossRegionEntryModel : Part {
+    contains input: PortE subsets ports
+    contains order: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Running: ParallelState subsets states {
+            redefine contains entryAction: AssignmentAction {
+                redefine refers attribute: Attribute = order
+                redefine contains expression: PlusOperatorExpression {
+                    redefine contains left: MultiplicationOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = order
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 10
+                        }
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 1
+                    }
+                }
+            }
+            contains Left: State subsets states {
+                redefine contains entryAction: AssignmentAction {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 4
+                        }
+                    }
+                }
+                contains Initial: State subsets states {
+                    redefine contains entryAction: AssignmentAction {
+                        redefine refers attribute: Attribute = order
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: MultiplicationOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = order
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 10
+                                }
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 9
+                            }
+                        }
+                    }
+                }
+                contains Target: State subsets states {
+                    redefine contains entryAction: AssignmentAction {
+                        redefine refers attribute: Attribute = order
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: MultiplicationOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = order
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 10
+                                }
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 5
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = Initial
+                }
+            }
+            contains Right: State subsets states {
+                redefine contains entryAction: AssignmentAction {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 2
+                        }
+                    }
+                }
+                contains Sibling: State subsets states {
+                    redefine contains entryAction: AssignmentAction {
+                        redefine refers attribute: Attribute = order
+                        redefine contains expression: PlusOperatorExpression {
+                            redefine contains left: MultiplicationOperatorExpression {
+                                redefine contains left: AttributeReferenceExpression {
+                                    redefine refers attribute: Attribute = order
+                                }
+                                redefine contains right: LiteralIntegerExpression {
+                                    redefine refers value: int = 10
+                                }
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 3
+                            }
+                        }
+                    }
+                }
+                contains initial1: Transition subsets transitions {
+                    redefine refers from: StateNode = start
+                    redefine refers to: StateNode = Sibling
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Running.Left.Target
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+    }
+}
+
+class DerivedAttributeModel : Part {
+    contains counter: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains doubled: DerivedAttribute subsets attributes {
+        redefine contains expression: MultiplicationOperatorExpression {
+            redefine contains left: AttributeReferenceExpression {
+                redefine refers attribute: Attribute = counter
+            }
+            redefine contains right: LiteralIntegerExpression {
+                redefine refers value: int = 2
+            }
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Counting: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Counting
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Counting
+            redefine refers to: StateNode = Counting
+            redefine contains guard: Guard {
+                redefine contains expression: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+            redefine contains action: AssignmentAction {
+                redefine refers attribute: Attribute = counter
+                redefine contains expression: PlusOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 1
+                    }
+                }
+            }
+        }
+    }
+}
+
+class UnvaluedAttributeModel : Part {
+    contains level: IntegerAttribute subsets attributes
+    contains flag: BooleanAttribute subsets attributes
+    contains initial: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 7
+        }
+    }
+}
+
+class DoubleSenderModel : Part {
+    contains output: PortEFOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Sent: State subsets states {
+            redefine contains entryAction: SendItemAction {
+                redefine refers viaPort: Port = output
+                redefine refers payload: Item = global_EventF
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Sent
+            redefine contains action: CompositeAction {
+                contains send1: SendItemAction subsets children {
+                    redefine refers viaPort: Port = output
+                    redefine refers payload: Item = global_EventE
+                }
+            }
+        }
+    }
+}
+
+class SlotReceiverModel : Part {
+    contains input: ConjugatedPortEFOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Waiting: State subsets states
+        contains GotE: State subsets states
+        contains GotF: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Waiting
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Waiting
+            redefine refers to: StateNode = GotE
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventE
+            }
+        }
+        contains transition2: Transition subsets transitions {
+            redefine refers from: StateNode = Waiting
+            redefine refers to: StateNode = GotF
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_EventF
+            }
+        }
+    }
+}
+
+class LastWinsModel : Part {
+    contains sender: DoubleSenderModel subsets parts
+    contains receiver: SlotReceiverModel subsets parts
+    contains flow1: Flow subsets flows {
+        redefine refers source: Port = sender.output
+        redefine refers target: Port = receiver.input
+    }
+}
+
+class TargetTransitionSourceModel : Part {
+    contains input: PortE subsets ports
+    contains visitedSecond: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains visitedThird: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Outer: State subsets states {
+            contains First: State subsets states
+            contains Second: State subsets states {
+                redefine contains entryAction: AssignmentAction {
+                    redefine refers attribute: Attribute = visitedSecond
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains Third: State subsets states {
+                redefine contains entryAction: AssignmentAction {
+                    redefine refers attribute: Attribute = visitedThird
+                    redefine contains expression: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = First
+            }
+            contains transition1: Transition subsets transitions {
+                redefine refers from: StateNode = First
+                redefine refers to: StateNode = Second
+                redefine contains acceptAction: AcceptItemAction {
+                    redefine refers viaPort: Port = input
+                    redefine refers payload: Item = global_EventE
+                }
+            }
+            contains transition2: Transition subsets transitions {
+                redefine refers from: StateNode = Second
+                redefine refers to: StateNode = Third
+                redefine contains acceptAction: AcceptItemAction {
+                    redefine refers viaPort: Port = input
+                    redefine refers payload: Item = global_EventE
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Outer
+        }
+    }
+}
+
+class EntryTransitionsModel : Part {
+    contains isInitOff: BooleanAttribute subsets attributes {
+        redefine contains initialValue: LiteralBooleanExpression {
+            redefine refers value: bool = false
+        }
+    }
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Device: State subsets states {
+            contains Off: State subsets states
+            contains On: State subsets states
+            contains initial1: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = Off
+                redefine contains guard: Guard {
+                    redefine contains expression: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = isInitOff
+                    }
+                }
+            }
+            contains initial2: Transition subsets transitions {
+                redefine refers from: StateNode = start
+                redefine refers to: StateNode = On
+                redefine contains guard: Guard {
+                    redefine contains expression: UnaryNotExpression {
+                        redefine contains operand: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = isInitOff
+                        }
+                    }
+                }
+            }
+        }
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Device
+        }
+    }
+}
+
+@VerificationCase
+class EntryActionFiresOnActivationTestCase : VerificationCaseDefinition {
+    contains system: EntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.entered
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class EntryFlagAlwaysSetWhileStateIsActiveTestCase : VerificationCaseDefinition {
+    contains system: EntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.S1
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.entered
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExitActionFiresOnDeactivationTestCase : VerificationCaseDefinition {
+    contains system: ExitActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.exited
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExitFlagAlwaysSetWhenSuccessorIsActiveTestCase : VerificationCaseDefinition {
+    contains system: ExitActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.S2
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.exited
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DoActionFiresOnTransitionTestCase : VerificationCaseDefinition {
+    contains system: TransitionDoActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.actionFired
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DoActionAlwaysFiredWhenTargetIsActiveTestCase : VerificationCaseDefinition {
+    contains system: TransitionDoActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.S2
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.actionFired
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CompositeEntryActivatesInitialSubstateTestCase : VerificationCaseDefinition {
+    contains system: HierarchicalEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Outer.Inner
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CompositeActiveAlwaysImpliesSubstateActiveTestCase : VerificationCaseDefinition {
+    contains system: HierarchicalEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Outer
+                        }
+                        redefine contains right: UnaryNotExpression {
+                            redefine contains operand: IsStateActiveExpression {
+                                redefine refers state: AbstractState = system.Behaviour.Outer.Inner
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CompositeExitReachesDoneStateTestCase : VerificationCaseDefinition {
+    contains system: HierarchicalExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CompositeExitFiresExitActionTestCase : VerificationCaseDefinition {
+    contains system: HierarchicalExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.outerExited
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExitActionAlwaysFiredWhenDoneIsActiveTestCase : VerificationCaseDefinition {
+    contains system: HierarchicalExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.outerExited
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TransitionsHaveBottomUpPriorityTestCase : VerificationCaseDefinition {
+    contains system: TransitionPriorityModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.innerFired
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InnerDoneReachableWithBottomUpPriorityTestCase : VerificationCaseDefinition {
+    contains system: TransitionPriorityModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Outer.InnerDone
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OuterTransitionFiresAfterInnerExhaustedTestCase : VerificationCaseDefinition {
+    contains system: TransitionPriorityModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.outerFired
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OuterTransitionBlockedWhileInnerEnabledTestCase : VerificationCaseDefinition {
+    contains system: TransitionPriorityModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Outer.Inner
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.outerFired
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OuterDoneAlwaysImpliesInnerFiredFirstTestCase : VerificationCaseDefinition {
+    contains system: TransitionPriorityModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.OuterDone
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.innerFired
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class FirstParallelRegionAdvancesIndependentlyTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.R1.B
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SecondParallelRegionAdvancesIndependentlyTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.R2.D
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class BothParallelRegionsCanAdvanceSimultaneouslyTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.R1.B
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.R2.D
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class RegionSubstatesAreMutuallyExclusiveTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.R1.A
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.R1.B
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TimeoutTransitionFiresAfterDelayTestCase : VerificationCaseDefinition {
+    contains system: TimeoutTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class WaitingAndDoneAreMutuallyExclusiveTestCase : VerificationCaseDefinition {
+    contains system: TimeoutTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Waiting
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SimultaneousDeadlinesFireInDifferentStepsTestCase : VerificationCaseDefinition {
+    contains system: SimultaneousDeadlinesModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.left.Behaviour.Done
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.right.Behaviour.Waiting
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class GuardConditionGatesTransitionTestCase : VerificationCaseDefinition {
+    contains system: GuardedTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class GuardAccumulatesCounterTestCase : VerificationCaseDefinition {
+    contains system: GuardedTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: GreaterThanOrEqualsOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DoneNotReachableBeforeGuardSatisfiedTestCase : VerificationCaseDefinition {
+    contains system: GuardedTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: LessThanOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.counter
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 3
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ItemFlowDeliversToReceiverTestCase : VerificationCaseDefinition {
+    contains system: ItemFlowModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.receiver.Behaviour.Got
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ReceiverAttributeSetByItemFlowTestCase : VerificationCaseDefinition {
+    contains system: ItemFlowModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.receiver.received
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ReceivedFlagAlwaysSetWhenGotIsActiveTestCase : VerificationCaseDefinition {
+    contains system: ItemFlowModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.receiver.Behaviour.Got
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.receiver.received
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ThreeLevelDeepInitialStateReachableTestCase : VerificationCaseDefinition {
+    contains system: CrossHierarchyTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Outer.Middle.Inner
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossHierarchyTransitionReachesTwoLevelDeepStateTestCase : VerificationCaseDefinition {
+    contains system: CrossHierarchyTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Other.Deep
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossHierarchyExitActionsFireAtAllLevelsTestCase : VerificationCaseDefinition {
+    contains system: CrossHierarchyTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.middleExited
+                        }
+                        redefine contains right: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                    redefine contains right: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.outerExited
+                        }
+                        redefine contains right: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossHierarchyEntryActionsFireAtAllLevelsTestCase : VerificationCaseDefinition {
+    contains system: CrossHierarchyTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.otherEntered
+                        }
+                        redefine contains right: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                    redefine contains right: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.deepEntered
+                        }
+                        redefine contains right: LiteralBooleanExpression {
+                            redefine refers value: bool = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OuterAndOtherAreMutuallyExclusiveTestCase : VerificationCaseDefinition {
+    contains system: CrossHierarchyTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Outer
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Other
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InnerExitActionFiresBeforeMiddleExitActionTestCase : VerificationCaseDefinition {
+    contains system: ExitActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.innerExitStep
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.middleExitStep
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class MiddleExitActionFiresBeforeOuterExitActionTestCase : VerificationCaseDefinition {
+    contains system: ExitActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.middleExitStep
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.outerExitStep
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class MiddleNeverExitsBeforeInnerTestCase : VerificationCaseDefinition {
+    contains system: ExitActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: LessThanOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.middleExitStep
+                        }
+                        redefine contains right: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.innerExitStep
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OuterNeverExitsBeforeMiddleTestCase : VerificationCaseDefinition {
+    contains system: ExitActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: LessThanOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.outerExitStep
+                        }
+                        redefine contains right: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.middleExitStep
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class OutermostEntryActionFiresBeforeMiddleEntryActionTestCase : VerificationCaseDefinition {
+    contains system: EntryActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.targetEntryStep
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.middleEntryStep
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class MiddleEntryActionFiresBeforeInnermostEntryActionTestCase : VerificationCaseDefinition {
+    contains system: EntryActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.middleEntryStep
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.innerEntryStep
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class MiddleNeverEntersBeforeTargetTestCase : VerificationCaseDefinition {
+    contains system: EntryActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: LessThanOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.middleEntryStep
+                        }
+                        redefine contains right: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.targetEntryStep
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InnerNeverEntersBeforeMiddleTestCase : VerificationCaseDefinition {
+    contains system: EntryActionOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: LessThanOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.innerEntryStep
+                        }
+                        redefine contains right: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.middleEntryStep
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class BothParallelRegionsActiveBeforeExitTestCase : VerificationCaseDefinition {
+    contains system: ParallelStateExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Running.R1.R1On
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Running.R2.R2On
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ParallelStateCanBeExitedTestCase : VerificationCaseDefinition {
+    contains system: ParallelStateExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class AllParallelRegionsDeactivatedOnExitTestCase : VerificationCaseDefinition {
+    contains system: ParallelStateExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.R1.R1On
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ParallelRegionsActiveInsideSequentialStateTestCase : VerificationCaseDefinition {
+    contains system: ParallelNestedInSequentialModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Outer.Inner.P1.P1A
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Outer.Inner.P2.P2A
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SequentialStateWithNestedParallelExitableTestCase : VerificationCaseDefinition {
+    contains system: ParallelNestedInSequentialModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DoneAndNestedParallelSubstatesAreMutuallyExclusiveTestCase : VerificationCaseDefinition {
+    contains system: ParallelNestedInSequentialModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Outer.Inner.P1.P1A
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SpontaneousTransitionReachesTargetTestCase : VerificationCaseDefinition {
+    contains system: SpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.S2
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SpontaneousTransitionDoActionFiresTestCase : VerificationCaseDefinition {
+    contains system: SpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.transitioned
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SpontaneousDoActionAlwaysFiredWhenTargetIsActiveTestCase : VerificationCaseDefinition {
+    contains system: SpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.S2
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.transitioned
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class GuardedSpontaneousTransitionReachesDoneTestCase : VerificationCaseDefinition {
+    contains system: GuardedSpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class GuardedSpontaneousCounterReachesThresholdTestCase : VerificationCaseDefinition {
+    contains system: GuardedSpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: GreaterThanOrEqualsOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.counter
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 3
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class GuardedSpontaneousDoneNotReachableBeforeThresholdTestCase : VerificationCaseDefinition {
+    contains system: GuardedSpontaneousTransitionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: LessThanOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.counter
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 3
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class RegionTransitionFiresParallelExitActionTestCase : VerificationCaseDefinition {
+    contains system: ParallelStateRegionExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.parallelExited
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class RegionTransitionLeavesEveryRegionTestCase : VerificationCaseDefinition {
+    contains system: ParallelStateRegionExitModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.R2.C
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class RegionExitActionFiresWhenParallelStateExitsTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionExitActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.regionExited
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InactiveParallelStateExitActionNeverFiresTestCase : VerificationCaseDefinition {
+    contains system: ParallelRegionExitActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.idleExited
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateEntryActionFiresTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedStateEntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.entered
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateEntryActionPrecedesSubstateTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedStateEntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.S1
+                        }
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.enteredBeforeS1
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ParallelExitReachesDoneTestCase : VerificationCaseDefinition {
+    contains system: ParallelExitOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Done
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ParallelExitRunsExitsBeforeEffectTestCase : VerificationCaseDefinition {
+    contains system: ParallelExitOrderModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Done
+                        }
+                    }
+                    redefine contains right: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.order
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1234567
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class RegionEntryActionFiresTestCase : VerificationCaseDefinition {
+    contains system: RegionEntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.regionEntered
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ItemFiresOneRegionPerStepTestCase : VerificationCaseDefinition {
+    contains system: SharedItemModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.R1.B
+                        }
+                        redefine contains right: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.R2.D
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class FirstRegionConsumesItemTestCase : VerificationCaseDefinition {
+    contains system: SharedItemModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Running.R1.B
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class SecondRegionConsumesItemTestCase : VerificationCaseDefinition {
+    contains system: SharedItemModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Running.R2.D
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InitSendArrivesTestCase : VerificationCaseDefinition {
+    contains system: InitSendModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.receiver.Behaviour.Got
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class UnacceptedItemIsDroppedTestCase : VerificationCaseDefinition {
+    contains system: LateReceiverFlowModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.receiver.Behaviour.Got
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ObjectiveConstraintReachableTestCase : VerificationCaseDefinition {
+    contains system: EntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint1: Eventually subsets requiredConstraints {
+            redefine contains body: EqualityOperatorExpression {
+                redefine contains left: AttributeReferenceExpression {
+                    redefine refers attribute: Attribute = system.entered
+                }
+                redefine contains right: LiteralBooleanExpression {
+                    redefine refers value: bool = true
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ObjectiveConstraintCheckedViolated : VerificationCaseDefinition {
+    contains system: EntryActionModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint1: MustAlways subsets requiredConstraints {
+            redefine contains body: EqualityOperatorExpression {
+                redefine contains left: AttributeReferenceExpression {
+                    redefine refers attribute: Attribute = system.entered
+                }
+                redefine contains right: LiteralBooleanExpression {
+                    redefine refers value: bool = false
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateActiveUntilDoneTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedDoneModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.finished
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateInactiveAfterDoneTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedDoneModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.finished
+                        }
+                    }
+                    redefine contains right: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateReachesDoneTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedDoneModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateExitActionRunsAtDoneTestCase : VerificationCaseDefinition {
+    contains system: ExhibitedDoneModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.exited
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class ExhibitedStateStaysActiveViolated : VerificationCaseDefinition {
+    contains system: ExhibitedDoneModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossRegionEntryReachesTargetTestCase : VerificationCaseDefinition {
+    contains system: CrossRegionEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Running.Left.Target
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossRegionEntryEntersSiblingRegionTestCase : VerificationCaseDefinition {
+    contains system: CrossRegionEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.Left.Target
+                        }
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Running.Right.Sibling
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossRegionEntryRunsEntriesInOrderTestCase : VerificationCaseDefinition {
+    contains system: CrossRegionEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.Left.Target
+                        }
+                    }
+                    redefine contains right: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.order
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 12345
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class CrossRegionEntryInitialDescentViolated : VerificationCaseDefinition {
+    contains system: CrossRegionEntryModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: OrOperatorExpression {
+                    redefine contains left: UnaryNotExpression {
+                        redefine contains operand: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Running.Left.Target
+                        }
+                    }
+                    redefine contains right: EqualityOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.order
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 12495
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DerivedAttributeFollowsItsExpressionTestCase : VerificationCaseDefinition {
+    contains system: DerivedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.doubled
+                    }
+                    redefine contains right: MultiplicationOperatorExpression {
+                        redefine contains left: AttributeReferenceExpression {
+                            redefine refers attribute: Attribute = system.counter
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 2
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DerivedAttributeChangesTestCase : VerificationCaseDefinition {
+    contains system: DerivedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.doubled
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 6
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class DerivedAttributeConstantViolated : VerificationCaseDefinition {
+    contains system: DerivedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.doubled
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 0
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class UnvaluedAttributeMayStartAboveZeroTestCase : VerificationCaseDefinition {
+    contains system: UnvaluedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: GreaterThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.level
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 0
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class UnvaluedAttributeMayStartBelowZeroTestCase : VerificationCaseDefinition {
+    contains system: UnvaluedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: LessThanOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.level
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 0
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class UnvaluedBooleanMayStartTrueTestCase : VerificationCaseDefinition {
+    contains system: UnvaluedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.flag
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class UnvaluedBooleanMayStartFalseTestCase : VerificationCaseDefinition {
+    contains system: UnvaluedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.flag
+                    }
+                    redefine contains right: LiteralBooleanExpression {
+                        redefine refers value: bool = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class InitialValueHoldsViolated : VerificationCaseDefinition {
+    contains system: UnvaluedAttributeModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: EqualityOperatorExpression {
+                    redefine contains left: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.initial
+                    }
+                    redefine contains right: LiteralIntegerExpression {
+                        redefine refers value: int = 8
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class LastItemOnOneSlotIsAcceptedTestCase : VerificationCaseDefinition {
+    contains system: LastWinsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.receiver.Behaviour.GotF
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class EarlierItemOnOneSlotIsNeverAcceptedTestCase : VerificationCaseDefinition {
+    contains system: LastWinsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.receiver.Behaviour.GotE
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TargetTransitionLeavesPreviousStateTestCase : VerificationCaseDefinition {
+    contains system: TargetTransitionSourceModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: MustAlways subsets requiredConstraints {
+                redefine contains body: UnaryNotExpression {
+                    redefine contains operand: AndOperatorExpression {
+                        redefine contains left: IsStateActiveExpression {
+                            redefine refers state: AbstractState = system.Behaviour.Outer.Third
+                        }
+                        redefine contains right: EqualityOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = system.visitedSecond
+                            }
+                            redefine contains right: LiteralBooleanExpression {
+                                redefine refers value: bool = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TargetTransitionLeavesLaterStateUnreachable : VerificationCaseDefinition {
+    contains system: TargetTransitionSourceModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.Behaviour.Outer.Second
+                    }
+                    redefine contains right: AttributeReferenceExpression {
+                        redefine refers attribute: Attribute = system.visitedThird
+                    }
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class EntryTransitionsEnterOpenGuardTestCase : VerificationCaseDefinition {
+    contains system: EntryTransitionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Device.On
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class EntryTransitionsEnterClosedGuardUnreachable : VerificationCaseDefinition {
+    contains system: EntryTransitionsModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains requirement1: Constraint subsets verifiedRequirements {
+            contains constraint1: Eventually subsets requiredConstraints {
+                redefine contains body: IsStateActiveExpression {
+                    redefine refers state: AbstractState = system.Behaviour.Device.Off
+                }
+            }
+        }
+    }
+}

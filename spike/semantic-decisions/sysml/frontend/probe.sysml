@@ -116,3 +116,12 @@ verification def SuccessionListenerHears {
         }
     }
 }
+
+verification def ConjugatedListenerHearsTheEnvironment {
+    subject system : Listener;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.Heard)) }
+        }
+    }
+}

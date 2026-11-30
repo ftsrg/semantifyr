@@ -2,6 +2,15 @@ package semantifyr::sysml::expressions
 
 abstract class Expression {
     abstract prop evaluate(): any
+
+    // an expression read as a constraint without a temporal operator must always hold
+    prop holds(): bool {
+        return AG (evaluate() as bool)
+    }
+
+    prop negationHolds(): bool {
+        return AG !(evaluate() as bool)
+    }
 }
 
 abstract class LiteralExpression : Expression
@@ -103,6 +112,14 @@ class UnaryNotExpression : UnaryOperatorExpression {
     redefine prop evaluate(): bool {
         return !operand.evaluate()
     }
+
+    redefine prop holds(): bool {
+        return operand.negationHolds()
+    }
+
+    redefine prop negationHolds(): bool {
+        return operand.holds()
+    }
 }
 
 class UnaryPlusExpression : UnaryOperatorExpression {
@@ -125,10 +142,26 @@ class Eventually : TemporalOperatorExpression {
     redefine prop evaluate(): any {
         return EF body.evaluate()
     }
+
+    redefine prop holds(): bool {
+        return EF (body.evaluate() as bool)
+    }
+
+    redefine prop negationHolds(): bool {
+        return AG !(body.evaluate() as bool)
+    }
 }
 
 class MustAlways : TemporalOperatorExpression {
     redefine prop evaluate(): any {
         return AG body.evaluate()
+    }
+
+    redefine prop holds(): bool {
+        return AG (body.evaluate() as bool)
+    }
+
+    redefine prop negationHolds(): bool {
+        return EF !(body.evaluate() as bool)
     }
 }
