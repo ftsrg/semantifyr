@@ -140,7 +140,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
       }}
     >
       <Popover.Trigger className="button button-small button-quiet documents-button" title="Read-only documents" aria-label="Read-only documents">
-        <Icon name="book" size="small" />
+        <Icon name="file" size="small" />
         <span className="documents-button-label">Documents</span>
         <Icon name="chevron-down" size="small" />
       </Popover.Trigger>
