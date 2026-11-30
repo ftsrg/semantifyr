@@ -21,10 +21,6 @@ export interface Settings {
   verificationPortfolioId: string | null
   validationPortfolioId: string
   autoValidate: boolean
-  sidePanelOpen: boolean
-  sidePanelWidth: number
-  resultsPanelOpen: boolean
-  resultsPanelHeight: number
   // the results column of the desktop shell; a size of 0 is the layout's default
   resultsColumnWidth: number
   caseListHeight: number
@@ -36,10 +32,6 @@ const SettingsKeys = {
   verificationPortfolioId: 'semantifyr-verification-portfolio',
   validationPortfolioId: 'semantifyr-validation-portfolio',
   autoValidate: 'semantifyr-auto-validate',
-  sidePanelOpen: 'semantifyr-right-panel-open',
-  sidePanelWidth: 'semantifyr-right-pane-width',
-  resultsPanelOpen: 'semantifyr-verification-panel-open',
-  resultsPanelHeight: 'semantifyr-verification-panel-height',
   resultsColumnWidth: 'semantifyr-results-column-width',
   caseListHeight: 'semantifyr-case-list-height',
   resultsColumnCollapsed: 'semantifyr-results-column-collapsed',
@@ -65,10 +57,6 @@ function readSettings(): Settings {
     verificationPortfolioId: verificationPortfolioId === '' ? null : verificationPortfolioId,
     validationPortfolioId: readPersistedString(SettingsKeys.validationPortfolioId, DEFAULT_VALIDATION_PORTFOLIO_ID),
     autoValidate: readPersistedBool(SettingsKeys.autoValidate, true),
-    sidePanelOpen: readPersistedBool(SettingsKeys.sidePanelOpen, false),
-    sidePanelWidth: readPersistedSize(SettingsKeys.sidePanelWidth, 480),
-    resultsPanelOpen: readPersistedBool(SettingsKeys.resultsPanelOpen, true),
-    resultsPanelHeight: readPersistedSize(SettingsKeys.resultsPanelHeight, 220),
     resultsColumnWidth: readPersistedSize(SettingsKeys.resultsColumnWidth, 0),
     caseListHeight: readPersistedSize(SettingsKeys.caseListHeight, 0),
     resultsColumnCollapsed: readPersistedBool(SettingsKeys.resultsColumnCollapsed, false),
@@ -80,10 +68,6 @@ function writeSettings(settings: Settings): void {
   persistString(SettingsKeys.verificationPortfolioId, settings.verificationPortfolioId ?? '')
   persistString(SettingsKeys.validationPortfolioId, settings.validationPortfolioId)
   persistBool(SettingsKeys.autoValidate, settings.autoValidate)
-  persistBool(SettingsKeys.sidePanelOpen, settings.sidePanelOpen)
-  persistSize(SettingsKeys.sidePanelWidth, settings.sidePanelWidth)
-  persistBool(SettingsKeys.resultsPanelOpen, settings.resultsPanelOpen)
-  persistSize(SettingsKeys.resultsPanelHeight, settings.resultsPanelHeight)
   persistSize(SettingsKeys.resultsColumnWidth, settings.resultsColumnWidth)
   persistSize(SettingsKeys.caseListHeight, settings.caseListHeight)
   persistBool(SettingsKeys.resultsColumnCollapsed, settings.resultsColumnCollapsed)

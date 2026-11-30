@@ -196,7 +196,6 @@ export function seedLive(seed: Seed): Seeded {
     disconnect: () => {
       return Promise.resolve()
     },
-    refreshCases: () => {},
     verifyAll: () => {},
     verifyCase: () => {},
     cancelVerification: () => {},
