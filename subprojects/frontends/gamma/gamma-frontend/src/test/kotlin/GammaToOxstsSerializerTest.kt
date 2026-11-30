@@ -1642,27 +1642,6 @@ class GammaToOxstsSerializerTest {
                     """.trimIndent(),
                 ),
                 Arguments.of(
-                    "an initial transition to 'Nested' in another region",
-                    """
-                        package test
-                        statechart Machine {
-                            region Main {
-                                initial MainInitial
-                                state Outer {
-                                    region Inner {
-                                        state Nested
-                                    }
-                                }
-                            }
-                            transition from MainInitial to Nested
-                        }
-                    """.trimIndent(),
-                ),
-                Arguments.of(
-                    "a transition from 'Left' to 'Right' between orthogonal regions",
-                    model("OrthogonalRegionTransition.gamma"),
-                ),
-                Arguments.of(
                     "an anonymous record type",
                     """
                         package test

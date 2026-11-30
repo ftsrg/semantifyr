@@ -311,6 +311,314 @@ class GammaValidatorTest {
     }
 
     @Test
+    fun `a channel connects ports of the same interface`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Greeting {
+                    in event hello
+                }
+                interface Farewell {
+                    in event bye
+                }
+                interface Conversation extends Greeting, Farewell
+                statechart Host [
+                    port guests : provides Conversation
+                ] {
+                }
+                statechart Guest [
+                    port host : requires Greeting
+                ] {
+                }
+                sync Visit {
+                    component host : Host
+                    component guest : Guest
+                    channel [host.guests] -o)- [guest.host]
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.CHANNEL, GammaValidator.CHANNEL_ACROSS_INTERFACES)
+    }
+
+    @Test
+    fun `a channel to a port of an unresolved interface is not compared`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Greeting {
+                    in event hello
+                }
+                statechart Host [
+                    port guests : provides Missing
+                ] {
+                }
+                statechart Guest [
+                    port host : requires Greeting
+                ] {
+                }
+                sync Visit {
+                    component host : Host
+                    component guest : Guest
+                    channel [host.guests] -o)- [guest.host]
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.CHANNEL, GammaValidator.CHANNEL_ACROSS_INTERFACES)
+    }
+
+    @Test
+    fun `a transition does not lead between orthogonal regions`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Control {
+                    in event start
+                }
+                statechart Machine [
+                    port control : provides Control
+                ] {
+                    region Main {
+                        initial MainInitial
+                        state Outer {
+                            region First {
+                                initial FirstInitial
+                                state Left
+                            }
+                            region Second {
+                                initial SecondInitial
+                                state Right
+                            }
+                        }
+                    }
+                    transition from MainInitial to Outer
+                    transition from FirstInitial to Left
+                    transition from SecondInitial to Right
+                    transition from Left to Right when control.start
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.TRANSITION, GammaValidator.TRANSITION_BETWEEN_ORTHOGONAL_REGIONS)
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.TRANSITION, GammaValidator.INITIAL_TRANSITION_TO_ANOTHER_REGION)
+    }
+
+    @Test
+    fun `an initial transition leads into its own region`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                statechart Machine {
+                    region Main {
+                        initial MainInitial
+                        state Outer {
+                            region Inner {
+                                state Nested
+                            }
+                        }
+                    }
+                    transition from MainInitial to Nested
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.TRANSITION, GammaValidator.INITIAL_TRANSITION_TO_ANOTHER_REGION)
+    }
+
+    @Test
+    fun `a transition between a state and its nested state is not between orthogonal regions`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Control {
+                    in event start
+                }
+                statechart Machine [
+                    port control : provides Control
+                ] {
+                    region Main {
+                        initial MainInitial
+                        state Outer {
+                            region Inner {
+                                initial InnerInitial
+                                state Nested
+                            }
+                        }
+                    }
+                    transition from MainInitial to Outer
+                    transition from InnerInitial to Nested
+                    transition from Outer to Nested when control.start
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.TRANSITION, GammaValidator.TRANSITION_BETWEEN_ORTHOGONAL_REGIONS)
+    }
+
+    private fun eventPassing(
+        samplesEvent: String,
+        signalsEvent: String,
+        passing: String,
+    ): GammaRoot {
+        return parseHelper.parse(
+            """
+                package test
+                interface Samples {
+                    $samplesEvent
+                }
+                interface Signals {
+                    $signalsEvent
+                }
+                statechart Receiver [
+                    port signals : provides Signals
+                ] {
+                }
+                adapter Buffered of component receiver : Receiver [
+                    port samples : provides Samples
+                ] {
+                    when any / run
+                    queue messages (priority = 1, capacity = 1) {
+                        $passing
+                    }
+                }
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `an event passing from any event of a port leads to any event of a port`() {
+        val model = eventPassing("in event first", "in event first", "samples.any -> signals.first")
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.EVENT_PASSING_TARGET_KIND)
+    }
+
+    @Test
+    fun `an event passing from an event leads to an event`() {
+        val model = eventPassing("in event first", "in event first", "samples.first -> signals.any")
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.EVENT_PASSING_TARGET_KIND)
+    }
+
+    @Test
+    fun `an event passing keeps the number of parameters`() {
+        val model = eventPassing("in event first(value : integer)", "in event first", "samples.first -> signals.first")
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing keeps the types of parameters`() {
+        val model = eventPassing("in event first(value : integer)", "in event first(value : boolean)", "samples.first -> signals.first")
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing keeps the declared types of record parameters`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                type Reading : record {
+                    value : integer
+                }
+                type Sample : record {
+                    value : integer
+                }
+                interface Samples {
+                    in event first(sample : Sample)
+                }
+                interface Signals {
+                    in event first(reading : Reading)
+                }
+                statechart Receiver [
+                    port signals : provides Signals
+                ] {
+                }
+                adapter Buffered of component receiver : Receiver [
+                    port samples : provides Samples
+                ] {
+                    when any / run
+                    queue messages (priority = 1, capacity = 1) {
+                        samples.first -> signals.first
+                    }
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing to an unresolved event is not compared`() {
+        val model = eventPassing("in event first(value : integer)", "in event first", "samples.first -> signals.missing")
+
+        validationTestHelper.assertNoIssue(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing between any events pairs the input events of the ports in order`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Samples {
+                    in event first(value : integer)
+                    in event second
+                }
+                interface Signals {
+                    in event first
+                    in event second(value : integer)
+                }
+                statechart Receiver [
+                    port signals : provides Signals
+                ] {
+                }
+                adapter Buffered of component receiver : Receiver [
+                    port samples : provides Samples
+                ] {
+                    when any / run
+                    queue messages (priority = 1, capacity = 2) {
+                        samples.any -> signals.any
+                    }
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertError(model, GammaPackage.Literals.EVENT_PASSING, GammaValidator.INCOMPATIBLE_EVENT_PASSING)
+    }
+
+    @Test
+    fun `an event passing between any events of ports with the same parameters is accepted`() {
+        val model = parseHelper.parse(
+            """
+                package test
+                interface Samples {
+                    in event first(value : integer)
+                    in event second
+                }
+                interface Signals {
+                    in event start(count : integer)
+                    in event stop
+                }
+                statechart Receiver [
+                    port signals : provides Signals
+                ] {
+                }
+                adapter Buffered of component receiver : Receiver [
+                    port samples : provides Samples
+                ] {
+                    when any / run
+                    queue messages (priority = 1, capacity = 2) {
+                        samples.any -> signals.any
+                    }
+                }
+            """.trimIndent(),
+        )
+
+        validationTestHelper.assertNoErrors(model)
+    }
+
+    @Test
     fun `a required port is on a channel or in a binding, never both`() {
         val model = channelledComposite(
             "cascade",
