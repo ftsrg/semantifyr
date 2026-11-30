@@ -10,9 +10,8 @@ on:
         type: string
         required: true
       tag:
-        description: Empty deploys the tag staging runs.
         type: string
-        default: ''
+        required: true
       url:
         type: string
         required: true
@@ -45,12 +44,11 @@ jobs:
           INSTANCE: ${{ inputs.instance }}
           TAG: ${{ inputs.tag }}
         run: |
-          tag=${TAG:-$(ssh fured status semantifyr-live-staging)}
           release="$RUNNER_TEMP/release"
           mkdir "$release"
           cp deploy/live/compose.yaml "$release"
           cp .github/scripts/deploy-live-instance.sh "$release/deploy.sh"
-          tar -C "$release" -cz compose.yaml deploy.sh | ssh fured deploy "$INSTANCE" "$tag"
+          tar -C "$release" -cz compose.yaml deploy.sh | ssh fured deploy "$INSTANCE" "$TAG"
 
   smoke-test:
     name: Smoke test ${{ inputs.instance }}
