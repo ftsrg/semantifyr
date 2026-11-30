@@ -106,7 +106,8 @@ class ServerSettingsTest {
     void applyingAPayloadReplacesAllSettings() {
         ServerSettings settings = new ServerSettings();
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
-        settings.apply(ServerSettingsPayload.withArtifactsLocation(ArtifactsLocation.WORKSPACE));
+        settings.apply(new ServerSettingsPayload(
+                null, null, null, new ServerSettingsPayload.Artifacts(ArtifactsLocation.WORKSPACE, null), null));
         // the second apply omits the portfolio / timeout, so they are back to the defaults
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));

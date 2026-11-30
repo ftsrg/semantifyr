@@ -67,13 +67,6 @@ public class WorkManager {
         languageClient.notifyProgress(new ProgressParams(token, Either.forLeft(end)));
     }
 
-    public void reportProgressOnWork(Either<String, Integer> token, String message, int percentage) {
-        var progress = new WorkDoneProgressReport();
-        progress.setMessage(message);
-        progress.setPercentage(percentage);
-        languageClient.notifyProgress(new ProgressParams(token, Either.forLeft(progress)));
-    }
-
     public void reportProgressOnWork(Either<String, Integer> token, String message) {
         var progress = new WorkDoneProgressReport();
         progress.setMessage(message);
