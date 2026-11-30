@@ -13,17 +13,10 @@ export type ExampleLanguage =
   | 'gamma'
   | 'oxsts';
 
-export type ExpectedVerdict =
-  | 'Passed'
-  | 'Failed'
-  | 'Unknown';
-
 export interface PageModel {
   language: ExampleLanguage;
-  file: string;
   text: string;
   compressedModel: string;
-  verdicts: Readonly<Record<string, ExpectedVerdict>>;
 }
 
 interface Props {
