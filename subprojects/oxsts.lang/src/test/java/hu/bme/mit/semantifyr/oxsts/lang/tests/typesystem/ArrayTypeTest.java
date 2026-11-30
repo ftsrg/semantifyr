@@ -208,8 +208,6 @@ public class ArrayTypeTest {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .extracting(Issue::getCode, Issue::getLineNumber)
-                .containsExactly(
-                        tuple(OxstsIssueCodes.TYPE_MISMATCH, 7),
-                        tuple(OxstsIssueCodes.TYPE_MISMATCH, 8));
+                .containsExactly(tuple(OxstsIssueCodes.TYPE_MISMATCH, 7), tuple(OxstsIssueCodes.TYPE_MISMATCH, 8));
     }
 }

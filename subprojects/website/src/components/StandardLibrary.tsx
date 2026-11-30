@@ -9,7 +9,7 @@ import { Fragment } from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
-type Kind = 'package' | 'datatype' | 'class' | 'annotation';
+type Kind = 'package' | 'datatype' | 'enum' | 'class' | 'annotation';
 
 interface TocItem {
   value: string;
@@ -27,11 +27,19 @@ interface Declaration {
 const DECLARATION: [Kind, RegExp][] = [
   ['package', /^package\s+(\w+)/],
   ['datatype', /^extern\s+datatype\s+(\w+)/],
+  ['enum', /^enum\s+(\w+)/],
   ['class', /^(?:abstract\s+)?class\s+(\w+)/],
   ['annotation', /^annotation\s+(\w+)/],
 ];
 
 const SECTIONS: { kind: Kind; title: string; heading: (name: string) => string }[] = [
+  {
+    kind: 'enum',
+    title: 'Enums',
+    heading: (name) => {
+      return name;
+    },
+  },
   {
     kind: 'class',
     title: 'Classes',
@@ -77,6 +85,7 @@ function parseLibrary(library: string): Declaration[] {
   const lines = library.replace(/\r\n/g, '\n').replace(/^\/\*[\s\S]*?SPDX-[\s\S]*?\*\/\s*/, '').split('\n');
   const declarations: Declaration[] = [];
   let comment: string[] | null = null;
+  let annotations: string[] = [];
   let index = 0;
   while (index < lines.length) {
     const line = lines[index] ?? '';
@@ -96,6 +105,12 @@ function parseLibrary(library: string): Declaration[] {
       }
       continue;
     }
+    // a declaration's annotations precede it, after its comment
+    if (line.startsWith('@')) {
+      annotations.push(line);
+      index += 1;
+      continue;
+    }
     let match: { kind: Kind; name: string } | null = null;
     for (const [kind, pattern] of DECLARATION) {
       const name = pattern.exec(line)?.[1];
@@ -109,7 +124,8 @@ function parseLibrary(library: string): Declaration[] {
     if (comment === null) {
       throw new Error(`standard.semantifyr declares ${match.name} without the comment that describes it`);
     }
-    const declarationLines = [line];
+    const declarationLines = [...annotations, line];
+    annotations = [];
     let depth = braceDepthOf(line);
     index += 1;
     while (depth > 0 && index < lines.length) {

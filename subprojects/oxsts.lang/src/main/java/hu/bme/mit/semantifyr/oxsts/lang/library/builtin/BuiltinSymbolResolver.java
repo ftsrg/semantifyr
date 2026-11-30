@@ -29,6 +29,9 @@ public class BuiltinSymbolResolver {
             BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("VerificationCase");
     public static final String VERIFICATION_CASE_SUMMARY_NAME = "summary";
 
+    public static final QualifiedName TARGET_ANNOTATION_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("Target");
+    public static final String TARGET_ANNOTATION_KIND_NAME = "kind";
+
     public static final QualifiedName TAG_ANNOTATION_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("Tag");
     public static final String TAG_ANNOTATION_CATEGORY_NAME = "category";
 
@@ -79,6 +82,14 @@ public class BuiltinSymbolResolver {
     public ParameterDeclaration verificationCaseAnnotationSummary(EObject context) {
         var verificationCase = verificationCaseAnnotation(context);
         return findInParameters(verificationCase, ParameterDeclaration.class, VERIFICATION_CASE_SUMMARY_NAME);
+    }
+
+    public AnnotationDeclaration targetAnnotation(EObject context) {
+        return findInBuiltin(context, AnnotationDeclaration.class, TARGET_ANNOTATION_NAME);
+    }
+
+    public ParameterDeclaration targetAnnotationKind(EObject context) {
+        return findInParameters(targetAnnotation(context), ParameterDeclaration.class, TARGET_ANNOTATION_KIND_NAME);
     }
 
     public AnnotationDeclaration tagAnnotation(EObject context) {
