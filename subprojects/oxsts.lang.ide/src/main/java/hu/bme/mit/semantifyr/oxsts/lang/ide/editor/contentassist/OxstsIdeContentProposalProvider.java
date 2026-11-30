@@ -466,7 +466,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         return switch (redefinition) {
             case TransitionDeclaration transition ->
                 declaration instanceof TransitionDeclaration inherited && inherited.getKind() == transition.getKind();
-            case PropertyDeclaration ignored -> declaration instanceof PropertyDeclaration;
+            case PropertyDeclaration _ -> declaration instanceof PropertyDeclaration;
             case FeatureDeclaration feature ->
                 declaration instanceof FeatureDeclaration inherited
                         && (inherited.getKind() == feature.getKind() || inherited.getKind() == FeatureKind.FEATURE);
@@ -489,7 +489,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     private String keyword(RedefinableDeclaration declaration) {
         return switch (declaration) {
             case TransitionDeclaration transition -> DeclarationSignatures.keyword(transition.getKind());
-            case PropertyDeclaration ignored -> "prop";
+            case PropertyDeclaration _ -> "prop";
             case FeatureDeclaration feature -> DeclarationSignatures.keyword(feature.getKind());
             default -> throw new IllegalArgumentException("Unexpected redefinable declaration " + declaration);
         };
@@ -506,8 +506,8 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
 
     private String body(RedefinableDeclaration declaration) {
         return switch (declaration) {
-            case TransitionDeclaration ignored -> " {\n\t\n}";
-            case PropertyDeclaration ignored -> " {\n\treturn \n}";
+            case TransitionDeclaration _ -> " {\n\t\n}";
+            case PropertyDeclaration _ -> " {\n\treturn \n}";
             default -> "";
         };
     }
@@ -518,8 +518,8 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
 
     private String kind(RedefinableDeclaration declaration) {
         return switch (declaration) {
-            case TransitionDeclaration ignored -> ContentAssistEntry.KIND_METHOD;
-            case PropertyDeclaration ignored -> ContentAssistEntry.KIND_FUNCTION;
+            case TransitionDeclaration _ -> ContentAssistEntry.KIND_METHOD;
+            case PropertyDeclaration _ -> ContentAssistEntry.KIND_FUNCTION;
             default -> ContentAssistEntry.KIND_PROPERTY;
         };
     }

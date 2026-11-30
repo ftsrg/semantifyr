@@ -275,6 +275,28 @@ class VerificationPortfolioStagedTest {
     }
 
     @Test
+    fun `a task listed in stages in a row whose first is skipped starts once, from the next stage that runs`() = runTest {
+        val backend = recording()
+        val (alpha, beta, gamma, delta) = tasks(backend, "alpha", "beta", "gamma", "delta")
+        val portfolio = portfolio {
+            stage("first", within(5.seconds), skippedUnder = 10.seconds) {
+                legs(alpha, beta)
+            }
+            stage("second", within(10.seconds)) {
+                legs(alpha, gamma)
+            }
+            stage("last") {
+                legs(delta)
+            }
+        }
+
+        portfolio.run(LimitedConcurrencyGate(2), 60.seconds)
+
+        assertThat(backend.starts).containsExactlyInAnyOrder("alpha@0s", "gamma@0s", "delta@10s")
+        assertThat(backend.directories).containsExactlyInAnyOrder("second/alpha", "second/gamma", "last/delta")
+    }
+
+    @Test
     fun `the tasks under unlessEndedOnItsOwn stay out when that task ended on its own`() = runTest {
         val backend = recording(
             "alpha" to Answer(1.seconds, VerificationVerdict.Inconclusive),

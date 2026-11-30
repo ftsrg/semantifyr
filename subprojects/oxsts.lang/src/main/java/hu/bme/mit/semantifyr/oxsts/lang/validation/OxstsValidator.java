@@ -369,7 +369,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
                             0,
                             REDEFINED_NOT_FOUND_ISSUE);
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 acceptError(
                         "No supertype declares a member named '" + NamingUtil.getName(redefinableDeclaration)
                                 + "' to redefine.",
@@ -401,7 +401,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
             RedefinableDeclaration redefined;
             try {
                 redefined = redefinitionHandler.getRedefinedDeclaration(redefinable);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException _) {
                 continue;
             }
             if (redefined != null) {
@@ -640,7 +640,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RangeEvaluation range;
         try {
             range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (range.getLowerBound() == 1 && range.getUpperBound() == 1) {
@@ -962,7 +962,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         try {
             var range = multiplicityRangeEvaluator.evaluate(typeSpec);
             return range != null && range.getLowerBound() == 0;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return false;
         }
     }
@@ -1278,7 +1278,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RedefinableDeclaration inherited;
         try {
             inherited = redefinitionHandler.getRedefinedDeclaration(declaration);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return;
         }
         if (inherited == null) {
@@ -1314,7 +1314,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RedefinableDeclaration inherited;
         try {
             inherited = redefinitionHandler.getRedefinedDeclaration(declaration);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (!(inherited instanceof ParametricDeclaration inheritedParametricDeclaration)) {
@@ -1385,7 +1385,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
     private NamedElement evaluateWriteTarget(Expression target) {
         try {
             return metaConstantExpressionEvaluatorProvider.evaluate(target);
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             return null;
         }
     }
@@ -1486,7 +1486,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         try {
             written = metaConstantExpressionEvaluatorProvider.evaluate(unwrapAssignmentTarget(target));
             modality = modalityEvaluatorProvider.evaluate(target);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (written instanceof VariableDeclaration variable
@@ -1555,7 +1555,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RangeEvaluation range;
         try {
             range = multiplicityRangeEvaluator.evaluate(feature.getTypeSpecification());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         var upperBound = range.getUpperBound();
@@ -1602,7 +1602,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RangeEvaluation range;
         try {
             range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         var upperBound = range.getUpperBound();
@@ -1625,7 +1625,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
                         + "' needs a holder of multiplicity "
                         + expectedText
                         + ", and '"
-                        + NamingUtil.getName((NamedElement) member)
+                        + NamingUtil.getName(member)
                         + "' is "
                         + multiplicityText(typeSpecification, range)
                         + hint
@@ -1807,7 +1807,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
             return modalityEvaluatorProvider.evaluate(expression) == Modality.CONSTANT
                     && !(typeEvaluatorProvider.evaluate(expression) instanceof InvalidTypeEvaluation)
                     && !(constantExpressionEvaluatorProvider.evaluate(expression) instanceof RangeEvaluation);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return false;
         }
     }
@@ -1884,7 +1884,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
                     || divisor instanceof RealEvaluation(double real) && real == 0.0) {
                 acceptError("The divisor is zero.", operator.getRight(), DIVISION_BY_ZERO);
             }
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             // a divisor that does not evaluate is assumed nonzero when the model runs
         }
     }
@@ -1979,6 +1979,21 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
         var leftClock = typeCompatibility.isClock(leftType, operator);
         var rightClock = typeCompatibility.isClock(rightType, operator);
+        if (leftClock || rightClock) {
+            checkClockComparison(operator, leftType, rightType, leftClock, rightClock);
+            return;
+        }
+        var adjustedLeftType = asArrayOfOne(left, leftType, rightType);
+        var adjustedRightType = asArrayOfOne(right, rightType, adjustedLeftType);
+        checkValueComparison(operator, adjustedLeftType, adjustedRightType);
+    }
+
+    private void checkClockComparison(
+            ComparisonOperator operator,
+            TypeEvaluation leftType,
+            TypeEvaluation rightType,
+            boolean leftClock,
+            boolean rightClock) {
         if (leftClock && rightClock) {
             acceptError(
                     "Two clocks cannot be compared; a clock is compared with an integer.",
@@ -1986,42 +2001,29 @@ public class OxstsValidator extends AbstractOxstsValidator {
                     INCORRECT_CLOCK_USE);
             return;
         }
-        if (leftClock || rightClock) {
-            var boundType = leftClock ? rightType : leftType;
-            var boundRange = boundType.getRange();
-            if ((boundRange != null && (boundRange.getLowerBound() != 1 || boundRange.getUpperBound() != 1))
-                    || typeCompatibility.unwrappedDomain(boundType) != builtinSymbolResolver.intDatatype(operator)) {
-                acceptError(
-                        "A clock is compared with an integer, found " + formatType(boundType) + ".",
-                        operator,
-                        INCORRECT_CLOCK_USE);
-            }
-            return;
+        var boundType = leftClock ? rightType : leftType;
+        var boundRange = boundType.getRange();
+        if ((boundRange != null && (boundRange.getLowerBound() != 1 || boundRange.getUpperBound() != 1))
+                || typeCompatibility.unwrappedDomain(boundType) != builtinSymbolResolver.intDatatype(operator)) {
+            acceptError(
+                    "A clock is compared with an integer, found " + formatType(boundType) + ".",
+                    operator,
+                    INCORRECT_CLOCK_USE);
         }
-        leftType = asArrayOfOne(left, leftType, rightType);
-        rightType = asArrayOfOne(right, rightType, leftType);
+    }
+
+    private void checkValueComparison(ComparisonOperator operator, TypeEvaluation leftType, TypeEvaluation rightType) {
         if (!typeCompatibility.isComparable(leftType, rightType, operator)) {
             acceptError(
                     "Cannot compare values of type " + formatType(leftType) + " and " + formatType(rightType) + ".",
                     operator,
                     TYPE_MISMATCH);
-        } else if ((leftType.getDomain() instanceof RecordDeclaration
-                        || rightType.getDomain() instanceof RecordDeclaration)
-                && (leftType instanceof NothingTypeEvaluation
-                        || rightType instanceof NothingTypeEvaluation
-                        || (operator.getOp() != ComparisonOp.EQ && operator.getOp() != ComparisonOp.NOT_EQ))) {
+        } else if (isInvalidRecordComparison(operator, leftType, rightType)) {
             acceptError(
                     "Records can only be compared with == and != to a record of the same type.",
                     operator,
                     TYPE_MISMATCH);
-        } else if ((isFixedSizeArray(leftType) || isFixedSizeArray(rightType))
-                && (!isFixedSizeArray(leftType)
-                        || !isFixedSizeArray(rightType)
-                        || (!leftType.getRange().isPerInstance()
-                                && !rightType.getRange().isPerInstance()
-                                && leftType.getRange().getUpperBound()
-                                        != rightType.getRange().getUpperBound())
-                        || (operator.getOp() != ComparisonOp.EQ && operator.getOp() != ComparisonOp.NOT_EQ))) {
+        } else if (isInvalidArrayComparison(operator, leftType, rightType)) {
             acceptError(
                     "Arrays can only be compared with == and != to an array of the same size.",
                     operator,
@@ -2039,6 +2041,26 @@ public class OxstsValidator extends AbstractOxstsValidator {
                     operator,
                     TYPE_MISMATCH);
         }
+    }
+
+    private static boolean isInvalidRecordComparison(
+            ComparisonOperator operator, TypeEvaluation leftType, TypeEvaluation rightType) {
+        return (leftType.getDomain() instanceof RecordDeclaration || rightType.getDomain() instanceof RecordDeclaration)
+                && (leftType instanceof NothingTypeEvaluation
+                        || rightType instanceof NothingTypeEvaluation
+                        || (operator.getOp() != ComparisonOp.EQ && operator.getOp() != ComparisonOp.NOT_EQ));
+    }
+
+    private static boolean isInvalidArrayComparison(
+            ComparisonOperator operator, TypeEvaluation leftType, TypeEvaluation rightType) {
+        return (isFixedSizeArray(leftType) || isFixedSizeArray(rightType))
+                && (!isFixedSizeArray(leftType)
+                        || !isFixedSizeArray(rightType)
+                        || (!leftType.getRange().isPerInstance()
+                                && !rightType.getRange().isPerInstance()
+                                && leftType.getRange().getUpperBound()
+                                        != rightType.getRange().getUpperBound())
+                        || (operator.getOp() != ComparisonOp.EQ && operator.getOp() != ComparisonOp.NOT_EQ));
     }
 
     private static TypeEvaluation asArrayOfOne(Expression expression, TypeEvaluation type, TypeEvaluation other) {
@@ -2134,7 +2156,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RangeEvaluation range;
         try {
             range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (range.isPerInstance()) {
@@ -2293,7 +2315,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
             RangeEvaluation range;
             try {
                 range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException _) {
                 // a multiplicity that does not evaluate carries its own diagnostic
                 return;
             }
@@ -2466,7 +2488,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         try {
             holder = metaConstantExpressionEvaluatorProvider.evaluate(unwrapAssignmentTarget(expression.getPrimary()));
             holderModality = modalityEvaluatorProvider.evaluate(expression.getPrimary());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (!(holder instanceof VariableDeclaration variable) || holderModality != Modality.RUNTIME) {
@@ -2506,7 +2528,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         RangeEvaluation range;
         try {
             range = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return false;
         }
         var upperBound = range.getUpperBound();
@@ -2659,7 +2681,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
     private TypeEvaluation evaluateTypeSafely(Expression expression) {
         try {
             return typeEvaluatorProvider.evaluate(expression);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }
@@ -2676,7 +2698,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
     private Modality evaluateModalitySafely(Expression expression) {
         try {
             return modalityEvaluatorProvider.evaluate(expression);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }
@@ -2734,50 +2756,62 @@ public class OxstsValidator extends AbstractOxstsValidator {
             if (reference.isContainment() || reference.isContainer() || reference.isDerived()) {
                 continue;
             }
-            var value = element.eGet(reference, false);
-            List<?> values;
-            if (reference.isMany()) {
-                values = (List<?>) value;
-            } else {
-                values = Collections.singletonList(value);
-            }
-            List<INode> nodes = null;
-            for (var index = 0; index < values.size(); index++) {
-                if (!(values.get(index) instanceof EObject target)
-                        || target.eIsProxy()
-                        || !(target.eContainer() instanceof OxstsModelPackage || target instanceof EnumLiteral)) {
-                    continue;
-                }
-                if (nodes == null) {
-                    nodes = NodeModelUtils.findNodesForFeature(element, reference);
-                }
-                if (index >= nodes.size()) {
-                    break;
-                }
-                var text = linkingHelper.getCrossRefNodeAsString(nodes.get(index), true);
-                if (Strings.isEmpty(text)) {
-                    continue;
-                }
-                var candidates = getPackageLevelCandidates(
-                        modelPackage, reference, qualifiedNameConverter.toQualifiedName(text));
-                if (candidates.size() < 2
-                        || !candidates.contains(qualifiedNameProvider.getFullyQualifiedName(target))) {
-                    continue;
-                }
-                var qualifiedNames = candidates.stream()
-                        .map(qualifiedNameConverter::toString)
-                        .toList();
-                var message = "Ambiguous reference '%s': it names both %s; write the qualified name %s."
-                        .formatted(text, String.join(" and ", qualifiedNames), String.join(" or ", qualifiedNames));
-                int issueIndex;
-                if (reference.isMany()) {
-                    issueIndex = index;
-                } else {
-                    issueIndex = INSIGNIFICANT_INDEX;
-                }
-                acceptError(message, element, reference, issueIndex, AMBIGUOUS_REFERENCE);
-            }
+            checkAmbiguousTargets(element, modelPackage, reference);
         }
+    }
+
+    private void checkAmbiguousTargets(EObject element, OxstsModelPackage modelPackage, EReference reference) {
+        var value = element.eGet(reference, false);
+        List<?> values;
+        if (reference.isMany()) {
+            values = (List<?>) value;
+        } else {
+            values = Collections.singletonList(value);
+        }
+        List<INode> nodes = null;
+        for (var index = 0; index < values.size(); index++) {
+            if (!(values.get(index) instanceof EObject target)
+                    || target.eIsProxy()
+                    || !(target.eContainer() instanceof OxstsModelPackage || target instanceof EnumLiteral)) {
+                continue;
+            }
+            if (nodes == null) {
+                nodes = NodeModelUtils.findNodesForFeature(element, reference);
+            }
+            if (index >= nodes.size()) {
+                break;
+            }
+            var text = linkingHelper.getCrossRefNodeAsString(nodes.get(index), true);
+            if (Strings.isEmpty(text)) {
+                continue;
+            }
+            reportAmbiguousTarget(element, modelPackage, reference, index, target, text);
+        }
+    }
+
+    private void reportAmbiguousTarget(
+            EObject element,
+            OxstsModelPackage modelPackage,
+            EReference reference,
+            int index,
+            EObject target,
+            String text) {
+        var candidates =
+                getPackageLevelCandidates(modelPackage, reference, qualifiedNameConverter.toQualifiedName(text));
+        if (candidates.size() < 2 || !candidates.contains(qualifiedNameProvider.getFullyQualifiedName(target))) {
+            return;
+        }
+        var qualifiedNames =
+                candidates.stream().map(qualifiedNameConverter::toString).toList();
+        var message = "Ambiguous reference '%s': it names both %s; write the qualified name %s."
+                .formatted(text, String.join(" and ", qualifiedNames), String.join(" or ", qualifiedNames));
+        int issueIndex;
+        if (reference.isMany()) {
+            issueIndex = index;
+        } else {
+            issueIndex = INSIGNIFICANT_INDEX;
+        }
+        acceptError(message, element, reference, issueIndex, AMBIGUOUS_REFERENCE);
     }
 
     // outside its own file a name of the package resolves to the first file of the resource set declaring it

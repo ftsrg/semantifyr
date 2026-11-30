@@ -120,7 +120,7 @@ public class ValidateWitnessGammaCommandHandler
                         outcome.getReport().getResult().getVerdict());
 
                 return WitnessValidationResult.fromOutcome(outcome, portfolio.getId());
-            } catch (CancellationException e) {
+            } catch (CancellationException _) {
                 LOGGER.info("LSP validate witness '{}' cancelled", gammaCase.getQualifiedName());
                 return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
             } catch (Exception e) {

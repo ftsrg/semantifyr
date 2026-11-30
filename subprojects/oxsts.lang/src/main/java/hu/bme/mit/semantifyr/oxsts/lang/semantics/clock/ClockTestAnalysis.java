@@ -280,7 +280,7 @@ public class ClockTestAnalysis {
     private static ClockPath pathOf(Expression expression) {
         return switch (expression) {
             case ElementReference reference -> new ClockPath(false, List.of(reference.getElement()));
-            case SelfReference ignored -> new ClockPath(true, List.of());
+            case SelfReference _ -> new ClockPath(true, List.of());
             case NavigationSuffixExpression navigation -> {
                 var primary = pathOf(navigation.getPrimary());
                 yield primary == null ? null : primary.extended(navigation.getMember());

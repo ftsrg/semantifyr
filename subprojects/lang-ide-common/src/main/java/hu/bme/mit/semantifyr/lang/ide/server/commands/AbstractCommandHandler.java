@@ -74,7 +74,7 @@ public abstract class AbstractCommandHandler<TRequest, TArgument> implements Com
         try {
             return BuildersKt.runBlocking(
                     EmptyCoroutineContext.INSTANCE, (scope, continuation) -> call.call(continuation));
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             throw new CancellationException("The command was interrupted");
         }

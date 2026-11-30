@@ -7,7 +7,9 @@
 package hu.bme.mit.semantifyr.lang.ide.server.concurrent.jobs;
 
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockProvider;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.eclipse.xtext.xbase.lib.Functions;
 
@@ -34,7 +36,8 @@ public class WriteJob<U, V> extends AbstractJob<V> {
     public void run() {
         try {
             lastCancellation.join();
-        } catch (Throwable ignored) {
+        } catch (CancellationException | CompletionException _) {
+            // a cancelled or failed previous job must not block this one
         }
 
         lockProvider.acquireWriteLock();

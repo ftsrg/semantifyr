@@ -32,7 +32,7 @@ public final class SourceLocation {
         Resource resource = null;
         try {
             resource = located.eResource();
-        } catch (Throwable ignored) {
+        } catch (Throwable _) {
 
         }
 
@@ -79,7 +79,7 @@ public final class SourceLocation {
     private static ICompositeNode findNode(EObject eObject) {
         try {
             return NodeModelUtils.findActualNodeFor(eObject);
-        } catch (Throwable ignored) {
+        } catch (Throwable _) {
             return null;
         }
     }

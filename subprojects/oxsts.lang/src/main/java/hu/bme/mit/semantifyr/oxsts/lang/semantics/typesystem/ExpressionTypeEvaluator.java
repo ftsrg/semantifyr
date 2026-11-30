@@ -244,7 +244,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         var called = metaConstantExpressionEvaluatorProvider.evaluate(expression.getPrimary());
 
         return switch (called) {
-            case TransitionDeclaration ignored -> InvalidTypeEvaluation.Instance;
+            case TransitionDeclaration _ -> InvalidTypeEvaluation.Instance;
             case PropertyDeclaration propertyDeclaration ->
                 fromTypeSpecification(propertyTypeHandler.getPropertyReturnType(propertyDeclaration));
             case RecordDeclaration recordDeclaration -> new ImmutableTypeEvaluation(recordDeclaration);
@@ -297,7 +297,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         RangeEvaluation rangeEvaluation;
         try {
             rangeEvaluation = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             // a bound that is no integer carries its own diagnostic
             return InvalidTypeEvaluation.Instance;
         }
@@ -313,7 +313,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         RangeEvaluation rangeEvaluation;
         try {
             rangeEvaluation = multiplicityRangeEvaluator.evaluate(typeSpecification);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             // a bound that is no integer carries its own diagnostic
             return InvalidTypeEvaluation.Instance;
         }

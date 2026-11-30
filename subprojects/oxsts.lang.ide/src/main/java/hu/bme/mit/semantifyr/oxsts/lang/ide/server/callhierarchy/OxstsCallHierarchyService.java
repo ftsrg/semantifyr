@@ -178,10 +178,10 @@ public class OxstsCallHierarchyService implements CallHierarchyService {
 
     private SymbolKind getKind(EObject element) {
         return switch (element) {
-            case TransitionDeclaration ignored -> SymbolKind.Method;
-            case PropertyDeclaration ignored -> SymbolKind.Function;
-            case FeatureDeclaration ignored -> SymbolKind.Field;
-            case VariableDeclaration ignored -> SymbolKind.Variable;
+            case TransitionDeclaration _ -> SymbolKind.Method;
+            case PropertyDeclaration _ -> SymbolKind.Function;
+            case FeatureDeclaration _ -> SymbolKind.Field;
+            case VariableDeclaration _ -> SymbolKind.Variable;
             default -> SymbolKind.Object;
         };
     }

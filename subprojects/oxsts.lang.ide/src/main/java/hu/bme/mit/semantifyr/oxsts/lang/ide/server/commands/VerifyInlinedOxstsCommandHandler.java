@@ -88,7 +88,7 @@ public class VerifyInlinedOxstsCommandHandler
                         runBlocking(continuation -> verifier.verify(inlinedOxsts, progressContext, continuation));
                 LOGGER.info("LSP verify {}", outcome.getReport().getResult().getVerdict());
                 return VerificationCaseResult.fromOutcome(outcome, null);
-            } catch (CancellationException e) {
+            } catch (CancellationException _) {
                 LOGGER.info("Verification cancelled");
                 return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
             } catch (Exception e) {

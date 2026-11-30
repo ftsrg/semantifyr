@@ -90,7 +90,7 @@ public class ValidateWitnessClassCommandHandler
                         "LSP validateWitness {}",
                         outcome.getReport().getResult().getVerdict());
                 return WitnessValidationResult.fromOutcome(outcome, portfolio.getId());
-            } catch (CancellationException e) {
+            } catch (CancellationException _) {
                 LOGGER.info("Witness validation cancelled");
                 return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
             } catch (Exception e) {

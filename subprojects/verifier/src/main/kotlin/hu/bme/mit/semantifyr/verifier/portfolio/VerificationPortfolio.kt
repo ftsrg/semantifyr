@@ -225,6 +225,31 @@ private class LegResult(
     val result: BackendVerificationResult,
 )
 
+private class StagePlan(
+    val stage: PortfolioStage,
+    val throughTasks: List<PortfolioTask<*>>,
+    val ownLegs: List<StageLeg>,
+)
+
+// a task listed in stages in a row runs once, from the first of them, in a gate of its own beside the stages
+private fun planStages(stages: List<PortfolioStage>, available: List<PortfolioTask<*>>): List<StagePlan> {
+    fun listedIn(task: PortfolioTask<*>, stageIndex: Int): Boolean {
+        return stageIndex in stages.indices && stages[stageIndex].lists(task)
+    }
+
+    return stages.mapIndexed { index, stage ->
+        val throughTasks = stage.legs.map {
+            it.task
+        }.filter {
+            it in available && listedIn(it, index + 1) && !listedIn(it, index - 1)
+        }
+        val ownLegs = stage.legs.filter {
+            it.task in available && !listedIn(it.task, index + 1) && !listedIn(it.task, index - 1)
+        }
+        StagePlan(stage, throughTasks, ownLegs)
+    }
+}
+
 private enum class LegState {
     Waiting,
     Started,
@@ -441,18 +466,14 @@ abstract class VerificationPortfolio(
         return classify(runs, null)
     }
 
-    // a task listed in stages in a row runs once, from the first of them, in a gate of its own beside the stages
     private suspend fun runStages(
         case: PortfolioCase,
         stages: List<PortfolioStage>,
         available: List<PortfolioTask<*>>,
     ): PortfolioOutcome {
+        val plans = planStages(stages, available)
         val runs = CopyOnWriteArrayList<LegRun>()
         val decided = CompletableDeferred<PortfolioOutcome?>()
-
-        fun listedIn(task: PortfolioTask<*>, stageIndex: Int): Boolean {
-            return stageIndex in stages.indices && stages[stageIndex].lists(task)
-        }
 
         fun endedOnItsOwn(task: PortfolioTask<*>): Boolean {
             return runs.any {
@@ -460,16 +481,20 @@ abstract class VerificationPortfolio(
             }
         }
 
+        fun record(outcome: PortfolioOutcome) {
+            runs += outcome.runs
+            if (outcome is PortfolioOutcome.Decided) {
+                decided.complete(outcome)
+            }
+        }
+
         return coroutineScope {
             val work = launch {
                 coroutineScope {
                     val pendingThrough = mutableListOf<PortfolioTask<*>>()
-                    for ((index, stage) in stages.withIndex()) {
-                        pendingThrough += stage.legs.map {
-                            it.task
-                        }.filter {
-                            it in available && listedIn(it, index + 1) && !listedIn(it, index - 1)
-                        }
+                    for (plan in plans) {
+                        val stage = plan.stage
+                        pendingThrough += plan.throughTasks
                         val window = stage.window(case)
                         if (minOf(window, case.timeLeft()) < stage.skippedUnder) {
                             logger.info { "$id: skipping the ${stage.name} stage, its window of $window is shorter than ${stage.skippedUnder}" }
@@ -479,17 +504,11 @@ abstract class VerificationPortfolio(
                             val throughTasks = pendingThrough.toList()
                             pendingThrough.clear()
                             launch {
-                                val outcome = runGate(stage, "running from the ${stage.name} stage", throughTasks, Duration.INFINITE, case)
-                                runs += outcome.runs
-                                if (outcome is PortfolioOutcome.Decided) {
-                                    decided.complete(outcome)
-                                }
+                                record(runGate(stage, "running from the ${stage.name} stage", throughTasks, Duration.INFINITE, case))
                             }
                         }
-                        val stageTasks = stage.legs.filter { stageLeg ->
-                            val task = stageLeg.task
-                            val runsThrough = listedIn(task, index + 1) || listedIn(task, index - 1)
-                            task in available && !runsThrough && !endedOnItsOwn(task) && stageLeg.unlessEndedOnItsOwn.none {
+                        val stageTasks = plan.ownLegs.filter { stageLeg ->
+                            !endedOnItsOwn(stageLeg.task) && stageLeg.unlessEndedOnItsOwn.none {
                                 endedOnItsOwn(it)
                             }
                         }.map {
@@ -500,9 +519,8 @@ abstract class VerificationPortfolio(
                             continue
                         }
                         val outcome = runGate(stage, "${stage.name} stage", stageTasks, window, case)
-                        runs += outcome.runs
+                        record(outcome)
                         if (outcome is PortfolioOutcome.Decided) {
-                            decided.complete(outcome)
                             return@coroutineScope
                         }
                     }

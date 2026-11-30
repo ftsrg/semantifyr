@@ -107,7 +107,7 @@ public class VerifyGammaCaseCommandHandler
                         gammaResult.getOutcome().getReport().getResult().getVerdict());
 
                 return toCaseResult(gammaResult);
-            } catch (CancellationException e) {
+            } catch (CancellationException _) {
                 LOGGER.info("LSP verify '{}' cancelled", gammaCase.getQualifiedName());
                 return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
             } catch (Exception e) {

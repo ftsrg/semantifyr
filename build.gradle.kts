@@ -18,6 +18,7 @@ dependencies {
     jacocoAggregation(project(":benchmark"))
     jacocoAggregation(project(":corpus-check"))
     jacocoAggregation(project(":gamma-cli"))
+    jacocoAggregation(project(":metamodel-builder"))
     jacocoAggregation(project(":semantifyr-cli"))
     jacocoAggregation(project(":semantifyr-live-backend"))
     jacocoAggregation(project(":sysml-cli"))
@@ -42,8 +43,34 @@ tasks.named("sonar") {
     dependsOn(suiteReportTasks)
 }
 
+val ignoredSonarRules = listOf(
+    "kotlin:S6626",
+    "kotlin:S6517",
+    "kotlin:S6524",
+    "java:S5976",
+    "java:S119",
+    "java:S6213",
+    "java:S125",
+    "kotlin:S125",
+    "java:S1068",
+    "java:S1134",
+    "java:S1135",
+    "kotlin:S1134",
+    "kotlin:S1135",
+)
+
 sonar {
     properties {
+        property(
+            "sonar.issue.ignore.multicriteria",
+            ignoredSonarRules.indices.joinToString(",") {
+                "rule$it"
+            },
+        )
+        ignoredSonarRules.forEachIndexed { index, ruleKey ->
+            property("sonar.issue.ignore.multicriteria.rule$index.ruleKey", ruleKey)
+            property("sonar.issue.ignore.multicriteria.rule$index.resourceKey", "**/*")
+        }
         property(
             "sonar.coverage.jacoco.xmlReportPaths",
             suiteReportTasks.map {

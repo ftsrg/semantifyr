@@ -170,21 +170,21 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
             return Modality.RUNTIME;
         }
         return switch (element) {
-            case EnumLiteral ignored -> Modality.CONSTANT;
-            case EnumDeclaration ignored -> Modality.CONSTANT;
-            case DataTypeDeclaration ignored -> Modality.CONSTANT;
-            case FeatureDeclaration ignored -> Modality.COMPILE_TIME;
-            case ClassDeclaration ignored -> Modality.COMPILE_TIME;
-            case RecordDeclaration ignored -> Modality.COMPILE_TIME;
+            case EnumLiteral _ -> Modality.CONSTANT;
+            case EnumDeclaration _ -> Modality.CONSTANT;
+            case DataTypeDeclaration _ -> Modality.CONSTANT;
+            case FeatureDeclaration _ -> Modality.COMPILE_TIME;
+            case ClassDeclaration _ -> Modality.COMPILE_TIME;
+            case RecordDeclaration _ -> Modality.COMPILE_TIME;
             // FIXME: this is not always the case!
-            case ParameterDeclaration ignored -> Modality.COMPILE_TIME;
+            case ParameterDeclaration _ -> Modality.COMPILE_TIME;
             // `inline for` substitutes its loop variable before the body is evaluated.
             case VariableDeclaration variable
             when variable.eContainer() instanceof InlineForOperation forOperation
                     && forOperation.getLoopVariable() == variable -> Modality.COMPILE_TIME;
-            case VariableDeclaration ignored -> Modality.RUNTIME;
-            case TransitionDeclaration ignored -> Modality.RUNTIME;
-            case PropertyDeclaration ignored -> Modality.RUNTIME;
+            case VariableDeclaration _ -> Modality.RUNTIME;
+            case TransitionDeclaration _ -> Modality.RUNTIME;
+            case PropertyDeclaration _ -> Modality.RUNTIME;
             default -> Modality.RUNTIME;
         };
     }

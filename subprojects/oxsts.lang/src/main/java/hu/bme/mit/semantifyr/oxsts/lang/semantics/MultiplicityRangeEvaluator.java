@@ -44,7 +44,7 @@ public class MultiplicityRangeEvaluator {
 
         return switch (multiplicity) {
             case null -> RangeEvaluation.ONE; // implicit multiplicity
-            case UnboundedMultiplicity ignored -> RangeEvaluation.UNBOUNDED;
+            case UnboundedMultiplicity _ -> RangeEvaluation.UNBOUNDED;
             case DefiniteMultiplicity definiteMultiplicity -> compute(definiteMultiplicity);
             default -> throw new IllegalArgumentException("Unexpected type of multiplicity!");
         };
@@ -87,7 +87,7 @@ public class MultiplicityRangeEvaluator {
             if (constantExpressionEvaluatorProvider.evaluate(range.getLeft()) instanceof IntegerEvaluation(int value)) {
                 return value;
             }
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             return 1;
         }
         return 1;
