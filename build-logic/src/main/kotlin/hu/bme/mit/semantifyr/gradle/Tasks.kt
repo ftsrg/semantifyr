@@ -22,11 +22,10 @@ fun <T> T.runsWith(directory: FileCollection) where T : Task, T : ProcessForkOpt
     }
 }
 
-fun PnpmTask.runsWithTheta() {
-    val thetaDirectory = project.artifactsOf("theta-xsts-cli", ":theta-executor")
-    inputs.files(thetaDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+fun PnpmTask.runsWith(directory: FileCollection) {
+    inputs.files(directory).withPathSensitivity(PathSensitivity.RELATIVE)
     environment.putAll(
-        thetaDirectory.elements.map { directories ->
+        directory.elements.map { directories ->
             val variables = System.getenv()
             val pathVariable = pathVariableOf(variables)
             mapOf(pathVariable to "${directories.single().asFile.absolutePath}${File.pathSeparator}${variables[pathVariable]}")
