@@ -4,8 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { portfolioNames } from '@semantifyr/editor-common/terms'
-
 import { DEFAULT_PORTFOLIO_NAME } from '../../texts'
 import type { PortfolioInfo } from '../api/types'
 
@@ -55,5 +53,5 @@ export function portfolioName(portfolios: readonly PortfolioInfo[], id: string |
   }
   return portfolios.find((portfolio) => {
     return portfolio.id === id
-  })?.displayName ?? portfolioNames[id] ?? id
+  })?.displayName ?? id
 }
