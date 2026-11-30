@@ -55,14 +55,14 @@ class OxstsInliner @Inject constructor(
         clockBoundChecker.check(inlinedOxsts)
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
 
-        logger.debug { "Declaring transition call tracer state" }
-        transitionCallTraceTransformer.declareTracers(inlinedOxsts)
+        logger.debug { "Resetting transition call tracer state" }
+        transitionCallTraceTransformer.resetTracers()
 
         logger.info { "Running post-inlining optimizers" }
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
-        val transitionCallTraces = transitionCallTraceTransformer.finalize(inlinedOxsts)
+        val transitionCallTraces = transitionCallTraceTransformer.finalize()
 
         logger.info { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)
