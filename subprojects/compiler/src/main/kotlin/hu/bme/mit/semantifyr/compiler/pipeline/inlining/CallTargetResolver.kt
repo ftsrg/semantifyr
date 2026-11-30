@@ -18,7 +18,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.VariableTypeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
@@ -79,7 +80,7 @@ class CallTargetResolver @Inject constructor(
     private val instanceCollector: InstanceCollector,
     private val localVariableManager: LocalVariableManager,
     private val instanceReferenceProvider: InstanceReferenceProvider,
-    private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
+    private val variableTypeEvaluator: VariableTypeEvaluator,
 ) {
 
     fun resolve(callExpression: CallSuffixExpression, instance: Instance): CallTarget {
@@ -162,8 +163,8 @@ class CallTargetResolver @Inject constructor(
         if (OxstsUtils.isLoopVariable(variable)) {
             return false
         }
-        val typeSpecification = variable.typeSpecification ?: return false
-        return multiplicityRangeEvaluator.evaluate(typeSpecification).lowerBound <= 0
+        val type = variableTypeEvaluator.evaluate(variable) as? ImmutableTypeEvaluation ?: return false
+        return type.range.lowerBound <= 0
     }
 
     fun replaceHolder(
@@ -222,7 +223,7 @@ class CallTargetResolver @Inject constructor(
             return localVariableManager.instanceDomainOf(variable).orEmpty()
         }
 
-        val domain = variable.typeSpecification?.domain ?: return emptySet()
+        val domain = (variableTypeEvaluator.evaluate(variable) as? ImmutableTypeEvaluation)?.domain ?: return emptySet()
 
         return candidateInstancesOf(domain, variableAccessExpression, instance)
     }
