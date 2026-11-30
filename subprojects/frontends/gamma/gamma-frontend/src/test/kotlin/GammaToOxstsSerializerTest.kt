@@ -994,7 +994,7 @@ class GammaToOxstsSerializerTest {
             "contains raise_measure_reading: RaiseEventAction subsets actions {",
             "redefine refers port: Port = _measure",
             "redefine refers event: Event = _measure.interface._reading",
-            "contains _value: Argument subsets arguments {",
+            "contains argument_value: Argument subsets arguments {",
             "redefine refers parameter: Parameter = _measure.interface._reading._value",
             "redefine contains expression: PlusOperatorExpression {",
         )

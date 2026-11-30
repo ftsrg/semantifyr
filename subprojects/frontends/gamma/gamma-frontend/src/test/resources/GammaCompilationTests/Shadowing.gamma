@@ -1,0 +1,34 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package shadowing
+
+type Point : record {
+    x : integer,
+    y : integer
+}
+
+interface Positions {
+    in event start
+    out event moved(position : Point)
+}
+
+statechart Tracker [
+    port positions : requires Positions
+] {
+    var position : Point
+    region Main {
+        initial MainInitial
+        state Idle
+        state Reported
+    }
+    transition from MainInitial to Idle
+    transition from Idle to Reported when positions.start / raise positions.moved(position);
+}
+
+verification case ReportedReachable of Tracker {
+    EF state Main.Reported
+}
