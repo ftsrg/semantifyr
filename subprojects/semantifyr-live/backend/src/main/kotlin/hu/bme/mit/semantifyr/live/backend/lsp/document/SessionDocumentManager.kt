@@ -198,7 +198,7 @@ class SessionDocumentManager @Inject constructor(
     }
 
     fun withClientPaths(text: String): String {
-        return text.replace(workspaceRoot.toString(), "/workspace")
+        return serverToClient(text).replace(workspaceRoot.toString(), "/workspace")
     }
 
     fun toClientUri(serverUri: String): String {
