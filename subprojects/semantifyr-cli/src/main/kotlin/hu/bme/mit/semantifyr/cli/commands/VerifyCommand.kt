@@ -38,6 +38,7 @@ class VerifyCommand @Inject constructor(
     internal var portfolios: List<VerificationPortfolio> = Portfolios.all
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
     private val backendOptions by BackendOptionGroup { portfolios }
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
@@ -58,7 +59,7 @@ class VerifyCommand @Inject constructor(
         backendOptions.checkAvailable()
 
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val verifier = SemantifyrVerifier
             .builder()
