@@ -300,13 +300,20 @@ async function transform(bytes: Uint8Array, transformer: TransformStream<Uint8Ar
     return result;
 }
 
+// a browser without CompressionStream writes the text itself, which decoding tells from gzip by its two magic bytes
 export async function encodeCompressedBase64Url(text: string): Promise<string> {
-    return bytesToBase64Url(await transform(new TextEncoder().encode(text), new CompressionStream("gzip") as TransformStream<Uint8Array, Uint8Array>));
+    const bytes = new TextEncoder().encode(text);
+    if (typeof CompressionStream === "undefined") {
+        return bytesToBase64Url(bytes);
+    }
+    return bytesToBase64Url(await transform(bytes, new CompressionStream("gzip") as TransformStream<Uint8Array, Uint8Array>));
 }
 
 export async function decodeCompressedBase64Url(encoded: string): Promise<string | null> {
     try {
-        return new TextDecoder().decode(await transform(base64UrlToBytes(encoded), new DecompressionStream("gzip") as TransformStream<Uint8Array, Uint8Array>));
+        const bytes = base64UrlToBytes(encoded);
+        const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
+        return new TextDecoder("utf-8", { fatal: true }).decode(gzipped ? await transform(bytes, new DecompressionStream("gzip") as TransformStream<Uint8Array, Uint8Array>) : bytes);
     } catch {
         return null;
     }
