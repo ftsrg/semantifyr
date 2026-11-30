@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEva
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.NothingTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeCompatibility;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -86,6 +87,9 @@ public abstract class ComposedOxstsValidator extends AbstractDeclarativeValidato
     protected static String formatType(TypeEvaluation type) {
         if (type == null) {
             return "<unknown>";
+        }
+        if (type instanceof NothingTypeEvaluation) {
+            return "nothing";
         }
         var domain = type.getDomain();
         var name = domain != null ? domain.getName() : "<invalid>";

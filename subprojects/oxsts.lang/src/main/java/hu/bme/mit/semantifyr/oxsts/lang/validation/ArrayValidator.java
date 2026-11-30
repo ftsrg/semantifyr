@@ -90,6 +90,17 @@ public class ArrayValidator extends ComposedOxstsValidator {
         }
     }
 
+    // the compiler indexes only the slots of a variable
+    @Check
+    public void checkArrayLiteralNotIndexed(IndexingSuffixExpression expression) {
+        if (expression.getPrimary() instanceof ArrayLiteral) {
+            acceptError(
+                    "Indexing an array literal is not yet supported by the compiler; index an array variable.",
+                    expression,
+                    OxstsIssueCodes.UNSUPPORTED_FEATURE);
+        }
+    }
+
     @Check
     public void checkRepeatingArrayLiteralPlacement(ArrayLiteral arrayLiteral) {
         if (!arrayLiteral.isRepeatsLast()) {
