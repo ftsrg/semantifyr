@@ -274,13 +274,13 @@ suspend fun DefaultClientWebSocketSession.awaitResponsesFor(
     withTimeout(timeout) {
         while (responses.size < ids.size) {
             val frame = incoming.receive() as? Frame.Text ?: continue
-            val obj = gson.fromJson(frame.readText(), JsonObject::class.java)
-            val id = obj.idAsInt()
-            if (id in ids && obj.lspMethod() == null) {
-                responses[checkNotNull(id)] = obj
+            val message = gson.fromJson(frame.readText(), JsonObject::class.java)
+            val id = message.idAsInt()
+            if (id in ids && message.lspMethod() == null) {
+                responses[checkNotNull(id)] = message
                 continue
             }
-            ackIfRequest(obj)
+            ackIfRequest(message)
         }
     }
     return responses

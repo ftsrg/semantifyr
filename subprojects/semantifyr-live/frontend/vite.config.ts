@@ -15,15 +15,14 @@ import { LIVE_URL, PAGE_DESCRIPTION, PRODUCT_NAME, SHORT_NAME } from './src/text
 const backendProxyTarget = process.env.VITE_BACKEND_PROXY_TARGET ?? 'http://localhost:18080';
 
 const tokens = readFileSync(new URL('../../semantifyr-editor-common/src/look/tokens.css', import.meta.url), 'utf8');
-const darkSurfaceChrome = /:root\[data-theme="dark"\][^}]*--surface-chrome:\s*(#[0-9a-f]{6})/.exec(tokens)?.[1];
-if (darkSurfaceChrome === undefined) {
+const THEME_COLOR = /:root\[data-theme="dark"\][^}]*--surface-chrome:\s*(#[0-9a-f]{6})/.exec(tokens)?.[1];
+if (THEME_COLOR === undefined) {
   throw new Error('tokens.css has no dark --surface-chrome colour for the theme colour');
 }
-const THEME_COLOR: string = darkSurfaceChrome;
 
 const CARD = `${LIVE_URL}/social-card.png`;
 
-function liveTexts(): Plugin {
+const liveTexts = (): Plugin => {
   return {
     name: 'live-texts',
     enforce: 'post',
@@ -47,7 +46,7 @@ function liveTexts(): Plugin {
       }
     },
   };
-}
+};
 
 export default defineConfig({
   define: {
