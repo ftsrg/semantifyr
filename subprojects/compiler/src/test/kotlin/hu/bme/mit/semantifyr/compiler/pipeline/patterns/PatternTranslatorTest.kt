@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternValueTypes
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
@@ -18,6 +19,9 @@ class PatternTranslatorTest {
 
     @Inject
     private lateinit var parseHelper: OxstsPackageParseHelper
+
+    @Inject
+    private lateinit var patternValueTypes: PatternValueTypes
 
     @Test
     fun `a typed parameter is a type literal of every clause`() {
@@ -131,6 +135,68 @@ class PatternTranslatorTest {
         )
     }
 
+    @Test
+    fun `a data feature read in a term is a call of its function with the value as output`() {
+        val translated = translate(
+            """
+            pred heavy(Node node) <->
+                weight(node) * 2 > 3.
+            """,
+            "heavy",
+        )
+
+        assertThat(translated).isEqualTo(
+            """
+            pred heavy(node) <->
+                @RelationView("key") Node(node),
+                @RelationView("function") weight(node, weight),
+                (((weight * 2) > 3)).
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `a bool data feature called as a literal holds where its value is true`() {
+        val translated = translate(
+            """
+            pred live(Node node) <->
+                active(node).
+            """,
+            "live",
+        )
+
+        assertThat(translated).isEqualTo(
+            """
+            pred live(node) <->
+                @RelationView("key") Node(node),
+                @RelationView("true") active(node).
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `a value aggregation aggregates a functional query over the aggregated call's variables`() {
+        val translated = translate(
+            """
+            pred heaviest(Graph graph, Node node) <->
+                nodes(graph, node),
+                weight(node) == max { nodes(graph, other) -> weight(other) }.
+            """,
+            "heaviest",
+        )
+
+        assertThat(translated).isEqualTo(
+            """
+            pred heaviest(graph, node) <->
+                @RelationView("key") Graph(graph),
+                @RelationView("key") Node(node),
+                @RelationView("key") nodes(graph, node),
+                @RelationView("function") weight(node, weight),
+                ((weight == @Dnf nodes#MAX(graph, other, @Aggregate("tools.refinery.logic.term.ExtremeValueAggregator") value))).
+            """.trimIndent(),
+        )
+    }
+
     private fun translate(
         patterns: String,
         patternName: String,
@@ -140,7 +206,9 @@ class PatternTranslatorTest {
         val pattern = parsed.oxstsPackage.declarations.filterIsInstance<PatternDeclaration>().single {
             it.name == patternName
         }
-        return PatternTranslator(InstanceModelSymbols()).translate(pattern).dnf.toDefinitionString().trim()
+        val definition = PatternTranslator(InstanceModelSymbols(patternValueTypes)).translate(pattern).dnf.toDefinitionString().trim()
+        // an aggregator prints its identity and an aggregated value its generated name
+        return definition.replace(Regex("Aggregator@[0-9a-f]+"), "Aggregator").replace(Regex("_[0-9a-f]{8}(_[0-9a-f]{4}){3}_[0-9a-f]{12}"), "value")
     }
 
     companion object {
@@ -149,6 +217,8 @@ class PatternTranslatorTest {
 
             class Node {
                 refers next: Node[0..*]
+                refers weight: int = 0
+                refers active: bool = true
             }
 
             class Graph {

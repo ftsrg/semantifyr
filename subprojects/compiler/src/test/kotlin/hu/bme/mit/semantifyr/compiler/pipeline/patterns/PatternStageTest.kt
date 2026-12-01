@@ -136,6 +136,76 @@ class PatternStageTest {
         assertThat(violated).containsExactly("nodeWithoutNext")
     }
 
+    @Test
+    fun `an error predicate on the value a binding gives finds the queue that cannot hold a message`() {
+        val source = testModel(javaClass, "queues.semantifyr")
+        val queues = parse(source, "queues.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(queues.classNamed("Case"))
+        }
+
+        assertThat(exception.message.orEmpty().lines()).containsExactlyInAnyOrder(
+            "queues.semantifyr:${lineOf(source, "contains broken")}: Error predicate 'nonPositiveCapacity' matches (root.broken)",
+            "queues.semantifyr:${lineOf(source, "contains small")}: Error predicate 'overfullQueue' matches (root.small)",
+        )
+    }
+
+    @Test
+    fun `the maximum over the enabled transitions selects the highest-priority one`() {
+        val source = testModel(javaClass, "priorities.semantifyr")
+        val priorities = parse(source, "priorities.semantifyr").single()
+
+        val evaluation = instantiate(priorities.classNamed("Case")) { compilationInjector, instantiated ->
+            compilationInjector.getInstance(PatternStage::class.java).evaluate(instantiated)
+        }
+
+        val highest = evaluation.matchesOf(priorities.patternNamed("highestPriority")).map {
+            it.toString()
+        }
+        assertThat(highest).containsExactlyInAnyOrder(
+            "(root.decided, root.decided.high)",
+            "(root.tied, root.tied.left)",
+            "(root.tied, root.tied.right)",
+        )
+        val ambiguous = evaluation.matchesOf(priorities.patternNamed("ambiguousPriority")).map {
+            it.toString()
+        }
+        assertThat(ambiguous).containsExactly("(root.tied)")
+    }
+
+    @Test
+    fun `a global feature is a relation of its instances and a global value a function of nothing`() {
+        val model = """
+            package test::globals
+
+            class Queue {
+                refers capacity: int = 2
+            }
+
+            global containment spare: Queue {
+                redefine refers capacity: int = 4
+            }
+
+            global reference limit: int = 3
+
+            error pred overLimit(Queue queue) <->
+                spare(queue),
+                capacity(queue) > limit().
+
+            class Case {
+                contains queue: Queue
+            }
+        """.trimIndent()
+        val globals = parse(model, "globals.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(globals.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("globals.semantifyr:${lineOf(model, "global containment spare")}: Error predicate 'overLimit' matches (spare)")
+    }
+
     private fun check(caseClass: ClassDeclaration) {
         instantiate(caseClass) { compilationInjector, instantiated ->
             val evaluation = compilationInjector.getInstance(PatternStage::class.java).evaluate(instantiated)
