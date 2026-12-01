@@ -152,13 +152,13 @@ object Oxsts : MetaPackage(
         val importedPackage by refers(ONE) { OxstsModelPackage }
     }
 
-    object PatternDeclaration : MetaClass(Namespace, TopLevelDeclaration, ParametricDeclaration) {
+    object PatternDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration) {
         val error by attribute(EBoolean, ONE, default = false)
-        val bodies by contains(MANY) { Conjunction }
+        val bodies by contains(ONE_OR_MORE) { Conjunction }
     }
 
     object Conjunction : MetaClass(Element) {
-        val literals by contains(MANY) { PatternLiteral }
+        val literals by contains(ONE_OR_MORE) { PatternLiteral }
     }
 
     object PatternLiteral : AbstractMetaClass(Element)
@@ -174,6 +174,12 @@ object Oxsts : MetaPackage(
         val negated by attribute(EBoolean, ONE, default = false)
         val left by contains(ONE) { PatternVariable }
         val right by contains(ONE) { PatternVariable }
+    }
+
+    object PatternCount : MetaClass(PatternLiteral) {
+        val atom by contains(ONE) { PatternAtom }
+        val op by attribute(ComparisonOp, ONE)
+        val bound by attribute(EInt, ONE)
     }
 
     object PatternVariable : MetaClass(Element) {

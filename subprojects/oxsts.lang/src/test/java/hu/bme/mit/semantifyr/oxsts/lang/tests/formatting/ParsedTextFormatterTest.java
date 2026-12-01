@@ -378,6 +378,52 @@ public class ParsedTextFormatterTest {
                 """);
     }
 
+    @Test
+    void patternIsWrittenAsRefineryWritesIt() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                error  pred   cycle( Node node ,other )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 .
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                error pred cycle(Node node, other) <->
+                    next(node, other),
+                    !next+(other, node)
+                ;
+                    node != other,
+                    count { next(node, _) } >= 2.
+                """);
+    }
+
+    @Test
+    void formattedPatternStaysAsItIs() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(Node source, Node target) <->
+                    next(source, target).
+
+                pred unlinked(Node source, Node target) <->
+                    !linked(source, target),
+                    source == target
+                ;
+                    Node::next+(target, source).
+                """);
+    }
+
     private void assertFormatted(String toBeFormatted) {
         assertFormatted(toBeFormatted, toBeFormatted);
     }

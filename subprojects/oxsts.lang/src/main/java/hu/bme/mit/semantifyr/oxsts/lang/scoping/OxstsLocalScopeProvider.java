@@ -25,6 +25,7 @@ import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.naming.IQualifiedNameProvider;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.ISelectable;
+import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
 import org.eclipse.xtext.scoping.impl.AbstractGlobalScopeDelegatingScopeProvider;
@@ -46,6 +47,9 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     @Inject
     private PackageSelectableProvider packageSelectableProvider;
 
+    @Inject
+    private IGlobalScopeProvider globalScopeProvider;
+
     @Override
     public IScope getScope(EObject context, EReference reference) {
         if (context instanceof OxstsModelPackage _package) {
@@ -63,8 +67,17 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     }
 
     protected IScope getPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(_package, reference, getGlobalScope(_package.eResource(), reference));
+    }
+
+    // the linker records no imported name through this scope, so it may be enumerated during linking
+    public IScope getUnrecordedPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(
+                _package, reference, globalScopeProvider.getScope(_package.eResource(), reference, null));
+    }
+
+    protected IScope getPackageScope(OxstsModelPackage _package, EReference reference, IScope globalScope) {
         var resource = _package.eResource();
-        var globalScope = getGlobalScope(resource, reference);
 
         if (reference == OxstsPackage.Literals.IMPORT_STATEMENT__IMPORTED_PACKAGE) {
             // do not try to collect imports while trying to link import statements!

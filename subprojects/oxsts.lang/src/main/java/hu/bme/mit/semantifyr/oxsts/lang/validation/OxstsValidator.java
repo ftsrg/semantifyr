@@ -63,6 +63,7 @@ import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.impl.ScopeBasedSelectable;
 import org.eclipse.xtext.util.Strings;
 import org.eclipse.xtext.validation.Check;
+import org.eclipse.xtext.validation.ComposedChecks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,6 +73,7 @@ import org.slf4j.LoggerFactory;
  * <p>See https://www.eclipse.org/Xtext/documentation/303_runtime_concepts.html#validation
  */
 @SuppressWarnings("unused") // check functions are used by reflection
+@ComposedChecks(validators = PatternValidator.class)
 public class OxstsValidator extends AbstractOxstsValidator {
 
     private static final Logger logger = LoggerFactory.getLogger(OxstsValidator.class);

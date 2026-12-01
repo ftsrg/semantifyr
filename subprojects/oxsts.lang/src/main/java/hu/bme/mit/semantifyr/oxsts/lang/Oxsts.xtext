@@ -130,7 +130,7 @@ TopLevelDeclaration returns Declaration:
         {PatternDeclaration.annotation=current}
         (error?='error' 'pred'? | 'pred') name=Identifier
         '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
-        ('<->' bodies += Conjunction (';' bodies += Conjunction)*)?
+        '<->' bodies += Conjunction (';' bodies += Conjunction)*
         '.'
     )
 ;
@@ -150,6 +150,7 @@ Conjunction:
 PatternLiteral:
     PatternAtom
     | PatternEquality
+    | PatternCount
 ;
 
 PatternAtom:
@@ -159,6 +160,10 @@ PatternAtom:
 
 PatternEquality:
     left=PatternVariable ('==' | negated?='!=') right=PatternVariable
+;
+
+PatternCount:
+    'count' '{' atom=PatternAtom '}' op=ComparisonOp bound=INT
 ;
 
 PatternVariable:
@@ -656,6 +661,9 @@ KEYWORD:
     | 'reference'
     | 'containment'
     | 'derived'
+    | 'pred'
+    | 'error'
+    | 'count'
 ;
 
 @Override

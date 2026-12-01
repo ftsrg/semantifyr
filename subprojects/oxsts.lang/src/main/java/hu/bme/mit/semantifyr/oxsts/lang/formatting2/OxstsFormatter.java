@@ -16,6 +16,7 @@ import org.eclipse.xtext.formatting2.IHiddenRegionFormatter;
 import org.eclipse.xtext.formatting2.IHiddenRegionFormatting;
 import org.eclipse.xtext.formatting2.ITextReplacer;
 import org.eclipse.xtext.formatting2.regionaccess.IHiddenRegion;
+import org.eclipse.xtext.formatting2.regionaccess.ISemanticRegion;
 import org.eclipse.xtext.formatting2.regionaccess.ITextReplacement;
 
 @SuppressWarnings("UnstableApiUsage")
@@ -61,6 +62,14 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void formatDeclaration(EObject declaration, IFormattableDocument document) {
+        formatDeclarationStart(declaration, document);
+        formatSemicolonedLine(declaration, document);
+        formatCurlyBrackets(declaration, document);
+        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
+        formatCallBrackets(declaration, document);
+    }
+
+    protected void formatDeclarationStart(EObject declaration, IFormattableDocument document) {
         if (startsFile(previousHiddenRegion(declaration))) {
             document.set(previousHiddenRegion(declaration), this::noSpace);
         } else if (startsPackageSection(declaration)) {
@@ -70,10 +79,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         } else {
             document.set(previousHiddenRegion(declaration), this::twoLines);
         }
-        formatSemicolonedLine(declaration, document);
-        formatCurlyBrackets(declaration, document);
-        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
-        formatCallBrackets(declaration, document);
     }
 
     protected boolean startsFile(IHiddenRegion hiddenRegion) {
@@ -240,6 +245,73 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.append(regionFor(annotationDeclaration).keyword("annotation"), this::oneSpace);
 
         annotationDeclaration.getParameters().forEach(document::format);
+    }
+
+    // a clause is indented under the header, and the semicolon between clauses stands on a line of its own
+    protected void format(PatternDeclaration patternDeclaration, IFormattableDocument document) {
+        formatDeclarationStart(patternDeclaration, document);
+
+        document.append(regionFor(patternDeclaration).keyword("error"), this::oneSpace);
+        document.append(regionFor(patternDeclaration).keyword("pred"), this::oneSpace);
+        document.prepend(regionFor(patternDeclaration).keyword("("), this::noSpace);
+        formatCallBrackets(patternDeclaration, document);
+        formatCommas(regionFor(patternDeclaration).keywords(","), document);
+        for (var parameter : patternDeclaration.getParameters()) {
+            if (parameter.getTypeSpecification() != null) {
+                document.set(nextHiddenRegion(parameter.getTypeSpecification()), this::oneSpace);
+            }
+        }
+        document.prepend(regionFor(patternDeclaration).keyword("<->"), this::oneSpace);
+        regionFor(patternDeclaration).keywords(";").forEach(semicolon -> {
+            document.prepend(semicolon, this::newLine);
+        });
+        document.prepend(regionFor(patternDeclaration).keyword("."), this::noSpace);
+
+        document.format(patternDeclaration.getAnnotation());
+
+        for (var clause : patternDeclaration.getBodies()) {
+            document.set(previousHiddenRegion(clause), this::newLine);
+            document.set(previousHiddenRegion(clause), nextHiddenRegion(clause), this::indent);
+            document.format(clause);
+        }
+    }
+
+    protected void format(Conjunction conjunction, IFormattableDocument document) {
+        regionFor(conjunction).keywords(",").forEach(comma -> {
+            document.prepend(comma, this::noSpace);
+            document.append(comma, this::newLine);
+        });
+
+        conjunction.getLiterals().forEach(document::format);
+    }
+
+    protected void format(PatternAtom patternAtom, IFormattableDocument document) {
+        document.append(regionFor(patternAtom).keyword("!"), this::noSpace);
+        document.prepend(regionFor(patternAtom).keyword("+"), this::noSpace);
+        document.prepend(regionFor(patternAtom).keyword("("), this::noSpace);
+        formatCallBrackets(patternAtom, document);
+        formatCommas(regionFor(patternAtom).keywords(","), document);
+    }
+
+    protected void format(PatternEquality patternEquality, IFormattableDocument document) {
+        document.surround(regionFor(patternEquality).keyword("=="), this::oneSpace);
+        document.surround(regionFor(patternEquality).keyword("!="), this::oneSpace);
+    }
+
+    protected void format(PatternCount patternCount, IFormattableDocument document) {
+        document.append(regionFor(patternCount).keyword("count"), this::oneSpace);
+        document.append(regionFor(patternCount).keyword("{"), this::oneSpace);
+        document.prepend(regionFor(patternCount).keyword("}"), this::oneSpace);
+        document.surround(regionFor(patternCount).feature(OxstsPackage.Literals.PATTERN_COUNT__OP), this::oneSpace);
+
+        document.format(patternCount.getAtom());
+    }
+
+    protected void formatCommas(List<ISemanticRegion> commas, IFormattableDocument document) {
+        commas.forEach(comma -> {
+            document.prepend(comma, this::noSpace);
+            document.append(comma, this::oneSpace);
+        });
     }
 
     protected void format(TypeSpecification typeSpecification, IFormattableDocument document) {
