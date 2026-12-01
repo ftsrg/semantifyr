@@ -21,6 +21,7 @@ jobs:
   deploy:
     name: Deploy ${{ inputs.instance }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     concurrency:
@@ -56,6 +57,7 @@ jobs:
     name: Smoke test ${{ inputs.instance }}
     needs: deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
