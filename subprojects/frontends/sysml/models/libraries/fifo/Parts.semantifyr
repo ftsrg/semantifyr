@@ -85,6 +85,10 @@ class Part {
     }
 }
 
+// the initialization and the step perform exhibitState as one state
+error pred severalExhibitedStates(Part part) <->
+    count { exhibitState(part, _) } > 1.
+
 class Flow {
     refers source: Port[1]
     refers target: Port[1]
