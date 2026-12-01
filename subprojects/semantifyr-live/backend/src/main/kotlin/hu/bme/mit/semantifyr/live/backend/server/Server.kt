@@ -52,12 +52,12 @@ class Server @Inject constructor(
     override fun close() {
         logger.info { "Shutting down server" }
         try {
-            ktorServer.stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
+            sessionManager.close()
         } catch (_: Throwable) {
             // best-effort
         }
         try {
-            sessionManager.close()
+            ktorServer.stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
         } catch (_: Throwable) {
             // best-effort
         }

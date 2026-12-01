@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.ServerConfig
 import hu.bme.mit.semantifyr.live.backend.exceptions.SessionLimitReachedException
+import hu.bme.mit.semantifyr.live.backend.exceptions.SessionTerminatedException
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionKind
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.live.backend.testing.handler
@@ -210,9 +211,9 @@ class WebSocketHandlerTest {
     }
 
     @Test
-    fun `a cancelled session returns close code 4000 with a fixed reason`() = testApplication {
+    fun `a terminated session returns close code 4000 with its reason`() = testApplication {
         val handler = createHandler { _, _, _, _, _ ->
-            throw CancellationException("Job was cancelled")
+            throw SessionTerminatedException("Session terminated by an administrator")
         }
         installSemantifyrApp(contentNegotiation = false, webSockets = true) {
             with(handler) {
@@ -227,6 +228,25 @@ class WebSocketHandlerTest {
             val reason = closeReason.await()
             assertThat(reason?.code).isEqualTo(4000.toShort())
             assertThat(reason?.message).isEqualTo("Session terminated by an administrator")
+        }
+    }
+
+    @Test
+    fun `a cancelled session does not return close code 4000`() = testApplication {
+        val handler = createHandler { _, _, _, _, _ ->
+            throw CancellationException("Job was cancelled")
+        }
+        installSemantifyrApp(contentNegotiation = false, webSockets = true) {
+            with(handler) {
+                configure()
+            }
+        }
+
+        val wsClient = createClient {
+            install(ClientWebSockets)
+        }
+        wsClient.webSocket("/ws/lsp/oxsts") {
+            assertThat(closeReason.await()?.code).isNotEqualTo(4000.toShort())
         }
     }
 
