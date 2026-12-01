@@ -103,7 +103,7 @@ testing {
                 implementation(libs.assertj.core)
                 implementation.bundle(libs.bundles.mockito)
                 runtimeOnly(libs.slf4j.log4j)
-                runtimeOnly(files(isolated.rootProject.projectDirectory.dir("gradle/test-logging")))
+                runtimeOnly(testFixtures(project(":logging")))
             }
 
             targets.all {
