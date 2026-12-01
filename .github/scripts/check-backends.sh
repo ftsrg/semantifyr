@@ -12,8 +12,9 @@ available() {
             # spin -V answers without gcc, which Spin preprocesses and compiles every search with
             model=$(mktemp -d)
             printf 'active proctype P() { skip }\n' > "$model/model.pml"
-            (cd "$model" && spin -a model.pml && gcc -o pan pan.c) > /dev/null 2>&1
+            (cd "$model" && spin -a model.pml && gcc -o pan pan.c) > "$model/output" 2>&1
             status=$?
+            [ "$status" -eq 0 ] || cat "$model/output" >&2
             rm -rf "$model"
             return "$status"
             ;;
