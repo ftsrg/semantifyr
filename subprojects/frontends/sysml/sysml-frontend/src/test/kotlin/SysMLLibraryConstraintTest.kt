@@ -17,6 +17,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.resource.FileExtensionProvider
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -26,12 +28,13 @@ import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 
-// the mapper refuses a second exhibited state; the library states the same assumption as an error predicate of its own
+// the libraries state their assumptions as error predicates of their own
 class SysMLLibraryConstraintTest {
 
     private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
     private val loader = injector.getInstance(SemantifyrLoader::class.java)
-    private val fixture = Path("src", "test", "resources", "SysMLLibraryConstraintTest", "exhibited_states.semantifyr")
+    private val exhibitedStatesFixture = Path("src", "test", "resources", "SysMLLibraryConstraintTest", "exhibited_states.semantifyr")
+    private val portCapacityFixture = Path("src", "test", "resources", "SysMLLibraryConstraintTest", "port_capacity.semantifyr")
 
     @TempDir
     lateinit var temporaryDirectory: Path
@@ -43,7 +46,7 @@ class SysMLLibraryConstraintTest {
             compile(variant, "TwoExhibitedStatesCase")
         }
 
-        val systemLine = fixture.readLines().indexOfFirst {
+        val systemLine = exhibitedStatesFixture.readLines().indexOfFirst {
             "contains system: TwoStateMachine" in it
         } + 1
         assertThat(exception.violations).hasSize(1)
@@ -58,9 +61,30 @@ class SysMLLibraryConstraintTest {
         assertThat(compiled.inlinedOxsts.variables).isNotEmpty()
     }
 
+    @Test
+    fun `a port of negative capacity is one compile error located on the port's declaration`() {
+        val exception = assertThrows<PatternViolationException> {
+            compile(SysMLv2Variant.Fifo, "NegativeCapacityCase", portCapacityFixture)
+        }
+
+        // the input port is declared on the line after its class
+        val inputLine = portCapacityFixture.readLines().indexOfFirst {
+            "class BrokenReceiver" in it
+        } + 2
+        assertThat(exception.message).isEqualTo("port_capacity.semantifyr:$inputLine: Error predicate 'negativeCapacity' matches (root.system.input)")
+    }
+
+    @Test
+    fun `a port of one slot compiles`() {
+        assertDoesNotThrow {
+            compile(SysMLv2Variant.Fifo, "SingleSlotCase", portCapacityFixture)
+        }
+    }
+
     private fun compile(
         variant: SysMLv2Variant,
         caseName: String,
+        fixture: Path = exhibitedStatesFixture,
     ): FlattenedCompilationContext {
         val extractionDirectory = temporaryDirectory.resolve("library").createDirectories()
         val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)

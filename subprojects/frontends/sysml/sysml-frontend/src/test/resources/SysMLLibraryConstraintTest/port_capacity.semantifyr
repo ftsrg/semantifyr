@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::fixture
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::parts
+import semantifyr::sysml::ports
+import semantifyr::sysml::verification
+
+class SingleSlotReceiver : Part {
+    contains input: NormalPort subsets ports {
+        redefine refers capacity: int = 1
+    }
+}
+
+class BrokenReceiver : Part {
+    contains input: NormalPort subsets ports {
+        redefine refers capacity: int = -1
+    }
+}
+
+@VerificationCase
+class SingleSlotCase : VerificationCaseDefinition {
+    contains system: SingleSlotReceiver[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: MustAlways subsets requiredConstraints {
+            redefine contains body: LiteralBooleanExpression {
+                redefine refers value: bool = true
+            }
+        }
+    }
+}
+
+@VerificationCase
+class NegativeCapacityCase : VerificationCaseDefinition {
+    contains system: BrokenReceiver[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: MustAlways subsets requiredConstraints {
+            redefine contains body: LiteralBooleanExpression {
+                redefine refers value: bool = true
+            }
+        }
+    }
+}
