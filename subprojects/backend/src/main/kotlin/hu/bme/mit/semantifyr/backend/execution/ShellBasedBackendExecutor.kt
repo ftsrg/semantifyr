@@ -65,12 +65,13 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
 
         prepareOutputFiles(logFile, errorFile)
 
+        // on Windows appendTo opens without FILE_WRITE_DATA, which a Cygwin tool such as Spin takes for a read-only stream
         val logRedirect = logFile?.let {
-            ProcessBuilder.Redirect.appendTo(it)
+            ProcessBuilder.Redirect.to(it)
         } ?: ProcessBuilder.Redirect.DISCARD
 
         val errorRedirect = errorFile?.let {
-            ProcessBuilder.Redirect.appendTo(it)
+            ProcessBuilder.Redirect.to(it)
         } ?: ProcessBuilder.Redirect.DISCARD
 
         currentCoroutineContext().ensureActive()

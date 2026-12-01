@@ -142,7 +142,7 @@ class ShellBasedBackendExecutorTest {
     }
 
     @Test
-    suspend fun `runs append to existing output files`() {
+    suspend fun `a run replaces an existing output file`() {
         val workingDirectory = workingDirectory()
         val errorFile = workingDirectory.resolve("tool.err")
 
@@ -153,7 +153,7 @@ class ShellBasedBackendExecutorTest {
             errorFile.readLines().map {
                 it.trim()
             },
-        ).containsExactly("stub error", "stub error")
+        ).containsExactly("stub error")
     }
 
     @Test
