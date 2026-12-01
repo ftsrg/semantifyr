@@ -24,7 +24,11 @@ fun File.ensureExists(): File {
 
 private const val FAILURE_CAUSE_LINES = 3
 
-fun exitFailure(tool: String, exitCode: Int, cause: String?): String {
+fun exitFailure(
+    tool: String,
+    exitCode: Int,
+    cause: String?,
+): String {
     if (cause == null) {
         return "$tool exited with code $exitCode"
     }
