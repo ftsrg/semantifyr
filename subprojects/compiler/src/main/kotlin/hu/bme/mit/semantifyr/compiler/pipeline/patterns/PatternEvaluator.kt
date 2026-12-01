@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation
-import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
@@ -29,6 +28,7 @@ import tools.refinery.store.model.ModelStore
 import tools.refinery.store.query.ModelQueryAdapter
 import tools.refinery.store.query.interpreter.QueryInterpreterAdapter
 import tools.refinery.store.tuple.Tuple
+import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
 
 class PatternEvaluator @Inject constructor(
@@ -41,34 +41,39 @@ class PatternEvaluator @Inject constructor(
 
     fun evaluate(
         instanceTree: InstanceTree,
-        patterns: List<PatternDeclaration>,
+        patterns: Collection<PatternDeclaration>,
     ): PatternEvaluation {
         val instances = instanceTree.rootInstance.treeSequence().toList()
         val symbols = InstanceModelSymbols()
-        val translator = PatternQueryTranslator(symbols)
-        val queries = patterns.associateWith {
-            translator.translate(it)
+        val translator = PatternTranslator(symbols)
+        val translationTime = measureTime {
+            for (pattern in patterns) {
+                translator.translate(pattern)
+            }
         }
 
         val (store, storeTime) = measureTimedValue {
             ModelStore.builder()
                 .symbols(symbols.symbols)
-                .with(QueryInterpreterAdapter.builder().queries(translator.allQueries))
+                .with(QueryInterpreterAdapter.builder().queries(translator.translatedQueries))
                 .build()
         }
 
-        store.createEmptyModel().use { model ->
+        val (model, modelTime) = measureTimedValue {
+            store.createEmptyModel()
+        }
+        model.use {
             val (_, exportTime) = measureTimedValue {
                 export(model, symbols, instances)
             }
             val (matches, matchTime) = measureTimedValue {
                 val queryEngine = model.getAdapter(ModelQueryAdapter::class.java)
                 queryEngine.flushChanges()
-                queries.map { (pattern, query) ->
-                    PatternMatches(pattern, matchesOf(queryEngine.getResultSet(query).all, instances))
+                translator.translatedPatterns.mapValues { (_, query) ->
+                    matchesOf(queryEngine.getResultSet(query).all, instances)
                 }
             }
-            logger.info { "Evaluated ${patterns.size} pattern(s) over ${instances.size} instance(s): store ${storeTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms, matching ${matchTime.inWholeMilliseconds} ms" }
+            logger.info { "Evaluated ${translator.translatedPatterns.size} pattern(s) over ${instances.size} instance(s) and ${symbols.elements.size} symbol(s): translation ${translationTime.inWholeMilliseconds} ms, store ${storeTime.inWholeMilliseconds} ms, model ${modelTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms, matching ${matchTime.inWholeMilliseconds} ms" }
             return PatternEvaluation(matches)
         }
     }
@@ -105,9 +110,6 @@ class PatternEvaluator @Inject constructor(
         instance: Instance,
         feature: FeatureDeclaration,
     ): Set<Instance> {
-        if (OxstsUtils.isDataFeature(feature)) {
-            sourceError(feature, "A pattern names only features that hold instances")
-        }
         val declaringDomain = feature.eContainer() as DomainDeclaration
         if (!hasDomain(instance, declaringDomain)) {
             return emptySet()

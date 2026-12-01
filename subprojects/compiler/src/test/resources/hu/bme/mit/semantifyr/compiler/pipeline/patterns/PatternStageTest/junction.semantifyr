@@ -6,7 +6,7 @@
 
 /**
  * The statechart library and junction of the semantic libraries lesson, with a blinking state of the pedestrian light that no transition enters.
- * A transition step is a helper pattern; a state its statechart's initial state does not reach is an error pattern.
+ * A transition step is a helper pattern; a state its statechart's initial state does not reach is an error predicate.
  */
 
 abstract class Condition {

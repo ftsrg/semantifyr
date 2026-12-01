@@ -7,37 +7,23 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
-import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
-import org.eclipse.emf.ecore.EObject
 
 class PatternEvaluation(
-    val matches: List<PatternMatches>,
+    private val matches: Map<PatternDeclaration, List<PatternMatch>>,
 ) {
 
-    val violations: List<PatternViolation>
-        get() = matches.filter {
-            it.pattern.isError
-        }.flatMap { patternMatches ->
-            patternMatches.matches.map {
-                PatternViolation(patternMatches.pattern, it)
-            }
-        }
+    val patterns: Set<PatternDeclaration>
+        get() = matches.keys
 
     fun matchesOf(pattern: PatternDeclaration): List<PatternMatch> {
-        return matches.single {
-            it.pattern == pattern
-        }.matches
+        return matches[pattern] ?: error("Pattern '${pattern.name}' was not evaluated")
     }
 
 }
 
-class PatternMatches(
-    val pattern: PatternDeclaration,
-    val matches: List<PatternMatch>,
-)
-
-data class PatternMatch(
+class PatternMatch(
     val arguments: List<Instance>,
 ) {
 
@@ -49,20 +35,9 @@ data class PatternMatch(
 
 }
 
-class PatternViolation(
-    val pattern: PatternDeclaration,
-    val match: PatternMatch,
-) {
-
-    // the first argument's instance is located at the declaration that instantiated it
-    val location: EObject
-        get() = match.arguments.first().domain
-
-    val message: String
-        get() = "Error pattern '${pattern.name}' matches $match"
-
-}
-
+// the path of features from the root feature, as the reports name an instance
 private fun instancePath(instance: Instance): String {
-    return instance.name.removePrefix(InstanceNames.INSTANCE_NAME_SEPARATOR).replace(InstanceNames.INSTANCE_NAME_SEPARATOR, ".")
+    return instance.parentSequence().toList().asReversed().drop(1).joinToString(".") {
+        it.domain.name
+    }
 }

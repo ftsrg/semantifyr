@@ -1,0 +1,217 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package hu.bme.mit.semantifyr.compiler.pipeline.patterns
+
+import com.google.inject.Inject
+import com.google.inject.Injector
+import com.google.inject.Provider
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationModule
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
+import hu.bme.mit.semantifyr.compiler.pipeline.InlinedOxstsModelCreator
+import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.scopes.withCompilationScopeBlocking
+import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
+import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
+import org.assertj.core.api.Assertions.assertThat
+import org.eclipse.emf.common.util.URI
+import org.eclipse.emf.ecore.util.EcoreUtil
+import org.eclipse.xtext.resource.XtextResourceSet
+import org.eclipse.xtext.testing.util.ParseHelper
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+@InjectWithOxsts
+class PatternStageTest {
+
+    @Inject
+    private lateinit var parseHelper: ParseHelper<OxstsModelPackage>
+
+    @Inject
+    private lateinit var resourceSetProvider: Provider<XtextResourceSet>
+
+    @Inject
+    private lateinit var injector: Injector
+
+    @TempDir
+    lateinit var temporaryDirectory: Path
+
+    @Test
+    fun `a helper pattern an error predicate calls matches every transition step`() {
+        val junction = parse(testModel(javaClass, "junction.semantifyr"), "junction.semantifyr").single()
+
+        val evaluation = instantiate(junction.classNamed("NorthCanTurnGreen")) { compilationInjector, instantiated ->
+            compilationInjector.getInstance(PatternStage::class.java).evaluate(instantiated)
+        }
+
+        val steps = evaluation.matchesOf(junction.patternNamed("step")).map {
+            it.toString()
+        }
+        assertThat(steps).containsExactlyInAnyOrder(
+            "(root.north.red, root.north.green)",
+            "(root.north.green, root.north.yellow)",
+            "(root.north.yellow, root.north.red)",
+            "(root.east.red, root.east.green)",
+            "(root.east.green, root.east.yellow)",
+            "(root.east.yellow, root.east.red)",
+            "(root.pedestrians.stop, root.pedestrians.walk)",
+            "(root.pedestrians.walk, root.pedestrians.stop)",
+        )
+    }
+
+    @Test
+    fun `an error predicate match is a compile error located on the declaration of its first argument`() {
+        val source = testModel(javaClass, "junction.semantifyr")
+        val junction = parse(source, "junction.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(junction.classNamed("NorthCanTurnGreen"))
+        }
+
+        assertThat(exception.violations).hasSize(1)
+        assertThat(exception.message).isEqualTo("junction.semantifyr:${lineOf(source, "contains blink")}: Error predicate 'unreachableState' matches (root.pedestrians.blink)")
+    }
+
+    @Test
+    fun `an instance a library declaration creates is located on the nearest declaration of the case's package`() {
+        val model = """
+            package test::model
+
+            import test::library
+
+            @VerificationCase
+            class Case {
+                contains chain: Chain
+            }
+        """.trimIndent()
+        val case = parse(LIBRARY, "library.semantifyr", model, "model.semantifyr").last()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(case.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("model.semantifyr:${lineOf(model, "contains chain")}: Error predicate 'nodeWithoutNext' matches (root.chain.head)")
+    }
+
+    @Test
+    fun `a package the case does not reach through imports contributes no error predicate`() {
+        val unrelated = """
+            package test::unrelated
+
+            import test::library
+
+            error pred everyChain(Chain chain) <->
+                Chain(chain).
+        """.trimIndent()
+        val model = """
+            package test::model
+
+            import test::library
+
+            @VerificationCase
+            class Case {
+                contains chain: Chain
+            }
+        """.trimIndent()
+        val case = parse(LIBRARY, "library.semantifyr", unrelated, "unrelated.semantifyr", model, "model.semantifyr").last()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(case.classNamed("Case"))
+        }
+
+        val violated = exception.violations.map {
+            it.pattern.name
+        }
+        assertThat(violated).containsExactly("nodeWithoutNext")
+    }
+
+    private fun check(caseClass: ClassDeclaration) {
+        instantiate(caseClass) { compilationInjector, instantiated ->
+            val evaluation = compilationInjector.getInstance(PatternStage::class.java).evaluate(instantiated)
+            compilationInjector.getInstance(ErrorPredicateReporter::class.java).report(evaluation, instantiated)
+        }
+    }
+
+    private fun <T> instantiate(
+        caseClass: ClassDeclaration,
+        action: (Injector, InstantiatedCompilationContext) -> T,
+    ): T {
+        val compilationInjector = injector.createChildInjector(
+            CompilationModule(
+                ArtifactConfig.NONE,
+                OptimizationConfig.NONE,
+            ),
+        )
+        val created = compilationInjector.getInstance(InlinedOxstsModelCreator::class.java).create(caseClass, temporaryDirectory)
+        val request = CompilationRequest(
+            inlinedOxsts = created.inlinedOxsts,
+            outputDirectory = temporaryDirectory,
+        )
+        return withCompilationScopeBlocking(request) {
+            val instantiated = compilationInjector.getInstance(OxstsInstantiator::class.java).instantiate(created)
+            action(compilationInjector, instantiated)
+        }
+    }
+
+    private fun parse(vararg textsAndFileNames: String): List<OxstsModelPackage> {
+        val resourceSet = resourceSetProvider.get()
+        val packages = textsAndFileNames.toList().chunked(2).map {
+            parseHelper.parse(it[0], URI.createURI(it[1]), resourceSet)
+        }
+        EcoreUtil.resolveAll(resourceSet)
+        for (modelPackage in packages) {
+            assertThat(modelPackage.eResource().errors).isEmpty()
+        }
+        return packages
+    }
+
+    private fun lineOf(
+        source: String,
+        text: String,
+    ): Int {
+        return source.lines().indexOfFirst {
+            text in it
+        } + 1
+    }
+
+    private fun OxstsModelPackage.classNamed(name: String): ClassDeclaration {
+        return declarations.filterIsInstance<ClassDeclaration>().single {
+            it.name == name
+        }
+    }
+
+    private fun OxstsModelPackage.patternNamed(name: String): PatternDeclaration {
+        return declarations.filterIsInstance<PatternDeclaration>().single {
+            it.name == name
+        }
+    }
+
+    companion object {
+        private val LIBRARY = """
+            package test::library
+
+            class Node {
+                refers next: Node[0..1]
+            }
+
+            class Chain {
+                contains head: Node[1]
+            }
+
+            error pred nodeWithoutNext(Node node) <->
+                !next(node, _).
+        """.trimIndent()
+    }
+
+}

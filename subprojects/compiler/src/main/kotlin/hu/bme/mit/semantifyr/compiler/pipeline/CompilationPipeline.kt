@@ -14,6 +14,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.ModelSize
 import hu.bme.mit.semantifyr.compiler.pipeline.flattening.OxstsFlattener
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OxstsInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.ErrorPredicateReporter
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternStage
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -23,6 +25,8 @@ import kotlin.time.TimeSource.Monotonic.markNow
 
 class CompilationPipeline @Inject constructor(
     private val oxstsInstantiator: OxstsInstantiator,
+    private val patternStage: PatternStage,
+    private val errorPredicateReporter: ErrorPredicateReporter,
     private val oxstsInliner: OxstsInliner,
     private val oxstsFlattener: OxstsFlattener,
     private val compilationArtifactManager: CompilationArtifactManager,
@@ -45,6 +49,15 @@ class CompilationPipeline @Inject constructor(
         logger.info { "Phase: instantiation" }
         val instantiatedContext = oxstsInstantiator.instantiate(CreatedCompilationContext(inlinedOxsts))
         compilationArtifactManager.commitInstantiated()
+
+        // the error predicates are checked within the instantiation phase's time
+        checkInterrupted()
+        val patternsStart = markNow()
+        logger.info { "Phase: patterns" }
+        val patternEvaluation = patternStage.evaluate(instantiatedContext)
+        errorPredicateReporter.report(patternEvaluation, instantiatedContext)
+        logger.info { "Phase: patterns done in ${patternsStart.elapsedNow()}" }
+
         val inliningStart = markNow()
         val instantiationDuration = inliningStart - instantiationStart
         logger.info { "Phase: instantiation done in $instantiationDuration" }
