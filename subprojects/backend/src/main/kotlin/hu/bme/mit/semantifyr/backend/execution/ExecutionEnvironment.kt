@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.backend.execution
 
+import hu.bme.mit.semantifyr.logging.info
+import hu.bme.mit.semantifyr.logging.loggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 typealias ExecutorFactory<T> = () -> T
@@ -28,6 +30,8 @@ class ExecutionEnvironment private constructor(
 
     private val reports = ConcurrentHashMap<ExecutorKey<*>, Lazy<AvailabilityReport>>()
 
+    private val logger by loggerFactory()
+
     operator fun <T : BackendExecutor> get(key: ExecutorKey<T>): T {
         @Suppress("UNCHECKED_CAST")
         return executors.computeIfAbsent(key) {
@@ -44,6 +48,14 @@ class ExecutionEnvironment private constructor(
     }
 
     private fun probe(key: ExecutorKey<*>): AvailabilityReport {
+        val report = probeExecutor(key)
+        if (report is AvailabilityReport.Unavailable) {
+            logger.info { "${report.reason}, so ${key.name} is skipped. ${report.hints.joinToString(" ")}" }
+        }
+        return report
+    }
+
+    private fun probeExecutor(key: ExecutorKey<*>): AvailabilityReport {
         val available = runCatching {
             get(key).isAvailable()
         }.getOrElse {
