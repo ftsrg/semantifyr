@@ -4,64 +4,16 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { VerificationCaseResult, VerificationCaseSpecification } from '@semantifyr/editor-common'
+import type { VerificationCaseSpecification } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { editorKeysOf } from '../testBrowser'
 import { CAN_LIGHT, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
-import type { CaseRequest } from './fake/session'
+import { gate, Held } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
-
-interface Gate {
-  passed: Promise<void>
-  open: () => void
-}
-
-function gate(): Gate {
-  let open = (): void => {}
-  const passed = new Promise<void>((resolve) => {
-    open = resolve
-  })
-  return { passed, open }
-}
-
-// the verifications of the cases, each waiting for its case's gate or ending as the client cancels it
-class Held {
-  private readonly gates = new Map<string, Gate>()
-  readonly started: string[] = []
-
-  gateOf(name: string): Gate {
-    let caseGate = this.gates.get(name)
-    if (!caseGate) {
-      caseGate = gate()
-      this.gates.set(name, caseGate)
-    }
-    return caseGate
-  }
-
-  open(...names: string[]): void {
-    for (const name of names) {
-      this.gateOf(name).open()
-    }
-  }
-
-  readonly verify = async (request: CaseRequest, stated: () => VerificationCaseResult): Promise<VerificationCaseResult> => {
-    const name = request.caseId?.split('::').at(-1) ?? ''
-    this.started.push(name)
-    await Promise.race([
-      this.gateOf(name).passed,
-      new Promise<void>((resolve) => {
-        request.signal.addEventListener('abort', () => {
-          resolve()
-        })
-      }),
-    ])
-    return stated()
-  }
-}
 
 async function rowStates(page: Page): Promise<string[]> {
   return statesOf(results(page).rows, 'status-')

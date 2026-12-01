@@ -7,7 +7,10 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { casesListed, results, servedExample, test, titleOf } from './harness'
+import { CAN_LIGHT, NEVER_LIT } from './fake/defaults'
+import { gate, Held } from './gate'
+import { casesListed, results, servedExample, statesOf, test, titleOf } from './harness'
+import { misfits, expectTheme } from './layout'
 
 const PHONE = { width: 390, height: 844, touch: true }
 const TABLET = { width: 1024, height: 768, touch: true }
@@ -151,4 +154,145 @@ describe('touch input', () => {
       return [await traceText.getAttribute('readonly'), await tabText.getAttribute('readonly')]
     }).toEqual([null, null])
   })
+})
+
+// the phone fills the viewport with one pane, its bar inside it, and the views of a trace and the lines of each editor fit its width
+async function phoneMisfits(page: Page, inView: readonly string[] = []): Promise<string[]> {
+  const found = await misfits(page, {
+    inView: [
+      '.phone-bottom',
+      ...inView,
+    ],
+    whole: [
+      '.phone-bar',
+      '.pane-header .counts',
+      '.phone-case',
+      '.phone-case-outcome',
+      '.sheet-item',
+      '.chooser-languages',
+      '.phone-init-step',
+      '.trace-views',
+    ],
+  })
+  return [
+    ...found,
+    ...await page.evaluate(() => {
+      const shellFound: string[] = []
+      const shell = document.querySelector('[data-testid=phone-shell]')!.getBoundingClientRect()
+      if (Math.round(shell.width) !== window.innerWidth || Math.round(shell.height) !== window.innerHeight) {
+        shellFound.push(`the phone is ${shell.width} by ${shell.height} in ${window.innerWidth} by ${window.innerHeight}`)
+      }
+      const shown = [...document.querySelectorAll<HTMLElement>('.phone .pane')].filter((pane) => {
+        return !pane.hidden
+      })
+      if (shown.length !== 1) {
+        shellFound.push(`${shown.length} panes shown`)
+      }
+      for (const editor of shown[0]?.querySelectorAll('.monaco-editor') ?? []) {
+        const lines = editor.querySelector('.view-lines')
+        if (lines !== null && lines.scrollWidth > editor.clientWidth) {
+          shellFound.push(`an editor's lines run ${lines.scrollWidth} px in ${editor.clientWidth} px`)
+        }
+      }
+      return shellFound
+    }),
+  ]
+}
+
+async function expectPhoneFits(page: Page): Promise<void> {
+  expect(await phoneMisfits(page)).toEqual([])
+}
+
+describe('the phone\'s layout', () => {
+  for (const theme of [
+    'light',
+    'dark',
+  ] as const) {
+    test(`lays out each pane through a run, its trace's views, the menu and the chooser in the ${theme} theme`, async ({ ui }) => {
+      const discovery = gate()
+      const diagnostics = gate()
+      const queue = new Held()
+      const verification = new Held()
+      ui.backend.answer('discover', async (_request, stated) => {
+        await discovery.passed
+        return stated()
+      })
+      ui.backend.answer('diagnostics', async (_request, stated) => {
+        await diagnostics.passed
+        return stated()
+      })
+      ui.backend.answer('queue', queue.wait)
+      ui.backend.answer('verify', verification.verify)
+      const page = await ui.open('/language/level-crossing?library=gamma', { ...PHONE, colorScheme: theme })
+      const rows = page.locator('.phone-case')
+      const shown = async (selector: string, count = 1): Promise<void> => {
+        await expect.poll(async () => {
+          return page.locator(selector).count()
+        }, { message: selector }).toBe(count)
+      }
+      await ready(page)
+
+      await expectTheme(page, theme, [
+        'body',
+        '.monaco-editor',
+      ])
+      await expectPhoneFits(page)
+      await phone(page).tab('Results').click()
+      await shown('.phone-init-step.is-current', 2)
+      await expectPhoneFits(page)
+      await phone(page).verify.click()
+      await shown('.phone-init-pressed')
+      await expectPhoneFits(page)
+      discovery.open()
+      await shown('.phone-case.status-queued', 2)
+      await expectPhoneFits(page)
+      diagnostics.open()
+      await expect.poll(() => {
+        return queue.started.length
+      }).toBe(2)
+      queue.open(NEVER_LIT)
+      await expect.poll(async () => {
+        return statesOf(rows, 'status-')
+      }).toEqual(['running', 'queued'])
+      await expectPhoneFits(page)
+      queue.open(CAN_LIGHT)
+      ui.backend.answer('queue', () => {})
+      verification.open(NEVER_LIT, CAN_LIGHT)
+      await expect.poll(async () => {
+        return statesOf(rows, 'status-')
+      }).toEqual(['failed', 'passed'])
+      await shown('.phone-tab .tab-dot.status-failed')
+      await expectPhoneFits(page)
+      await page.locator('.phone-case.status-failed').click()
+      await expect.poll(async () => {
+        return phone(page).shell.getAttribute('data-pane')
+      }).toBe('trace')
+      for (const [view, content] of [
+        ['steps', '.pane-trace [data-testid=trace-steps] .step'],
+        ['calls', '.pane-trace [data-testid=trace-calls], .pane-trace [data-testid=trace-no-calls]'],
+        ['witness', '.pane-trace .trace-frame .trace-editor:not(.is-loading) .view-line'],
+      ] as const) {
+        await page.locator(`.pane-trace .trace-views [data-view=${view}]`).click()
+        await expect.poll(async () => {
+          return page.locator(content).count()
+        }, { message: content, timeout: 30_000 }).toBeGreaterThan(0)
+        await expect.poll(async () => {
+          return phoneMisfits(page, [
+            '.trace-views .segmented-option',
+          ])
+        }, { message: `the ${view} view` }).toEqual([])
+      }
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await shown('.sheet-bottom')
+      await expectPhoneFits(page)
+      await page.locator('.sheet-bottom .sheet-item', { hasText: /^Verification/ }).click()
+      await shown('.portfolio-choice', 4)
+      await expectPhoneFits(page)
+      await page.keyboard.press('Escape')
+      await shown('.sheet-bottom', 0)
+      await page.getByRole('button', { name: 'Choose a model' }).click()
+      await shown('.sheet-full .chooser-item.is-current')
+      await expectPhoneFits(page)
+    })
+  }
 })

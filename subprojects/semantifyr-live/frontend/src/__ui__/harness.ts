@@ -35,6 +35,9 @@ export interface OpenOptions {
   width?: number
   height?: number
   touch?: boolean
+  colorScheme?: 'light' | 'dark'
+  // the page's timers run on a clock the test can move forward
+  clock?: boolean
   before?: () => void
   held?: { url: string, until: Promise<void> }
 }
@@ -71,6 +74,7 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
         viewport: { width: options.width ?? DESKTOP.width, height: options.height ?? DESKTOP.height },
         hasTouch: options.touch ?? false,
         isMobile: options.touch ?? false,
+        colorScheme: options.colorScheme ?? 'light',
         serviceWorkers: 'block',
       })
       await recordEvidence(context)
@@ -82,6 +86,9 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
       page.on('pageerror', (error) => {
         pageErrors.push(`${page.url()}: ${error.stack ?? error.message}`)
       })
+      if (options.clock) {
+        await page.clock.install()
+      }
       if (options.before) {
         await page.addInitScript(options.before)
       }

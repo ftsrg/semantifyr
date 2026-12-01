@@ -212,27 +212,6 @@ tasks.register<PnpmTask>("integrationTest") {
     }
 }
 
-fun PnpmTask.runsInBrowser(
-    browser: String,
-    suite: String,
-    configuration: String,
-) {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-
-    readsPackage()
-    configureSharedInputs()
-    inputs.file(layout.projectDirectory.file(configuration)).withPathSensitivity(PathSensitivity.RELATIVE)
-
-    val report = "build/test-results/$suite-$browser.xml"
-    pnpmCommand = listOf("run", suite, "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=$report")
-    environment.put("TEST_BROWSER", browser)
-
-    outputs.file(layout.projectDirectory.file(report))
-    outputs.cacheIf {
-        true
-    }
-}
-
 listOf(
     "chromium",
     "firefox",
@@ -242,24 +221,23 @@ listOf(
         it.uppercase()
     }
 
-    val screenTest = tasks.register<PnpmTask>("screenTest$taskSuffix") {
-        runsInBrowser(browser, "screens", "vitest.screen.config.ts")
-        val screensDirectory = layout.buildDirectory.dir("screens/$browser")
-        outputs.dir(screensDirectory)
-        doFirst {
-            screensDirectory.get().asFile.deleteRecursively()
-        }
-    }
+    tasks.register<PnpmTask>("uiTest$taskSuffix") {
+        group = LifecycleBasePlugin.VERIFICATION_GROUP
 
-    val applicationTest = tasks.register<PnpmTask>("applicationTest$taskSuffix") {
-        runsInBrowser(browser, "ui", "vitest.ui.config.ts")
+        readsPackage()
+        configureSharedInputs()
+        inputs.file(layout.projectDirectory.file("vitest.ui.config.ts")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(pnpmAssemble).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(cloneSysmlWorker).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
 
-    tasks.register("uiTest$taskSuffix") {
-        group = LifecycleBasePlugin.VERIFICATION_GROUP
-        dependsOn(screenTest, applicationTest)
+        val report = "build/test-results/ui-$browser.xml"
+        pnpmCommand = listOf("run", "ui", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=$report")
+        environment.put("TEST_BROWSER", browser)
+
+        outputs.file(layout.projectDirectory.file(report))
+        outputs.cacheIf {
+            true
+        }
     }
 }
 
