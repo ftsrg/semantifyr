@@ -15,6 +15,16 @@ runs:
       if: ${{ runner.os == 'macOS' }}
       shell: sh
       run: brew install spin
+    - name: Install Cygwin
+      if: ${{ runner.os == 'Windows' }}
+      uses: cygwin/cygwin-install-action@5a1b0cd107181fa6bb6bf3f90d500f4fb3132f18 # v7
+      with:
+        add-to-path: false
+    - name: Append Cygwin to the path
+      if: ${{ runner.os == 'Windows' }}
+      shell: pwsh
+      # GITHUB_PATH prepends, and Git Bash and MinGW gcc must stay first
+      run: '"PATH=$env:PATH;C:\cygwin\bin" >> $env:GITHUB_ENV'
     - name: Install Spin
       if: ${{ runner.os == 'Windows' }}
       shell: bash
