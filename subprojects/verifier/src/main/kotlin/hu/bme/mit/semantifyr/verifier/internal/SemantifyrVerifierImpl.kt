@@ -50,8 +50,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.slf4j.MDCContext
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.eclipse.emf.ecore.util.EcoreUtil
+import org.slf4j.MDC
 import java.io.IOException
 import java.nio.file.Path
 import java.util.Collections
@@ -103,28 +106,37 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
     )
 
     override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
-        val deadline = markNow() + semantifyrVerifierConfiguration.timeout
-        progressContext.reportProgress("Compiling ${verificationCase.qualifiedName}")
-        logger.info { "Compiling '${verificationCase.qualifiedName}'" }
-        val caseDirectory = prepareDirectory(caseDirectoryFor(verificationCase))
-        return compileAndVerify(verificationCase, ReportKind.Run, caseDirectory, progressContext, deadline) {
-            compiler.compile(verificationCase.classDeclaration, caseDirectory)
+        return withContext(caseLoggingContext(verificationCase)) {
+            val deadline = markNow() + semantifyrVerifierConfiguration.timeout
+            progressContext.reportProgress("Compiling ${verificationCase.qualifiedName}")
+            logger.info { "Compiling '${verificationCase.qualifiedName}'" }
+            val caseDirectory = prepareDirectory(caseDirectoryFor(verificationCase))
+            compileAndVerify(verificationCase, ReportKind.Run, caseDirectory, progressContext, deadline) {
+                compiler.compile(verificationCase.classDeclaration, caseDirectory)
+            }
         }
     }
 
     override suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext): VerificationOutcome {
         val case = verificationCaseDiscoverer.caseOf(inlinedOxsts.classDeclaration)
-        val deadline = markNow() + semantifyrVerifierConfiguration.timeout
-        progressContext.reportProgress("Compiling ${case.qualifiedName}")
-        logger.info { "Compiling inlined of '${case.qualifiedName}'" }
-        // the model re-verified here usually lies in the case directory, a witness the verify left there, so the run keeps out of the verify's artifacts
-        val validationDirectory = prepareDirectory(caseDirectoryFor(case).resolve("validation"))
-        val clone = semantifyrLoader.fromResourceSet(inlinedOxsts.eResource().resourceSet, emptyMap())
-            .resourceSet
-            .getEObject(EcoreUtil.getURI(inlinedOxsts), true) as InlinedOxsts
-        return compileAndVerify(case, ReportKind.Recheck, validationDirectory, progressContext, deadline) {
-            compiler.compile(clone, validationDirectory)
+        return withContext(caseLoggingContext(case)) {
+            val deadline = markNow() + semantifyrVerifierConfiguration.timeout
+            progressContext.reportProgress("Compiling ${case.qualifiedName}")
+            logger.info { "Compiling inlined of '${case.qualifiedName}'" }
+            // the model re-verified here usually lies in the case directory, a witness the verify left there, so the run keeps out of the verify's artifacts
+            val validationDirectory = prepareDirectory(caseDirectoryFor(case).resolve("validation"))
+            val clone = semantifyrLoader.fromResourceSet(inlinedOxsts.eResource().resourceSet, emptyMap())
+                .resourceSet
+                .getEObject(EcoreUtil.getURI(inlinedOxsts), true) as InlinedOxsts
+            compileAndVerify(case, ReportKind.Recheck, validationDirectory, progressContext, deadline) {
+                compiler.compile(clone, validationDirectory)
+            }
         }
+    }
+
+    // MDCContext replaces the whole map, so the caller's entries are carried over
+    private fun caseLoggingContext(case: VerificationCase): MDCContext {
+        return MDCContext(MDC.getCopyOfContextMap().orEmpty() + ("case" to case.qualifiedName))
     }
 
     private suspend fun compileAndVerify(
