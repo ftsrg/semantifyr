@@ -3,23 +3,6 @@
         {
             "file": "Crossroads.gamma",
             "cases": [
-                { "name": "PoliceCanInterrupt", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LightACanBlink", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RoadBCanGetGreen", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NeverBothGreen", "verdict": "Passed", "tier": "Integration" }
-            ]
-        },
-        {
-            "file": "Spacecraft.gamma",
-            "cases": [
-                { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CanTransmitWhileRecharging", "verdict": "Passed", "tier": "Integration" }
-            ]
-        },
-        {
-            "file": "CrossroadsFurtherCases.gamma",
-            "cases": [
                 { "name": "ControllerOperatingReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "ControllerOperatingBothYellowReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "ControllerOperatingBothRedReachable", "verdict": "Passed", "tier": "Integration" },
@@ -50,7 +33,7 @@
             ]
         },
         {
-            "file": "SpacecraftFurtherCases.gamma",
+            "file": "Spacecraft.gamma",
             "cases": [
                 { "name": "Station_IdleReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "Station_OperationReachable", "verdict": "Passed", "tier": "Integration" },
