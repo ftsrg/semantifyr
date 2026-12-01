@@ -385,14 +385,16 @@ public class ParsedTextFormatterTest {
 
                 class Node {
                     refers next: Node[0..*]
+                    refers weight: int = 0
                 }
 
-                error  pred   cycle( Node node ,other )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 .
+                error  pred   cycle( Node node ,other )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 , weight(node)*2>max{next(node,other)->weight(other)}+(1) .
                 """, """
                 package test
 
                 class Node {
                     refers next: Node[0..*]
+                    refers weight: int = 0
                 }
 
                 error pred cycle(Node node, other) <->
@@ -400,7 +402,8 @@ public class ParsedTextFormatterTest {
                     !next+(other, node)
                 ;
                     node != other,
-                    count { next(node, _) } >= 2.
+                    count { next(node, _) } >= 2,
+                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (1).
                 """);
     }
 
@@ -411,6 +414,7 @@ public class ParsedTextFormatterTest {
 
                 class Node {
                     refers next: Node[0..*]
+                    refers weight: int = 0
                 }
 
                 pred linked(Node source, Node target) <->
@@ -420,7 +424,8 @@ public class ParsedTextFormatterTest {
                     !linked(source, target),
                     source == target
                 ;
-                    Node::next+(target, source).
+                    Node::next+(target, source),
+                    count { next(target, _) } - 1 > sum { next(source, other) -> weight(other) * 2 }.
                 """);
     }
 

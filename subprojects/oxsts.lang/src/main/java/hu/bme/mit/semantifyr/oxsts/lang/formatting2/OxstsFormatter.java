@@ -50,6 +50,15 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
     @Override
     public void format(Object object, IFormattableDocument document) {
+        // a parenthesized pattern term owns its parentheses, a call its argument list
+        if (object instanceof PatternExpression expression && !(object instanceof PatternAtom)) {
+            regionFor(expression).keywords("(").forEach(open -> {
+                document.append(open, this::noSpace);
+            });
+            regionFor(expression).keywords(")").forEach(close -> {
+                document.prepend(close, this::noSpace);
+            });
+        }
         if (object instanceof Expression expression) {
             regionFor(expression).keywords("(").forEach(open -> {
                 document.append(open, this::noSpace);
@@ -293,18 +302,32 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         formatCommas(regionFor(patternAtom).keywords(","), document);
     }
 
-    protected void format(PatternEquality patternEquality, IFormattableDocument document) {
-        document.surround(regionFor(patternEquality).keyword("=="), this::oneSpace);
-        document.surround(regionFor(patternEquality).keyword("!="), this::oneSpace);
+    protected void format(PatternComparison patternComparison, IFormattableDocument document) {
+        document.surround(
+                regionFor(patternComparison).feature(OxstsPackage.Literals.PATTERN_COMPARISON__OP), this::oneSpace);
+
+        document.format(patternComparison.getLeft());
+        document.format(patternComparison.getRight());
     }
 
-    protected void format(PatternCount patternCount, IFormattableDocument document) {
-        document.append(regionFor(patternCount).keyword("count"), this::oneSpace);
-        document.append(regionFor(patternCount).keyword("{"), this::oneSpace);
-        document.prepend(regionFor(patternCount).keyword("}"), this::oneSpace);
-        document.surround(regionFor(patternCount).feature(OxstsPackage.Literals.PATTERN_COUNT__OP), this::oneSpace);
+    protected void format(PatternArithmetic patternArithmetic, IFormattableDocument document) {
+        document.surround(
+                regionFor(patternArithmetic).feature(OxstsPackage.Literals.PATTERN_ARITHMETIC__OP), this::oneSpace);
 
-        document.format(patternCount.getAtom());
+        document.format(patternArithmetic.getLeft());
+        document.format(patternArithmetic.getRight());
+    }
+
+    protected void format(PatternAggregation patternAggregation, IFormattableDocument document) {
+        document.append(
+                regionFor(patternAggregation).feature(OxstsPackage.Literals.PATTERN_AGGREGATION__AGGREGATOR),
+                this::oneSpace);
+        document.append(regionFor(patternAggregation).keyword("{"), this::oneSpace);
+        document.prepend(regionFor(patternAggregation).keyword("}"), this::oneSpace);
+        document.surround(regionFor(patternAggregation).keyword("->"), this::oneSpace);
+
+        document.format(patternAggregation.getAtom());
+        document.format(patternAggregation.getValue());
     }
 
     protected void formatCommas(List<ISemanticRegion> commas, IFormattableDocument document) {

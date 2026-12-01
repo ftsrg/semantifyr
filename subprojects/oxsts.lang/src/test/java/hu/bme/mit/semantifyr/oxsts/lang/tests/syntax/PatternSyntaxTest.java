@@ -11,11 +11,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternCount;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternEquality;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -31,6 +35,7 @@ public class PatternSyntaxTest {
 
             class Node {
                 refers next: Node[0..*]
+                refers weight: int = 1
             }
 
             pred branch(Node node, other) <->
@@ -40,7 +45,8 @@ public class PatternSyntaxTest {
             ;
                 next(node, other),
                 node == other,
-                count { next(node, _) } >= 2.
+                count { next(node, _) } >= weight(node) * 2 - 1,
+                max { next(node, target) -> weight(target) } > (weight(node) + 1) / 2.
             """);
 
         parsedPackage.assertNoResourceErrors();
@@ -53,12 +59,42 @@ public class PatternSyntaxTest {
         var closure = (PatternAtom) pattern.getBodies().get(0).getLiterals().get(1);
         assertThat(closure.isNegated()).isTrue();
         assertThat(closure.isTransitiveClosure()).isTrue();
-        assertThat(((PatternEquality) pattern.getBodies().get(0).getLiterals().get(2)).isNegated())
-                .isTrue();
-        var count = (PatternCount) pattern.getBodies().get(1).getLiterals().get(2);
-        assertThat(count.getOp()).isEqualTo(ComparisonOp.GREATER_EQ);
-        assertThat(count.getBound()).isEqualTo(2);
+        var inequality =
+                (PatternComparison) pattern.getBodies().get(0).getLiterals().get(2);
+        assertThat(inequality.getOp()).isEqualTo(ComparisonOp.NOT_EQ);
+        assertThat(inequality.getLeft()).isInstanceOf(PatternVariable.class);
+        var countComparison =
+                (PatternComparison) pattern.getBodies().get(1).getLiterals().get(2);
+        var count = (PatternAggregation) countComparison.getLeft();
+        assertThat(count.getAggregator()).isEqualTo(PatternAggregator.COUNT);
         assertThat(count.getAtom().getArguments().get(1).getVariable()).isEqualTo("_");
+        var difference = (PatternArithmetic) countComparison.getRight();
+        assertThat(difference.getOp()).isEqualTo(ArithmeticOp.SUB);
+        assertThat(((PatternArithmetic) difference.getLeft()).getOp()).isEqualTo(ArithmeticOp.MUL);
+        var maximum = (PatternAggregation)
+                ((PatternComparison) pattern.getBodies().get(1).getLiterals().get(3)).getLeft();
+        assertThat(maximum.getAggregator()).isEqualTo(PatternAggregator.MAX);
+        assertThat(maximum.getValue()).isInstanceOf(PatternAtom.class);
+    }
+
+    @Test
+    void closureOfASymbolIsNoAddition() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+
+            class Node {
+                refers next: Node[0..*]
+            }
+
+            pred reaches(Node node, Node other) <->
+                next+(node, other).
+            """);
+
+        parsedPackage.assertNoResourceErrors();
+        var pattern = (PatternDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().get(1);
+        assertThat(((PatternAtom) pattern.getBodies().getFirst().getLiterals().getFirst()).isTransitiveClosure())
+                .isTrue();
     }
 
     @Test
@@ -90,8 +126,11 @@ public class PatternSyntaxTest {
 
             class Counter {
                 var count: int := 0
+                var sum: int := 0
                 refers error: bool = false
                 refers pred: Counter[0..1]
+                refers min: int = 0
+                refers max: int = 1
 
                 redefine tran {
                     count := count + 1

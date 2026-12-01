@@ -144,30 +144,53 @@ PatternParameterType returns TypeSpecification:
 ;
 
 Conjunction:
-    literals += PatternLiteral (',' literals += PatternLiteral)*
+    literals += PatternExpression (',' literals += PatternExpression)*
 ;
 
-PatternLiteral:
-    PatternAtom
-    | PatternEquality
-    | PatternCount
+PatternExpression returns PatternExpression:
+    PatternAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
 ;
 
+PatternAdditive returns PatternExpression:
+    PatternMultiplicative ({PatternArithmetic.left=current} op=AdditiveOp right=PatternMultiplicative)*
+;
+
+PatternMultiplicative returns PatternExpression:
+    PatternPrimary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternPrimary)*
+;
+
+PatternPrimary returns PatternExpression:
+    PatternAggregation
+    | PatternAtom
+    | PatternVariable
+    | PatternConstant
+    | '(' PatternExpression ')'
+;
+
+// `count {` aggregates and `count(` calls a symbol named count
+PatternAggregation:
+    =>(aggregator=PatternAggregator '{') atom=PatternAtom ('->' value=PatternAdditive)? '}'
+;
+
+// `x+(a, b)` is a transitive closure, never an addition
 PatternAtom:
-    negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?='+'?
-    '(' (arguments += PatternVariable (',' arguments += PatternVariable)*)? ')'
-;
-
-PatternEquality:
-    left=PatternVariable ('==' | negated?='!=') right=PatternVariable
-;
-
-PatternCount:
-    'count' '{' atom=PatternAtom '}' op=ComparisonOp bound=INT
+    =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?='+'? '(')
+    (arguments += PatternVariable (',' arguments += PatternVariable)*)? ')'
 ;
 
 PatternVariable:
     variable=Identifier
+;
+
+PatternConstant:
+    value=INT
+;
+
+enum PatternAggregator:
+    COUNT='count'
+    | SUM='sum'
+    | MIN='min'
+    | MAX='max'
 ;
 
 enum TopLevelFeatureKind returns FeatureKind:
@@ -664,6 +687,9 @@ KEYWORD:
     | 'pred'
     | 'error'
     | 'count'
+    | 'sum'
+    | 'min'
+    | 'max'
 ;
 
 @Override

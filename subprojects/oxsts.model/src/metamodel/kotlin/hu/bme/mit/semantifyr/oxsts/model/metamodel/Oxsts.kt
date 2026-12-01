@@ -158,31 +158,51 @@ object Oxsts : MetaPackage(
     }
 
     object Conjunction : MetaClass(Element) {
-        val literals by contains(ONE_OR_MORE) { PatternLiteral }
+        val literals by contains(ONE_OR_MORE) { PatternExpression }
     }
 
-    object PatternLiteral : AbstractMetaClass(Element)
+    object PatternExpression : AbstractMetaClass(Element)
 
-    object PatternAtom : MetaClass(PatternLiteral) {
+    object PatternAtom : MetaClass(PatternExpression) {
         val negated by attribute(EBoolean, ONE, default = false)
         val transitiveClosure by attribute(EBoolean, ONE, default = false)
         val symbol by refers(ONE) { NamedElement }
         val arguments by contains(MANY) { PatternVariable }
     }
 
-    object PatternEquality : MetaClass(PatternLiteral) {
-        val negated by attribute(EBoolean, ONE, default = false)
-        val left by contains(ONE) { PatternVariable }
-        val right by contains(ONE) { PatternVariable }
-    }
-
-    object PatternCount : MetaClass(PatternLiteral) {
-        val atom by contains(ONE) { PatternAtom }
+    object PatternComparison : MetaClass(PatternExpression) {
+        val left by contains(ONE) { PatternExpression }
         val op by attribute(ComparisonOp, ONE)
-        val bound by attribute(EInt, ONE)
+        val right by contains(ONE) { PatternExpression }
     }
 
-    object PatternVariable : MetaClass(Element) {
+    object PatternArithmetic : MetaClass(PatternExpression) {
+        val left by contains(ONE) { PatternExpression }
+        val op by attribute(ArithmeticOp, ONE)
+        val right by contains(ONE) { PatternExpression }
+    }
+
+    object PatternAggregation : MetaClass(PatternExpression) {
+        val aggregator by attribute(PatternAggregator, ONE)
+        val atom by contains(ONE) { PatternAtom }
+        val value by contains { PatternExpression }
+    }
+
+    enum class PatternAggregator {
+        COUNT,
+        SUM,
+        MIN,
+        MAX,
+        ;
+
+        companion object : MetaEnum<PatternAggregator>(entries)
+    }
+
+    object PatternConstant : MetaClass(PatternExpression) {
+        val value by attribute(EInt, ONE)
+    }
+
+    object PatternVariable : MetaClass(PatternExpression) {
         val variable by attribute(EString, ONE)
     }
 

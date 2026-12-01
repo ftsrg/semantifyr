@@ -26,11 +26,16 @@ public class PatternValidationTest {
             class Node {
                 refers next: Node[0..*]
                 refers weight: int = 0
+                refers active: bool = true
             }
 
             class Graph {
                 contains nodes: Node[0..*]
             }
+
+            global containment graph: Graph[1]
+
+            global reference limit: int = 3
 
             """;
 
@@ -65,7 +70,7 @@ public class PatternValidationTest {
                 !next(node, _).
             """);
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@15");
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@20");
     }
 
     @Test
@@ -78,8 +83,8 @@ public class PatternValidationTest {
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@13",
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@14");
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@18",
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@19");
     }
 
     @Test
@@ -96,7 +101,7 @@ public class PatternValidationTest {
                 .extracting(issue -> {
                     return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
                 })
-                .containsExactly("WARNING " + PatternValidator.SINGLETON_PATTERN_VARIABLE + "@13");
+                .containsExactly("WARNING " + PatternValidator.SINGLETON_PATTERN_VARIABLE + "@18");
     }
 
     @Test
@@ -109,7 +114,7 @@ public class PatternValidationTest {
                 reaches(middle, target).
             """);
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.RECURSIVE_PATTERN + "@16");
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.RECURSIVE_PATTERN + "@21");
     }
 
     @Test
@@ -122,12 +127,12 @@ public class PatternValidationTest {
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.PATTERN_ARITY_MISMATCH + "@13",
-                PatternValidator.PATTERN_ARITY_MISMATCH + "@14");
+                PatternValidator.PATTERN_ARITY_MISMATCH + "@18",
+                PatternValidator.PATTERN_ARITY_MISMATCH + "@19");
     }
 
     @Test
-    void dataFeatureDataTypeAndNegatedCountAreNoSymbols() {
+    void dataTypeParameterValueCalledAsARelationAndNegatedAggregationAreRefused() {
         var parsedPackage = validate("""
             pred heavy(Node node, int weight) <->
                 weight(node, weight),
@@ -136,9 +141,47 @@ public class PatternValidationTest {
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.INVALID_PATTERN_SYMBOL + "@12",
-                PatternValidator.INVALID_PATTERN_SYMBOL + "@13",
-                PatternValidator.INVALID_PATTERN_SYMBOL + "@14");
+                PatternValidator.INVALID_PATTERN_SYMBOL + "@17",
+                PatternValidator.INVALID_PATTERN_TERM + "@18",
+                PatternValidator.INVALID_PATTERN_TERM + "@19");
+    }
+
+    @Test
+    void valuesFollowingTheRulesHaveNoIssue() {
+        var parsedPackage = validate("""
+            pred heavy(Node node) <->
+                weight(node) * 2 > count { next(node, _) } + limit().
+
+            pred heaviest(Graph graph, Node node) <->
+                nodes(graph, node),
+                active(node),
+                weight(node) == max { nodes(graph, other) -> weight(other) }.
+
+            error pred unusedGraph(Graph graph) <->
+                graph(graph),
+                !nodes(graph, _).
+            """);
+
+        parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void variableAsAValueMismatchedValuesAndAnAggregationWithoutItsValueAreRefused() {
+        var parsedPackage = validate("""
+            pred wrong(Node node, Node other) <->
+                next(node, other),
+                weight(node) > other,
+                active(node) < 1,
+                sum { next(node, _) } > 0,
+                max { next(node, _third) -> weight(_fourth) } > 0.
+            """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.INVALID_PATTERN_TERM + "@19",
+                PatternValidator.INVALID_PATTERN_TERM + "@20",
+                PatternValidator.INVALID_PATTERN_TERM + "@21",
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@22");
     }
 
     private WrappedOxstsPackage validate(String patterns) {
