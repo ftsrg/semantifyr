@@ -9,10 +9,10 @@ set -eu
 available() {
     case "$1" in
         spin)
-            # spin -V answers without gcc, which Spin preprocesses and compiles every search with
+            # spin -V answers without gcc, and pan refuses to run when gcc's long size differs from spin's
             model=$(mktemp -d)
             printf 'active proctype P() { skip }\n' > "$model/model.pml"
-            (cd "$model" && spin -a model.pml && gcc -o pan pan.c) > "$model/output" 2>&1
+            (cd "$model" && spin -a model.pml && gcc -o pan pan.c && ./pan) > "$model/output" 2>&1
             status=$?
             [ "$status" -eq 0 ] || cat "$model/output" >&2
             rm -rf "$model"

@@ -16,15 +16,23 @@ runs:
       shell: sh
       run: brew install spin
     - name: Install Cygwin
+      id: cygwin
       if: ${{ runner.os == 'Windows' }}
       uses: cygwin/cygwin-install-action@5a1b0cd107181fa6bb6bf3f90d500f4fb3132f18 # v7
       with:
+        packages: gcc-core
         add-to-path: false
-    - name: Append Cygwin to the path
+    - name: Make Cygwin's gcc the one on the path
       if: ${{ runner.os == 'Windows' }}
       shell: pwsh
-      # GITHUB_PATH prepends, and Git Bash and MinGW gcc must stay first
-      run: '"PATH=$env:PATH;C:\cygwin\bin" >> $env:GITHUB_ENV'
+      env:
+        CYGWIN_ROOT: ${{ steps.cygwin.outputs.root }}
+      # Spin's Windows binary is a Cygwin program, and the pan.c it writes runs only when Cygwin's gcc builds it; appended, as GITHUB_PATH would put Cygwin's bash ahead of Git Bash
+      run: |
+        $path = $env:PATH -split ';' | Where-Object {
+            -not [IO.File]::Exists("$_\gcc.exe")
+        }
+        "PATH=$($path -join ';');$env:CYGWIN_ROOT\bin" >> $env:GITHUB_ENV
     - name: Install Spin
       if: ${{ runner.os == 'Windows' }}
       shell: bash
