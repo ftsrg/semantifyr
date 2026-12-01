@@ -91,7 +91,7 @@ public class AnnotationTargets {
                     default -> throw new IllegalStateException("Unknown declaration kind " + literal.getName());
                 };
             }
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             // an argument that is no constant carries its own diagnostic
         }
         return null;

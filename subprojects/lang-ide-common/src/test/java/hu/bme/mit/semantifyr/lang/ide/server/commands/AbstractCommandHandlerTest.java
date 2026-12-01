@@ -151,7 +151,7 @@ class AbstractCommandHandlerTest {
                     waiting.countDown();
                     return DelayKt.delay(Long.MAX_VALUE, continuation);
                 });
-            } catch (CancellationException exception) {
+            } catch (CancellationException _) {
                 return Thread.currentThread().isInterrupted();
             }
             return false;

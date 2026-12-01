@@ -154,15 +154,15 @@ public class WriteValidator extends ComposedOxstsValidator {
                         feature,
                         0,
                         OxstsIssueCodes.INCORRECT_ASSIGNMENT);
-            case WriteTargetAnalysis.ThroughValue ignored ->
+            case WriteTargetAnalysis.ThroughValue _ ->
                 acceptError(
                         "Cannot write a field of a record value, only a field of a record variable.",
                         host,
                         feature,
                         0,
                         OxstsIssueCodes.INCORRECT_ASSIGNMENT);
-            case WriteTargetAnalysis.ThroughVariable ignored -> {}
-            case WriteTargetAnalysis.NoFieldWrite ignored -> {}
+            case WriteTargetAnalysis.ThroughVariable _ -> {}
+            case WriteTargetAnalysis.NoFieldWrite _ -> {}
         }
     }
 
@@ -208,8 +208,8 @@ public class WriteValidator extends ComposedOxstsValidator {
         }
         var holder = writeTargetAnalysis.writtenDeclaration(expression.getPrimary());
         var holderKind = switch (holder) {
-            case VariableDeclaration ignored -> "variable";
-            case ParameterDeclaration ignored -> "parameter";
+            case VariableDeclaration _ -> "variable";
+            case ParameterDeclaration _ -> "parameter";
             case null, default -> null;
         };
         if (holderKind == null || evaluateModalitySafely(expression.getPrimary()) != Modality.RUNTIME) {

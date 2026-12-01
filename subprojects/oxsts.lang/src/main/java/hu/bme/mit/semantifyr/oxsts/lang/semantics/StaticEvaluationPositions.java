@@ -73,10 +73,10 @@ public class StaticEvaluationPositions {
             }
         }
         return switch (current.eContainer()) {
-            case FeatureDeclaration ignored -> Position.FEATURE_BINDING;
-            case InlineIfOperation ignored -> Position.INLINE_IF_GUARD;
-            case InlineForOperation ignored -> Position.INLINE_FOR_RANGE;
-            case DefiniteMultiplicity ignored -> Position.MULTIPLICITY_BOUND;
+            case FeatureDeclaration _ -> Position.FEATURE_BINDING;
+            case InlineIfOperation _ -> Position.INLINE_IF_GUARD;
+            case InlineForOperation _ -> Position.INLINE_FOR_RANGE;
+            case DefiniteMultiplicity _ -> Position.MULTIPLICITY_BOUND;
             case Argument argument when argument.eContainer() instanceof Annotation -> Position.ANNOTATION_ARGUMENT;
             case Argument argument when staticParameterOf(argument) != null -> Position.STATIC_ARGUMENT;
             case VariableDeclaration variable

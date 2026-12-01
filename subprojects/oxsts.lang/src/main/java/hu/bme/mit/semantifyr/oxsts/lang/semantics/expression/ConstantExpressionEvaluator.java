@@ -134,7 +134,7 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
                     yield left.divide(right);
                 }
             };
-        } catch (ArithmeticException e) {
+        } catch (ArithmeticException _) {
             throw EvaluationFailureException.at(expression, "The quotient has no finite decimal form!");
         }
         var result = value.doubleValue();

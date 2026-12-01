@@ -75,7 +75,7 @@ public abstract class ComposedOxstsValidator extends AbstractDeclarativeValidato
     protected TypeEvaluation declaredType(EObject context, TypeSpecification typeSpecification) {
         try {
             return typeEvaluatorProvider.getEvaluator(context).fromTypeSpecification(typeSpecification);
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             return InvalidTypeEvaluation.Instance;
         }
     }

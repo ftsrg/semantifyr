@@ -43,7 +43,7 @@ public class MultiplicityRangeEvaluator {
     public RangeEvaluation evaluateOrNull(TypeSpecification typeSpecification) {
         try {
             return evaluate(typeSpecification);
-        } catch (EvaluationFailureException | IllegalArgumentException e) {
+        } catch (EvaluationFailureException | IllegalArgumentException _) {
             return null;
         }
     }

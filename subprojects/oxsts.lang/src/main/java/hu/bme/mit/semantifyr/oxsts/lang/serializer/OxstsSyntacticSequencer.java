@@ -37,12 +37,12 @@ public class OxstsSyntacticSequencer extends AbstractOxstsSyntacticSequencer {
 
     private boolean isOperand(EObject expression) {
         return switch (expression.eContainer()) {
-            case ComparisonOperator ignored -> true;
-            case ArithmeticBinaryOperator ignored -> true;
-            case BooleanOperator ignored -> true;
-            case RangeExpression ignored -> true;
-            case ArithmeticUnaryOperator ignored -> true;
-            case NegationOperator ignored -> true;
+            case ComparisonOperator _ -> true;
+            case ArithmeticBinaryOperator _ -> true;
+            case BooleanOperator _ -> true;
+            case RangeExpression _ -> true;
+            case ArithmeticUnaryOperator _ -> true;
+            case NegationOperator _ -> true;
             case null, default -> false;
         };
     }

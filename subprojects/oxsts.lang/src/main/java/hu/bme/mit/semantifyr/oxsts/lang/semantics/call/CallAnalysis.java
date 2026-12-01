@@ -34,7 +34,7 @@ public class CallAnalysis {
         }
         try {
             return metaConstantExpressionEvaluatorProvider.evaluate(call.getPrimary());
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             return null;
         }
     }
