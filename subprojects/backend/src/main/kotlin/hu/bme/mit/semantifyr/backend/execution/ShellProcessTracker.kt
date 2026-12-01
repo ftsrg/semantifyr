@@ -7,13 +7,13 @@
 package hu.bme.mit.semantifyr.backend.execution
 
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.utils.process.destroyTree
+import hu.bme.mit.semantifyr.utils.process.ContainedProcess
 import java.util.concurrent.ConcurrentHashMap
 
 internal object ShellProcessTracker {
 
     private val logger by loggerFactory()
-    private val processes = ConcurrentHashMap.newKeySet<Process>()
+    private val processes = ConcurrentHashMap.newKeySet<ContainedProcess>()
 
     init {
         Runtime.getRuntime().addShutdownHook(
@@ -21,7 +21,7 @@ internal object ShellProcessTracker {
         )
     }
 
-    inline fun tracking(process: Process, block: () -> Unit) {
+    inline fun tracking(process: ContainedProcess, block: () -> Unit) {
         try {
             track(process)
             block()
@@ -30,11 +30,11 @@ internal object ShellProcessTracker {
         }
     }
 
-    fun track(process: Process) {
+    fun track(process: ContainedProcess) {
         processes += process
     }
 
-    fun untrack(process: Process) {
+    fun untrack(process: ContainedProcess) {
         processes -= process
     }
 
@@ -47,7 +47,7 @@ internal object ShellProcessTracker {
         logger.info("Shutdown: destroying ${snapshot.size} still-running child process tree(s)")
 
         for (process in snapshot) {
-            process.destroyTree()
+            process.destroy()
         }
     }
 }

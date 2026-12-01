@@ -18,6 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -60,6 +61,11 @@ class ShellBasedBackendExecutorTest {
                         @echo off
                         if "%~1"=="-V" exit /b 0
                         if "%~1"=="--sleep" (
+                            echo sleeping> sleeping.txt
+                            ping -n 30 127.0.0.1 > nul
+                        )
+                        if "%~1"=="--orphan" (
+                            cmd /c start "" /b ping -n 30 127.0.0.1
                             echo sleeping> sleeping.txt
                             ping -n 30 127.0.0.1 > nul
                         )
@@ -209,6 +215,34 @@ class ShellBasedBackendExecutorTest {
             }
         }
         assertThat(freed).describedAs("the cancelled tool still holds its working directory").isNotNull()
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS, disabledReason = "start from a cmd that exits leaves a process without a live Windows parent, as a Cygwin exec does")
+    suspend fun `cancellation destroys a descendant whose parent has exited`() {
+        val workingDirectory = workingDirectory()
+        val logFile = workingDirectory.resolve("tool.out")
+
+        coroutineScope {
+            val run = async {
+                stub().run(listOf("--orphan"), workingDirectory, logFile)
+            }
+            withTimeout(10.seconds) {
+                while (!workingDirectory.resolve("sleeping.txt").exists()) {
+                    delay(10.milliseconds)
+                }
+            }
+
+            run.cancelAndJoin()
+        }
+
+        val freed = withTimeoutOrNull(10.seconds) {
+            while (workingDirectory.name in temporaryDirectory.list().orEmpty()) {
+                workingDirectory.deleteRecursively()
+                delay(50.milliseconds)
+            }
+        }
+        assertThat(freed).describedAs("the orphaned descendant still holds the working directory").isNotNull()
     }
 
     private fun launcher(name: String, body: String): StubExecutor {

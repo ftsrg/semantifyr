@@ -1,0 +1,107 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package hu.bme.mit.semantifyr.utils.process
+
+import java.lang.foreign.Arena
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.MemorySegment
+import java.lang.foreign.SymbolLookup
+import java.lang.foreign.ValueLayout.ADDRESS
+import java.lang.foreign.ValueLayout.JAVA_INT
+import java.lang.invoke.MethodHandle
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+// a Cygwin exec runs the new image in a process whose Windows parent has exited, which no walk of the process tree finds but the job holds
+internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
+
+    override val process: Process = ProcessBuilder(listOf("cmd", "/c") + command).apply(configure).start()
+
+    private val job = createJobObject.invokeWithArguments(MemorySegment.NULL, MemorySegment.NULL) as MemorySegment
+
+    private var destroyed = false
+
+    init {
+        if (job == MemorySegment.NULL) {
+            process.destroyForcibly()
+            error("CreateJobObjectW failed")
+        }
+        Arena.ofConfined().use {
+            val limits = it.allocate(EXTENDED_LIMIT_INFORMATION_SIZE)
+            limits.set(JAVA_INT, LIMIT_FLAGS_OFFSET, KILL_ON_JOB_CLOSE)
+            setInformationJobObject.invokeWithArguments(job, EXTENDED_LIMIT_INFORMATION, limits, EXTENDED_LIMIT_INFORMATION_SIZE.toInt())
+        }
+        val root = process.toHandle()
+        assign(root)
+        root.descendants().forEach {
+            assign(it)
+        }
+    }
+
+    private fun assign(member: ProcessHandle) {
+        val processHandle = openProcess.invokeWithArguments(PROCESS_SET_QUOTA or PROCESS_TERMINATE, 0, member.pid().toInt()) as MemorySegment
+        if (processHandle == MemorySegment.NULL) {
+            return
+        }
+        try {
+            assignProcessToJobObject.invokeWithArguments(job, processHandle)
+        } finally {
+            closeHandle.invokeWithArguments(processHandle)
+        }
+    }
+
+    @Synchronized
+    override fun destroy() {
+        if (destroyed) {
+            return
+        }
+        destroyed = true
+        terminateJobObject.invokeWithArguments(job, 1)
+        val deadline = TimeSource.Monotonic.markNow() + exitTimeout
+        while (activeProcesses() > 0 && !deadline.hasPassedNow()) {
+            Thread.sleep(10)
+        }
+        closeHandle.invokeWithArguments(job)
+    }
+
+    private fun activeProcesses(): Int {
+        return Arena.ofConfined().use {
+            val accounting = it.allocate(BASIC_ACCOUNTING_INFORMATION_SIZE)
+            queryInformationJobObject.invokeWithArguments(job, BASIC_ACCOUNTING_INFORMATION, accounting, BASIC_ACCOUNTING_INFORMATION_SIZE.toInt(), MemorySegment.NULL)
+            accounting.get(JAVA_INT, ACTIVE_PROCESSES_OFFSET)
+        }
+    }
+
+    private companion object {
+        const val BASIC_ACCOUNTING_INFORMATION = 1
+        const val BASIC_ACCOUNTING_INFORMATION_SIZE = 48L
+        const val ACTIVE_PROCESSES_OFFSET = 40L
+        const val EXTENDED_LIMIT_INFORMATION = 9
+        const val EXTENDED_LIMIT_INFORMATION_SIZE = 144L
+        const val LIMIT_FLAGS_OFFSET = 16L
+        const val KILL_ON_JOB_CLOSE = 0x2000
+        const val PROCESS_SET_QUOTA = 0x0100
+        const val PROCESS_TERMINATE = 0x0001
+
+        val exitTimeout = 4.seconds
+
+        val kernel32: SymbolLookup = SymbolLookup.libraryLookup("kernel32", Arena.global())
+
+        fun function(name: String, descriptor: FunctionDescriptor): MethodHandle {
+            return Linker.nativeLinker().downcallHandle(kernel32.find(name).orElseThrow(), descriptor)
+        }
+
+        val createJobObject = function("CreateJobObjectW", FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS))
+        val setInformationJobObject = function("SetInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT))
+        val queryInformationJobObject = function("QueryInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS))
+        val openProcess = function("OpenProcess", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT))
+        val assignProcessToJobObject = function("AssignProcessToJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS))
+        val terminateJobObject = function("TerminateJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT))
+        val closeHandle = function("CloseHandle", FunctionDescriptor.of(JAVA_INT, ADDRESS))
+    }
+}
