@@ -14,7 +14,6 @@ import com.google.inject.util.Modules
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.BackendModule
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.live.backend.server.AdminHandler
 import hu.bme.mit.semantifyr.live.backend.server.ApiRoutesHandler
@@ -119,10 +118,6 @@ suspend fun withRealServer(
         server.stop(gracePeriodMillis = 500, timeoutMillis = 2_000)
         try {
             injector.getInstance(SessionManager::class.java).close()
-        } catch (_: Throwable) {
-        }
-        try {
-            injector.getInstance(SharedExecutorProvider::class.java).close()
         } catch (_: Throwable) {
         }
     }

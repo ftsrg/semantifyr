@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageServer
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionKind
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
@@ -42,7 +41,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.lsp4j.jsonrpc.Endpoint
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.any
@@ -57,8 +55,6 @@ class SessionManagerTest {
 
     @TempDir
     lateinit var rootWorkDirectory: Path
-
-    private val sharedExecutorProvider = SharedExecutorProvider()
 
     private val meterRegistry = SimpleMeterRegistry()
 
@@ -77,7 +73,6 @@ class SessionManagerTest {
             override fun configure() {
                 bindScope(SessionScoped::class.java, SessionScope)
                 bind(SessionContext::class.java).toProvider(seededKeyProvider()).`in`(SessionScoped::class.java)
-                bind(SharedExecutorProvider::class.java).toInstance(sharedExecutorProvider)
                 bind(SessionDocumentManager::class.java).toInstance(mock())
                 bind(SessionLanguageServer::class.java).toInstance(sessionLanguageServer)
                 bind(SessionVerificationManager::class.java).toInstance(
@@ -113,11 +108,6 @@ class SessionManagerTest {
                 Unit
             }
         }
-    }
-
-    @AfterEach
-    fun closeExecutor() {
-        sharedExecutorProvider.close()
     }
 
     private fun sessionManager(maxSessionsGlobal: Int = 4): SessionManager {

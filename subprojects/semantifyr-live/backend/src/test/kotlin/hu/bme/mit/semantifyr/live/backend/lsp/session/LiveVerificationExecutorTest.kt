@@ -38,7 +38,7 @@ class LiveVerificationExecutorTest {
     private class Fixture(rawResult: Any?) {
         val documents = mock<SessionDocumentManager>()
         val requestManager = mock<SessionRequestManager> {
-            on { executeCommand(any()) } doReturn CompletableFuture.completedFuture(rawResult)
+            on { executeVerification(any()) } doReturn CompletableFuture.completedFuture(rawResult)
         }
 
         fun runWritesInline() {
@@ -112,7 +112,7 @@ class LiveVerificationExecutorTest {
         executor.execute(fixture.requestManager, fixture.documents, ExecuteCommandParams("gamma.witness.validate", listOf<Any>(CommandGson.INSTANCE.toJsonTree(request))))
 
         val forwarded = argumentCaptor<ExecuteCommandParams>()
-        verify(fixture.requestManager).executeCommand(forwarded.capture())
+        verify(fixture.requestManager).executeVerification(forwarded.capture())
         val forwardedRequest = CommandGson.INSTANCE.fromJson(forwarded.firstValue.arguments.single() as JsonElement, WitnessValidationRequest::class.java)
         assertThat(forwardedRequest).isEqualTo(WitnessValidationRequest("file:///workspace/snippet.gamma", null, "smart", serverWitnessUri))
     }
@@ -127,7 +127,7 @@ class LiveVerificationExecutorTest {
         assertThrows<WorkspaceUriException> {
             executor.execute(fixture.requestManager, fixture.documents, ExecuteCommandParams("gamma.witness.validate", listOf<Any>(CommandGson.INSTANCE.toJsonTree(request))))
         }
-        verify(fixture.requestManager, never()).executeCommand(any())
+        verify(fixture.requestManager, never()).executeVerification(any())
     }
 
     @Test
