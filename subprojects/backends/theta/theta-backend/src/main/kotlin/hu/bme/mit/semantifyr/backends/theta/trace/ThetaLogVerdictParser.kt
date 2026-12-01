@@ -6,11 +6,21 @@
 
 package hu.bme.mit.semantifyr.backends.theta.trace
 
+private const val FAILURE_MARKER = " occurred, message: "
+
 class ThetaLogVerdictParser {
 
     fun parse(lines: Sequence<String>): ThetaVerdict? {
         return lines.firstNotNullOfOrNull {
             detectInLine(it)
+        }
+    }
+
+    fun failure(lines: Sequence<String>): String? {
+        return lines.map {
+            it.trim()
+        }.firstOrNull {
+            FAILURE_MARKER in it
         }
     }
 

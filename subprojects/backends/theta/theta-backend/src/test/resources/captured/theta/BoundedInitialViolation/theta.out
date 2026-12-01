@@ -1,0 +1,17 @@
+Starting iteration 1
+	Starting BMC
+CeX found in the initial state (length 1)
+(SafetyResult Unsafe Trace length: 1)
+IllegalArgumentException occurred, message: Infeasible trace.
+Trace:
+java.lang.IllegalArgumentException: Infeasible trace.
+	at com.google.common.base.Preconditions.checkArgument(Preconditions.java:145)
+	at hu.bme.mit.theta.xsts.analysis.concretizer.XstsTraceConcretizerUtil.concretize(XstsTraceConcretizerUtil.java:66)
+	at hu.bme.mit.theta.xsts.cli.XstsCliBaseCommand.writeCex(XstsCliBaseCommand.kt:129)
+	at hu.bme.mit.theta.xsts.cli.XstsCliBounded.doRun(XstsCliBounded.kt:96)
+	at hu.bme.mit.theta.xsts.cli.XstsCliBaseCommand.run(XstsCliBaseCommand.kt:73)
+	at com.github.ajalt.clikt.core.CoreCliktCommandKt.parse(CoreCliktCommand.kt:107)
+	at com.github.ajalt.clikt.core.CoreCliktCommandKt.main(CoreCliktCommand.kt:78)
+	at com.github.ajalt.clikt.core.CoreCliktCommandKt.main(CoreCliktCommand.kt:90)
+	at hu.bme.mit.theta.xsts.cli.XstsCliMainKt.main(XstsCliMain.kt:62)
+
