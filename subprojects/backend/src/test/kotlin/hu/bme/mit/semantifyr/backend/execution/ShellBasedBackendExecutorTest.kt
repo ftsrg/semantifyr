@@ -305,6 +305,35 @@ class ShellBasedBackendExecutorTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS, disabledReason = "the launchers are shell scripts")
+    suspend fun `a cancelled run destroys a descendant spawned after the destroy began`() {
+        val executor = launcher("late.sh", "trap '' TERM\ntouch waiting.txt\nsleep 0.5\nsleep \"\$1\"\nexit 0")
+        val workingDirectory = workingDirectory()
+        val marker = "${3600 + Random.nextInt(1000)}.${Random.nextInt(1000)}"
+
+        try {
+            coroutineScope {
+                val run = async {
+                    executor.run(listOf(marker), workingDirectory)
+                }
+                withTimeout(10.seconds) {
+                    while (!workingDirectory.resolve("waiting.txt").exists()) {
+                        delay(10.milliseconds)
+                    }
+                }
+
+                run.cancelAndJoin()
+            }
+
+            assertThat(liveProcessesWithArgument(marker)).isEmpty()
+        } finally {
+            liveProcessesWithArgument(marker).forEach {
+                it.destroyForcibly()
+            }
+        }
+    }
+
+    @Test
     fun `the probe succeeds when the tool answers with exit code zero`() {
         assertThat(stub().probe()).isTrue()
     }
