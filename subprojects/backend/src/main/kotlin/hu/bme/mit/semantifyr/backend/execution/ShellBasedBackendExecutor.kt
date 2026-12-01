@@ -90,6 +90,9 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (process.isAlive) {
+                        logger.info { "Destroying $binaryName (pid ${process.pid()}) on cancellation" }
+                    }
                     process.destroyTree()
                 }
             }
