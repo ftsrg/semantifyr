@@ -184,6 +184,54 @@ public class PatternValidationTest {
                 PatternValidator.UNBOUND_PATTERN_VARIABLE + "@22");
     }
 
+    @Test
+    void functionsFollowingTheRulesHaveNoIssue() {
+        var parsedPackage = validate("""
+            int doubledWeight(Node node) = weight(node) * 2.
+
+            int heaviestWeight(Graph graph) =
+                nodes(graph, _) -> max { nodes(graph, node) -> weight(node) }.
+
+            bool heavy(Node node) = weight(node) > 3.
+
+            int rank(Node node) =
+                active(node) -> 1
+            ;
+                !active(node) -> 0.
+
+            pred heavyNode(Graph graph, Node node) <->
+                nodes(graph, node),
+                heavy(node),
+                doubledWeight(node) + rank(node) < heaviestWeight(graph).
+            """);
+
+        parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void caseOfTheWrongTypeWithoutValueOrReadingAnUnboundVariableAndRecursionAreRefused() {
+        var parsedPackage = validate("""
+            int wrongType(Node node) = active(node).
+
+            int missingValue(Node node) =
+                active(node)
+            ;
+                !active(node) -> 0.
+
+            int unboundValue(Node node) =
+                active(node) -> weight(other).
+
+            int looping(Node node) = looping(node) + 1.
+            """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.INVALID_PATTERN_TERM + "@17",
+                PatternValidator.INVALID_PATTERN_TERM + "@20",
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@25",
+                PatternValidator.RECURSIVE_PATTERN + "@27");
+    }
+
     private WrappedOxstsPackage validate(String patterns) {
         var parsedPackage = parseHelper.parse(GRAPH + patterns, CheckMode.ALL);
         parsedPackage.assertNoResourceErrors();

@@ -408,6 +408,35 @@ public class ParsedTextFormatterTest {
     }
 
     @Test
+    void functionIsWrittenAsRefineryWritesIt() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers weight: int = 0
+                }
+
+                int  doubled( Node node )=weight(node)*2 .
+
+                int  classified( Node node )=weight(node)>2->1;weight(node)<=2->0 .
+                """, """
+                package test
+
+                class Node {
+                    refers weight: int = 0
+                }
+
+                int doubled(Node node) =
+                    weight(node) * 2.
+
+                int classified(Node node) =
+                    weight(node) > 2 -> 1
+                ;
+                    weight(node) <= 2 -> 0.
+                """);
+    }
+
+    @Test
     void formattedPatternStaysAsItIs() {
         assertFormatted("""
                 package test

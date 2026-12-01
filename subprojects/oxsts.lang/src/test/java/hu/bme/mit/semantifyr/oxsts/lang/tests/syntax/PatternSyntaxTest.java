@@ -18,7 +18,9 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +97,37 @@ public class PatternSyntaxTest {
                 parsedPackage.getOxstsPackage().getDeclarations().get(1);
         assertThat(((PatternAtom) pattern.getBodies().getFirst().getLiterals().getFirst()).isTransitiveClosure())
                 .isTrue();
+    }
+
+    @Test
+    void functionParsesAsOneExpressionAndAsCases() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+
+            class Node {
+                refers weight: int = 0
+            }
+
+            int doubled(Node node) = weight(node) * 2.
+
+            int classified(Node node) =
+                weight(node) > 2 -> 1
+            ;
+                weight(node) <= 2 -> 0.
+            """);
+
+        parsedPackage.assertNoResourceErrors();
+        var declarations = parsedPackage.getOxstsPackage().getDeclarations();
+        var doubled = (PatternFunctionDeclaration) declarations.get(1);
+        assertThat(doubled.getCases()).hasSize(1);
+        assertThat(doubled.getCases().getFirst().getValue()).isNull();
+        assertThat(doubled.getCases().getFirst().getCondition().getLiterals().getFirst())
+                .isInstanceOf(PatternArithmetic.class);
+        var classified = (PatternFunctionDeclaration) declarations.get(2);
+        assertThat(classified.getCases()).hasSize(2);
+        assertThat(classified.getCases()).allSatisfy(patternCase -> {
+            assertThat(patternCase.getValue()).isInstanceOf(PatternConstant.class);
+        });
     }
 
     @Test

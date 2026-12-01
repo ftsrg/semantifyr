@@ -146,11 +146,14 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
     }
 
     protected IScope calculatePatternSymbolScope(EObject context, EReference reference) {
-        var pattern = EcoreUtil2.getContainerOfType(context, PatternDeclaration.class);
+        EObject pattern = EcoreUtil2.getContainerOfType(context, PatternDeclaration.class);
+        if (pattern == null) {
+            pattern = EcoreUtil2.getContainerOfType(context, PatternFunctionDeclaration.class);
+        }
         if (pattern == null) {
             return IScope.NULLSCOPE;
         }
-        // a pattern's parameters are variables, not symbols
+        // the parameters of a pattern or a function are variables, not symbols
         var outerScope = super.getScope(pattern.eContainer(), reference);
         var modelPackage = EcoreUtil2.getContainerOfType(pattern, OxstsModelPackage.class);
         return new PatternSymbolScope(outerScope, context, domainMemberCollectionProvider, () -> {

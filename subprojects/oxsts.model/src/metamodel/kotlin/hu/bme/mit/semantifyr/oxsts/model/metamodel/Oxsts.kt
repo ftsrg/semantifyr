@@ -157,6 +157,16 @@ object Oxsts : MetaPackage(
         val bodies by contains(ONE_OR_MORE) { Conjunction }
     }
 
+    object PatternFunctionDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration) {
+        val returnType by refers(ONE) { DomainDeclaration }
+        val cases by contains(ONE_OR_MORE) { PatternCase }
+    }
+
+    object PatternCase : MetaClass(Element) {
+        val condition by contains(ONE) { Conjunction }
+        val value by contains { PatternExpression }
+    }
+
     object Conjunction : MetaClass(Element) {
         val literals by contains(ONE_OR_MORE) { PatternExpression }
     }

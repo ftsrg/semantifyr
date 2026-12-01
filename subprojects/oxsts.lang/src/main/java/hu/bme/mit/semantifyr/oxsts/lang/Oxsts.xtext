@@ -132,7 +132,18 @@ TopLevelDeclaration returns Declaration:
         '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
         '<->' bodies += Conjunction (';' bodies += Conjunction)*
         '.'
+    |
+        {PatternFunctionDeclaration.annotation=current}
+        returnType=[DomainDeclaration|QualifiedIdentifier] name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
+        '=' cases += PatternCase (';' cases += PatternCase)*
+        '.'
     )
+;
+
+// a case without a value is the function's one expression
+PatternCase:
+    condition=Conjunction ('->' value=PatternAdditive)?
 ;
 
 PatternParameter returns ParameterDeclaration:

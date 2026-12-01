@@ -18,14 +18,17 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternCase;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -91,9 +94,23 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             case ClassDeclaration _ -> new Signature(1, -1);
             case PatternDeclaration pattern ->
                 new Signature(pattern.getParameters().size(), -1);
+            case PatternFunctionDeclaration function -> signatureOf(function);
             case FeatureDeclaration feature -> signatureOf(feature);
             default -> Signature.NONE;
         };
+    }
+
+    // a function of bool values called as a literal holds where its value is true, as a bool feature does
+    private Signature signatureOf(PatternFunctionDeclaration function) {
+        var arity = function.getParameters().size();
+        var kind = patternValueTypes.kindOrNull(function.getReturnType());
+        if (kind == null) {
+            return Signature.NONE;
+        }
+        if (kind == PatternValueTypes.Kind.BOOL) {
+            return new Signature(arity, arity);
+        }
+        return new Signature(-1, arity);
     }
 
     // a global feature's holder is the universe, which no variable names
@@ -120,8 +137,19 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     }
 
     private boolean isTerm(PatternAtom atom) {
-        return !(atom.eContainer() instanceof Conjunction)
-                && atom.eContainingFeature() != OxstsPackage.Literals.PATTERN_AGGREGATION__ATOM;
+        if (atom.eContainer() instanceof Conjunction clause) {
+            return isSingleExpression(clause);
+        }
+        return atom.eContainingFeature() != OxstsPackage.Literals.PATTERN_AGGREGATION__ATOM;
+    }
+
+    // Refinery's `int f(x) = expression.`: one case of one literal and no value, the literal being the value
+    private boolean isSingleExpression(Conjunction clause) {
+        return clause.eContainer() instanceof PatternCase patternCase
+                && patternCase.getValue() == null
+                && patternCase.eContainer() instanceof PatternFunctionDeclaration function
+                && function.getCases().size() == 1
+                && clause.getLiterals().size() == 1;
     }
 
     @Check
@@ -242,7 +270,10 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     }
 
     @Check
-    public void checkParameterTypes(PatternDeclaration pattern) {
+    public void checkParameterTypes(ParametricDeclaration pattern) {
+        if (!isPatternOrFunction(pattern)) {
+            return;
+        }
         for (var parameter : pattern.getParameters()) {
             var typeSpecification = parameter.getTypeSpecification();
             if (typeSpecification != null) {
@@ -266,7 +297,69 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     }
 
     @Check
+    public void checkFunction(PatternFunctionDeclaration function) {
+        var returnType = function.getReturnType();
+        if (returnType != null && !returnType.eIsProxy() && patternValueTypes.kindOrNull(returnType) == null) {
+            error(
+                    "A function returns an int, real, bool, string or enumeration value.",
+                    function,
+                    OxstsPackage.Literals.PATTERN_FUNCTION_DECLARATION__RETURN_TYPE,
+                    INVALID_PATTERN_TERM);
+        }
+    }
+
+    // a value reads only the variables its condition mentions, as in Refinery
+    @Check
+    public void checkCase(PatternCase patternCase) {
+        var function = (PatternFunctionDeclaration) patternCase.eContainer();
+        var value = patternCase.getValue();
+        if (value == null) {
+            if (!isSingleExpression(patternCase.getCondition())) {
+                error("A case gives its value after '->'.", patternCase, null, INVALID_PATTERN_TERM);
+                return;
+            }
+            value = patternCase.getCondition().getLiterals().getFirst();
+        } else {
+            var mentioned = new HashSet<String>();
+            for (var parameter : function.getParameters()) {
+                mentioned.add(parameter.getName());
+            }
+            for (var variable : EcoreUtil2.getAllContentsOfType(patternCase.getCondition(), PatternVariable.class)) {
+                mentioned.add(variable.getVariable());
+            }
+            for (var variable : EcoreUtil2.getAllContentsOfType(value, PatternVariable.class)) {
+                if (EcoreUtil2.getContainerOfType(variable, PatternAggregation.class) == null
+                        && !mentioned.contains(variable.getVariable())) {
+                    error(
+                            "Variable '%s' is not bound by the condition of this case."
+                                    .formatted(variable.getVariable()),
+                            variable,
+                            OxstsPackage.Literals.PATTERN_VARIABLE__VARIABLE,
+                            UNBOUND_PATTERN_VARIABLE);
+                }
+            }
+        }
+        var expected = function.getReturnType();
+        var actual = typeOf(value);
+        if (expected == null || expected.eIsProxy() || actual == null) {
+            return;
+        }
+        var returnsReal = patternValueTypes.kindOrNull(expected) == PatternValueTypes.Kind.REAL;
+        if (actual != expected && !(returnsReal && isNumeric(actual))) {
+            error(
+                    "Function '%s' returns '%s', not '%s'."
+                            .formatted(function.getName(), NamingUtil.getName(expected), NamingUtil.getName(actual)),
+                    value,
+                    null,
+                    INVALID_PATTERN_TERM);
+        }
+    }
+
+    @Check
     public void checkLiterals(Conjunction clause) {
+        if (isSingleExpression(clause)) {
+            return;
+        }
         for (var literal : clause.getLiterals()) {
             if (!(literal instanceof PatternAtom) && !(literal instanceof PatternComparison)) {
                 error("A literal is a call or a comparison.", literal, null, INVALID_PATTERN_TERM);
@@ -410,11 +503,17 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             case PatternAtom atom -> typeOf(atom);
             case PatternArithmetic arithmetic -> typeOf(arithmetic);
             case PatternAggregation aggregation -> typeOf(aggregation);
+            case PatternComparison _ -> builtinSymbolResolver.boolDatatype(expression);
             default -> null;
         };
     }
 
     private DomainDeclaration typeOf(PatternAtom atom) {
+        if (atom.getSymbol() instanceof PatternFunctionDeclaration function
+                && !function.eIsProxy()
+                && patternValueTypes.kindOrNull(function.getReturnType()) != null) {
+            return function.getReturnType();
+        }
         if (atom.getSymbol() instanceof FeatureDeclaration feature
                 && !feature.eIsProxy()
                 && OxstsUtils.isDataFeature(feature)
@@ -455,7 +554,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     // passes a binding on
     @Check
     public void checkVariableBinding(Conjunction clause) {
-        var pattern = EcoreUtil2.getContainerOfType(clause, PatternDeclaration.class);
+        var pattern = EcoreUtil2.getContainerOfType(clause, ParametricDeclaration.class);
         var parameters = new HashSet<String>();
         var bound = new HashSet<String>();
         for (var parameter : pattern.getParameters()) {
@@ -468,8 +567,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             if (literal instanceof PatternAtom atom && !atom.isNegated()) {
                 bindArguments(atom, bound);
             }
-            if (literal instanceof PatternComparison comparison) {
-                for (var atom : EcoreUtil2.getAllContentsOfType(comparison, PatternAtom.class)) {
+            if (literal instanceof PatternComparison || isSingleExpression(clause)) {
+                for (var atom : EcoreUtil2.getAllContentsOfType(literal, PatternAtom.class)) {
                     if (EcoreUtil2.getContainerOfType(atom, PatternAggregation.class) == null) {
                         bindArguments(atom, bound);
                     }
@@ -556,12 +655,20 @@ public class PatternValidator extends AbstractDeclarativeValidator {
 
     @Check
     public void checkSingletonVariables(Conjunction clause) {
-        var pattern = EcoreUtil2.getContainerOfType(clause, PatternDeclaration.class);
+        var pattern = EcoreUtil2.getContainerOfType(clause, ParametricDeclaration.class);
         var parameters = new HashSet<String>();
         for (var parameter : pattern.getParameters()) {
             parameters.add(parameter.getName());
         }
-        for (var entry : occurrencesOf(clause).entrySet()) {
+        var occurrences = occurrencesOf(clause);
+        if (clause.eContainer() instanceof PatternCase patternCase && patternCase.getValue() != null) {
+            for (var variable : EcoreUtil2.getAllContentsOfType(patternCase.getValue(), PatternVariable.class)) {
+                occurrences
+                        .computeIfAbsent(variable.getVariable(), name -> new ArrayList<>())
+                        .add(variable);
+            }
+        }
+        for (var entry : occurrences.entrySet()) {
             var name = entry.getKey();
             if (entry.getValue().size() == 1 && !parameters.contains(name) && !name.startsWith(ANONYMOUS_VARIABLE)) {
                 warning(
@@ -587,11 +694,16 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     }
 
     @Check
-    public void checkRecursion(PatternDeclaration pattern) {
+    public void checkRecursion(ParametricDeclaration pattern) {
+        if (!isPatternOrFunction(pattern)) {
+            return;
+        }
         for (var atom : EcoreUtil2.getAllContentsOfType(pattern, PatternAtom.class)) {
-            if (atom.getSymbol() instanceof PatternDeclaration called && reaches(called, pattern, new HashSet<>())) {
+            if (atom.getSymbol() instanceof ParametricDeclaration called
+                    && isPatternOrFunction(called)
+                    && reaches(called, pattern, new HashSet<>())) {
                 error(
-                        "Pattern '%s' calls itself through '%s'; write the recursion as a transitive closure."
+                        "'%s' calls itself through '%s'; write the recursion as a transitive closure."
                                 .formatted(pattern.getName(), called.getName()),
                         atom,
                         OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
@@ -600,7 +712,12 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
     }
 
-    private boolean reaches(PatternDeclaration from, PatternDeclaration target, Set<PatternDeclaration> visited) {
+    private boolean isPatternOrFunction(EObject symbol) {
+        return symbol instanceof PatternDeclaration || symbol instanceof PatternFunctionDeclaration;
+    }
+
+    private boolean reaches(
+            ParametricDeclaration from, ParametricDeclaration target, Set<ParametricDeclaration> visited) {
         if (from == target) {
             return true;
         }
@@ -608,7 +725,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             return false;
         }
         for (var atom : EcoreUtil2.getAllContentsOfType(from, PatternAtom.class)) {
-            if (atom.getSymbol() instanceof PatternDeclaration called
+            if (atom.getSymbol() instanceof ParametricDeclaration called
+                    && isPatternOrFunction(called)
                     && !called.eIsProxy()
                     && reaches(called, target, visited)) {
                 return true;

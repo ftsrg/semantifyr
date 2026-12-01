@@ -256,33 +256,64 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         annotationDeclaration.getParameters().forEach(document::format);
     }
 
-    // a clause is indented under the header, and the semicolon between clauses stands on a line of its own
     protected void format(PatternDeclaration patternDeclaration, IFormattableDocument document) {
-        formatDeclarationStart(patternDeclaration, document);
+        formatPatternHeader(patternDeclaration, document);
 
         document.append(regionFor(patternDeclaration).keyword("error"), this::oneSpace);
         document.append(regionFor(patternDeclaration).keyword("pred"), this::oneSpace);
-        document.prepend(regionFor(patternDeclaration).keyword("("), this::noSpace);
-        formatCallBrackets(patternDeclaration, document);
-        formatCommas(regionFor(patternDeclaration).keywords(","), document);
-        for (var parameter : patternDeclaration.getParameters()) {
+        document.prepend(regionFor(patternDeclaration).keyword("<->"), this::oneSpace);
+
+        for (var clause : patternDeclaration.getBodies()) {
+            formatPatternCase(clause, document);
+            document.format(clause);
+        }
+    }
+
+    protected void format(PatternFunctionDeclaration functionDeclaration, IFormattableDocument document) {
+        formatPatternHeader(functionDeclaration, document);
+
+        document.append(
+                regionFor(functionDeclaration).feature(OxstsPackage.Literals.PATTERN_FUNCTION_DECLARATION__RETURN_TYPE),
+                this::oneSpace);
+        document.prepend(regionFor(functionDeclaration).keyword("="), this::oneSpace);
+
+        for (var patternCase : functionDeclaration.getCases()) {
+            formatPatternCase(patternCase, document);
+            document.format(patternCase);
+        }
+    }
+
+    protected void format(PatternCase patternCase, IFormattableDocument document) {
+        document.surround(regionFor(patternCase).keyword("->"), this::oneSpace);
+
+        document.format(patternCase.getCondition());
+        document.format(patternCase.getValue());
+    }
+
+    // the parameter list, and the semicolons between cases on lines of their own, as Refinery writes them
+    protected void formatPatternHeader(ParametricDeclaration declaration, IFormattableDocument document) {
+        formatDeclarationStart(declaration, document);
+
+        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
+        formatCallBrackets(declaration, document);
+        formatCommas(regionFor(declaration).keywords(","), document);
+        for (var parameter : declaration.getParameters()) {
             if (parameter.getTypeSpecification() != null) {
                 document.set(nextHiddenRegion(parameter.getTypeSpecification()), this::oneSpace);
             }
         }
-        document.prepend(regionFor(patternDeclaration).keyword("<->"), this::oneSpace);
-        regionFor(patternDeclaration).keywords(";").forEach(semicolon -> {
+        regionFor(declaration).keywords(";").forEach(semicolon -> {
             document.prepend(semicolon, this::newLine);
         });
-        document.prepend(regionFor(patternDeclaration).keyword("."), this::noSpace);
+        document.prepend(regionFor(declaration).keyword("."), this::noSpace);
 
-        document.format(patternDeclaration.getAnnotation());
+        document.format(declaration.getAnnotation());
+    }
 
-        for (var clause : patternDeclaration.getBodies()) {
-            document.set(previousHiddenRegion(clause), this::newLine);
-            document.set(previousHiddenRegion(clause), nextHiddenRegion(clause), this::indent);
-            document.format(clause);
-        }
+    // a case is indented under the header
+    protected void formatPatternCase(EObject patternCase, IFormattableDocument document) {
+        document.set(previousHiddenRegion(patternCase), this::newLine);
+        document.set(previousHiddenRegion(patternCase), nextHiddenRegion(patternCase), this::indent);
     }
 
     protected void format(Conjunction conjunction, IFormattableDocument document) {
