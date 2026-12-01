@@ -19,7 +19,6 @@ import hu.bme.mit.semantifyr.live.backend.VerificationConfig
 import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
 import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageClient
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
 import hu.bme.mit.semantifyr.verifier.ReportKind
 import hu.bme.mit.semantifyr.verifier.VerificationMetrics
@@ -29,7 +28,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.future.await
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -47,8 +45,6 @@ class SessionVerificationManagerTest {
 
     private val witnessUri = "file:///workspace/.artifacts/snippet.CaseA/witness.semantifyr"
 
-    private val executorProvider = SharedExecutorProvider()
-
     private val registry = SimpleMeterRegistry()
 
     private val manager = SessionVerificationManager(
@@ -57,17 +53,12 @@ class SessionVerificationManagerTest {
         mock<SessionContext> {
             on { sessionId } doReturn "session"
         },
-        SessionRunContext(executorProvider),
+        SessionRunContext(),
         SessionClient().apply {
             attach(mock<SessionLanguageClient>())
         },
         registry,
     )
-
-    @AfterEach
-    fun closeExecutor() {
-        executorProvider.close()
-    }
 
     private suspend fun launch(
         kind: VerificationKind,
