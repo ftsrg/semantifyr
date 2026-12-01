@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.xtext.EcoreUtil2;
 
 public class OxstsUtils {
     private OxstsUtils() {
@@ -203,6 +204,19 @@ public class OxstsUtils {
         return expression.eContainer() instanceof PostfixUnaryExpression postfix
                 && postfix.getPrimary() == expression
                 && (isWriteExpression(postfix) || isPrimaryOfWrittenExpression(postfix));
+    }
+
+    public static boolean namesUnresolvedElement(Expression expression) {
+        return EcoreUtil2.eAllOfType(expression, ElementReference.class).stream()
+                        .anyMatch(reference -> {
+                            return reference.getElement() == null
+                                    || reference.getElement().eIsProxy();
+                        })
+                || EcoreUtil2.eAllOfType(expression, NavigationSuffixExpression.class).stream()
+                        .anyMatch(navigation -> {
+                            return navigation.getMember() == null
+                                    || navigation.getMember().eIsProxy();
+                        });
     }
 
     public static boolean isClassLevelVariable(EObject element) {

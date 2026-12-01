@@ -141,12 +141,47 @@ public class HalfParsedValidationTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
+                "refers size: int = missing",
+                "var elapsed: clock[missing] := 0",
+                "var values: int[missing] := [0]",
+                "contains parts: Worker[missing]",
+            })
+    void anUnresolvedNameInACompileTimePositionReportsOnlyItsLinkingError(String member) {
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return packageParseHelper.parse("""
+                    package test
+                    class Worker {
+                    }
+                    class Host {
+                        %s
+                    }
+                    """.formatted(member), CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .singleElement()
+                .satisfies(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(Diagnostic.LINKING_DIAGNOSTIC);
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
                 "inline missing()",
                 "flag := missing()",
                 "missing := true",
                 "worker.missing := true",
                 "havoc(missing)",
                 "havoc(worker.missing)",
+                "inline if (missing) { }",
+                "inline for (index in 0..missing) { }",
+                "var local: int[missing] := [0]",
             })
     void anUnresolvedNameReportsOnlyItsLinkingError(String statement) {
         var loggedErrors = new ArrayList<LogEvent>();

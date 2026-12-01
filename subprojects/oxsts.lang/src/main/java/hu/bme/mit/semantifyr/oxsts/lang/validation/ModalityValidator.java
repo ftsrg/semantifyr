@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureEx
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.InvalidTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
@@ -46,7 +47,8 @@ public class ModalityValidator extends ComposedOxstsValidator {
             return;
         }
         var position = staticEvaluationPositions.positionOf(expression);
-        if (position == null) {
+        // an unresolved name carries its own linking diagnostic
+        if (position == null || OxstsUtils.namesUnresolvedElement(expression)) {
             return;
         }
         var actual = evaluateModalitySafely(expression);
