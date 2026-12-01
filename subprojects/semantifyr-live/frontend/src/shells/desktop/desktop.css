@@ -25,7 +25,7 @@
   border-bottom: 1px solid var(--border);
 }
 .toolbar-group { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
-.toolbar-group-end { gap: var(--space-2); }
+.toolbar-group-end { flex-shrink: 0; gap: var(--space-2); }
 
 .brand { display: flex; align-items: center; gap: var(--space-2); margin-right: var(--space-3); white-space: nowrap; }
 
