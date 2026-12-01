@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.flattening.OxstsFlattener
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OxstsInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
+import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -39,32 +40,32 @@ class CompilationPipeline @Inject constructor(
     ): FlattenedCompilationContext {
         val instantiationStart = markNow()
         val createDuration = instantiationStart - createMark
-        logger.info { "Starting compilation of '${inlinedOxsts.classDeclaration.name}', created in $createDuration" }
+        logger.debug { "Starting compilation of '${inlinedOxsts.classDeclaration.name}', created in $createDuration" }
 
         checkInterrupted()
-        logger.info { "Phase: instantiation" }
+        logger.debug { "Phase: instantiation" }
         val instantiatedContext = oxstsInstantiator.instantiate(CreatedCompilationContext(inlinedOxsts))
         compilationArtifactManager.commitInstantiated()
         val inliningStart = markNow()
         val instantiationDuration = inliningStart - instantiationStart
-        logger.info { "Phase: instantiation done in $instantiationDuration" }
+        logger.debug { "Phase: instantiation done in $instantiationDuration" }
 
         checkInterrupted()
-        logger.info { "Phase: inlining" }
+        logger.debug { "Phase: inlining" }
         val inlinedContext = oxstsInliner.inline(instantiatedContext)
         compilationArtifactManager.commitInlined()
         val inliningDuration = inliningStart.elapsedNow()
-        logger.info { "Phase: inlining done in $inliningDuration" }
+        logger.debug { "Phase: inlining done in $inliningDuration" }
 
         val inlinedSize = modelSizeCounter.count(inlinedContext)
 
         checkInterrupted()
         val flatteningStart = markNow()
-        logger.info { "Phase: flattening" }
+        logger.debug { "Phase: flattening" }
         val flattenedContext = oxstsFlattener.flatten(inlinedContext)
         val flattenedModelPath = compilationArtifactManager.commitFlattened()
         val flatteningDuration = flatteningStart.elapsedNow()
-        logger.info { "Phase: flattening done in $flatteningDuration" }
+        logger.debug { "Phase: flattening done in $flatteningDuration" }
 
         val compilationMetrics = flattenedContext.compilationMetrics.copy(
             createDuration = createDuration,
@@ -75,7 +76,7 @@ class CompilationPipeline @Inject constructor(
             inlinedSize = inlinedSize,
             flattenedSize = modelSizeCounter.count(flattenedContext.inlinedOxsts),
         )
-        logger.info { "Compilation finished in ${compilationMetrics.unfoldingDuration}" }
+        logger.info { "Compiled '${inlinedOxsts.classDeclaration.name}' in ${compilationMetrics.unfoldingDuration}" }
 
         return FlattenedCompilationContext(
             inlinedOxsts = flattenedContext.inlinedOxsts,

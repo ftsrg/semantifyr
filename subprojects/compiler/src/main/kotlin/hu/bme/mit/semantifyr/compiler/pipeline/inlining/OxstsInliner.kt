@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.passes.PropertyExpre
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -58,13 +57,13 @@ class OxstsInliner @Inject constructor(
         logger.debug { "Declaring transition call tracer state" }
         transitionCallTraceTransformer.declareTracers(inlinedOxsts)
 
-        logger.info { "Running post-inlining optimizers" }
+        logger.debug { "Running post-inlining optimizers" }
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
         val transitionCallTraces = transitionCallTraceTransformer.finalize(inlinedOxsts)
 
-        logger.info { "Normalizing property expression" }
+        logger.debug { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)
 
         ensureTemporalExpressions(inlinedOxsts)
