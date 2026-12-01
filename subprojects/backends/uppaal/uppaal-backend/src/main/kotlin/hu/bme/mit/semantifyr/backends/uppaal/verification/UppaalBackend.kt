@@ -20,6 +20,8 @@ import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.backend.execution.exitFailure
+import hu.bme.mit.semantifyr.backend.execution.failureCause
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -145,7 +147,7 @@ class UppaalVerificationContext @AssistedInject constructor(
         }
 
         if (result.exitCode != 0 && result.exitCode != 1) {
-            error("verifyta execution failed with exit code ${result.exitCode}")
+            error(exitFailure("verifyta", result.exitCode, failureCause(artifactManager.errorFile)))
         }
 
         return verdict

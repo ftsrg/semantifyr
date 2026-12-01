@@ -138,6 +138,30 @@ class ThetaBackendReplayTest {
     }
 
     @Test
+    suspend fun `a run that crashes after its verdict is Errored with Theta's exception`() {
+        val initialViolation = models.parse(
+            """
+                inlined oxsts of semantifyr::Anything
+                var x : int := 0
+                init {
+                    x := 1
+                }
+                tran {
+                    x := x + 1
+                }
+                prop {
+                    AG (x != 1)
+                }
+            """,
+        )
+
+        val result = verify("BoundedInitialViolation", initialViolation, TransitionCallTraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).endsWith(": IllegalArgumentException occurred, message: Infeasible trace.")
+    }
+
+    @Test
     suspend fun `a violation found by Horn solving fails without a witness and is not trusted`() {
         val result = verify("HornViolation", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()), config = ThetaConfig.Chc)
 

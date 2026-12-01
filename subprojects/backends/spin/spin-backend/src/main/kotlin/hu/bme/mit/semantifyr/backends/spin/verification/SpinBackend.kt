@@ -18,6 +18,8 @@ import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.backend.execution.exitFailure
+import hu.bme.mit.semantifyr.backend.execution.failureCause
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -156,7 +158,7 @@ class SpinVerificationContext @AssistedInject constructor(
         // Spin returns 1 on counterexample; treat non-crash exits as valid and rely on output parsing.
         if (result.exitCode != 0 && result.exitCode != 1) {
             checkRejection(logFile)
-            error("spin execution failed with exit code ${result.exitCode}")
+            error(exitFailure("Spin", result.exitCode, failureCause(artifactManager.errorFile)))
         }
     }
 
@@ -205,7 +207,7 @@ class SpinVerificationContext @AssistedInject constructor(
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
-            throw WitnessFailedException("Spin's replay of its trail failed with exit code ${replayResult.exitCode}")
+            throw WitnessFailedException(exitFailure("Spin's trail replay", replayResult.exitCode, failureCause(artifactManager.errorFile)))
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }
