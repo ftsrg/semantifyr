@@ -123,7 +123,6 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
             val deadline = markNow() + semantifyrVerifierConfiguration.timeout
             progressContext.reportProgress("Compiling ${case.qualifiedName}")
             logger.info { "Compiling inlined of '${case.qualifiedName}'" }
-            // the model re-verified here usually lies in the case directory, a witness the verify left there, so the run keeps out of the verify's artifacts
             val validationDirectory = prepareDirectory(caseDirectoryFor(case).resolve("validation"))
             val clone = semantifyrLoader.fromResourceSet(inlinedOxsts.eResource().resourceSet, emptyMap())
                 .resourceSet

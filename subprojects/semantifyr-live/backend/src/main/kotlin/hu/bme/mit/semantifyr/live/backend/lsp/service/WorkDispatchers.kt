@@ -21,6 +21,5 @@ class WorkDispatchers(
 
     val language = Dispatchers.IO.limitedParallelism(languageParallelism)
 
-    // Separate from the language view, so running verifications never take a language thread
     val verification = Dispatchers.IO.limitedParallelism(verificationParallelism)
 }

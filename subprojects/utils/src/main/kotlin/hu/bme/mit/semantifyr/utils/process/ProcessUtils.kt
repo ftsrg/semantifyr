@@ -53,7 +53,6 @@ private fun withDescendants(roots: List<ProcessHandle>): MutableSet<ProcessHandl
     return tree
 }
 
-// Windows keeps a dead process's pid as its children's parent, so a child spawned after the snapshot is found once its parent is dead; POSIX reparents it
 private fun lateChildren(parent: ProcessHandle): List<ProcessHandle> {
     if (parent.isAlive) {
         return emptyList()
