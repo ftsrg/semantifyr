@@ -24,7 +24,7 @@ fun assumeBackendAvailable(key: ExecutorKey<*>) {
 }
 
 private fun skip(report: AvailabilityReport.Unavailable) {
-    logger.warn { "${report.reason}, skipping. ${report.hints.joinToString(" ")}" }
+    logger.warn { "${report.reason}, skipping." }
     Assumptions.abort<Unit>("${report.reason}, skipping")
 }
 
