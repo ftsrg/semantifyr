@@ -230,6 +230,32 @@ class VerificationPortfolioStagedTest {
     }
 
     @Test
+    fun `after a trusted answer no leg of any gate starts`() = runTest {
+        val backend = recording(
+            "alpha" to Answer(1.seconds, VerificationVerdict.Passed),
+        )
+        val (alpha, beta, gamma) = tasks(backend, "alpha", "beta", "gamma")
+        val portfolio = portfolio {
+            stage("first", within(10.seconds)) {
+                legs(alpha, gamma)
+            }
+            stage("last") {
+                legs(beta, gamma)
+            }
+        }
+
+        val outcome = portfolio.run(LimitedConcurrencyGate(1), 60.seconds)
+
+        assertThat(outcome.orFail().metadata.backendId).isEqualTo("alpha")
+        assertThat(backend.starts).containsExactly("alpha@0s")
+        assertThat(
+            outcome.runs.single {
+                it.legId == "fake:gamma"
+            }.end,
+        ).isEqualTo(LegEnd.NeverStarted)
+    }
+
+    @Test
     fun `a task that ended on its own is not run again and one that was cut runs again in the later stage's directory`() = runTest {
         val backend = recording(
             "alpha" to Answer(1.seconds, VerificationVerdict.Inconclusive),
