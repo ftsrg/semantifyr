@@ -79,8 +79,8 @@ class WebSocketHandler @Inject constructor(
                     } catch (e: SessionLimitReachedException) {
                         logger.warn(e) { "Session limit reached for ip=$remoteIp" }
                         CloseReason(4429, e.message ?: "Too many sessions")
-                    } catch (e: CancellationException) {
-                        logger.info(e) { "WebSocket session cancelled for ip=$remoteIp flavor=$flavorId" }
+                    } catch (_: CancellationException) {
+                        logger.info { "WebSocket session cancelled for ip=$remoteIp flavor=$flavorId" }
                         CloseReason(4000, "Session terminated by an administrator")
                     } catch (e: Throwable) {
                         logger.error(e) { "WebSocket session error for ip=$remoteIp flavor=$flavorId" }

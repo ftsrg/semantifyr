@@ -154,8 +154,8 @@ class SessionVerificationManager @Inject constructor(
                     timedOutResult(kind, portfolioId, message).also {
                         recordFinished(entry, it)
                     }
-                } catch (e: CancellationException) {
-                    logger.info(e) { entry.cancellationMessage }
+                } catch (_: CancellationException) {
+                    logger.info { entry.cancellationMessage }
                     recordCancelled(entry)
                     cancelledResult(kind, portfolioId, entry.cancellationMessage)
                 } catch (e: SyntaxErrorException) {
