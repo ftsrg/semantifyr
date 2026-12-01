@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.instantiation
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.RedefinitionAwareReferenceResolver
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -31,7 +30,6 @@ class InstanceTreeCreator @Inject constructor(
     private val logger by loggerFactory()
 
     fun create(domainDeclaration: DomainDeclaration): InstanceTree {
-        logger.info { "Instantiating '${domainDeclaration.name}'" }
         val instanceTree = MutableInstanceTree(domainDeclaration)
 
         val instanceQueue = ArrayDeque<Instance>()
@@ -46,7 +44,7 @@ class InstanceTreeCreator @Inject constructor(
             visited++
         }
 
-        logger.info { "Instantiation produced $visited instance(s)" }
+        logger.debug { "Instantiation produced $visited instance(s)" }
 
         return instanceTree.asInstanceTree()
     }
