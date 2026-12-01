@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternValueTypes
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
@@ -61,6 +62,10 @@ class InstanceModelSymbols(
                 it == true
             }
         }
+    }
+
+    fun kindOf(type: DomainDeclaration): PatternValueTypes.Kind {
+        return patternValueTypes.kindOrNull(type) ?: error("Type '${type.name}' is no value a pattern computes on")
     }
 
     fun kindOf(feature: FeatureDeclaration): PatternValueTypes.Kind {

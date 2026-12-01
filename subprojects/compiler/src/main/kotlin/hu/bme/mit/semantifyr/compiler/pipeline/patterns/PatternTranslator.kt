@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic
@@ -22,8 +23,11 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable
 import tools.refinery.logic.Constraint
+import tools.refinery.logic.dnf.Dnf
+import tools.refinery.logic.dnf.FunctionalQuery
 import tools.refinery.logic.dnf.Query
 import tools.refinery.logic.dnf.RelationalQuery
 import tools.refinery.logic.literal.CallPolarity
@@ -33,6 +37,7 @@ import tools.refinery.logic.term.Aggregator
 import tools.refinery.logic.term.NodeVariable
 import tools.refinery.logic.term.Term
 import tools.refinery.logic.term.Variable
+import tools.refinery.logic.term.bool.BoolTerms
 import tools.refinery.logic.term.comparable.EqTerm
 import tools.refinery.logic.term.comparable.NotEqTerm
 import tools.refinery.logic.term.int_.IntTerms
@@ -54,15 +59,29 @@ class PatternTranslator(
         val kind: PatternValueTypes.Kind,
     )
 
+    // a function is the query of its value, and the query of the arguments its cases give several values for
+    private class TranslatedFunction(
+        val value: FunctionalQuery<Any>,
+        val conflicts: RelationalQuery,
+        val kind: PatternValueTypes.Kind,
+    )
+
     private val queries = LinkedHashMap<PatternDeclaration, RelationalQuery>()
-    private val inProgress = mutableSetOf<PatternDeclaration>()
+    private val functions = LinkedHashMap<PatternFunctionDeclaration, TranslatedFunction>()
+    private val truths = LinkedHashMap<PatternFunctionDeclaration, RelationalQuery>()
+    private val inProgress = mutableSetOf<ParametricDeclaration>()
     private val transitiveClosures = LinkedHashMap<Constraint, RelationalQuery>()
 
     val translatedQueries: Collection<RelationalQuery>
-        get() = queries.values + transitiveClosures.values
+        get() = queries.values + transitiveClosures.values + truths.values + translatedFunctionConflicts.values
 
     val translatedPatterns: Map<PatternDeclaration, RelationalQuery>
         get() = queries
+
+    val translatedFunctionConflicts: Map<PatternFunctionDeclaration, RelationalQuery>
+        get() = functions.mapValues {
+            it.value.conflicts
+        }
 
     fun translate(pattern: PatternDeclaration): RelationalQuery {
         val translated = queries[pattern]
@@ -83,6 +102,93 @@ class PatternTranslator(
         return query
     }
 
+    // Refinery joins the values of the cases that hold and meets them: one agreed value is the function's, several are an error
+    private fun translate(function: PatternFunctionDeclaration): TranslatedFunction {
+        val translated = functions[function]
+        if (translated != null) {
+            return translated
+        }
+        if (!inProgress.add(function)) {
+            error("Function '${function.name}' calls itself")
+        }
+
+        val kind = symbols.kindOf(function.returnType)
+
+        @Suppress("UNCHECKED_CAST")
+        val valueClass = InstanceModelSymbols.valueClassOf(kind) as Class<Any>
+        val parameters = function.parameters.map {
+            QueryParameter(it.name, it.typeSpecification?.domain as ClassDeclaration?)
+        }
+        val parameterVariables = parameters.associate {
+            it.name to Variable.of(it.name)
+        }
+        val arguments = parameterVariables.values.toList()
+        val caseValue = Variable.of("value", valueClass)
+        val valuesBuilder = Dnf.builder("${function.name}#values").parameters(arguments + caseValue)
+        for (patternCase in function.cases) {
+            val variables = parameterVariables.toMutableMap()
+            val literals = typeLiterals(parameters, variables)
+            val value = if (patternCase.value == null) {
+                patternCase.condition.literals.single()
+            } else {
+                for (literal in patternCase.condition.literals) {
+                    literals += translateLiteral(literal, variables, literals)
+                }
+                patternCase.value
+            }
+            val term = translateTerm(value, variables, literals)
+            literals += caseValue.assign(coerce(term, kind))
+            valuesBuilder.clause(literals)
+        }
+        val values = valuesBuilder.build()
+
+        val output = Variable.of("output", valueClass)
+        val valueQuery = Query.builder(function.name)
+            .parameters(arguments)
+            .output(output)
+            .clause(
+                values.call(CallPolarity.POSITIVE, arguments + output),
+                Literals.check(IntTerms.eq(values.count(arguments + Variable.of(valueClass)), IntTerms.constant(1))),
+            )
+            .build()
+        val conflicts = Query.builder("${function.name}#conflicts")
+            .parameters(arguments)
+            .clause(
+                values.call(CallPolarity.POSITIVE, arguments + Variable.of(valueClass)),
+                Literals.check(IntTerms.greater(values.count(arguments + Variable.of(valueClass)), IntTerms.constant(1))),
+            )
+            .build()
+
+        inProgress -= function
+        return TranslatedFunction(valueQuery, conflicts, kind).also {
+            functions[function] = it
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun coerce(
+        term: TypedTerm,
+        kind: PatternValueTypes.Kind,
+    ): Term<Any> {
+        if (kind == PatternValueTypes.Kind.REAL) {
+            return asReal(term) as Term<Any>
+        }
+        return term.term as Term<Any>
+    }
+
+    private fun typeLiterals(
+        parameters: List<QueryParameter>,
+        variables: Map<String, NodeVariable>,
+    ): MutableList<Literal> {
+        val literals = mutableListOf<Literal>()
+        for (parameter in parameters) {
+            if (parameter.type != null) {
+                literals += symbols.relationViewOf(parameter.type).call(variables.getValue(parameter.name))
+            }
+        }
+        return literals
+    }
+
     private fun translate(
         name: String,
         parameters: List<QueryParameter>,
@@ -94,12 +200,7 @@ class PatternTranslator(
         val builder = Query.builder(name).parameters(parameterVariables.values.toList())
         for (clause in clauses) {
             val variables = parameterVariables.toMutableMap()
-            val literals = mutableListOf<Literal>()
-            for (parameter in parameters) {
-                if (parameter.type != null) {
-                    literals += symbols.relationViewOf(parameter.type).call(variables.getValue(parameter.name))
-                }
-            }
+            val literals = typeLiterals(parameters, variables)
             for (literal in clause.literals) {
                 literals += translateLiteral(literal, variables, literals)
             }
@@ -177,8 +278,19 @@ class PatternTranslator(
     ): TypedTerm {
         return when (expression) {
             is PatternConstant -> TypedTerm(IntTerms.constant(expression.value), PatternValueTypes.Kind.INT)
-            is PatternAtom -> readValue(expression, variables, literals)
+            is PatternAtom -> {
+                if (expression.symbol is PatternFunctionDeclaration) {
+                    callFunction(expression, variables, literals)
+                } else {
+                    readValue(expression, variables, literals)
+                }
+            }
             is PatternArithmetic -> translateArithmetic(expression, variables, literals)
+            is PatternComparison -> {
+                val left = translateTerm(expression.left, variables, literals)
+                val right = translateTerm(expression.right, variables, literals)
+                TypedTerm(compareValues(expression.op, left, right), PatternValueTypes.Kind.BOOL)
+            }
             is PatternAggregation -> translateAggregation(expression, variables)
             else -> error("A pattern term is a constant, a data feature, arithmetic or an aggregation, not ${expression.eClass().name}")
         }
@@ -198,6 +310,38 @@ class PatternTranslator(
         }
         literals += symbols.functionViewOf(feature).call(CallPolarity.POSITIVE, arguments + value)
         return TypedTerm(value, kind)
+    }
+
+    private fun callFunction(
+        atom: PatternAtom,
+        variables: MutableMap<String, NodeVariable>,
+        literals: MutableList<Literal>,
+    ): TypedTerm {
+        val function = atom.symbol as PatternFunctionDeclaration
+        val translated = translate(function)
+        val value = Variable.of(function.name, InstanceModelSymbols.valueClassOf(translated.kind))
+        val arguments = atom.arguments.map {
+            variableOf(it, variables)
+        }
+        literals += translated.value.dnf.call(CallPolarity.POSITIVE, arguments + value)
+        return TypedTerm(value, translated.kind)
+    }
+
+    // a function of bool values called as a literal holds where its value is true
+    private fun truthOf(function: PatternFunctionDeclaration): RelationalQuery {
+        return truths.getOrPut(function) {
+            val arguments = function.parameters.map {
+                Variable.of(it.name)
+            }
+            val value = Variable.of("value", Boolean::class.javaObjectType)
+            Query.builder("${function.name}#true")
+                .parameters(arguments)
+                .clause(
+                    translate(function).value.dnf.call(CallPolarity.POSITIVE, arguments + value),
+                    Literals.check(EqTerm(Boolean::class.javaObjectType, value, BoolTerms.constant(true))),
+                )
+                .build()
+        }
     }
 
     private fun translateArithmetic(
@@ -347,6 +491,7 @@ class PatternTranslator(
     private fun relationOf(symbol: NamedElement): Constraint {
         return when (symbol) {
             is PatternDeclaration -> translate(symbol).dnf
+            is PatternFunctionDeclaration -> truthOf(symbol).dnf
             is ClassDeclaration -> symbols.relationViewOf(symbol)
             is FeatureDeclaration -> {
                 if (OxstsUtils.isDataFeature(symbol)) {

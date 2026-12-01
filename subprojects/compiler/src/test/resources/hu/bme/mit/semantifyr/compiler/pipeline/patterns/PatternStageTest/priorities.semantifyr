@@ -19,9 +19,12 @@ pred enabledOutgoing(State state, Transition transition) <->
     outgoing(state, transition),
     enabled(transition).
 
+int highestEnabledPriority(State state) =
+    enabledOutgoing(state, _) -> max { enabledOutgoing(state, other) -> priority(other) }.
+
 pred highestPriority(State state, Transition transition) <->
     enabledOutgoing(state, transition),
-    priority(transition) == max { enabledOutgoing(state, other) -> priority(other) }.
+    priority(transition) == highestEnabledPriority(state).
 
 error pred ambiguousPriority(State state) <->
     highestPriority(state, first),

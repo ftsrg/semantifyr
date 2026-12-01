@@ -9,9 +9,12 @@ package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration
 
+// a function's conflicts are the arguments for which its cases give several values
 class PatternEvaluation(
     private val matches: Map<PatternDeclaration, List<PatternMatch>>,
+    val functionConflicts: Map<PatternFunctionDeclaration, List<PatternMatch>>,
 ) {
 
     val patterns: Set<PatternDeclaration>

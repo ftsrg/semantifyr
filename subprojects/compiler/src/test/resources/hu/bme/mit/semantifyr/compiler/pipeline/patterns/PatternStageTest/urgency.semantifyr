@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package test::urgency
+
+class Message {
+    refers urgent: bool = false
+}
+
+class Queue {
+    refers capacity: int = 4
+    contains messages: Message[0..*]
+}
+
+int urgency(Message message) =
+    urgent(message) -> 2
+;
+    !urgent(message) -> 1.
+
+error pred overloadedQueue(Queue queue) <->
+    sum { messages(queue, message) -> urgency(message) } > capacity(queue).
+
+class Case {
+    contains calm: Queue {
+        contains first: Message subsets messages
+        contains second: Message subsets messages
+    }
+    contains busy: Queue {
+        contains first: Message subsets messages {
+            redefine refers urgent: bool = true
+        }
+        contains second: Message subsets messages {
+            redefine refers urgent: bool = true
+        }
+        contains third: Message subsets messages
+    }
+}

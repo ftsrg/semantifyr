@@ -28,7 +28,7 @@ class PatternStage @Inject constructor(
         }
         logger.info { "Found ${errorPredicates.size} error predicate(s) visible to the compilation" }
         if (errorPredicates.isEmpty()) {
-            return PatternEvaluation(emptyMap())
+            return PatternEvaluation(emptyMap(), emptyMap())
         }
         return patternEvaluator.evaluate(context.instanceTree, errorPredicates)
     }

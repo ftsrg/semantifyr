@@ -77,12 +77,16 @@ class PatternEvaluator @Inject constructor(
             val (matches, matchTime) = measureTimedValue {
                 val queryEngine = model.getAdapter(ModelQueryAdapter::class.java)
                 queryEngine.flushChanges()
-                translator.translatedPatterns.mapValues { (_, query) ->
+                val patternMatches = translator.translatedPatterns.mapValues { (_, query) ->
                     matchesOf(queryEngine.getResultSet(query).all, instances)
                 }
+                val functionConflicts = translator.translatedFunctionConflicts.mapValues { (_, query) ->
+                    matchesOf(queryEngine.getResultSet(query).all, instances)
+                }
+                PatternEvaluation(patternMatches, functionConflicts)
             }
             logger.info { "Evaluated ${translator.translatedPatterns.size} pattern(s) over ${instances.size} instance(s) and ${symbols.symbols.size} symbol(s): translation ${translationTime.inWholeMilliseconds} ms, store ${storeTime.inWholeMilliseconds} ms, model ${modelTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms, matching ${matchTime.inWholeMilliseconds} ms" }
-            return PatternEvaluation(matches)
+            return matches
         }
     }
 

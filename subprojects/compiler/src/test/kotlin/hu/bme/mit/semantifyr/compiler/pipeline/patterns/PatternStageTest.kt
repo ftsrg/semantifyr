@@ -131,7 +131,7 @@ class PatternStageTest {
         }
 
         val violated = exception.violations.map {
-            it.pattern.name
+            it.declaration.name
         }
         assertThat(violated).containsExactly("nodeWithoutNext")
     }
@@ -152,7 +152,7 @@ class PatternStageTest {
     }
 
     @Test
-    fun `the maximum over the enabled transitions selects the highest-priority one`() {
+    fun `a function giving a state's highest enabled priority selects the highest-priority transition`() {
         val source = testModel(javaClass, "priorities.semantifyr")
         val priorities = parse(source, "priorities.semantifyr").single()
 
@@ -172,6 +172,51 @@ class PatternStageTest {
             it.toString()
         }
         assertThat(ambiguous).containsExactly("(root.tied)")
+    }
+
+    @Test
+    fun `a function of several cases gives each message the value of the case its condition selects`() {
+        val source = testModel(javaClass, "urgency.semantifyr")
+        val urgency = parse(source, "urgency.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(urgency.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("urgency.semantifyr:${lineOf(source, "contains busy")}: Error predicate 'overloadedQueue' matches (root.busy)")
+    }
+
+    @Test
+    fun `cases of a function that hold together and give different values are a compile error`() {
+        val model = """
+            package test::heaviness
+
+            class Message {
+                refers urgent: bool = false
+            }
+
+            int heaviness(Message message) =
+                Message(message) -> 1
+            ;
+                urgent(message) -> 2.
+
+            error pred heavyMessage(Message message) <->
+                heaviness(message) > 1.
+
+            class Case {
+                contains plain: Message
+                contains pressing: Message {
+                    redefine refers urgent: bool = true
+                }
+            }
+        """.trimIndent()
+        val heaviness = parse(model, "heaviness.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            check(heaviness.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("heaviness.semantifyr:${lineOf(model, "contains pressing")}: Function 'heaviness' has several values for (root.pressing)")
     }
 
     @Test
