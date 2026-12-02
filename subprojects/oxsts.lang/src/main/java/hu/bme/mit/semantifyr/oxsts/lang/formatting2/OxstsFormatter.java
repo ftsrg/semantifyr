@@ -297,7 +297,8 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
     protected void format(PatternAtom patternAtom, IFormattableDocument document) {
         document.append(regionFor(patternAtom).keyword("!"), this::noSpace);
-        document.prepend(regionFor(patternAtom).keyword("+"), this::noSpace);
+        document.prepend(
+                regionFor(patternAtom).feature(OxstsPackage.Literals.PATTERN_ATOM__TRANSITIVE_CLOSURE), this::noSpace);
         document.prepend(regionFor(patternAtom).keyword("("), this::noSpace);
         formatCallBrackets(patternAtom, document);
         formatCommas(regionFor(patternAtom).keywords(","), document);

@@ -250,6 +250,26 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     }
 
     @Check
+    public void checkErrorPredicateTakesNoInput(PatternDeclaration pattern) {
+        if (!pattern.isError()) {
+            return;
+        }
+        for (var input : patternClauses.inputsOf(pattern)) {
+            var parameter = pattern.getParameters().stream()
+                    .filter(candidate -> {
+                        return candidate.getName().equals(input);
+                    })
+                    .findFirst()
+                    .orElseThrow();
+            error(
+                    "An error predicate takes no input: bind '%s' in every clause.".formatted(input),
+                    parameter,
+                    OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                    UNBOUND_PATTERN_VARIABLE);
+        }
+    }
+
+    @Check
     public void checkParameters(PatternDeclaration pattern) {
         for (var parameter : pattern.getParameters()) {
             var name = parameter.getName();
@@ -480,6 +500,22 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             parameters.put(parameter.name(), parameter.type());
         }
         var bound = analysis.bound();
+        var inputArguments = new HashSet<String>();
+        for (var atom : EcoreUtil2.getAllContentsOfType(clause, PatternAtom.class)) {
+            for (var argument : patternClauses.inputArgumentsOf(atom)) {
+                inputArguments.add(argument.getVariable());
+                if (!bound.contains(argument.getVariable())) {
+                    error(
+                            "'%s' gives an input of '%s', so a positive literal of this clause binds it."
+                                    .formatted(
+                                            argument.getVariable(),
+                                            atom.getSymbol().getName()),
+                            argument,
+                            OxstsPackage.Literals.PATTERN_VARIABLE__VARIABLE,
+                            UNBOUND_PATTERN_VARIABLE);
+                }
+            }
+        }
         for (var parameter : parameters.keySet()) {
             if (!bound.contains(parameter)) {
                 error(
@@ -502,7 +538,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                 }
                 continue;
             }
-            if (bound.contains(name) || parameters.containsKey(name)) {
+            if (bound.contains(name) || parameters.containsKey(name) || inputArguments.contains(name)) {
                 continue;
             }
             var quantifiers = new LinkedHashSet<EObject>();

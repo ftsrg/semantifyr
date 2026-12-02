@@ -460,6 +460,74 @@ class PatternStageTest {
     }
 
     @Test
+    fun `an inline if guard gives a pattern's input a value`() {
+        val model = """
+            package test::inputs
+
+            class Queue {
+                refers capacity: int = 2
+            }
+
+            pred above(queue: Queue, limit: int) <->
+                capacity(queue) > limit.
+
+            class Case {
+                contains queue: Queue
+                var low: bool := false
+                var high: bool := false
+
+                redefine tran {
+                    inline if (above(queue, 1)) {
+                        low := true
+                    }
+                    inline if (above(queue, 4)) {
+                        high := true
+                    }
+                }
+            }
+        """.trimIndent()
+
+        val main = inlinedMain(model, "Case")
+
+        assertThat(main)
+            .contains("root.low := true")
+            .doesNotContain("root.high := true")
+    }
+
+    @Test
+    fun `a pattern gives another pattern's input the value it binds`() {
+        val model = """
+            package test::inputs
+
+            class Queue {
+                refers capacity: int = 2
+                refers bound: int = 3
+            }
+
+            pred above(queue: Queue, limit: int) <->
+                capacity(queue) > limit.
+
+            error pred overBound(queue: Queue) <->
+                bound(queue, limit),
+                above(queue, limit).
+
+            class Case {
+                contains small: Queue
+                contains large: Queue {
+                    redefine refers capacity: int = 5
+                }
+            }
+        """.trimIndent()
+        val inputs = parse(model, "inputs.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            runStage(inputs.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("inputs.semantifyr:${lineOf(model, "contains large")}: Error predicate 'overBound' matches (root.large)")
+    }
+
+    @Test
     fun `a derived feature holding more instances than its multiplicity is a compile error`() {
         val model = DERIVED.replace("derived refers active: Message[0..*]", "derived refers active: Message[0..1]")
         val derived = parse(model, "derived.semantifyr").single()

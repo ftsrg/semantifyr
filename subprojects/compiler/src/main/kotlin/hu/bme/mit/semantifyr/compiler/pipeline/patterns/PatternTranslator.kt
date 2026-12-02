@@ -49,6 +49,7 @@ import tools.refinery.logic.term.ConstantTerm
 import tools.refinery.logic.term.DataVariable
 import tools.refinery.logic.term.ExtremeValueAggregator
 import tools.refinery.logic.term.NodeVariable
+import tools.refinery.logic.term.ParameterDirection
 import tools.refinery.logic.term.Term
 import tools.refinery.logic.term.Variable
 import tools.refinery.logic.term.comparable.EqTerm
@@ -96,7 +97,12 @@ class PatternTranslator(
     private val inProgress = mutableSetOf<PatternDefinition>()
     private val closures = LinkedHashMap<Constraint, RelationalQuery>()
     private val divisionClauses = LinkedHashMap<PatternArithmetic, MutableList<List<Literal>>>()
-    private val enumerations = LinkedHashMap<PatternDefinition, Enumeration>()
+    private data class EnumerationKey(
+        val definition: PatternDefinition,
+        val inputs: Map<String, Any>,
+    )
+
+    private val enumerations = LinkedHashMap<EnumerationKey, Enumeration>()
     private var helperIndex = 0
 
     // read once every definition is translated, so the queries registered are the queries read
@@ -117,16 +123,51 @@ class PatternTranslator(
             it.query
         }
 
-    fun enumerate(definition: PatternDefinition): Enumeration {
-        return enumerations.getOrPut(definition) {
-            val dnf = dnfOf(definition)
-            val parameters = patternTypes.parametersOf(definition)
+    // the matches of a definition whose inputs take the given values, over its other parameters
+    fun enumerate(
+        definition: PatternDefinition,
+        inputs: Map<String, Any> = emptyMap(),
+    ): Enumeration {
+        return enumerations.getOrPut(EnumerationKey(definition, inputs)) {
+            val parameters = patternTypes.parametersOf(definition).filter {
+                it.name() !in inputs
+            }
+            val dnf = givenInputs(definition, inputs, parameters)
             if (parameters.all { it.type().isNode }) {
                 Enumeration(parameters, dnf.asRelation(), null)
             } else {
                 Enumeration(parameters, null, rowsOf(definition, dnf, parameters))
             }
         }
+    }
+
+    private fun givenInputs(
+        definition: PatternDefinition,
+        inputs: Map<String, Any>,
+        parameters: List<PatternTypes.Parameter>,
+    ): Dnf {
+        val dnf = dnfOf(definition)
+        if (inputs.isEmpty()) {
+            return dnf
+        }
+        val variables = patternTypes.parametersOf(definition).associate {
+            it.name() to variableOfType(it.name(), it.type())
+        }
+        val literals = mutableListOf<Literal>()
+        for ((name, value) in inputs) {
+            @Suppress("UNCHECKED_CAST")
+            val input = variables.getValue(name) as DataVariable<Any>
+            literals += input.assign(ConstantTerm(input.type, value))
+        }
+        literals += dnf.call(CallPolarity.POSITIVE, variables.values.toList())
+        return Dnf.builder("${nameOf(definition)}#given#${helperIndex++}")
+            .parameters(
+                parameters.map {
+                    variables.getValue(it.name())
+                },
+            )
+            .clause(literals)
+            .build()
     }
 
     // the data columns of a definition's matches, collected per tuple of its instance columns
@@ -180,7 +221,16 @@ class PatternTranslator(
         for (parameter in parameters) {
             parameterVariables[parameter.name()] = variableOfType(parameter.name(), parameter.type())
         }
-        val builder = Dnf.builder(nameOf(definition)).parameters(parameterVariables.values.toList())
+        val inputs = patternClauses.inputsOf(definition)
+        val builder = Dnf.builder(nameOf(definition))
+        for ((name, variable) in parameterVariables) {
+            val direction = if (name in inputs) {
+                ParameterDirection.IN
+            } else {
+                ParameterDirection.OUT
+            }
+            builder.parameter(variable, direction)
+        }
         for (clause in definition.bodies) {
             for (variant in variantsOf(clause)) {
                 val literals = try {

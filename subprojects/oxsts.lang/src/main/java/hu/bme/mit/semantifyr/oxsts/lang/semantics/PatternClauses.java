@@ -27,6 +27,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
@@ -34,6 +35,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -86,6 +88,55 @@ public class PatternClauses {
     }
 
     public Analysis analyze(Conjunction clause) {
+        return analyze(clause, inputsOf(definitionOf(clause)), new HashSet<>());
+    }
+
+    // a data parameter a clause does not bind is an input every call gives; a cycle of calls is refused elsewhere
+    public Set<String> inputsOf(PatternDefinition definition) {
+        return inputsOf(definition, new HashSet<>());
+    }
+
+    private Set<String> inputsOf(PatternDefinition definition, Set<PatternDefinition> visiting) {
+        if (!(definition instanceof PatternDeclaration pattern) || !visiting.add(pattern)) {
+            return Set.of();
+        }
+        var inputs = new LinkedHashSet<String>();
+        for (var parameter : patternTypes.parametersOf(pattern)) {
+            if (parameter.type() == null || parameter.type().isNode()) {
+                continue;
+            }
+            for (var clause : pattern.getBodies()) {
+                if (!analyze(clause, Set.of(), visiting).bound().contains(parameter.name())) {
+                    inputs.add(parameter.name());
+                    break;
+                }
+            }
+        }
+        visiting.remove(pattern);
+        return inputs;
+    }
+
+    // the arguments a call gives to its callee's inputs, which the call itself does not bind
+    public List<PatternVariable> inputArgumentsOf(PatternAtom atom) {
+        return inputArgumentsOf(atom, new HashSet<>());
+    }
+
+    private List<PatternVariable> inputArgumentsOf(PatternAtom atom, Set<PatternDefinition> visiting) {
+        if (!(atom.getSymbol() instanceof PatternDeclaration callee) || callee.eIsProxy()) {
+            return List.of();
+        }
+        var inputs = inputsOf(callee, visiting);
+        var parameters = callee.getParameters();
+        var arguments = new ArrayList<PatternVariable>();
+        for (int i = 0; i < parameters.size() && i < atom.getArguments().size(); i++) {
+            if (inputs.contains(parameters.get(i).getName())) {
+                arguments.add(atom.getArguments().get(i));
+            }
+        }
+        return arguments;
+    }
+
+    private Analysis analyze(Conjunction clause, Set<String> inputs, Set<PatternDefinition> visiting) {
         var definition = definitionOf(clause);
         var types = new LinkedHashMap<String, PatternType>();
         var problems = new ArrayList<Problem>();
@@ -104,14 +155,14 @@ public class PatternClauses {
             }
         }
 
-        var bound = new HashSet<String>();
+        var bound = new HashSet<String>(inputs);
         for (var parameter : patternTypes.parametersOf(definition)) {
             if (parameter.type() != null && parameter.type().isNode()) {
                 bound.add(parameter.name());
             }
         }
         for (var literal : clause.getLiterals()) {
-            bindPositively(literal, bound);
+            bindPositively(literal, bound, visiting);
         }
         var assignments = new LinkedHashMap<PatternComparison, PatternVariable>();
         var changed = true;
@@ -172,10 +223,15 @@ public class PatternClauses {
         return "a value of '%s'".formatted(type.domain().getName());
     }
 
-    private void bindPositively(PatternExpression literal, Set<String> bound) {
+    private void bindPositively(PatternExpression literal, Set<String> bound, Set<PatternDefinition> visiting) {
         if (literal instanceof PatternAtom atom) {
             if (!atom.isNegated()) {
-                bindArguments(atom, bound);
+                var inputArguments = inputArgumentsOf(atom, visiting);
+                for (var argument : atom.getArguments()) {
+                    if (!inputArguments.contains(argument)) {
+                        bound.add(argument.getVariable());
+                    }
+                }
             }
             return;
         }

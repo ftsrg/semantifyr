@@ -82,18 +82,27 @@ public class PatternValidationTest {
     }
 
     @Test
-    void parameterNotBoundPositivelyInEveryClauseIsAnError() {
+    void aDataParameterAClauseDoesNotBindIsAnInputEveryCallGivesAndNoErrorPredicateTakes() {
         var parsedPackage = validate("""
-                pred valued(node: Node, limit: int) <->
-                    next(node, _)
-                ;
-                    weight(node, limit).
+                pred above(node: Node, limit: int) <->
+                    weight(node) > limit.
 
-                pred absent(node: Node, other: Node) <->
-                    !next(node, other).
+                pred heavy(node: Node) <->
+                    weight(node, value),
+                    above(node, value).
+
+                pred unbound(node: Node) <->
+                    Node(node),
+                    above(node, limit).
+
+                error pred loose(node: Node, limit: int) <->
+                    weight(node) > limit.
                 """);
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(2));
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(10),
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(12));
     }
 
     @Test

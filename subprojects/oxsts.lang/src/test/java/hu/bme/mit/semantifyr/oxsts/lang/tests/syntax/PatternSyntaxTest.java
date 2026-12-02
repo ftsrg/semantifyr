@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralNothing;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
@@ -31,6 +32,9 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import java.util.List;
+import org.eclipse.xtext.resource.SaveOptions;
+import org.eclipse.xtext.serializer.ISerializer;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -38,6 +42,9 @@ public class PatternSyntaxTest {
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
+
+    @Inject
+    private ISerializer serializer;
 
     @Test
     void everyLiteralOfAPackagePatternParses() {
@@ -90,6 +97,55 @@ public class PatternSyntaxTest {
         assertThat(quotient.getLeft()).isInstanceOf(PatternUnary.class);
         var summed = (PatternComparison) second.get(4);
         assertThat(((PatternAggregation) summed.getLeft()).getAggregator()).isEqualTo(PatternAggregator.SUM);
+    }
+
+    @Test
+    void aPlusBeforeANameAndACommaIsAClosureAndAnyOtherAnAddition() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers weight: int = 1
+                }
+
+                pred reaches(source: Node, target: Node) <->
+                    next+(source, target).
+
+                pred heavier(node: Node, limit: int) <->
+                    weight(node, value),
+                    value + (limit) > 2,
+                    limit == 1.
+                """);
+
+        parsedPackage.assertNoResourceErrors();
+        var declarations = parsedPackage.getOxstsPackage().getDeclarations();
+        var closure = (PatternAtom) ((PatternDeclaration) declarations.get(1))
+                .getBodies()
+                .getFirst()
+                .getLiterals()
+                .getFirst();
+        assertThat(closure.isTransitiveClosure()).isTrue();
+        var sum = (PatternComparison) ((PatternDeclaration) declarations.get(2))
+                .getBodies()
+                .getFirst()
+                .getLiterals()
+                .get(1);
+        assertThat(((PatternArithmetic) sum.getLeft()).getOp()).isEqualTo(ArithmeticOp.ADD);
+        // a closure the model gains has no text to reuse, so the serializer writes its token
+        var added = OxstsFactory.eINSTANCE.createPatternAtom();
+        added.setSymbol(closure.getSymbol());
+        added.setTransitiveClosure(true);
+        for (var name : List.of("target", "source")) {
+            var argument = OxstsFactory.eINSTANCE.createPatternVariable();
+            argument.setVariable(name);
+            added.getArguments().add(argument);
+        }
+        var clause = ((PatternDeclaration) declarations.get(1)).getBodies().getFirst();
+        clause.getLiterals().add(added);
+        assertThat(serializer.serialize(
+                        clause, SaveOptions.newBuilder().format().getOptions()))
+                .contains("next+(target, source)");
     }
 
     @Test

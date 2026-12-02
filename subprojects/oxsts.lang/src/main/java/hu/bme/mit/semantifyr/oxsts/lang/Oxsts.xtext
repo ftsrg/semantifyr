@@ -178,9 +178,9 @@ PatternAggregation:
     =>(aggregator=PatternAggregator '{') atom=PatternAtom ('->' value=PatternAdditive)? '}'
 ;
 
-// `x+(a, b)` is a transitive closure, never an addition
+// the token source turns `+` into a closure where a name, `(`, a name and a comma follow, as Refinery's does
 PatternAtom:
-    =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?='+'? '(')
+    =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?=TRANSITIVE_CLOSURE? '(')
     (arguments += PatternVariable (',' arguments += PatternVariable)*)? ')'
 ;
 
@@ -734,6 +734,10 @@ terminal EXPONENTIAL:
 @Override
 terminal STRING:
 	'"' ( !('"' | '\r' | '\n') )* '"'
+;
+
+terminal TRANSITIVE_CLOSURE:
+    "synthetic:TRANSITIVE_CLOSURE"
 ;
 
 terminal QUOTED_ID:

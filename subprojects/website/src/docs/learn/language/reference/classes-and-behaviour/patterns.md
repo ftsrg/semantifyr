@@ -29,7 +29,7 @@ pred step(origin: State, destination: State) <->
 
 A body is one or more clauses separated by `;`, and a clause holds when all of its literals hold, separated by `,`. A literal calls a class, a feature or another pattern, or compares two values. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the clause hold, and `_` for one used nowhere else.
 
-A call negated with `!` holds where the call does not. Every parameter is bound by a positive literal in every clause, and a variable of a negated call is either bound elsewhere or used only there. A pattern calls itself only through the transitive closure of a relation of two instances, written `+`:
+A call negated with `!` holds where the call does not, and a variable of a negated call is either bound elsewhere or used only there. A pattern calls itself only through the transitive closure of a relation of two instances, written `+` between the name and its arguments: `next+(origin, destination)` is a closure, `size + (limit)` an addition.
 
 ```oxsts
 class State {
@@ -65,6 +65,22 @@ pred small(queue: Queue, size: int) <->
 
 pred crowded(queue: Queue) <->
   count { messages(queue, _) } > capacity(queue).
+```
+
+A data parameter that a clause leaves unbound is an input: every call gives it a bound value, and an error predicate has none. `above` takes its `limit` from its callers:
+
+```oxsts
+class Queue {
+  refers capacity: int = 2
+  refers bound: int = 3
+}
+
+pred above(queue: Queue, limit: int) <->
+  capacity(queue) > limit.
+
+pred overBound(queue: Queue) <->
+  bound(queue, limit),
+  above(queue, limit).
 ```
 
 `count { call }` counts the matches of a call. `sum`, `min` and `max` aggregate the value after `->`, as in `max { messages(queue, message) -> priority(message) }`. Integers are mathematical, as in a binding, and a division by zero is a compile error located at the division.
@@ -131,7 +147,7 @@ The feature reads like any other in a compile-time expression, and `inline for` 
 
 ## Pattern Calls
 
-A pattern called with every argument is a compile-time `bool`, and each argument is evaluable at compile time:
+A pattern called with every argument is a compile-time `bool`, and each argument is evaluable at compile time. A call gives the inputs too, as in `above(self, 5)`:
 
 ```oxsts
 class Message {

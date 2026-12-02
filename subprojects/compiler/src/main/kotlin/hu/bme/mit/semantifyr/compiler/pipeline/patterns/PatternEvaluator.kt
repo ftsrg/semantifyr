@@ -67,16 +67,18 @@ class PatternEvaluator @Inject constructor(
 
     private val logger by loggerFactory()
 
+    // the inputs, if any, are those of a called pattern, given to every definition
     fun evaluate(
         instanceTree: InstanceTree,
         definitions: Collection<PatternDefinition>,
+        inputs: Map<String, Any> = emptyMap(),
     ): Result {
         val instances = instanceTree.rootInstance.treeSequence().toList()
         val symbols = InstanceModelSymbols(patternTypes)
         val translator = PatternTranslator(symbols, patternTypes, patternClauses)
         val (enumerations, translationTime) = measureTimedValue {
             definitions.associateWith {
-                translator.enumerate(it)
+                translator.enumerate(it, inputs)
             }
         }
         val queries = translator.queries

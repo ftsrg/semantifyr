@@ -31,6 +31,7 @@ class PatternStage @Inject constructor(
     private val patternResults: PatternResults,
     private val patternViolationReporter: PatternViolationReporter,
     private val inheritanceHandler: InheritanceHandler,
+    private val patternClauses: PatternClauses,
 ) {
 
     private val logger by loggerFactory()
@@ -50,11 +51,14 @@ class PatternStage @Inject constructor(
         val derivedFeatures = visibleDefinitions.filterIsInstance<FeatureDeclaration>().filter {
             it.bodies.isNotEmpty()
         }
-        val calledPatterns = calledPatternsOf(caseClass)
+        // a called pattern with inputs is evaluated for the inputs of each call
+        val calledPatterns = calledPatternsOf(caseClass).filter {
+            patternClauses.inputsOf(it).isEmpty()
+        }
         val definitions = LinkedHashSet<PatternDefinition>(errorPredicates + derivedFeatures + calledPatterns)
         logger.info { "Found ${errorPredicates.size} error predicate(s), ${derivedFeatures.size} derived feature(s) and ${calledPatterns.size} called pattern(s)" }
         if (definitions.isEmpty()) {
-            patternResults.publish(PatternEvaluation.EMPTY)
+            patternResults.publish(PatternEvaluation.EMPTY, context.instanceTree)
             return
         }
 
@@ -64,7 +68,7 @@ class PatternStage @Inject constructor(
             val pattern = PatternClauses.definitionOf(division) as NamedElement
             sourceError(division, "Pattern '${pattern.name}' divides by zero")
         }
-        patternResults.publish(result.evaluation)
+        patternResults.publish(result.evaluation, context.instanceTree)
         patternViolationReporter.report(result.evaluation, errorPredicates, derivedFeatures, context)
     }
 
