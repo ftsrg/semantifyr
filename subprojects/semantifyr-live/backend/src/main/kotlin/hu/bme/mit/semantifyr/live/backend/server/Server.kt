@@ -49,16 +49,7 @@ class Server @Inject constructor(
 
     override fun close() {
         logger.info { "Shutting down server" }
-        try {
-            sessionManager.close()
-        } catch (_: Throwable) {
-            // best-effort
-        }
-        try {
-            ktorServer.stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
-        } catch (_: Throwable) {
-            // best-effort
-        }
+        ktorServer.stopAfterSessions(sessionManager)
     }
 
     private fun createKtorServer(): EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration> {
@@ -100,5 +91,18 @@ class Server @Inject constructor(
                 configure()
             }
         }
+    }
+}
+
+fun EmbeddedServer<*, *>.stopAfterSessions(sessionManager: SessionManager) {
+    try {
+        sessionManager.close()
+    } catch (_: Throwable) {
+        // best-effort
+    }
+    try {
+        stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
+    } catch (_: Throwable) {
+        // best-effort
     }
 }
