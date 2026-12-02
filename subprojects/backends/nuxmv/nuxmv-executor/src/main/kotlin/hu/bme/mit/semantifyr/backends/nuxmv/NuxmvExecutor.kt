@@ -11,6 +11,8 @@ import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.execution.ShellBasedNuxmvExecutor
 import java.io.File
 
+const val NUXMV_BINARY = "nuXmv"
+
 @JvmField
 val NuxmvExecutorKey = ExecutorKey(
     name = "nuxmv",

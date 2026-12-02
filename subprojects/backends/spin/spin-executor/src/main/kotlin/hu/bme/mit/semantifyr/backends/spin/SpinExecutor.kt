@@ -11,6 +11,8 @@ import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.execution.ShellBasedSpinExecutor
 import java.io.File
 
+const val SPIN_BINARY = "spin"
+
 @JvmField
 val SpinExecutorKey = ExecutorKey(
     name = "spin",

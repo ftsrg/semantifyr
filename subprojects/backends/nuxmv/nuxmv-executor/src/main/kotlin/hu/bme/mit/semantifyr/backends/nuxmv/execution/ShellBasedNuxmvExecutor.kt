@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.backends.nuxmv.execution
 
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
+import hu.bme.mit.semantifyr.backends.nuxmv.NUXMV_BINARY
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionResult
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
@@ -15,7 +16,7 @@ import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
 class ShellBasedNuxmvExecutor :
     ShellBasedBackendExecutor(),
     NuxmvExecutor {
-    override val binaryName = "nuXmv"
+    override val binaryName = NUXMV_BINARY
 
     override fun availability(): AvailabilityReport {
         return probeAvailability(probeArgs = listOf("-h"), expectedExitCode = 2)

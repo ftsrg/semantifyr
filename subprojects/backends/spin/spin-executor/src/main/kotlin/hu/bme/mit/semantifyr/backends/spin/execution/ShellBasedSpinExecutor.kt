@@ -8,13 +8,14 @@ package hu.bme.mit.semantifyr.backends.spin.execution
 
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
+import hu.bme.mit.semantifyr.backends.spin.SPIN_BINARY
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 
 class ShellBasedSpinExecutor(
-    override val binaryName: String = "spin",
+    override val binaryName: String = SPIN_BINARY,
     private val compilerName: String = "gcc",
 ) : ShellBasedBackendExecutor(),
     SpinExecutor {
