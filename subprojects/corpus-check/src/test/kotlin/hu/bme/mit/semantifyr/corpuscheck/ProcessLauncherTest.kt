@@ -15,10 +15,10 @@ class ProcessLauncherTest {
     private val artifactDirectory = Path("artifacts", "Model-1")
 
     @Test
-    fun `the launcher verifies the named cases of the model as json lines into the artifact directory within the timeout`() {
+    fun `the launcher verifies the model as json lines into the artifact directory within the timeout`() {
         val launcher = ProcessLauncher(Path("semantifyr-gamma"), Path("artifacts"), timeoutSeconds = 30)
 
-        val command = launcher.command(Path("Model.gamma"), listOf("Model.First", "Model.Second"), artifactDirectory)
+        val command = launcher.command(Path("Model.gamma"), artifactDirectory)
 
         assertThat(command).containsExactly(
             "semantifyr-gamma",
@@ -28,19 +28,15 @@ class ProcessLauncherTest {
             artifactDirectory.toString(),
             "--timeout-seconds",
             "30",
-            "--case-name",
-            "Model.First",
-            "--case-name",
-            "Model.Second",
             "Model.gamma",
         )
     }
 
     @Test
-    fun `without a timeout and case names the launcher verifies every case within its default timeout`() {
+    fun `without a timeout the launcher verifies the model within its default timeout`() {
         val launcher = ProcessLauncher(Path("semantifyr-gamma"), Path("artifacts"), timeoutSeconds = null)
 
-        val command = launcher.command(Path("Model.gamma"), emptyList(), artifactDirectory)
+        val command = launcher.command(Path("Model.gamma"), artifactDirectory)
 
         assertThat(command).containsExactly(
             "semantifyr-gamma",

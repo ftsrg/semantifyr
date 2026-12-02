@@ -3,69 +3,69 @@
         {
             "file": "LevelCrossing.gamma",
             "cases": [
-                { "name": "BarrierDownWhileTrainInCrossing", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TwoTrainsCanBeInTheCrossing", "verdict": "Passed", "tier": "Integration" }
+                { "name": "BarrierDownWhileTrainInCrossing", "verdict": "Failed" },
+                { "name": "TwoTrainsCanBeInTheCrossing", "verdict": "Passed" }
             ]
         },
         {
             "file": "Crossroads.gamma",
             "cases": [
-                { "name": "PoliceCanInterrupt", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LightACanBlink", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RoadBCanGetGreen", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NeverBothGreen", "verdict": "Passed", "tier": "Integration" }
+                { "name": "PoliceCanInterrupt", "verdict": "Passed" },
+                { "name": "LightACanBlink", "verdict": "Passed" },
+                { "name": "RoadBCanGetGreen", "verdict": "Passed" },
+                { "name": "NeverBothGreen", "verdict": "Passed" }
             ]
         },
         {
             "file": "Spacecraft.gamma",
             "cases": [
-                { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CanTransmitWhileRecharging", "verdict": "Passed", "tier": "Integration" }
+                { "name": "TransmissionCanStart", "verdict": "Passed" },
+                { "name": "ChargeNeverBelow40", "verdict": "Passed" },
+                { "name": "CanTransmitWhileRecharging", "verdict": "Passed" }
             ]
         },
         {
             "file": "LandingGear.gamma",
             "cases": [
-                { "name": "GearCanBeRetracted", "verdict": "Passed", "tier": "Integration" },
-                { "name": "BayClosedInCruise", "verdict": "Passed", "tier": "Integration" },
-                { "name": "GearMovesOnlyWithDoorsOpen", "verdict": "Failed", "tier": "Integration" }
+                { "name": "GearCanBeRetracted", "verdict": "Passed" },
+                { "name": "BayClosedInCruise", "verdict": "Passed" },
+                { "name": "GearMovesOnlyWithDoorsOpen", "verdict": "Failed" }
             ]
         },
         {
             "file": "LiftStep1.gamma",
             "cases": [
-                { "name": "LiftCanMove", "verdict": "Passed", "tier": "Integration" }
+                { "name": "LiftCanMove", "verdict": "Passed" }
             ]
         },
         {
             "file": "LiftStep2.gamma",
             "cases": [
-                { "name": "DoorClosedWhileMoving", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LiftCanMove", "verdict": "Passed", "tier": "Integration" }
+                { "name": "DoorClosedWhileMoving", "verdict": "Passed" },
+                { "name": "LiftCanMove", "verdict": "Passed" }
             ]
         },
         {
             "file": "LiftStep3.gamma",
             "cases": [
-                { "name": "DoorClosedWhileMoving", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LiftCanMove", "verdict": "Passed", "tier": "Integration" }
+                { "name": "DoorClosedWhileMoving", "verdict": "Failed" },
+                { "name": "LiftCanMove", "verdict": "Passed" }
             ]
         },
         {
             "file": "LiftStep4.gamma",
             "cases": [
-                { "name": "DoorClosedWhileMoving", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LiftCanMove", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CanSetOffWithDoorOpen", "verdict": "Passed", "tier": "Integration" }
+                { "name": "DoorClosedWhileMoving", "verdict": "Failed" },
+                { "name": "LiftCanMove", "verdict": "Passed" },
+                { "name": "CanSetOffWithDoorOpen", "verdict": "Passed" }
             ]
         },
         {
             "file": "Lift.gamma",
             "cases": [
-                { "name": "DoorClosedWhileMoving", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LiftCanMove", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CanSetOffWithDoorOpen", "verdict": "Failed", "tier": "Integration" }
+                { "name": "DoorClosedWhileMoving", "verdict": "Passed" },
+                { "name": "LiftCanMove", "verdict": "Passed" },
+                { "name": "CanSetOffWithDoorOpen", "verdict": "Failed" }
             ]
         }
     ]

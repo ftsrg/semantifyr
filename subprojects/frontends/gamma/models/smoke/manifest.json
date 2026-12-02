@@ -3,8 +3,8 @@
         {
             "file": "smoke.gamma",
             "cases": [
-                { "name": "OnReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OffReachable", "verdict": "Passed", "tier": "Integration" }
+                { "name": "OnReachable", "verdict": "Passed" },
+                { "name": "OffReachable", "verdict": "Passed" }
             ]
         }
     ]

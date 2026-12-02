@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.frontends.sysml
 
-import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
+import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLCorpus
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import org.assertj.core.api.Assertions.assertThat
@@ -22,9 +22,7 @@ class SysMLTraceTests {
 
     @Test
     suspend fun `Every Witness Of The SysML Suites Yields A SysML Trace The Fork Validates`() {
-        val corpus = SysMLv2FrontendTestHelper.corpusEntries.filter {
-            it.case.tier != ManifestTier.Nightly
-        }.groupBy {
+        val corpus = SysMLv2FrontendTestHelper.corpusEntries.groupBy {
             it.model
         }.values.map {
             helper.buildFrontend(it.first(), Portfolios.SmartFull, artifactRoot.resolve("corpus")) to it
@@ -32,7 +30,7 @@ class SysMLTraceTests {
         val guardedModel = SysMLv2FrontendTestHelper.guardedInitialTransitionModel(guardedFixture, artifactRoot.resolve("workspace"))
         val guarded = SysMLv2Variant.entries.map { variant ->
             val frontend = helper.buildFrontend(guardedModel, Portfolios.SmartFull, artifactRoot.resolve(variant.name.lowercase()), variant)
-            frontend to SysMLv2FrontendTestHelper.guardedInitialTransitionEntries(guardedFixture, variant)
+            frontend to SysMLCorpus.entries(guardedFixture)
         }
 
         val cases = corpus + guarded

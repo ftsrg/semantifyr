@@ -50,17 +50,7 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.files(
-        layout.projectDirectory.dir("../models").asFileTree.matching {
-            include(
-                "corpus/**",
-                "examples/**",
-                "semantics/**",
-                "smoke/**",
-                "tests/**",
-            )
-        },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val smokeSourceFile = layout.projectDirectory.file("../models/smoke/smoke.gamma")

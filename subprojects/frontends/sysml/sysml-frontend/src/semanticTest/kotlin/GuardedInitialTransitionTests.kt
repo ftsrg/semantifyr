@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusEntry
+import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLCorpus
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import org.junit.jupiter.params.ParameterizedTest
@@ -29,7 +30,7 @@ class GuardedInitialTransitionTests {
         @JvmStatic
         fun `Guarded Initial Transition Cases Should Pass`(): List<Arguments> {
             return SysMLv2Variant.entries.flatMap { variant ->
-                SysMLv2FrontendTestHelper.guardedInitialTransitionEntries(fixture, variant).map {
+                SysMLCorpus.entries(fixture).map {
                     Arguments.of(variant, it)
                 }
             }

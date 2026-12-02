@@ -21,6 +21,8 @@ dependencies {
     implementation(project(":logging"))
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(project(":portfolios"))
+
     testFixturesApi(project(":corpus-check"))
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(testFixtures(project(":verifier")))
@@ -36,12 +38,5 @@ tasks.processResources {
 
 tasks.withType<Test>().configureEach {
     runsWith(artifactsOf("node-directory", ":sysml-wrapper"))
-    listOf(
-        "examples",
-        "semantics",
-        "smoke",
-        "tests",
-    ).forEach {
-        inputs.dir(layout.projectDirectory.dir("../models/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
+    inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

@@ -20,16 +20,9 @@ enum class ManifestVerdict {
 }
 
 @Serializable
-enum class ManifestTier {
-    Integration,
-    Nightly,
-}
-
-@Serializable
 data class ManifestCase(
     val name: String,
     val verdict: ManifestVerdict,
-    val tier: ManifestTier? = null,
 ) {
     val expectedVerdict: VerificationVerdict
         get() {
@@ -44,7 +37,6 @@ data class ManifestCase(
 @Serializable
 data class ManifestModel(
     val file: String,
-    val variant: String? = null,
     val cases: List<ManifestCase>,
 )
 

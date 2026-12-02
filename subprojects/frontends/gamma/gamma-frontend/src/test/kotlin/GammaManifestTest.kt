@@ -5,6 +5,7 @@
  */
 
 import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
+import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -13,12 +14,13 @@ import kotlin.io.path.Path
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlin.io.path.walk
 
 class GammaManifestTest {
 
     companion object {
+        private val helper = GammaFrontendTestHelper()
+
         @JvmStatic
         fun manifestDirectories(): List<Path> {
             return Path("..", "models").walk().filter {
@@ -29,23 +31,21 @@ class GammaManifestTest {
         }
     }
 
-    private val caseDeclaration = Regex("""^\s*verification\s+case\s+(\w+)""", RegexOption.MULTILINE)
-    private val comment = Regex("""/\*.*?\*/|//[^\n]*""", RegexOption.DOT_MATCHES_ALL)
-
-    private fun declaredCases(model: Path): List<String> {
-        val source = model.readText().replace(comment, "")
-        return caseDeclaration.findAll(source).map {
-            it.groupValues[1]
-        }.toList()
+    private fun declaredCases(directory: Path, file: String): List<String> {
+        return helper.discoverInWorkspace(directory, file).map {
+            it.declaration.name
+        }
     }
 
     @ParameterizedTest
     @MethodSource("manifestDirectories")
     fun `the manifest lists every model file that declares cases`(directory: Path) {
         val modelFiles = directory.walk().filter {
-            it.extension == "gamma" && declaredCases(it).isNotEmpty()
+            it.extension == "gamma"
         }.map {
             directory.relativize(it).invariantSeparatorsPathString
+        }.filter {
+            declaredCases(directory, it).isNotEmpty()
         }.toList()
 
         assertThat(
@@ -63,7 +63,7 @@ class GammaManifestTest {
                 model.cases.map {
                     it.name
                 },
-            ).describedAs(model.file).containsExactlyElementsOf(declaredCases(directory.resolve(model.file)))
+            ).describedAs(model.file).containsExactlyElementsOf(declaredCases(directory, model.file))
         }
     }
 }

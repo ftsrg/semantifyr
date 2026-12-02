@@ -6,7 +6,10 @@
 
 package hu.bme.mit.semantifyr.website
 
+import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
+import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
+import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -15,12 +18,15 @@ import kotlin.io.path.Path
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlin.io.path.walk
 
 class ModelManifestsTest {
 
     companion object {
+        private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
+        private val loader = injector.getInstance(SemantifyrLoader::class.java)
+        private val discoverer = injector.getInstance(VerificationCaseDiscoverer::class.java)
+
         @JvmStatic
         fun manifestDirectories(): List<Path> {
             return Path("models").walk().filter {
@@ -31,14 +37,10 @@ class ModelManifestsTest {
         }
     }
 
-    private val caseDeclaration = Regex("""@VerificationCase\s+(?:@\w+(?:\([^)]*\))?\s+)*class\s+(\w+)""")
-    private val comment = Regex("""/\*.*?\*/|//[^\n]*""", RegexOption.DOT_MATCHES_ALL)
-
     private fun declaredCases(model: Path): List<String> {
-        val source = model.readText().replace(comment, "")
-        return caseDeclaration.findAll(source).map {
-            it.groupValues[1]
-        }.toList()
+        return discoverer.discover(loader.loadStandaloneModel(model)).map {
+            it.qualifiedName.substringAfterLast("::")
+        }
     }
 
     @ParameterizedTest

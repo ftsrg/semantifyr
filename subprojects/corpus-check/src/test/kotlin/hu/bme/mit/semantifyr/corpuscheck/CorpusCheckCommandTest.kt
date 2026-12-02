@@ -56,7 +56,7 @@ class CorpusCheckCommandTest {
         corpus.resolve("manifest.json").writeText(jsonLineFormat.encodeToString(manifest))
         val outcome = VerifyOutcomeLine("Model.Holds", answer.code, "report.json", 1.seconds, 2.seconds)
         val command = CorpusCheckCommand { _, _, _ ->
-            Launcher { _, _ ->
+            Launcher {
                 LauncherRun(answer.code, jsonLineFormat.encodeToString(outcome))
             }
         }

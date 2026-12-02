@@ -24,6 +24,8 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
+import kotlin.io.path.name
+import kotlin.io.path.walk
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -61,9 +63,8 @@ class SysMLv2FrontendTestHelper {
         entry: CorpusEntry,
         portfolio: VerificationPortfolio,
         outputDirectory: Path,
-        timeout: Duration = 2.minutes,
     ): SysMLv2Frontend {
-        return buildFrontend(entry.modelPath, portfolio, outputDirectory, entry.variant, timeout)
+        return buildFrontend(entry.modelPath, portfolio, outputDirectory)
     }
 
     private fun verificationCase(frontend: SysMLv2Frontend, entry: CorpusEntry): VerificationCase {
@@ -124,20 +125,27 @@ class SysMLv2FrontendTestHelper {
     companion object {
         val EXAMPLES_ROOT: Path = Path("..", "models", "examples")
 
-        val SEMANTICS_ROOT: Path = Path("..", "models", "semantics")
-
         val TESTS_ROOT: Path = Path("..", "models", "tests")
+
+        val NIGHTLY_ROOT: Path = Path("..", "models", "nightly")
+
+        @JvmStatic
+        fun manifestDirectories(): List<Path> {
+            return Path("..", "models").walk().filter {
+                it.name == "manifest.json"
+            }.map {
+                it.parent
+            }.sorted().toList()
+        }
 
         val corpusEntries: List<CorpusEntry>
             get() {
-                return SysMLCorpus.entries(EXAMPLES_ROOT) + SysMLCorpus.entries(SEMANTICS_ROOT) + SysMLCorpus.entries(TESTS_ROOT)
+                return manifestDirectories().filter {
+                    it != NIGHTLY_ROOT
+                }.flatMap {
+                    SysMLCorpus.entries(it)
+                }
             }
-
-        fun guardedInitialTransitionEntries(fixture: Path, variant: SysMLv2Variant): List<CorpusEntry> {
-            return SysMLCorpus.entries(fixture).map {
-                it.copy(variant = variant)
-            }
-        }
 
         // the SysML CLI reads every model next to the source, so the fixture gets a workspace of its own
         fun guardedInitialTransitionModel(fixture: Path, workspace: Path): Path {

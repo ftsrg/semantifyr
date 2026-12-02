@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaCorpus
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaCorpusEntry
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
@@ -20,9 +19,7 @@ class GammaTestModelVerdictTests {
 
         @JvmStatic
         fun `Test Model Cases Reach Their Expected Verdict`(): List<GammaCorpusEntry> {
-            return GammaCorpus.load(GammaCorpus.tests).filter {
-                it.case.tier != ManifestTier.Nightly
-            }
+            return GammaCorpus.load(GammaCorpus.tests)
         }
     }
 
