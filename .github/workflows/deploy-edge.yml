@@ -33,7 +33,7 @@ jobs:
           user: ${{ vars.DEPLOY_USER }}
       - name: Validate the Caddyfile
         run: |
-          image=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' deploy/edge/compose.yaml)
+          image=$(docker compose -f deploy/edge/compose.yaml config --no-interpolate --format json | jq -r .services.caddy.image)
           docker run --rm -v "$PWD/deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" caddy validate --config /etc/caddy/Caddyfile
       - name: Deploy
         run: |
