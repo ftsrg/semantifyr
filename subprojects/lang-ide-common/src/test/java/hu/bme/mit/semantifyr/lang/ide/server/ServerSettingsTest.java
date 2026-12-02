@@ -16,7 +16,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.ThetaExecutor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -56,7 +55,6 @@ class ServerSettingsTest {
         ServerSettings settings = new ServerSettings();
         settings.apply(JsonParser.parseString("{\"timeoutSeconds\": 7}"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(7));
-        // not part of the partial update, so still the default
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
     }
 
@@ -98,7 +96,6 @@ class ServerSettingsTest {
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(99));
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("theta");
-        // fields the payload leaves null fall back to the built-in defaults
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.ALL);
     }
 
@@ -108,7 +105,6 @@ class ServerSettingsTest {
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
         settings.apply(new ServerSettingsPayload(
                 null, null, null, new ServerSettingsPayload.Artifacts(ArtifactsLocation.WORKSPACE, null), null));
-        // the second apply omits the portfolio / timeout, so they are back to the defaults
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
     }
@@ -129,11 +125,21 @@ class ServerSettingsTest {
         ExecutionEnvironment environment = settings.resolveExecutionEnvironment();
 
         settings.apply(new ServerSettingsPayload(
-                null, null, new ServerSettingsPayload.Theta(ThetaExecutor.DOCKER, "example:1"), null, null));
+                null, null, new ServerSettingsPayload.Theta("docker", "example:1"), null, null));
         ExecutionEnvironment changed = settings.resolveExecutionEnvironment();
 
         assertThat(changed).isNotSameAs(environment);
         assertThat(settings.resolveExecutionEnvironment()).isSameAs(changed);
+    }
+
+    @Test
+    void aBlankDockerImageIsTheDefaultImage() {
+        ServerSettings settings = new ServerSettings();
+        ExecutionEnvironment environment = settings.resolveExecutionEnvironment();
+
+        settings.apply(new ServerSettingsPayload(null, null, new ServerSettingsPayload.Theta(null, ""), null, null));
+
+        assertThat(settings.resolveExecutionEnvironment()).isSameAs(environment);
     }
 
     @Test

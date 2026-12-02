@@ -148,6 +148,27 @@ dependencies {
     )
 }
 
+val thetaDefaultImageDirectory = layout.buildDirectory.dir("generated/sources/thetaDefaultImage/kotlin")
+
+val generateThetaDefaultImage = tasks.register("generateThetaDefaultImage") {
+    val thetaVersion = libs.versions.theta
+    val outputDirectory = thetaDefaultImageDirectory
+    inputs.property("thetaVersion", thetaVersion)
+    outputs.dir(outputDirectory)
+    outputs.cacheIf {
+        true
+    }
+    doLast {
+        val file = outputDirectory.get().file("hu/bme/mit/semantifyr/backends/theta/ThetaDefaultImage.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText("package hu.bme.mit.semantifyr.backends.theta\n\nconst val THETA_DEFAULT_IMAGE = \"ftsrg/theta-xsts-cli:${thetaVersion.get()}\"\n")
+    }
+}
+
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir(generateThetaDefaultImage)
+}
+
 val scriptsDirectory = layout.projectDirectory.dir("scripts")
 
 tasks.test {

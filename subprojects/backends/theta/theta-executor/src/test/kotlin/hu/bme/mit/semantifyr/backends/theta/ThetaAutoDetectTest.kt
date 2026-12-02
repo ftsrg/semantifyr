@@ -33,7 +33,7 @@ class ThetaAutoDetectTest {
     }
 
     @Test
-    fun `a shell probe that timed out falls back to Docker`() {
+    fun `an unavailable shell falls back to Docker`() {
         val shell = FakeThetaExecutor(AvailabilityReport.Unavailable("theta-xsts-cli --version did not answer within 10s"))
         val docker = FakeThetaExecutor(AvailabilityReport.Available)
 
