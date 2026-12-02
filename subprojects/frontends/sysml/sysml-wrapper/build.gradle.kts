@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "b848e41725a525381ed671d09a63aeeecf133c6e" // fix: reserve Anything's members in class scopes only
+val sysmlCommit = "021cdeba1fa15266e94d46f17d69d1b043000331" // chore: a subtype class reserves children and parent
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
