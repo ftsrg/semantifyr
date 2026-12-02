@@ -7,13 +7,13 @@ description: Which SysML v2 constructs the frontend supports and how it reads th
 
 # SysML v2 Language Support
 
-The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It reports a construct it does not support on the construct, and then transforms nothing of the model. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
+The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It transforms the verification cases of the checked file, the part, port, item, and state definitions at the top level of that file, and what they reach through references, across packages and the [files of the model's folder](verifying.md#a-model-over-a-folder), and nothing else, so use cases, scenarios, and the requirements no case verifies stand beside them untransformed. It reports a construct it does not support among them on the construct, and then transforms nothing of the model. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
 
 ## Structure
 
-- **Supported:** part and port definitions, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, and the binding of a part's own port to a sub-part's port.
-- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, allocations, and messages. The frontend refuses an individual, snapshot, or timeslice part usage.
-- **Planned:** packages, the multiplicity `[0..1]`, and usages with more than one typing. Until packages are supported, a model's elements stand at the top level of its file.
+- **Supported:** packages and aliases, part and port definitions, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, the binding of a part's own port to a sub-part's port, and `satisfy`, `allocate`, and dependencies in a part definition, which are [not transformed](semantic-decisions.mdx#trace-links).
+- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, and messages. The frontend refuses an individual, snapshot, or timeslice part usage, a usage other than a requirement as a member of a file or a package, and action, constraint, requirement, attribute, occurrence, connection, interface, and allocation definitions.
+- **Planned:** the multiplicity `[0..1]`, and usages with more than one typing.
 
 ## State Machines
 
@@ -46,6 +46,6 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 
 ## Verification
 
-- **Supported:** verification case definitions whose subject is typed by a part definition and whose objective verifies one requirement or holds its own `require constraint`, over `mustAlways`, `eventually`, and `isStateActive` ([Writing a Verification Case](verifying.md#writing-a-verification-case)).
+- **Supported:** verification case definitions whose subject is typed by a part definition and whose objective verifies one requirement usage, of any file of the model's folder, or holds its own `require constraint`, over `mustAlways`, `eventually`, and `isStateActive` ([Writing a Verification Case](verifying.md#writing-a-verification-case)).
 - **Not supported:** `assume constraint`, a verification case without an objective, and an objective with both its own `require` and a `verify`.
 - **Planned:** a second `verify` in a case, a second `require constraint` in a requirement, and temporal operators below the root of a constraint.

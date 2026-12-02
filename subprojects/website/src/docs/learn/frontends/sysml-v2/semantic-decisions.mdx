@@ -18,6 +18,17 @@ Each decision states what the standard says, citing its clause, what Semantifyr 
 
 Where the standard fixes the meaning and Semantifyr follows, the opening of a section says so, with the clause. What the frontend supports is on [Language Support](language-support.mdx).
 
+## Names and Trace Links
+
+Packages, aliases, and imports only name elements, and dependencies relate them; none has a meaning in a run (SysML 7.3.1, 7.5.1). The frontend resolves a model's names across the files of its folder.
+
+### Trace Links {#trace-links}
+
+- **Standard**: constrained. A `satisfy` asserts that its requirement holds of the satisfying feature (SysML 7.21.4), and an allocation is a connection that makes its target responsible for realizing its source (SysML 7.15.1).
+- **Semantifyr**: `satisfy`, `allocate`, and dependencies in a part definition are not transformed. A verification case checks a requirement and never assumes it, so the runs that break a satisfied requirement are kept.
+- **Other interpretation**: the standard's, a satisfied requirement holding in every run, so that a case verifying it passes by the assertion.
+- **Kind**: deviation for `satisfy`, in the frontend.
+
 ## The Step and Composition
 
 A verification case runs the verified part in steps, each after a wait in which [time](#time-model) passes. In each step the environment may put an item on every port of the verified part, every part and every region of a parallel state with an enabled transition fires one, and the flows move the items sent in the step to their receiving ports. A reaction takes no time. Initialization builds the part tree, sets the initial values of the attributes and enters every exhibited state; no transition fires and no input arrives during it.
@@ -324,6 +335,6 @@ An abstraction narrows the runs a verdict covers, and a deviation changes them:
 - A passed `mustAlways` or a failed `eventually` holds over the runs the library keeps; a run the standard admits outside them may break it.
 - A passed `eventually` or a failed `mustAlways` rests on one run, which the standard admits too, unless a deviation is involved.
 
-The deviations are [a part's plain state](#plain-state), [the item types and the conjugation of ports and flows](#port-typing), [item specialization](#item-specialization), [deadlines](#deadline), [integer division](#integer-division), and the [`fifo` variant](#fifo-queue).
+The deviations are [a part's plain state](#plain-state), [`satisfy`](#trace-links), [the item types and the conjugation of ports and flows](#port-typing), [item specialization](#item-specialization), [deadlines](#deadline), [integer division](#integer-division), and the [`fifo` variant](#fifo-queue).
 
 For example, `mustAlways(not isStateActive(S) or entered)`, where the entry action of `S` sets `entered`, passes because [the entry action completes in the step that activates `S`](#entry-observation); the standard has `S` active while its entry action runs, and that run breaks the invariant.

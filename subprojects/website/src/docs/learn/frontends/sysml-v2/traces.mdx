@@ -83,4 +83,5 @@ package LampLitOnlyWhileSwitchOnViolatedTrace {
 - `Run` specializes the system definition, so its values are the system lives the run is a prefix of.
 - The timeline is `init`, then for each step K a `dwellK` for the time that passed before it, if any, and a `stepK` when a transition fired in it, each a `timeslice`, ordered by `succession`.
 - An entered state is an occurrence of its state inside the occurrence of its owner, numbered within that owner (`off1`, `off2`).
-- A fired transition is a transition usage in the occurrence of the state that declares it, with its source occurrence, the model's trigger and guard, the sends of its effect, and its target occurrence.
+- A fired transition is a transition usage in the occurrence of the state that declares it, subsetting the transition when it has a name, which carries its guard, with its source occurrence, the model's trigger, the guard of an unnamed transition, the sends of its effect, and its target occurrence.
+- The trace of a model in packages imports each packaged element it names, such as `private import Signals::ShowWalk;` for an item definition `ShowWalk` of a package `Signals`.
