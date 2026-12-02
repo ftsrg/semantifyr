@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.service
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager
+import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
@@ -35,6 +36,7 @@ class SessionRequestManager @Inject constructor(
     private val workDispatchers: WorkDispatchers,
     private val languageServices: LanguageServices,
     private val sessionLanguageServerAccessFactory: SessionLanguageServerAccessFactory,
+    private val sessionDocumentManager: SessionDocumentManager,
 ) : LockingRequestManager(NoopExecutor, languageServices.operationCanceledManager) {
 
     private class PendingWrite(
@@ -55,6 +57,7 @@ class SessionRequestManager @Inject constructor(
 
     private fun commandOf(params: ExecuteCommandParams): Functions.Function1<CancelIndicator, Any?> {
         return Functions.Function1 {
+            sessionDocumentManager.flushAllToDisk()
             val access = sessionLanguageServerAccessFactory.create(it)
             languageServices.commandService.execute(params, access, it)
         }

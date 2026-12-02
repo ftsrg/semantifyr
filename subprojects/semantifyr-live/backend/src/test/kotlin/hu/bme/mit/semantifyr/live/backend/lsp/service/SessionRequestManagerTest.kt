@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.live.backend.lsp.service
 
+import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.withSessionScope
@@ -37,10 +38,13 @@ class SessionRequestManagerTest {
 
     private val runningVerifications = CountDownLatch(VERIFICATION_PARALLELISM)
 
+    private val commandSteps = Collections.synchronizedList(mutableListOf<String>())
+
     private val blockingCommandService = mock<IExecutableCommandService> {
         on { execute(any(), any(), any()) } doAnswer {
             runningVerifications.countDown()
             verificationsMayFinish.await()
+            commandSteps += "command"
             null
         }
     }
@@ -56,6 +60,11 @@ class SessionRequestManagerTest {
         },
         mock<SessionLanguageServerAccessFactory> {
             on { create(any()) } doReturn access
+        },
+        mock<SessionDocumentManager> {
+            on { flushAllToDisk() } doAnswer {
+                commandSteps += "flush"
+            }
         },
     )
 
@@ -126,6 +135,24 @@ class SessionRequestManagerTest {
             "older mutation",
             "newer mutation",
             "newer validation",
+        )
+    }
+
+    @Test
+    suspend fun `a command runs after the session's documents are written to disk`() {
+        verificationsMayFinish.countDown()
+        withTimeout(10.seconds) {
+            withSessionScope {
+                requestManager.executeCommand(ExecuteCommandParams("oxsts.case.discover", emptyList())).await()
+                requestManager.executeVerification(ExecuteCommandParams("oxsts.case.verify", emptyList())).await()
+            }
+        }
+
+        assertThat(commandSteps).containsExactly(
+            "flush",
+            "command",
+            "flush",
+            "command",
         )
     }
 
