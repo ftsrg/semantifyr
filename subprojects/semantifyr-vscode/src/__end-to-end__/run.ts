@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-// @ts-check
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -85,9 +84,9 @@ async function describeLauncher() {
         return;
     }
     const server = net.createServer();
-    await new Promise((resolve) => {
+    await new Promise<void>((resolve) => {
         server.listen(0, '127.0.0.1', () => {
-            resolve(undefined);
+            resolve();
         });
     });
     const address = server.address();
@@ -105,8 +104,7 @@ async function describeLauncher() {
     child.stderr.on('data', (chunk) => {
         errors += String(chunk);
     });
-    /** @type {string} */
-    const outcome = await new Promise((resolve) => {
+    const outcome = await new Promise<string>((resolve) => {
         const timer = setTimeout(() => {
             resolve(`still running after ${String(LAUNCHER_TIME_MS / 1000)} s`);
         }, LAUNCHER_TIME_MS);
@@ -135,11 +133,7 @@ async function describeLauncher() {
     console.error(`---- standard error ----\n${errors}`);
 }
 
-/**
- * @param {number} root
- * @returns {{ pid: string, name: string }[]}
- */
-function processTreeOf(root) {
+function processTreeOf(root: number): { pid: string; name: string }[] {
     if (!windows) {
         const listing = spawnSync('ps', ['-A', '-o', 'pid=,pgid=,args='], { encoding: 'utf8' });
         return listing.stdout.split('\n').map((line) => {
@@ -170,11 +164,7 @@ function processTreeOf(root) {
     });
 }
 
-/**
- * @param {number} root
- * @param {number} timeMs
- */
-async function awaitProcessTree(root, timeMs) {
+async function awaitProcessTree(root: number, timeMs: number): Promise<{ pid: string; name: string }[]> {
     const deadline = Date.now() + timeMs;
     let survivors = processTreeOf(root);
     while (survivors.length > 0 && Date.now() < deadline) {
@@ -184,11 +174,7 @@ async function awaitProcessTree(root, timeMs) {
     return survivors;
 }
 
-/**
- * @param {string} command
- * @param {string[]} args
- */
-async function runVSCode(command, args) {
+async function runVSCode(command: string, args: string[]): Promise<void> {
     if (interruption !== undefined) {
         throw new Error(`interrupted by ${interruption}`);
     }
@@ -201,8 +187,7 @@ async function runVSCode(command, args) {
         detached: !windows,
     });
     running = child.pid;
-    /** @type {number | string | null} */
-    const outcome = await new Promise((resolve, reject) => {
+    const outcome = await new Promise<number | string | null>((resolve, reject) => {
         child.on('error', reject);
         child.on('exit', (code, signal) => {
             resolve(code ?? signal);
@@ -232,14 +217,12 @@ async function runVSCode(command, args) {
     }
 }
 
-/** @type {NodeJS.Signals | undefined} */
-let interruption;
-/** @type {number | undefined} */
-let running;
-for (const signal of /** @type {const} */ ([
+let interruption: NodeJS.Signals | undefined;
+let running: number | undefined;
+for (const signal of [
     'SIGINT',
     'SIGTERM',
-])) {
+] as const) {
     process.on(signal, () => {
         interruption = signal;
         if (running === undefined) {
