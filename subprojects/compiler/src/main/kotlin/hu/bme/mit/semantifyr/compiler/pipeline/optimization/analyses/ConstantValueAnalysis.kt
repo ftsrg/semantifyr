@@ -28,9 +28,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 data class ConstantValueInfo(
     val constants: Map<VariableDeclaration, Expression>,
 ) {
-    fun isConstant(variable: VariableDeclaration): Boolean {
-        return variable in constants
-    }
     fun valueOf(variable: VariableDeclaration): Expression? {
         return constants[variable]
     }

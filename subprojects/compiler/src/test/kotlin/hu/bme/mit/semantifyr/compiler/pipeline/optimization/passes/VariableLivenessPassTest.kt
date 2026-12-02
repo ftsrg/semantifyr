@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization.passes
 
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.LivenessAnalysis
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import org.junit.jupiter.api.Test
 
@@ -38,6 +39,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (observed == 1)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -65,6 +67,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (7 == 7)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -99,6 +102,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG !late
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -126,6 +130,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG true
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -158,6 +163,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (value == 1)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -190,6 +196,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG true
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -220,6 +227,7 @@ class VariableLivenessPassTest : PassTestBase() {
             }
             prop { AG (seen != source) }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -228,6 +236,7 @@ class VariableLivenessPassTest : PassTestBase() {
     fun `a local's initializer is not moved past a write of its source on one branch`() = assertPassTransforms(
         source = testModel(javaClass, "initializer_not_moved.semantifyr"),
         expectedSource = testModel(javaClass, "initializer_not_moved_expected.semantifyr"),
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -262,6 +271,7 @@ class VariableLivenessPassTest : PassTestBase() {
             }
             prop { AG (seen != source) }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -297,6 +307,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (seen != source)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -331,6 +342,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (counter <= 3)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }
@@ -365,6 +377,7 @@ class VariableLivenessPassTest : PassTestBase() {
                 AG (counter <= 1)
             }
         """,
+        analysisClasses = listOf(LivenessAnalysis::class.java),
     ) {
         it.getInstance(VariableLivenessPass::class.java)
     }

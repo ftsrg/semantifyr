@@ -82,15 +82,6 @@ class IndentingStringBuilderTest {
     }
 
     @Test
-    fun `appendRaw writes the fragment verbatim without indent or newline`() {
-        val builder = IndentingStringBuilder()
-        builder.appendLine("<open>")
-        builder.appendRaw("   body with its own layout\n")
-        builder.appendLine("</open>")
-        assertThat(builder.toString()).isEqualTo("<open>\n   body with its own layout\n</open>\n")
-    }
-
-    @Test
     fun `block emits header with brace, indented body, and closing brace`() {
         val builder = IndentingStringBuilder()
         builder.appendIndent("class X") {

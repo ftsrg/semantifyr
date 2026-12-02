@@ -33,7 +33,7 @@ public class WriteValidator extends ComposedOxstsValidator {
     private WriteTargetAnalysis writeTargetAnalysis;
 
     @Check
-    public void noAssignmentsToConstants(AssignmentOperation assignmentOperation) {
+    public void checkAssignmentTargetIsVariable(AssignmentOperation assignmentOperation) {
         if (namesUnresolvedElement(assignmentOperation.getReference())) {
             return;
         }
