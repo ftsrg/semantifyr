@@ -12,14 +12,17 @@ import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
+import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.eclipse.xtext.resource.FileExtensionProvider
+import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 
-// the mapper sets no capacity, so the fixture redefines it per port; the queue of one has a port of none beside it, and the queue of none is accepted from
+// the mapper sets no capacity, so the fixture redefines it per port
 class SysMLFifoCapacityTests {
     companion object {
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
@@ -28,29 +31,27 @@ class SysMLFifoCapacityTests {
         private val verifierTestHelper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
         private val artifactRoot = SysMLv2FrontendTestHelper.testArtifactRoot(SysMLFifoCapacityTests::class.java)
         private val fixture = Path("src", "semanticTest", "resources", "SysMLFifoCapacityTests", "fifo_capacity.semantifyr")
+
+        private val context by lazy {
+            val extractionDirectory = artifactRoot.resolve("library").createDirectories()
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), SysMLFifoCapacityTests::class.java.classLoader, SysMLv2Variant.Fifo.name.lowercase(), extractionDirectory)
+            loader.startContext()
+                .loadLibraryPaths(listOf(library.extractedLibraryPath))
+                .loadModelPaths(listOf(fixture))
+                .buildAndResolve()
+        }
+
+        @JvmStatic
+        fun `Fifo Capacity Cases Should Pass`(): List<Arguments> {
+            return discoverer.discover(context).map {
+                Arguments.of(Named.of(it.qualifiedName.substringAfterLast("::"), it))
+            }
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(
-        strings = [
-            "QueueOfThreeAcceptsNewestTestCase",
-            "QueueOfThreeNeverAcceptsOutOfOrderTestCase",
-            "QueueOfOneAcceptsOldestTestCase",
-            "QueueOfOneDropsMiddleTestCase",
-            "QueueOfNoneNeverAcceptsTestCase",
-        ],
-    )
-    suspend fun `Fifo Capacity Cases Should Pass`(caseName: String) {
-        val variant = SysMLv2Variant.Fifo.name.lowercase()
-        val extractionDirectory = artifactRoot.resolve("library").createDirectories()
-        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant, extractionDirectory)
-        val context = loader.startContext()
-            .loadLibraryPaths(listOf(library.extractedLibraryPath))
-            .loadModelPaths(listOf(fixture))
-            .buildAndResolve()
-        val case = discoverer.discover(context).single {
-            it.qualifiedName.substringAfterLast("::") == caseName
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    suspend fun `Fifo Capacity Cases Should Pass`(case: VerificationCase) {
         verifierTestHelper.checkTestModel(
             context = context,
             case = case,
