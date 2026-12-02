@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.backends.uppaal.execution
 
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
+import hu.bme.mit.semantifyr.backends.uppaal.UPPAAL_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionResult
 import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
 import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
@@ -15,7 +16,7 @@ import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
 class ShellBasedUppaalExecutor :
     ShellBasedBackendExecutor(),
     UppaalExecutor {
-    override val binaryName: String = "verifyta"
+    override val binaryName = UPPAAL_BINARY
 
     override fun availability(): AvailabilityReport {
         return probeAvailability(listOf("-v"))
