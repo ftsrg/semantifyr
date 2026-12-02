@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.nuxmv
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backends.nuxmv.execution.ShellBasedNuxmvExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -22,6 +23,6 @@ class NuxmvExecutorProbeTest {
         }
         assumeTrue(onPath, "nuXmv is not on PATH")
 
-        assertThat(ShellBasedNuxmvExecutor().isAvailable()).isTrue
+        assertThat(ShellBasedNuxmvExecutor().availability()).isEqualTo(AvailabilityReport.Available)
     }
 }

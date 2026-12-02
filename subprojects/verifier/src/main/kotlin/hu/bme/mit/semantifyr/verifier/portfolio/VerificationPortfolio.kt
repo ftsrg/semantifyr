@@ -311,8 +311,16 @@ abstract class VerificationPortfolio(
         if (unavailable.size == 1) {
             return unavailable.single()
         }
+        val reasons = unavailable.map {
+            it.reason
+        }.distinct()
+        val listedReasons = when (reasons.size) {
+            1 -> reasons.single()
+            2 -> reasons.joinToString(" and ")
+            else -> "${reasons.dropLast(1).joinToString(", ")}, and ${reasons.last()}"
+        }
         return AvailabilityReport.Unavailable(
-            reason = "No backend is installed.",
+            reason = "No backend can run: $listedReasons",
             hints = unavailable.flatMap {
                 it.hints
             }.distinct(),

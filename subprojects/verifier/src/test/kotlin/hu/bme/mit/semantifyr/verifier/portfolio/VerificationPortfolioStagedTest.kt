@@ -128,8 +128,8 @@ private class StagedPortfolio(
 
 private val UnavailableExecutorKey = ExecutorKey<BackendExecutor>(name = "unavailable") {
     object : BackendExecutor {
-        override fun isAvailable(): Boolean {
-            return false
+        override fun availability(): AvailabilityReport {
+            return AvailabilityReport.Unavailable("unavailable is absent")
         }
     }
 }

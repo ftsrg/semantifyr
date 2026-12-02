@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.theta
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
 import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
 import hu.bme.mit.semantifyr.backends.theta.execution.DockerBasedThetaXstsExecutor
@@ -53,16 +54,20 @@ interface ThetaXstsExecutor : BackendExecutor {
         }
 
         fun autoDetect(image: String = THETA_DEFAULT_IMAGE): ThetaXstsExecutor {
+            return autoDetect(shell(), docker(image))
+        }
+
+        internal fun autoDetect(shell: ThetaXstsExecutor, docker: ThetaXstsExecutor): ThetaXstsExecutor {
             logger.debug { "Auto-detecting Theta executor" }
-            val shell = shell()
-            if (shell.isAvailable()) {
+            val shellAvailability = shell.availability()
+            if (shellAvailability !is AvailabilityReport.Unavailable) {
                 logger.debug { "Theta auto-detect: shell available" }
                 return shell
             }
-            logger.debug { "Theta auto-detect: shell unavailable, falling back to Docker image $image" }
-            val docker = docker(image)
-            check(docker.isAvailable()) {
-                "Could not find any working Theta XSTS executor (tried shell and docker $image)."
+            logger.debug { "Theta auto-detect: shell unavailable, falling back to Docker" }
+            val dockerAvailability = docker.availability()
+            if (dockerAvailability is AvailabilityReport.Unavailable) {
+                error("${shellAvailability.reason} and ${dockerAvailability.reason}")
             }
             return docker
         }

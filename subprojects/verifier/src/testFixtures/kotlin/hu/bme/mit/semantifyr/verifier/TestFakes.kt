@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
@@ -94,7 +95,9 @@ fun fakeVerificationReport(
 }
 
 class AlwaysAvailableExecutor : BackendExecutor {
-    override fun isAvailable(): Boolean = true
+    override fun availability(): AvailabilityReport {
+        return AvailabilityReport.Available
+    }
 }
 
 val FakeExecutorKey = ExecutorKey<AlwaysAvailableExecutor>(name = "fake") {
