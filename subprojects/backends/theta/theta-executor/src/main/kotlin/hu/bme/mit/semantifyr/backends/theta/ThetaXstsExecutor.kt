@@ -17,11 +17,13 @@ import java.io.File
 
 const val THETA_DEFAULT_IMAGE = "ftsrg/theta-xsts-cli:8.6.0"
 
+const val THETA_BINARY = "theta-xsts-cli"
+
 @JvmField
 val ThetaExecutorKey = ExecutorKey(
     name = "theta",
     unavailableHints = listOf(
-        "Put theta-xsts-cli on PATH.",
+        "Put $THETA_BINARY on PATH.",
         "Or install Docker, which runs the image $THETA_DEFAULT_IMAGE.",
     ),
 ) {

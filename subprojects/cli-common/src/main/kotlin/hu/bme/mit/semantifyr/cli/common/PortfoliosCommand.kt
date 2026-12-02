@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.portfolios.Backends
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 
 class PortfoliosCommand : SuspendingCliktCommand("portfolios") {
@@ -32,7 +33,7 @@ class PortfoliosCommand : SuspendingCliktCommand("portfolios") {
             echo("${portfolio.id}  ${portfolio.displayName}  $state")
             echo("    ${portfolio.description}")
             for (leg in portfolio.legs) {
-                echo("    ${leg.id.replace(':', ' ')}, ${soundnessWords(leg.config.soundness)}")
+                echo("    ${Backends.byId(leg.backend.id).displayName} ${leg.config.id}, ${soundnessWords(leg.config.soundness)}")
             }
             if (availability is AvailabilityReport.Unavailable) {
                 for (hint in availability.hints) {
