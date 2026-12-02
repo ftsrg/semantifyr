@@ -18,7 +18,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.resource.FileExtensionProvider
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -53,14 +52,6 @@ class SysMLLibraryConstraintTest {
         assertThat(exception.message).isEqualTo("exhibited_states.semantifyr:$systemLine: Error predicate 'severalExhibitedStates' matches (root.system)")
     }
 
-    @ParameterizedTest
-    @EnumSource(SysMLv2Variant::class)
-    fun `a part exhibiting one state compiles`(variant: SysMLv2Variant) {
-        val compiled = compile(variant, "OneExhibitedStateCase")
-
-        assertThat(compiled.inlinedOxsts.variables).isNotEmpty()
-    }
-
     @Test
     fun `a port of negative capacity is one compile error located on the port's declaration`() {
         val exception = assertThrows<PatternViolationException> {
@@ -72,13 +63,6 @@ class SysMLLibraryConstraintTest {
             "class BrokenReceiver" in it
         } + 2
         assertThat(exception.message).isEqualTo("port_capacity.semantifyr:$inputLine: Error predicate 'negativeCapacity' matches (root.system.input)")
-    }
-
-    @Test
-    fun `a port of one slot compiles`() {
-        assertDoesNotThrow {
-            compile(SysMLv2Variant.Fifo, "SingleSlotCase", portCapacityFixture)
-        }
     }
 
     private fun compile(

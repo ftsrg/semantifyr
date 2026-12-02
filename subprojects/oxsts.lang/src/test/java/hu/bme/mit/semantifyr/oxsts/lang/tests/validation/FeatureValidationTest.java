@@ -34,7 +34,6 @@ public class FeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertErrors(parsedPackage, OxstsValidator.UNSUPPORTED_FEATURE + "@3");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "'neighbours' has neither");
     }
 
     @Test

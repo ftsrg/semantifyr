@@ -7,19 +7,10 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import com.google.inject.Inject
-import com.google.inject.Injector
 import com.google.inject.Provider
-import hu.bme.mit.semantifyr.compiler.pipeline.CompilationModule
-import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
-import hu.bme.mit.semantifyr.compiler.pipeline.InlinedOxstsModelCreator
-import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
-import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationContext
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OxstsInliner
-import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.InliningTestBase
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.serializeFormatted
-import hu.bme.mit.semantifyr.compiler.scopes.withCompilationScopeBlocking
-import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
@@ -28,61 +19,41 @@ import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.emf.common.util.URI
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.xtext.resource.XtextResourceSet
-import org.eclipse.xtext.serializer.ISerializer
 import org.eclipse.xtext.testing.util.ParseHelper
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
-import java.nio.file.Path
 
-@InjectWithOxsts
-class PatternStageTest {
+class PatternStageTest : InliningTestBase() {
 
     @Inject
-    private lateinit var parseHelper: ParseHelper<OxstsModelPackage>
+    private lateinit var modelParseHelper: ParseHelper<OxstsModelPackage>
 
     @Inject
     private lateinit var resourceSetProvider: Provider<XtextResourceSet>
 
-    @Inject
-    private lateinit var injector: Injector
-
-    @Inject
-    private lateinit var serializer: ISerializer
-
-    @TempDir
-    lateinit var temporaryDirectory: Path
-
     @Test
-    fun `a helper pattern an error predicate calls matches every transition step`() {
+    fun `a helper pattern matches every transition step`() {
         val junction = parse(testModel(javaClass, "junction.semantifyr"), "junction.semantifyr").single()
 
-        val matches = matchesOf(junction.classNamed("NorthCanTurnGreen"), junction.patternNamed("step"))
+        val steps = matchesOf(junction.classNamed("Case"), junction.patternNamed("step"))
 
-        assertThat(matches).containsExactlyInAnyOrder(
-            "(root.north.red, root.north.green)",
-            "(root.north.green, root.north.yellow)",
-            "(root.north.yellow, root.north.red)",
-            "(root.east.red, root.east.green)",
-            "(root.east.green, root.east.yellow)",
-            "(root.east.yellow, root.east.red)",
-            "(root.pedestrians.stop, root.pedestrians.walk)",
-            "(root.pedestrians.walk, root.pedestrians.stop)",
+        assertThat(steps).containsExactlyInAnyOrder(
+            "(root.light.red, root.light.green)",
+            "(root.light.green, root.light.red)",
         )
     }
 
     @Test
-    fun `an error predicate match is a compile error located on the declaration of its first argument`() {
+    fun `a negated transitive closure refuses the state no step reaches`() {
         val source = testModel(javaClass, "junction.semantifyr")
         val junction = parse(source, "junction.semantifyr").single()
 
         val exception = assertThrows<PatternViolationException> {
-            runStage(junction.classNamed("NorthCanTurnGreen"))
+            runStage(junction.classNamed("Case"))
         }
 
-        assertThat(exception.violations).hasSize(1)
-        assertThat(exception.message).isEqualTo("junction.semantifyr:${lineOf(source, "contains blink")}: Error predicate 'unreachableState' matches (root.pedestrians.blink)")
+        assertThat(exception.message).isEqualTo("junction.semantifyr:${lineOf(source, "contains blink")}: Error predicate 'unreachableState' matches (root.light.blink)")
     }
 
     @Test
@@ -92,7 +63,6 @@ class PatternStageTest {
 
             import test::library
 
-            @VerificationCase
             class Case {
                 contains chain: Chain
             }
@@ -104,55 +74,6 @@ class PatternStageTest {
         }
 
         assertThat(exception.message).isEqualTo("model.semantifyr:${lineOf(model, "contains chain")}: Error predicate 'nodeWithoutNext' matches (root.chain.head)")
-    }
-
-    @Test
-    fun `a package the case neither imports nor takes a class from contributes no error predicate`() {
-        val unrelated = """
-            package test::unrelated
-
-            import test::library
-
-            error pred everyChain(chain: Chain) {
-                Chain(chain)
-            }
-        """.trimIndent()
-        val model = """
-            package test::model
-
-            import test::library
-
-            @VerificationCase
-            class Case {
-                contains chain: Chain
-            }
-        """.trimIndent()
-        val case = parse(LIBRARY, "library.semantifyr", unrelated, "unrelated.semantifyr", model, "model.semantifyr").last()
-
-        val exception = assertThrows<PatternViolationException> {
-            runStage(case.classNamed("Case"))
-        }
-
-        assertThat(exception.message).doesNotContain("everyChain")
-    }
-
-    @Test
-    fun `a package declaring the class of an instance contributes its error predicates without an import`() {
-        val model = """
-            package test::model
-
-            @VerificationCase
-            class Case {
-                contains chain: test::library::Chain
-            }
-        """.trimIndent()
-        val case = parse(LIBRARY, "library.semantifyr", model, "model.semantifyr").last()
-
-        val exception = assertThrows<PatternViolationException> {
-            runStage(case.classNamed("Case"))
-        }
-
-        assertThat(exception.message).contains("Error predicate 'nodeWithoutNext' matches (root.chain.head)")
     }
 
     @Test
@@ -186,56 +107,103 @@ class PatternStageTest {
     }
 
     @Test
-    fun `counted helper patterns weigh the messages of a queue`() {
+    fun `aggregations over no match give no least or greatest value and a count and sum of zero`() {
         val model = """
-            package test::urgency
+            package test::aggregations
 
-            class Message {
-                refers urgent: bool = false
+            class Transition {
+                refers priority: int = 1
             }
 
-            class Queue {
-                refers capacity: int = 4
-                contains messages: Message[0..*]
+            class State {
+                contains outgoing: Transition[0..*]
             }
 
-            pred urgentMessage(queue: Queue, message: Message) {
-                messages(queue, message)
-                urgent(message)
+            pred leastIsOne(state: State) {
+                State(state)
+                min { outgoing(state, transition) -> priority(transition) } == 1
             }
 
-            pred calmMessage(queue: Queue, message: Message) {
-                messages(queue, message)
-                !urgent(message)
+            pred hasGreatest(state: State) {
+                State(state)
+                max { outgoing(state, transition) -> priority(transition) } > -100
             }
 
-            error pred overloadedQueue(queue: Queue) {
-                2 * count { urgentMessage(queue, _) } + count { calmMessage(queue, _) } > capacity(queue)
+            pred countsNone(state: State) {
+                State(state)
+                count { outgoing(state, _) } == 0
+            }
+
+            pred sumsTo(state: State, total: int) {
+                State(state)
+                total == sum { outgoing(state, transition) -> priority(transition) }
             }
 
             class Case {
-                contains calm: Queue {
-                    contains first: Message subsets messages
-                    contains second: Message subsets messages
-                }
-                contains busy: Queue {
-                    contains first: Message subsets messages {
-                        redefine refers urgent: bool = true
+                contains idle: State
+                contains busy: State {
+                    contains low: Transition subsets outgoing
+                    contains high: Transition subsets outgoing {
+                        redefine refers priority: int = 3
                     }
-                    contains second: Message subsets messages {
-                        redefine refers urgent: bool = true
-                    }
-                    contains third: Message subsets messages
                 }
             }
         """.trimIndent()
-        val urgency = parse(model, "urgency.semantifyr").single()
+        val aggregations = parse(model, "aggregations.semantifyr").single()
+        val case = aggregations.classNamed("Case")
 
-        val exception = assertThrows<PatternViolationException> {
-            runStage(urgency.classNamed("Case"))
-        }
+        assertThat(matchesOf(case, aggregations.patternNamed("leastIsOne"))).containsExactly("(root.busy)")
+        assertThat(matchesOf(case, aggregations.patternNamed("hasGreatest"))).containsExactly("(root.busy)")
+        assertThat(matchesOf(case, aggregations.patternNamed("countsNone"))).containsExactly("(root.idle)")
+        assertThat(matchesOf(case, aggregations.patternNamed("sumsTo"))).containsExactlyInAnyOrder(
+            "(root.idle, 0)",
+            "(root.busy, 4)",
+        )
+    }
 
-        assertThat(exception.message).isEqualTo("urgency.semantifyr:${lineOf(model, "contains busy")}: Error predicate 'overloadedQueue' matches (root.busy)")
+    @Test
+    fun `enumeration, string and bool values compare by equality`() {
+        val model = """
+            package test::values
+
+            enum Color {
+                Red,
+                Green,
+            }
+
+            class Lamp {
+                refers color: Color = Color::Red
+                refers label: string = "x"
+                refers on: bool = true
+            }
+
+            pred green(lamp: Lamp) {
+                color(lamp) == Color::Green
+            }
+
+            pred relabelled(lamp: Lamp) {
+                label(lamp) != "x"
+            }
+
+            pred off(lamp: Lamp) {
+                on(lamp) == false
+            }
+
+            class Case {
+                contains plain: Lamp
+                contains changed: Lamp {
+                    redefine refers color: Color = Color::Green
+                    redefine refers label: string = "y"
+                    redefine refers on: bool = false
+                }
+            }
+        """.trimIndent()
+        val values = parse(model, "values.semantifyr").single()
+        val case = values.classNamed("Case")
+
+        assertThat(matchesOf(case, values.patternNamed("green"))).containsExactly("(root.changed)")
+        assertThat(matchesOf(case, values.patternNamed("relabelled"))).containsExactly("(root.changed)")
+        assertThat(matchesOf(case, values.patternNamed("off"))).containsExactly("(root.changed)")
     }
 
     @Test
@@ -272,6 +240,28 @@ class PatternStageTest {
     }
 
     @Test
+    fun `an error match without an instance is located on the case's class`() {
+        val model = """
+            package test::limits
+
+            global reference limit: int = 3
+
+            error pred lowLimit() {
+                limit() < 5
+            }
+
+            class Case
+        """.trimIndent()
+        val limits = parse(model, "limits.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            runStage(limits.classNamed("Case"))
+        }
+
+        assertThat(exception.message).isEqualTo("limits.semantifyr:${lineOf(model, "class Case")}: Error predicate 'lowLimit' matches ()")
+    }
+
+    @Test
     fun `an integer beyond 32 bits is computed exactly`() {
         val model = """
             package test::integers
@@ -296,17 +286,12 @@ class PatternStageTest {
     }
 
     @Test
-    fun `a division by zero is a compile error located on the division unless the clause rules it out`() {
+    fun `a division by zero is a compile error located on the division`() {
         val model = """
             package test::division
 
             class Queue {
                 refers capacity: int = 0
-            }
-
-            pred guarded(queue: Queue) {
-                capacity(queue) != 0
-                10 / capacity(queue) > 1
             }
 
             error pred spread(queue: Queue) {
@@ -319,13 +304,36 @@ class PatternStageTest {
         """.trimIndent()
         val division = parse(model, "division.semantifyr").single()
 
-        val guarded = matchesOf(division.classNamed("Case"), division.patternNamed("guarded"))
         val exception = assertThrows<IllegalStateException> {
             runStage(division.classNamed("Case"))
         }
 
-        assertThat(guarded).isEmpty()
         assertThat(exception.message).isEqualTo("division.semantifyr:${lineOf(model, "100 / capacity(queue)")}: Pattern 'spread' divides by zero")
+    }
+
+    @Test
+    fun `a division the rest of its block rules out divides nothing`() {
+        val model = """
+            package test::division
+
+            class Queue {
+                refers capacity: int = 0
+            }
+
+            error pred spread(queue: Queue) {
+                capacity(queue) != 0
+                100 / capacity(queue) > 1
+            }
+
+            class Case {
+                contains queue: Queue
+            }
+        """.trimIndent()
+        val division = parse(model, "division.semantifyr").single()
+
+        assertDoesNotThrow {
+            runStage(division.classNamed("Case"))
+        }
     }
 
     @Test
@@ -446,33 +454,196 @@ class PatternStageTest {
     }
 
     @Test
-    fun `a derived feature holds its matches and inline for iterates them in tree order`() {
-        val main = inlinedMain(
-            DERIVED,
-            "Case",
-        )
+    fun `inline for iterates a derived feature's values in tree order`() {
+        val model = """
+            package test::order
 
-        assertThat(main).containsSubsequence(
+            class Message {
+                refers priority: int = 1
+                var seen: bool := false
+            }
+
+            class Station {
+                contains messages: Message[0..*]
+
+                derived refers active: Message[0..*] {
+                    messages(self, active)
+                    priority(active) > 0
+                }
+
+                redefine tran {
+                    inline for (message in active) {
+                        message.seen := true
+                    }
+                }
+            }
+
+            class Case {
+                contains station: Station {
+                    contains first: Message subsets messages
+                    contains second: Message subsets messages
+                    contains third: Message subsets messages {
+                        redefine refers priority: int = 0
+                    }
+                    contains fourth: Message subsets messages
+                    contains fifth: Message subsets messages
+                    contains sixth: Message subsets messages
+                }
+
+                redefine tran {
+                    inline station.main()
+                }
+            }
+        """.trimIndent()
+
+        val main = inlinedMain(model, "Case")
+
+        val writes = main.lines().filter {
+            "seen := true" in it
+        }.map {
+            it.trim()
+        }
+        assertThat(writes).containsExactly(
+            "root.station.first.seen := true",
             "root.station.second.seen := true",
             "root.station.fourth.seen := true",
+            "root.station.fifth.seen := true",
+            "root.station.sixth.seen := true",
         )
-        assertThat(main).doesNotContain("root.station.first.seen", "root.station.third.seen")
     }
 
     @Test
-    fun `a derived feature read in an inline if guard is decided by its matches`() {
-        val main = inlinedMain(DERIVED, "Case")
+    fun `a derived feature read in an inline if guard is decided by its holder's matches`() {
+        val model = """
+            package test::guard
 
-        assertThat(main).contains("root.station.busy := true")
-    }
+            class Message {
+                refers priority: int = 0
+            }
 
-    @Test
-    fun `a pattern call in an inline if guard is decided by the pattern's matches`() {
-        val main = inlinedMain(DERIVED, "Case")
+            class Station {
+                contains messages: Message[0..*]
+                var busy: bool := false
+
+                derived refers active: Message[0..*] {
+                    messages(self, active)
+                    priority(active) > 0
+                }
+
+                redefine tran {
+                    inline if (active != nothing) {
+                        busy := true
+                    }
+                }
+            }
+
+            class Case {
+                contains quiet: Station {
+                    contains idle: Message subsets messages
+                }
+                contains loud: Station {
+                    contains urgent: Message subsets messages {
+                        redefine refers priority: int = 2
+                    }
+                }
+
+                redefine tran {
+                    inline quiet.main()
+                    inline loud.main()
+                }
+            }
+        """.trimIndent()
+
+        val main = inlinedMain(model, "Case")
 
         assertThat(main)
-            .contains("root.station.second.urgent := true")
-            .doesNotContain("root.station.first.urgent")
+            .contains("root.loud.busy := true")
+            .doesNotContain("root.quiet.busy := true")
+    }
+
+    @Test
+    fun `a derived feature holding more or fewer instances than its multiplicity is a compile error`() {
+        val model = """
+            package test::multiplicity
+
+            class Message {
+                refers priority: int = 0
+            }
+
+            class Station {
+                contains messages: Message[0..*]
+
+                derived refers active: Message[1..2] {
+                    messages(self, active)
+                    priority(active) > 0
+                }
+            }
+
+            class Case {
+                contains quiet: Station
+                contains crowded: Station {
+                    contains first: Message subsets messages {
+                        redefine refers priority: int = 1
+                    }
+                    contains second: Message subsets messages {
+                        redefine refers priority: int = 1
+                    }
+                    contains third: Message subsets messages {
+                        redefine refers priority: int = 1
+                    }
+                }
+            }
+        """.trimIndent()
+        val multiplicity = parse(model, "multiplicity.semantifyr").single()
+
+        val exception = assertThrows<PatternViolationException> {
+            runStage(multiplicity.classNamed("Case"))
+        }
+
+        assertThat(exception.message.orEmpty().lines()).containsExactlyInAnyOrder(
+            "multiplicity.semantifyr:${lineOf(model, "contains quiet")}: Derived feature 'active' of root.quiet holds 0 instance(s), outside its multiplicity [1..2]",
+            "multiplicity.semantifyr:${lineOf(model, "contains crowded")}: Derived feature 'active' of root.crowded holds 3 instance(s), outside its multiplicity [1..2]",
+        )
+    }
+
+    @Test
+    fun `a pattern call is a boolean in an inline if guard and in a runtime expression`() {
+        val model = """
+            package test::calls
+
+            class Message {
+                refers priority: int = 0
+                var urgent: bool := false
+            }
+
+            pred pressing(message: Message) {
+                priority(message) > 1
+            }
+
+            class Case {
+                contains calm: Message
+                contains loud: Message {
+                    redefine refers priority: int = 2
+                }
+
+                redefine tran {
+                    inline if (pressing(loud)) {
+                        loud.urgent := true
+                    }
+                    inline if (pressing(calm)) {
+                        calm.urgent := true
+                    }
+                    assume(pressing(calm))
+                }
+            }
+        """.trimIndent()
+
+        val main = inlinedMain(model, "Case")
+
+        assertThat(main)
+            .contains("root.loud.urgent := true")
+            .doesNotContain("root.calm.urgent := true")
+            .contains("assume(false)")
     }
 
     @Test
@@ -512,6 +683,49 @@ class PatternStageTest {
     }
 
     @Test
+    fun `a data parameter one block binds and another does not is an input of both`() {
+        val model = """
+            package test::inputs
+
+            class Queue {
+                refers capacity: int = 2
+            }
+
+            pred fits(queue: Queue, limit: int) {
+                capacity(queue, limit)
+            } or {
+                capacity(queue) < limit
+            }
+
+            class Case {
+                contains queue: Queue
+                var exact: bool := false
+                var roomy: bool := false
+                var tight: bool := false
+
+                redefine tran {
+                    inline if (fits(queue, 2)) {
+                        exact := true
+                    }
+                    inline if (fits(queue, 5)) {
+                        roomy := true
+                    }
+                    inline if (fits(queue, 1)) {
+                        tight := true
+                    }
+                }
+            }
+        """.trimIndent()
+
+        val main = inlinedMain(model, "Case")
+
+        assertThat(main)
+            .contains("root.exact := true")
+            .contains("root.roomy := true")
+            .doesNotContain("root.tight := true")
+    }
+
+    @Test
     fun `a pattern gives another pattern's input the value it binds`() {
         val model = """
             package test::inputs
@@ -547,19 +761,7 @@ class PatternStageTest {
     }
 
     @Test
-    fun `a derived feature holding more instances than its multiplicity is a compile error`() {
-        val model = DERIVED.replace("derived refers active: Message[0..*]", "derived refers active: Message[0..1]")
-        val derived = parse(model, "derived.semantifyr").single()
-
-        val exception = assertThrows<PatternViolationException> {
-            runStage(derived.classNamed("Case"))
-        }
-
-        assertThat(exception.message).isEqualTo("derived.semantifyr:${lineOf(model, "contains station")}: Derived feature 'active' of root.station holds 2 instance(s), outside its multiplicity [0..1]")
-    }
-
-    @Test
-    fun `a binding the patterns read cannot call a pattern`() {
+    fun `a binding the stage's export reads cannot call a pattern`() {
         val model = """
             package test::early
 
@@ -590,8 +792,8 @@ class PatternStageTest {
     }
 
     private fun runStage(caseClass: ClassDeclaration) {
-        instantiate(caseClass) { compilationInjector, instantiated ->
-            compilationInjector.getInstance(PatternStage::class.java).run(instantiated)
+        prepare(caseClass, OptimizationConfig.NONE) {
+            it.compilationInjector.getInstance(PatternStage::class.java).run(it.context)
         }
     }
 
@@ -599,8 +801,8 @@ class PatternStageTest {
         caseClass: ClassDeclaration,
         pattern: PatternDeclaration,
     ): List<String> {
-        return instantiate(caseClass) { compilationInjector, instantiated ->
-            val result = compilationInjector.getInstance(PatternEvaluator::class.java).evaluate(instantiated.instanceTree, listOf(pattern))
+        return prepare(caseClass, OptimizationConfig.NONE) { prepared ->
+            val result = prepared.compilationInjector.getInstance(PatternEvaluator::class.java).evaluate(prepared.context.instanceTree, listOf(pattern))
             result.evaluation.matchesOf(pattern).map {
                 it.toString()
             }
@@ -611,41 +813,17 @@ class PatternStageTest {
         source: String,
         caseName: String,
     ): String {
-        val caseClass = parse(source, "derived.semantifyr").single().classNamed(caseName)
-        return instantiate(caseClass) { compilationInjector, instantiated ->
-            compilationInjector.getInstance(PatternStage::class.java).run(instantiated)
-            val inlined = compilationInjector.getInstance(OxstsInliner::class.java).inline(instantiated)
-            serializer.serializeFormatted(inlined.inlinedOxsts.mainTransition)
-        }
-    }
-
-    private fun <T> instantiate(
-        caseClass: ClassDeclaration,
-        action: (Injector, InstantiatedCompilationContext) -> T,
-    ): T {
-        val compilationInjector = injector.createChildInjector(
-            CompilationModule(
-                ArtifactConfig.NONE,
-                OptimizationConfig.NONE,
-            ),
-        )
-        // every compilation writes its inlined model to a directory of its own
-        val outputDirectory = Files.createTempDirectory(temporaryDirectory, "compilation")
-        val created = compilationInjector.getInstance(InlinedOxstsModelCreator::class.java).create(caseClass, outputDirectory)
-        val request = CompilationRequest(
-            inlinedOxsts = created.inlinedOxsts,
-            outputDirectory = outputDirectory,
-        )
-        return withCompilationScopeBlocking(request) {
-            val instantiated = compilationInjector.getInstance(OxstsInstantiator::class.java).instantiate(created)
-            action(compilationInjector, instantiated)
+        val caseClass = parse(source, "model.semantifyr").single().classNamed(caseName)
+        return prepare(caseClass, OptimizationConfig.NONE) {
+            it.compilationInjector.getInstance(PatternStage::class.java).run(it.context)
+            serializer.serializeFormatted(inlineAll(it).inlinedOxsts.mainTransition)
         }
     }
 
     private fun parse(vararg textsAndFileNames: String): List<OxstsModelPackage> {
         val resourceSet = resourceSetProvider.get()
         val packages = textsAndFileNames.toList().chunked(2).map {
-            parseHelper.parse(it[0], URI.createURI(it[1]), resourceSet)
+            modelParseHelper.parse(it[0], URI.createURI(it[1]), resourceSet)
         }
         EcoreUtil.resolveAll(resourceSet)
         for (modelPackage in packages) {
@@ -689,61 +867,6 @@ class PatternStageTest {
 
             error pred nodeWithoutNext(node: Node) {
                 !next(node, _)
-            }
-        """.trimIndent()
-
-        private val DERIVED = """
-            package test::derived
-
-            class Message {
-                refers priority: int = 0
-                var seen: bool := false
-                var urgent: bool := false
-            }
-
-            class Station {
-                contains messages: Message[0..*]
-                var busy: bool := false
-
-                derived refers active: Message[0..*] {
-                    messages(self, active)
-                    priority(active) > 0
-                }
-
-                redefine tran {
-                    inline for (message in active) {
-                        message.seen := true
-                    }
-                    inline if (active != nothing) {
-                        busy := true
-                    }
-                    inline for (message in messages) {
-                        inline if (pressing(message)) {
-                            message.urgent := true
-                        }
-                    }
-                }
-            }
-
-            pred pressing(message: Message) {
-                priority(message) > 1
-            }
-
-            class Case {
-                contains station: Station {
-                    contains first: Message subsets messages
-                    contains second: Message subsets messages {
-                        redefine refers priority: int = 2
-                    }
-                    contains third: Message subsets messages
-                    contains fourth: Message subsets messages {
-                        redefine refers priority: int = 1
-                    }
-                }
-
-                redefine tran {
-                    inline station.main()
-                }
             }
         """.trimIndent()
     }

@@ -11,16 +11,6 @@ import semantifyr::sysml::states
 import semantifyr::sysml::parts
 import semantifyr::sysml::verification
 
-class OneStateMachine : Part {
-    contains Behaviour: ExhibitedState redefines exhibitState {
-        contains Running: State subsets states
-        contains enterRunning: Transition subsets transitions {
-            redefine refers from: StateNode = start
-            redefine refers to: StateNode = Running
-        }
-    }
-}
-
 class TwoStateMachine : Part {
     contains Behaviour: ExhibitedState subsets exhibitState {
         contains Running: State subsets states
@@ -34,18 +24,6 @@ class TwoStateMachine : Part {
         contains enterWatching: Transition subsets transitions {
             redefine refers from: StateNode = start
             redefine refers to: StateNode = Watching
-        }
-    }
-}
-
-@VerificationCase
-class OneExhibitedStateCase : VerificationCaseDefinition {
-    contains system: OneStateMachine[1] redefines subject
-    redefine contains objective: Requirement[1] {
-        contains constraint: MustAlways subsets requiredConstraints {
-            redefine contains body: IsStateActiveExpression {
-                redefine refers state: AbstractState = system.Behaviour
-            }
         }
     }
 }

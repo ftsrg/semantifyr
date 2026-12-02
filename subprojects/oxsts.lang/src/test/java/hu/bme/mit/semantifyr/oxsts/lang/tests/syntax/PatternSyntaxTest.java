@@ -68,6 +68,19 @@ public class PatternSyntaxTest {
                     max { next(node, target) -> weight(target) } > -(limit + 1) / 2
                     sum { next(node, target) -> weight(target) } <= limit
                 }
+
+                class Queue {
+                    contains messages: Node[0..*]
+
+                    derived refers heavy: Node[0..*] {
+                        messages(self, heavy)
+                        weight(heavy) > 1
+                    }
+
+                    error pred crowded() {
+                        count { messages(self, _) } > 2
+                    }
+                }
                 """);
 
         parsedPackage.assertNoResourceErrors();
@@ -98,6 +111,12 @@ public class PatternSyntaxTest {
         assertThat(quotient.getLeft()).isInstanceOf(PatternUnary.class);
         var summed = (PatternComparison) second.get(4);
         assertThat(((PatternAggregation) summed.getLeft()).getAggregator()).isEqualTo(PatternAggregator.SUM);
+        var queue = (ClassDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().get(2);
+        assertThat(((FeatureDeclaration) queue.getMembers().get(1)).getBodies()).hasSize(1);
+        var invariant = (PatternDeclaration) queue.getMembers().get(2);
+        assertThat(invariant.isError()).isTrue();
+        assertThat(invariant.getParameters()).isEmpty();
     }
 
     @Test
@@ -135,20 +154,78 @@ public class PatternSyntaxTest {
                 .getLiterals()
                 .get(1);
         assertThat(((PatternArithmetic) sum.getLeft()).getOp()).isEqualTo(ArithmeticOp.ADD);
-        // a closure the model gains has no text to reuse, so the serializer writes its token
+    }
+
+    // a closure the model gains has no text to reuse, so the serializer writes its token
+    @Test
+    void aClosureTheModelGainsIsWrittenWithItsPlus() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred reaches(source: Node, target: Node) {
+                    next+(source, target)
+                }
+                """);
+        var clause = ((PatternDeclaration)
+                        parsedPackage.getOxstsPackage().getDeclarations().get(1))
+                .getBodies()
+                .getFirst();
         var added = OxstsFactory.eINSTANCE.createPatternAtom();
-        added.setSymbol(closure.getSymbol());
+        added.setSymbol(((PatternAtom) clause.getLiterals().getFirst()).getSymbol());
         added.setTransitiveClosure(true);
         for (var name : List.of("target", "source")) {
             var argument = OxstsFactory.eINSTANCE.createPatternVariable();
             argument.setVariable(name);
             added.getArguments().add(argument);
         }
-        var clause = ((PatternDeclaration) declarations.get(1)).getBodies().getFirst();
         clause.getLiterals().add(added);
-        assertThat(serializer.serialize(
-                        clause, SaveOptions.newBuilder().format().getOptions()))
-                .contains("next+(target, source)");
+
+        var serialized =
+                serializer.serialize(clause, SaveOptions.newBuilder().format().getOptions());
+
+        assertThat(serialized).contains("next+(target, source)");
+    }
+
+    @Test
+    void aSignAfterATermContinuesItAndAParenthesisAfterANameCallsIt() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+
+                class Node {
+                    refers weight: int = 1
+                }
+
+                pred lowered(node: Node, limit: int) {
+                    weight(node, limit)
+                    weight(node) > limit
+                    - 1
+                }
+
+                pred called(node: Node, limit: int) {
+                    weight(node, limit)
+                    weight(node) > weight
+                    (node)
+                }
+                """);
+
+        var declarations = parsedPackage.getOxstsPackage().getDeclarations();
+        var lowered = ((PatternDeclaration) declarations.get(1))
+                .getBodies()
+                .getFirst()
+                .getLiterals();
+        assertThat(lowered).hasSize(2);
+        assertThat(((PatternArithmetic) ((PatternComparison) lowered.get(1)).getRight()).getOp())
+                .isEqualTo(ArithmeticOp.SUB);
+        var called = ((PatternDeclaration) declarations.get(2))
+                .getBodies()
+                .getFirst()
+                .getLiterals();
+        assertThat(called).hasSize(2);
+        assertThat(((PatternComparison) called.get(1)).getRight()).isInstanceOf(PatternAtom.class);
     }
 
     @Test
@@ -195,42 +272,5 @@ public class PatternSyntaxTest {
 
     private static Object constantOf(PatternExpression literal) {
         return ((PatternConstant) ((PatternComparison) literal).getRight()).getValue();
-    }
-
-    @Test
-    void aClassDeclaresAnErrorPredicateAndAFeatureDerivedByAPattern() {
-        var parsedPackage = parseHelper.parse("""
-                package test
-
-                class Queue {
-                    refers capacity: int = 2
-                    contains messages: Message[0..*]
-
-                    derived refers urgentMessages: Message[0..*] {
-                        messages(self, urgentMessages)
-                        urgent(urgentMessages)
-                    }
-
-                    error pred overfull() {
-                        count { messages(self, _) } > capacity(self)
-                    }
-                }
-
-                class Message {
-                    refers urgent: bool = false
-                }
-                """);
-
-        parsedPackage.assertNoResourceErrors();
-        var queue = (ClassDeclaration)
-                parsedPackage.getOxstsPackage().getDeclarations().getFirst();
-        var derived = (FeatureDeclaration) queue.getMembers().get(2);
-        assertThat(derived.getBodies()).hasSize(1);
-        assertThat(((PatternAtom) derived.getBodies().getFirst().getLiterals().getFirst()).getArguments())
-                .extracting(PatternVariable::getVariable)
-                .containsExactly("self", "urgentMessages");
-        var invariant = (PatternDeclaration) queue.getMembers().get(3);
-        assertThat(invariant.isError()).isTrue();
-        assertThat(invariant.getParameters()).isEmpty();
     }
 }

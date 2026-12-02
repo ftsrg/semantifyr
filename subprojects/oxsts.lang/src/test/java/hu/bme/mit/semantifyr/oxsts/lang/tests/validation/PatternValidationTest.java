@@ -177,14 +177,38 @@ public class PatternValidationTest {
     }
 
     @Test
-    void readingAVariableOrAPropertyIsAnIncorrectModality() {
+    void readingAVariableAPropertyOrATransitionIsAnIncorrectModality() {
         var parsedPackage = validate("""
+                class Walker {
+                    var steps: int := 0
+
+                    prop moving(): bool {
+                        return steps > 0
+                    }
+
+                    tran walk() {
+                        steps := steps + 1
+                    }
+                }
+
                 pred visited(node: Node) {
                     visits(node) > 0
                 }
+
+                pred moved(walker: Walker) {
+                    Walker::moving(walker)
+                }
+
+                pred walked(walker: Walker) {
+                    Walker::walk(walker)
+                }
                 """);
 
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(2));
+        assertOnlyErrorsAre(
+                parsedPackage,
+                OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(14),
+                OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(18),
+                OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(22));
     }
 
     @Test
@@ -283,13 +307,21 @@ public class PatternValidationTest {
                         nodes(self, subset)
                     }
                 }
+
+                class Peer {
+                    refers next: Peer[0..*] opposite previous
+                    derived refers previous: Peer[0..*] opposite next {
+                        next(previous, self)
+                    }
+                }
                 """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
                 PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(2),
                 PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(6),
-                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(11));
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(11),
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(18));
     }
 
     @Test
@@ -318,24 +350,99 @@ public class PatternValidationTest {
     @Test
     void aMultiplicityReadsNoDerivedFeatureAndCallsNoPattern() {
         var parsedPackage = validate("""
-                pred heavy(node: Node) {
-                    weight(node) > 1
+                pred big(graph: Graph) {
+                    count { nodes(graph, _) } > 1
                 }
 
                 class Hub : Graph {
                     derived refers heavyNodes: Node[0..*] {
                         nodes(self, heavyNodes)
-                        heavy(heavyNodes)
+                        weight(heavyNodes) > 1
                     }
 
-                    var slots: int[if heavy(self) then 1 else 2] := [0, ...]
+                    var slots: int[if big(self) then 1 else 2] := [0, ...]
+                    var marks: int[if heavyNodes == nothing then 1 else 2] := [0, ...]
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.READ_BEFORE_PATTERNS + "@" + line(11),
+                PatternValidator.READ_BEFORE_PATTERNS + "@" + line(12));
+    }
+
+    @Test
+    void callingAClassErrorPredicateAndNamingAPatternWithoutCallingItAreRefused() {
+        var parsedPackage = validate("""
+                pred heavy(node: Node) {
+                    weight(node) > 1
+                }
+
+                class Hub : Graph {
+                    var flagged: bool := false
+
+                    error pred crowded() {
+                        count { nodes(self, _) } > 3
+                    }
+
+                    redefine tran {
+                        inline if (crowded()) {
+                            flagged := true
+                        }
+                        flagged := heavy
+                    }
+                }
+
+                pred callsInvariant(hub: Hub) {
+                    Hub::crowded(hub)
                 }
                 """);
 
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
-                .contains(PatternValidator.READ_BEFORE_PATTERNS + "@" + line(11));
+                .contains(
+                        OxstsValidator.INCORRECT_CALLED_ELEMENT + "@" + line(13),
+                        OxstsValidator.INCORRECT_CALLED_ELEMENT + "@" + line(16),
+                        PatternValidator.INVALID_PATTERN_SYMBOL + "@" + line(21));
+    }
+
+    @Test
+    void aFeatureDerivedByAPatternNeitherRedefinesNorIsRedefined() {
+        var parsedPackage = validate("""
+                class Hub : Graph {
+                    derived refers heavyNodes: Node[0..*] {
+                        nodes(self, heavyNodes)
+                        weight(heavyNodes) > 1
+                    }
+                }
+
+                class Rehub : Hub {
+                    redefine refers heavyNodes: Node[0..*]
+                    redefine derived refers nodes: Node[0..*] {
+                        Node(nodes)
+                    }
+                }
+
+                class Holder {
+                    contains hub: Hub {
+                        redefine refers heavyNodes: Node[0..*]
+                    }
+                }
+
+                class Renamer : Hub {
+                    refers lightNodes: Node[0..*] redefines heavyNodes
+                }
+                """);
+
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .contains(
+                        OxstsValidator.UNSUPPORTED_FEATURE + "@" + line(9),
+                        OxstsValidator.UNSUPPORTED_FEATURE + "@" + line(10),
+                        OxstsValidator.UNSUPPORTED_FEATURE + "@" + line(17),
+                        OxstsValidator.UNSUPPORTED_FEATURE + "@" + line(22));
     }
 
     private static int line(int lineOfPatterns) {

@@ -16,12 +16,13 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.EObjectDescription;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.scoping.IScope;
 
-// the normal scope wins, so a class or pattern is never shadowed by a feature of its name
+// the normal scope wins over a feature of the same name; a class member sees its own class first
 public class PatternSymbolScope implements IScope {
 
     private final IScope outerScope;
@@ -92,6 +93,16 @@ public class PatternSymbolScope implements IScope {
     private List<IEObjectDescription> getFeatures(QualifiedName name) {
         if (name.getSegmentCount() > 1) {
             return getMemberFeatures(name);
+        }
+        var owner = EcoreUtil2.getContainerOfType(context, ClassDeclaration.class);
+        if (owner != null) {
+            var members = domainMemberCollectionProvider
+                    .getMembers(owner)
+                    .getExportedObjects(OxstsPackage.Literals.DECLARATION, name, false)
+                    .iterator();
+            if (members.hasNext()) {
+                return List.of(EObjectDescription.create(name, members.next().getEObjectOrProxy()));
+            }
         }
         var features = visibleFeatures.get().getOrDefault(name.getFirstSegment(), List.of());
         return features.stream()

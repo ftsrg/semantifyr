@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauses;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.Kind;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.PatternType;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
@@ -85,6 +86,9 @@ public class PatternValidator extends AbstractDeclarativeValidator {
 
     @Inject
     private ExpressionModalityEvaluatorProvider modalityEvaluatorProvider;
+
+    @Inject
+    private RedefinitionHandler redefinitionHandler;
 
     @Override
     public void register(EValidatorRegistrar registrar) {
@@ -339,6 +343,21 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                     feature.getTypeSpecification(),
                     OxstsPackage.Literals.TYPE_SPECIFICATION__DOMAIN,
                     INVALID_DERIVED_FEATURE);
+        }
+    }
+
+    @Check
+    public void checkNotRedefiningAFeatureDerivedByAPattern(FeatureDeclaration feature) {
+        if (!feature.isRedefine() && feature.getRedefined() == null) {
+            return;
+        }
+        if (redefinitionHandler.getRedefinedDeclaration(feature) instanceof FeatureDeclaration redefined
+                && !redefined.getBodies().isEmpty()) {
+            error(
+                    "'%s' is derived by a pattern, which no feature redefines.".formatted(redefined.getName()),
+                    feature,
+                    OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                    OxstsValidator.UNSUPPORTED_FEATURE);
         }
     }
 

@@ -210,6 +210,35 @@ public class PatternScopingTest {
         model.assertHasValidationIssue(OxstsValidator.AMBIGUOUS_REFERENCE, "Queue::next");
     }
 
+    @Test
+    void aClassMemberResolvesItsOwnFeatureWhoseNameIsAmbiguousOutsideTheClass() throws Exception {
+        var resourceSet = resourceSetProvider.get();
+        var model = validate(parse(resourceSet, """
+            package example::model
+
+            class Task {
+                refers next: Task[0..1]
+
+                error pred last() {
+                    !next(self, _)
+                }
+            }
+
+            class Queue {
+                refers next: Queue[0..1]
+            }
+            """));
+
+        model.assertNoResourceErrors();
+        model.assertNoValidationIssues();
+        var invariant = (PatternDeclaration)
+                model.classByName("Task").eObject().getMembers().get(1);
+        assertThat(EcoreUtil2.getAllContentsOfType(invariant, PatternAtom.class)
+                        .getFirst()
+                        .getSymbol())
+                .isEqualTo(featureOf(model, "Task", "next"));
+    }
+
     private List<EObject> symbolsOf(WrappedOxstsPackage parsedPackage, String patternName) {
         var pattern = parsedPackage.getOxstsPackage().getDeclarations().stream()
                 .filter(PatternDeclaration.class::isInstance)
