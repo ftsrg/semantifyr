@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "9f0d8cf66de35ae3245eee9bc033a588f6e3abd6" // feat: every exhibited state subsets exhibitState and a second one is no longer refused
+val sysmlCommit = "46aa488750d831d50de3363765af3d3552210e39" // chore: merged mapper-reachability beside exhibit-subsets
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
