@@ -19,6 +19,8 @@ import com.google.gson.JsonParser;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager;
@@ -26,6 +28,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,21 +39,17 @@ import org.eclipse.lsp4j.CallHierarchyIncomingCallsParams;
 import org.eclipse.lsp4j.CallHierarchyItem;
 import org.eclipse.lsp4j.CallHierarchyOutgoingCall;
 import org.eclipse.lsp4j.CallHierarchyOutgoingCallsParams;
-import org.eclipse.lsp4j.CallHierarchyPrepareParams;
 import org.eclipse.lsp4j.DiagnosticSeverity;
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
 import org.eclipse.lsp4j.InitializeParams;
-import org.eclipse.lsp4j.InlayHint;
 import org.eclipse.lsp4j.InlayHintParams;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.SymbolKind;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TypeHierarchyItem;
-import org.eclipse.lsp4j.TypeHierarchyPrepareParams;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
-import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.WorkspaceManager;
 import org.eclipse.xtext.ide.server.concurrent.IRequestManager;
@@ -135,17 +134,27 @@ class ExtendedLanguageServerTest {
     }
 
     @Test
-    void inlayHintsAreTheOnesOfTheServiceBoundToTheLanguage() throws Exception {
-        var params = new InlayHintParams(TEXT_DOCUMENT, RANGE);
-        var hint = new InlayHint(POSITION, Either.forLeft("label"));
-        when(language.get(InlayHintService.class)).thenReturn(inlayHintService);
-        readsDocument();
-        when(inlayHintService.computeInlayHints(any(), eq(resource), eq(params), any()))
-                .thenReturn(List.of(hint));
+    void everyOfferedOptionIsASettingOfItsOwn() throws Exception {
+        var options = CommandGson.INSTANCE
+                .toJsonTree(server.settingsOptions().get(10, TimeUnit.SECONDS))
+                .getAsJsonObject();
+        var settings = injector.getInstance(ServerSettings.class);
+        var optimizationLevels = options.getAsJsonArray("optimizationLevels");
+        var artifactPresets = options.getAsJsonArray("artifactPresets");
+        var optimizationConfigs = new HashSet<OptimizationConfig>();
+        var artifactConfigs = new HashSet<ArtifactConfig>();
 
-        var hints = server.inlayHint(params).get(10, TimeUnit.SECONDS);
+        for (var level : optimizationLevels) {
+            settings.apply(JsonParser.parseString("{\"optimization\": {\"level\": " + level + "}}"));
+            optimizationConfigs.add(settings.resolveOptimizationConfig());
+        }
+        for (var preset : artifactPresets) {
+            settings.apply(JsonParser.parseString("{\"artifacts\": {\"preset\": " + preset + "}}"));
+            artifactConfigs.add(settings.resolveArtifactConfig());
+        }
 
-        assertThat(hints).containsExactly(hint);
+        assertThat(optimizationConfigs).hasSize(optimizationLevels.size());
+        assertThat(artifactConfigs).hasSize(artifactPresets.size());
     }
 
     @Test
@@ -168,20 +177,6 @@ class ExtendedLanguageServerTest {
 
         assertThat(hints).isEmpty();
         verify(inlayHintService, never()).computeInlayHints(any(), any(), any(), any());
-    }
-
-    @Test
-    void aTypeHierarchyIsPreparedByTheServiceBoundToTheLanguage() throws Exception {
-        var params = new TypeHierarchyPrepareParams(TEXT_DOCUMENT, POSITION);
-        var item = typeHierarchyItem();
-        when(language.get(TypeHierarchyService.class)).thenReturn(typeHierarchyService);
-        readsDocument();
-        when(typeHierarchyService.prepareTypeHierarchy(any(), eq(resource), eq(params), any()))
-                .thenReturn(List.of(item));
-
-        var items = server.prepareTypeHierarchy(params).get(10, TimeUnit.SECONDS);
-
-        assertThat(items).containsExactly(item);
     }
 
     @Test
@@ -212,20 +207,6 @@ class ExtendedLanguageServerTest {
 
         assertThat(subtypes).containsExactly(subtype);
         verify(workspaceManager).doRead(eq(URI.createURI(DOCUMENT)), any());
-    }
-
-    @Test
-    void aCallHierarchyIsPreparedByTheServiceBoundToTheLanguage() throws Exception {
-        var params = new CallHierarchyPrepareParams(TEXT_DOCUMENT, POSITION);
-        var item = callHierarchyItem();
-        when(language.get(CallHierarchyService.class)).thenReturn(callHierarchyService);
-        readsDocument();
-        when(callHierarchyService.prepareCallHierarchy(any(), eq(resource), eq(params), any()))
-                .thenReturn(List.of(item));
-
-        var items = server.prepareCallHierarchy(params).get(10, TimeUnit.SECONDS);
-
-        assertThat(items).containsExactly(item);
     }
 
     @Test

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import { CancellationTokenSource } from 'vscode-jsonrpc';
 
@@ -334,6 +335,7 @@ export const window = {
     showInformationMessage: vi.fn(async (_message: string) => undefined),
     showErrorMessage: vi.fn(async (_message: string) => undefined),
     showWarningMessage: vi.fn(async (_message: string) => undefined),
+    showQuickPick: vi.fn(async (_items: readonly string[], _options?: unknown): Promise<string | undefined> => undefined),
     progressTokens: [] as CancellationTokenSource[],
     withProgress: vi.fn(async <T>(_options: unknown, task: (progress: { report(value: unknown): void }, token: unknown) => Promise<T>) => {
         const source = new CancellationTokenSource();
@@ -349,12 +351,27 @@ export const window = {
     }),
 };
 
+const contributedSettings = (JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf-8')) as {
+    contributes: { configuration: { properties: Record<string, { type: string; default?: unknown }> } };
+}).contributes.configuration.properties;
+
+function contributedDefault(name: string): unknown {
+    const setting = contributedSettings[name];
+    if (setting === undefined) {
+        return undefined;
+    }
+    return 'default' in setting ? setting.default : { string: '', number: 0, boolean: false }[setting.type];
+}
+
 export const workspace = {
     getConfiguration: vi.fn((section: string) => ({
-        get: <T>(key: string, defaultValue?: T): T | undefined => {
+        get: (key: string): unknown => {
             const name = `${section}.${key}`;
-            return state.configuration.has(name) ? state.configuration.get(name) as T : defaultValue;
+            return state.configuration.has(name) ? state.configuration.get(name) : contributedDefault(name);
         },
+        update: vi.fn(async (key: string, value: unknown) => {
+            state.configuration.set(`${section}.${key}`, value);
+        }),
     })),
     onDidChangeConfiguration: state.configurationChanged.event,
     onDidChangeWorkspaceFolders: state.workspaceFoldersChanged.event,

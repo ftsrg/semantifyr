@@ -23,6 +23,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsPreset;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.OptimizationLevel;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
+import hu.bme.mit.semantifyr.lang.ide.server.wire.SettingsOptions;
 import hu.bme.mit.semantifyr.portfolios.Portfolios;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
@@ -31,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -181,6 +183,17 @@ public class ServerSettings {
         };
     }
 
+    public synchronized boolean isArtifact(ILanguageServerAccess access, String uri) {
+        var parsed = URI.create(uri);
+        if (!"file".equals(parsed.getScheme())) {
+            return false;
+        }
+        var path = Path.of(parsed);
+        var workspaceRoot = workspaceRootOrNull(access);
+        return (workspaceRoot != null && path.startsWith(workspaceRoot.resolve(WORKSPACE_ARTIFACTS_SUBDIRECTORY)))
+                || (temporaryArtifactDirectory != null && path.startsWith(temporaryArtifactDirectory));
+    }
+
     private Path workspaceArtifactDirectory(ILanguageServerAccess access) {
         Path workspaceRoot = workspaceRootOrNull(access);
         if (workspaceRoot == null) {
@@ -235,6 +248,10 @@ public class ServerSettings {
         } catch (IOException e) {
             LOGGER.warn("Failed to delete the temporary artifact directory {}", directory, e);
         }
+    }
+
+    public SettingsOptions options() {
+        return new SettingsOptions(List.of(OptimizationLevel.values()), List.of(ArtifactsPreset.values()));
     }
 
     public OptimizationConfig resolveOptimizationConfig() {

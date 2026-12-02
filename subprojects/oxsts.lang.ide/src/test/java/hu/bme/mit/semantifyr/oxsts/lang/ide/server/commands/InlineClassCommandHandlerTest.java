@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -35,6 +34,8 @@ import java.util.function.Supplier;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
+import org.eclipse.lsp4j.ShowDocumentParams;
+import org.eclipse.lsp4j.services.LanguageClient;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,9 @@ class InlineClassCommandHandlerTest {
     @Mock
     private CommandProgressContext progressContext;
 
+    @Mock
+    private LanguageClient languageClient;
+
     @InjectMocks
     private InlineClassCommandHandler handler = new InlineClassCommandHandler() {
         @Override
@@ -113,17 +117,19 @@ class InlineClassCommandHandlerTest {
                         clonedClassDeclaration, CaseDirectoryNameKt.caseDirectory(OUTPUT_DIRECTORY, verificationCase)))
                 .thenReturn(compilation);
         when(compilation.getFlattenedModelPath()).thenReturn(FLATTENED_MODEL);
+        when(access.getLanguageClient()).thenReturn(languageClient);
     }
 
     @Test
-    void inliningCompilesTheCaseOfTheOpenDocumentsWithTheServerSettingsAndReturnsItsFlattenedModel() {
+    void inliningCompilesTheCaseOfTheOpenDocumentsWithTheServerSettingsAndShowsItsFlattenedModel() {
         when(serverSettings.resolveArtifactConfig()).thenReturn(ArtifactConfig.NONE);
 
-        var result = handler.execute(new InlineClassCommandParams(classDeclaration, false), access, progressContext);
+        handler.execute(new InlineClassCommandParams(classDeclaration, false), access, progressContext);
 
-        assertThat(result).isEqualTo(FLATTENED_MODEL.toUri().toString());
         verify(semantifyrCompilerFactory)
                 .create(ArtifactConfig.NONE.withEnabled(ArtifactKind.FlattenedModel), OPTIMIZATION);
+        verify(languageClient)
+                .showDocument(new ShowDocumentParams(FLATTENED_MODEL.toUri().toString()));
     }
 
     @Test

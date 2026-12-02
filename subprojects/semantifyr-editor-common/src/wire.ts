@@ -287,22 +287,23 @@ export type ThetaExecutor = "auto" | "shell" | "docker";
 
 export type ArtifactsLocation = "temporary" | "workspace";
 
-export type ArtifactsPreset = "none" | "all" | "debug";
-
-export type OptimizationLevel = "none" | "all";
-
 export interface ServerSettings {
-    portfolio?: string;
-    timeoutSeconds?: number;
+    portfolio?: string | undefined;
+    timeoutSeconds?: number | undefined;
     theta?: {
-        executor?: ThetaExecutor;
-        dockerImage?: string;
+        executor?: ThetaExecutor | undefined;
+        dockerImage?: string | undefined;
     };
     artifacts?: {
-        location?: ArtifactsLocation;
-        preset?: ArtifactsPreset;
+        location?: ArtifactsLocation | undefined;
+        preset?: string | undefined;
     };
     optimization?: {
-        level?: OptimizationLevel;
+        level?: string | undefined;
     };
+}
+
+export interface SettingsOptions {
+    optimizationLevels: string[];
+    artifactPresets: string[];
 }
