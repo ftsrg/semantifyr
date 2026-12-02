@@ -24,7 +24,7 @@ val sysmlCli = artifactsOf("application-distribution", ":sysml-cli")
 val webBranding = artifactsOf("web-branding", ":branding")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
-val languageConfiguration = artifactsOf("language-configuration", ":semantifyr-vscode")
+val languageConfiguration = artifactsOf("language-configuration", ":oxsts.lang")
 
 val importedDirectory = layout.buildDirectory.dir("imported").get()
 val importedSnippetsDirectory = importedDirectory.dir("snippets")

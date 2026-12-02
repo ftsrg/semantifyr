@@ -19,6 +19,7 @@ plugins {
 val editorCommon = artifactsOf("npm-package", ":semantifyr-editor-common")
 val languageServers = artifactsOf("application-distribution", ":oxsts.lang.ide", ":gamma.lang.ide")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
+val languageConfiguration = artifactsOf("language-configuration", ":oxsts.lang")
 val icons = artifactsOf("vscode-icons", ":branding")
 
 val extensionVersion = version.toString()
@@ -38,6 +39,12 @@ val cloneGrammars = tasks.register<Sync>("cloneGrammars") {
     from(grammars)
 
     into("syntaxes")
+}
+
+val cloneLanguageConfiguration = tasks.register<Sync>("cloneLanguageConfiguration") {
+    from(languageConfiguration)
+
+    into("language")
 }
 
 val cloneLicense = tasks.register("cloneLicense") {
@@ -71,7 +78,7 @@ val bundleExtension = tasks.register<PnpmTask>("bundleExtension") {
     configureSharedInputs()
     inputs.files(cloneDistribution).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneGrammars).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(layout.projectDirectory.file("language-configuration.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(cloneLanguageConfiguration).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneIcons).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(layout.projectDirectory.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(layout.projectDirectory.file("CHANGELOG.md")).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -120,6 +127,7 @@ tasks.named<Delete>("clean") {
         "icons",
         "bin",
         "syntaxes",
+        "language",
         "LICENSE",
     )
 }
@@ -129,9 +137,4 @@ configurations.consumable("vscodeExtensionElements") {
     outgoing.artifact(vsixFile) {
         builtBy(bundleExtension)
     }
-}
-
-configurations.consumable("languageConfigurationElements") {
-    attributes(semantifyrArtifact("language-configuration"))
-    outgoing.artifact(layout.projectDirectory.file("language-configuration.json"))
 }

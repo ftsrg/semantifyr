@@ -46,7 +46,7 @@
     "dist/extension.cjs",
     "bin",
     "syntaxes/*.json",
-    "language-configuration.json",
+    "language/language-configuration.json",
     "icons/icon.png",
     "icons/semantifyr-file-icon.png",
     "icons/gamma-file-icon.png",
@@ -141,7 +141,7 @@
           "Semantifyr Language",
           "oxsts"
         ],
-        "configuration": "./language-configuration.json",
+        "configuration": "./language/language-configuration.json",
         "icon": {
           "light": "./icons/semantifyr-file-icon.png",
           "dark": "./icons/semantifyr-file-icon.png"
@@ -158,7 +158,7 @@
           "Gamma",
           "gamma"
         ],
-        "configuration": "./language-configuration.json",
+        "configuration": "./language/language-configuration.json",
         "icon": {
           "light": "./icons/gamma-file-icon.png",
           "dark": "./icons/gamma-file-icon.png"

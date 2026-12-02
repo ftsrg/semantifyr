@@ -57,3 +57,8 @@ configurations.consumable("textMateGrammarElements") {
         builtBy(generateXtextLanguage)
     }
 }
+
+configurations.consumable("languageConfigurationElements") {
+    attributes(semantifyrArtifact("language-configuration"))
+    outgoing.artifact(layout.projectDirectory.file("language-configuration.json"))
+}
