@@ -191,6 +191,9 @@ async function awaitProcessTree(root, timeMs) {
  * @param {string[]} args
  */
 async function runVSCode(command, args) {
+    if (interruption !== undefined) {
+        throw new Error(`interrupted by ${interruption}`);
+    }
     const shell = windows && command.endsWith('.cmd');
     const child = spawn(shell ? `"${command}"` : command, shell ? args.map((arg) => {
         return `"${arg}"`;
@@ -199,6 +202,7 @@ async function runVSCode(command, args) {
         shell,
         detached: !windows,
     });
+    running = child.pid;
     /** @type {number | string | null} */
     const outcome = await new Promise((resolve, reject) => {
         child.on('error', reject);
@@ -225,9 +229,31 @@ async function runVSCode(command, args) {
         }
         await awaitProcessTree(root, KILLED_TREE_TIME_MS);
     }
+    running = undefined;
     if (outcome !== 0) {
         throw new Error(`${command} exited with ${String(outcome)}`);
     }
+}
+
+/** @type {NodeJS.Signals | undefined} */
+let interruption;
+/** @type {number | undefined} */
+let running;
+for (const signal of /** @type {const} */ ([
+    'SIGINT',
+    'SIGTERM',
+])) {
+    process.on(signal, () => {
+        interruption = signal;
+        if (running === undefined) {
+            return;
+        }
+        if (windows) {
+            spawnSync('taskkill', ['/T', '/PID', String(running)]);
+        } else {
+            spawnSync('kill', [`-${signal.slice(3)}`, '--', `-${String(running)}`]);
+        }
+    });
 }
 
 try {
@@ -256,10 +282,15 @@ try {
             `--extensionTestsPath=${suite}`,
         ]);
     } catch (error) {
-        await describeLauncher();
+        if (interruption === undefined) {
+            await describeLauncher();
+        }
         throw error;
     }
 } finally {
     rmSync(workspace, { recursive: true, force: true });
     rmSync(userDataDirectory, { recursive: true, force: true });
+    if (interruption !== undefined) {
+        process.exit(128 + os.constants.signals[interruption]);
+    }
 }
