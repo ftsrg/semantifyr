@@ -36,7 +36,6 @@ val gammaExamples = fileTree(isolated.rootProject.projectDirectory.dir("subproje
 }
 val sysmlExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")) {
     include("*.sysml")
-    exclude("Verification.sysml")
 }
 val oxstsExamples = files(
     listOf(

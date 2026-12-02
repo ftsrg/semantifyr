@@ -123,21 +123,6 @@ class SysMLv2Compiler(
         return outputPath
     }
 
-    fun validate(sourcePath: Path) {
-        require(Files.isRegularFile(sourcePath)) {
-            "SysML v2 source does not exist or is not a regular file: $sourcePath"
-        }
-
-        logger.info { "Validating SysMLv2 source '$sourcePath' via bundled CLI '$cliPath'" }
-
-        runCli(
-            "SysML v2 validation of '$sourcePath'",
-            "validate",
-            sourcePath.toString(),
-            sysmlLibraryPath.toString(),
-        )
-    }
-
     private fun compileIntoCache(sourcePath: Path, entry: Path) {
         logger.info { "Compiling SysMLv2 source '$sourcePath' via bundled CLI '$cliPath'" }
 

@@ -4,40 +4,33 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.frontends.sysml.wrapper
+package hu.bme.mit.semantifyr.frontends.sysml
 
-import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
-import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
+import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
+import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.Path
-import kotlin.io.path.copyTo
-import kotlin.io.path.createDirectories
 
-@InjectWithOxsts
 class ReferenceWitnessTest {
 
-    @Inject
-    private lateinit var loader: SemantifyrLoader
+    private val loader = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration().getInstance(SemantifyrLoader::class.java)
 
     @TempDir
     lateinit var temporaryDirectory: Path
 
     @Test
     fun `the crossroads reference witness reparses against the compiled crossroads model`() {
-        val workspace = temporaryDirectory.resolve("workspace").createDirectories()
-        val model = RESOURCES.resolve(MODEL).copyTo(workspace.resolve(MODEL))
-        RESOURCES.resolve(VERIFICATION).copyTo(workspace.resolve(VERIFICATION))
-        val compiled = SysMLv2Compiler(temporaryDirectory.resolve("cache")).compile(model, temporaryDirectory.resolve("crossroads.semantifyr"))
+        val compiled = SysMLv2Compiler(temporaryDirectory.resolve("cache")).compile(MODEL, temporaryDirectory.resolve("crossroads.semantifyr"))
 
         val context = loader.startContext()
             .loadLibraries(MODELS.resolve("libraries").resolve("default"))
             .loadModel(compiled)
-            .loadModel(RESOURCES.resolve(WITNESS))
+            .loadModel(WITNESS)
             .buildAndResolve()
 
         val witness = context.modelResources.last().contents.single() as InlinedOxsts
@@ -47,11 +40,7 @@ class ReferenceWitnessTest {
 
     companion object {
         private val MODELS = Path("..", "models")
-
-        // the crossroads model carries its further cases, the reference case among them
-        private val RESOURCES = Path("src", "integrationTest", "resources", "ReferenceWitnessTest")
-        private const val MODEL = "crossroads.sysml"
-        private const val VERIFICATION = "Verification.sysml"
-        private const val WITNESS = "crossroads-green.witness.semantifyr"
+        private val MODEL = MODELS.resolve("tests").resolve("crossroads.sysml")
+        private val WITNESS = Path("src", "integrationTest", "resources", "ReferenceWitnessTest", "crossroads-green.witness.semantifyr")
     }
 }
