@@ -33,6 +33,9 @@ public class FeatureSubSettersFinder {
     @Inject
     private RedefinitionHandler redefinitionHandler;
 
+    @Inject
+    private SubsetHandler subsetHandler;
+
     public Collection<FeatureDeclaration> getSubSetters(DomainDeclaration domain, FeatureDeclaration feature) {
         return resourceScopeCache.get(
                 Tuples.create(CACHE_KEY, domain, feature),
@@ -68,6 +71,11 @@ public class FeatureSubSettersFinder {
 
         if (redefinitionHandler.getRedefinedDeclaration(feature) instanceof FeatureDeclaration redefined) {
             supersets.addAll(getSupersets(redefined));
+        } else if (supersets.isEmpty()) {
+            var implicit = subsetHandler.implicitSupersetOrNull(feature);
+            if (implicit != null) {
+                supersets.add(implicit);
+            }
         }
 
         return supersets;

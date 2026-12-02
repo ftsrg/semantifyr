@@ -34,7 +34,7 @@ public class OxstsFormatterTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
-                contains children: Node[0  %1$s  2]
+                contains nodes: Node[0  %1$s  2]
                 var sum: int := 0
                 redefine tran {
                     for (index in 0  %1$s  2) {

@@ -7,8 +7,12 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import org.eclipse.xtext.util.Tuples;
 
 public class SubsetHandler {
@@ -19,6 +23,12 @@ public class SubsetHandler {
 
     @Inject
     private RedefinitionHandler redefinitionHandler;
+
+    @Inject
+    private BuiltinSymbolResolver builtinSymbolResolver;
+
+    @Inject
+    private BuiltinAnnotationHandler builtinAnnotationHandler;
 
     public FeatureDeclaration getSubsetFeature(FeatureDeclaration feature) {
         return cache.get(Tuples.create(CACHE_KEY, feature), feature.eResource(), () -> computeSubsetFeature(feature));
@@ -38,6 +48,21 @@ public class SubsetHandler {
             return getSubsetFeature(redefinedFeature);
         }
 
-        return null;
+        return implicitSupersetOrNull(feature);
+    }
+
+    // a class's containment that names no superset holds a child of its holder, a shared one an instance of none
+    public FeatureDeclaration implicitSupersetOrNull(FeatureDeclaration feature) {
+        if (feature.getKind() != FeatureKind.CONTAINMENT
+                || !(feature.eContainer() instanceof ClassDeclaration
+                        || feature.eContainer() instanceof FeatureDeclaration)
+                || builtinAnnotationHandler.isSharedFeature(feature)) {
+            return null;
+        }
+        var children = builtinSymbolResolver.anythingChildren(feature);
+        if (children == feature) {
+            return null;
+        }
+        return children;
     }
 }

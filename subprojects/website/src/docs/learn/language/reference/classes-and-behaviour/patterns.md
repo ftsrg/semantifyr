@@ -54,6 +54,8 @@ pred adjacent(first: State, second: State) {
 }
 ```
 
+The standard library's [`root` and `siblings`](../library-and-output/standard-library.md#patterns) read the containment tree through the [`parent` of `Anything`](features.md#container), and `Anything::children+(ancestor, descendant)` relates an instance to every instance it contains, directly or through others.
+
 A pattern names a class, a feature or a pattern as an expression does, through its package and its imports. A feature is named by its simple name when no other class has a feature of that name, and as `Class::feature` otherwise.
 
 ## Values

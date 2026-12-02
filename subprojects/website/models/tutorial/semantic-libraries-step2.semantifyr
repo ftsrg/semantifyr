@@ -3,7 +3,7 @@
  */
 
 class State {
-    container parent: Statechart opposite states
+    redefine container parent: Statechart opposite states
 
     prop isActive(): bool {
         return parent.activeState == self

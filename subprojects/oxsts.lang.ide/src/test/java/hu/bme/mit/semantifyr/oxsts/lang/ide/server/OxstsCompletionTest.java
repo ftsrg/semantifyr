@@ -61,7 +61,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 }
                 """)));
 
-        assertThat(labels(items)).containsExactlyInAnyOrder("color", "isColor", "prop");
+        assertThat(labels(items)).containsExactlyInAnyOrder("children", "color", "isColor", "parent", "prop");
         assertThat(item(items, "color")).satisfies(item -> {
             assertThat(item.getKind()).isEqualTo(CompletionItemKind.Field);
             assertThat(item.getDetail()).isEqualTo("LightColor");
@@ -86,7 +86,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 }
                 """)));
 
-        assertThat(labels(items)).containsExactlyInAnyOrder("counter", "light");
+        assertThat(labels(items)).containsExactlyInAnyOrder("children", "counter", "light", "parent");
     }
 
     @Test

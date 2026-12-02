@@ -18,14 +18,14 @@ abstract class StateNode {
 }
 
 abstract class AbstractState : StateNode {
-    container parent: AbstractState[0..1] opposite states
-    contains states: AbstractState[0..*] opposite parent
+    container enclosingState: AbstractState[0..1] opposite states
+    contains states: AbstractState[0..*] opposite enclosingState
 
     contains entryAction: Action[1]
     contains exitAction: Action[1]
 
     redefine prop isActive(): bool {
-        return parent?.isInnerStateActive(self)
+        return enclosingState?.isInnerStateActive(self)
     }
 
     abstract prop isInnerStateActive(state: AbstractState): bool
@@ -46,17 +46,17 @@ abstract class AbstractState : StateNode {
 
     // a transition exits and enters up to the closest common ancestor of its source and target, not up to the state declaring it
     redefine tran performOutgoing(transition: Transition) {
-        inline transition.to.findCommonState(transition, parent)
+        inline transition.to.findCommonState(transition, enclosingState)
     }
 
     redefine tran findCommonState(transition: Transition, candidate: AbstractState[0..1]) {
-        inline if (candidate == parent) {
+        inline if (candidate == enclosingState) {
             inline transition.performWithin(candidate as AbstractState)
         } else {
-            inline if (parent == nothing) {
-                inline transition.to.findCommonState(transition, candidate.parent)
+            inline if (enclosingState == nothing) {
+                inline transition.to.findCommonState(transition, candidate.enclosingState)
             } else {
-                inline parent?.findCommonState(transition, candidate)
+                inline enclosingState?.findCommonState(transition, candidate)
             }
         }
     }
@@ -151,9 +151,9 @@ class State : AbstractState {
     }
 
     redefine tran enterRecursive(commonState: StateNode, child: AbstractState[0..1]) {
-        inline if (parent != nothing) {
-            inline if (commonState != parent) {
-                inline parent?.enterRecursive(commonState, self)
+        inline if (enclosingState != nothing) {
+            inline if (commonState != enclosingState) {
+                inline enclosingState?.enterRecursive(commonState, self)
             }
 
             inline activate()
@@ -166,11 +166,11 @@ class State : AbstractState {
     }
 
     redefine tran exitRecursive(commonState: StateNode, child: AbstractState[0..1]) {
-        inline if (parent != nothing) {
+        inline if (enclosingState != nothing) {
             inline deactivate()
 
-            inline if (commonState != parent) {
-                inline parent?.exitRecursive(commonState, self)
+            inline if (commonState != enclosingState) {
+                inline enclosingState?.exitRecursive(commonState, self)
             }
         }
     }
@@ -181,7 +181,7 @@ class State : AbstractState {
     }
 
     redefine tran activate() {
-        inline parent?.setActiveState(self)
+        inline enclosingState?.setActiveState(self)
 
         inline for (transition in outgoingTransitions) {
             inline transition.initialize()
@@ -194,7 +194,7 @@ class State : AbstractState {
         if (isActive()) {
             inline exitAction.main()
 
-            inline parent?.setActiveState(nothing)
+            inline enclosingState?.setActiveState(nothing)
         }
     }
 
@@ -330,8 +330,8 @@ class ParallelState : AbstractState {
 
     // entering one region enters the whole parallel state
     redefine tran enterRecursive(commonState: StateNode, child: AbstractState[0..1]) {
-        inline if (commonState != parent) {
-            inline parent?.enterRecursive(commonState, self)
+        inline if (commonState != enclosingState) {
+            inline enclosingState?.enterRecursive(commonState, self)
         }
 
         inline activate()
@@ -361,8 +361,8 @@ class ParallelState : AbstractState {
 
         inline deactivate()
 
-        inline if (commonState != parent) {
-            inline parent?.exitRecursive(commonState, self)
+        inline if (commonState != enclosingState) {
+            inline enclosingState?.exitRecursive(commonState, self)
         }
     }
     @Trace
@@ -371,7 +371,7 @@ class ParallelState : AbstractState {
     }
 
     redefine tran activate() {
-        inline parent?.setActiveState(self)
+        inline enclosingState?.setActiveState(self)
 
         inline for (transition in outgoingTransitions) {
             inline transition.initialize()
@@ -381,11 +381,11 @@ class ParallelState : AbstractState {
     }
 
     tran deactivate() {
-        inline if (parent != nothing) {
+        inline if (enclosingState != nothing) {
             if (isActive()) {
                 inline exitAction.main()
 
-                inline parent?.setActiveState(nothing)
+                inline enclosingState?.setActiveState(nothing)
             }
         }
     }

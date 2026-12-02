@@ -791,6 +791,53 @@ class PatternStageTest : InliningTestBase() {
         assertThat(exception.message).isEqualTo("early.semantifyr:${lineOf(model, "refers busy")}: 'large' is computed by a pattern, which is evaluated after instantiation, so it cannot be read here")
     }
 
+    @Test
+    fun `the standard patterns and the closure of children match the containment tree`() {
+        val model = """
+            package test::tree
+
+            class Leaf
+
+            class Branch {
+                contains left: Leaf
+                contains right: Leaf
+                @Shared
+                contains common: Leaf
+            }
+
+            class Case {
+                contains branch: Branch
+            }
+
+            pred unheld(instance: Anything) {
+                root(instance)
+            }
+
+            pred paired(first: Leaf, second: Leaf) {
+                siblings(first, second)
+            }
+
+            pred below(ancestor: Case, descendant: Leaf) {
+                Anything::children+(ancestor, descendant)
+            }
+        """.trimIndent()
+        val tree = parse(model, "tree.semantifyr").single()
+        val case = tree.classNamed("Case")
+
+        assertThat(matchesOf(case, tree.patternNamed("unheld"))).containsExactlyInAnyOrder(
+            "(root)",
+            "(root.branch.common)",
+        )
+        assertThat(matchesOf(case, tree.patternNamed("paired"))).containsExactlyInAnyOrder(
+            "(root.branch.left, root.branch.right)",
+            "(root.branch.right, root.branch.left)",
+        )
+        assertThat(matchesOf(case, tree.patternNamed("below"))).containsExactlyInAnyOrder(
+            "(root, root.branch.left)",
+            "(root, root.branch.right)",
+        )
+    }
+
     private fun runStage(caseClass: ClassDeclaration) {
         prepare(caseClass, OptimizationConfig.NONE) {
             it.compilationInjector.getInstance(PatternStage::class.java).run(it.context)

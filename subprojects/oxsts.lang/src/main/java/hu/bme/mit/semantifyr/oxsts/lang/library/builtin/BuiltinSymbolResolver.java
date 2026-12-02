@@ -36,6 +36,8 @@ public class BuiltinSymbolResolver {
     public static final String ANYTHING_INIT_NAME = "init";
     public static final String ANYTHING_MAIN_NAME = "main";
     public static final String ANYTHING_PROPERTY_NAME = "prop";
+    public static final String ANYTHING_CHILDREN_NAME = "children";
+    public static final String ANYTHING_PARENT_NAME = "parent";
 
     public static final QualifiedName ANY_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("any");
     public static final QualifiedName BOOL_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("bool");
@@ -92,6 +94,27 @@ public class BuiltinSymbolResolver {
 
     public ClassDeclaration anythingClass(EObject context) {
         return findInBuiltin(context, ClassDeclaration.class, ANYTHING_NAME);
+    }
+
+    public FeatureDeclaration anythingChildren(EObject context) {
+        return anythingFeature(context, ANYTHING_CHILDREN_NAME);
+    }
+
+    public FeatureDeclaration anythingParent(EObject context) {
+        return anythingFeature(context, ANYTHING_PARENT_NAME);
+    }
+
+    private FeatureDeclaration anythingFeature(EObject context, String name) {
+        var anything = anythingClass(context);
+        if (anything == null) {
+            return null;
+        }
+        for (var member : anything.getMembers()) {
+            if (member instanceof FeatureDeclaration feature && name.equals(feature.getName())) {
+                return feature;
+            }
+        }
+        return null;
     }
 
     public DataTypeDeclaration anyDatatype(EObject context) {

@@ -224,7 +224,8 @@ public class TypeCompatibility {
             return true;
         }
         if (assignee instanceof ClassDeclaration assigneeClass && assigned instanceof ClassDeclaration assignedClass) {
-            return isSubclassOf(assignedClass, assigneeClass);
+            return assigneeClass == builtinSymbolResolver.anythingClass(context)
+                    || isSubclassOf(assignedClass, assigneeClass);
         }
         if (assignee instanceof FeatureDeclaration assigneeFeat
                 && assigned instanceof FeatureDeclaration assignedFeat) {

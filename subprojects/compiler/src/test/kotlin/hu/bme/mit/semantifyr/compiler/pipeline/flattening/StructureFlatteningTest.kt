@@ -40,12 +40,12 @@ class StructureFlatteningTest : FlatteningTestBase() {
                 }
 
                 tran {
-                    assume('$$root$$parent$$generation' < 3)
-                    '$$root$$parent$$generation' := '$$root$$parent$$generation' + 1
+                    assume('$$root$$family$$generation' < 3)
+                    '$$root$$family$$generation' := '$$root$$family$$generation' + 1
                 }
 
                 prop {
-                    EF '$$root$$parent$$generation' == 3
+                    EF '$$root$$family$$generation' == 3
                 }
             """,
         )
