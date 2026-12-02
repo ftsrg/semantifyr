@@ -4,9 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import hu.bme.mit.semantifyr.gradle.javaRuntimeLibrary
-import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
-
 plugins {
     id("hu.bme.mit.semantifyr.theta")
     id("hu.bme.mit.semantifyr.suites")
@@ -32,17 +29,6 @@ dependencies {
     testFixturesImplementation(libs.junit.api)
 }
 
-val exampleLogging = configurations.dependencyScope("exampleLogging")
-val exampleLoggingClasspath = configurations.resolvable("exampleLoggingClasspath") {
-    extendsFrom(exampleLogging.get())
-    shouldResolveConsistentlyWith(configurations.runtimeClasspath.get())
-    attributes(javaRuntimeLibrary())
-}
-
-dependencies {
-    exampleLogging(libs.slf4j.log4j)
-}
-
 val librariesDirectory = layout.projectDirectory.dir("../models/libraries")
 
 tasks.processResources {
@@ -51,29 +37,4 @@ tasks.processResources {
 
 tasks.withType<Test>().configureEach {
     inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-val smokeSourceFile = layout.projectDirectory.file("../models/smoke/smoke.gamma")
-val compiledSmokeFile = layout.buildDirectory.file("compiled-smoke/smoke.semantifyr")
-
-val compileGammaSmoke = tasks.register<JavaExec>("compileGammaSmoke") {
-    val sourceFile = smokeSourceFile
-    val targetFile = compiledSmokeFile
-    inputs.file(sourceFile).withPathSensitivity(PathSensitivity.NAME_ONLY)
-    outputs.file(targetFile)
-    outputs.cacheIf {
-        true
-    }
-    mainClass = "hu.bme.mit.semantifyr.frontends.gamma.examples.CompileGammaExampleKt"
-    classpath = files(sourceSets["main"].runtimeClasspath, exampleLoggingClasspath)
-    argumentProviders += CommandLineArgumentProvider {
-        listOf(sourceFile.asFile.absolutePath, targetFile.get().asFile.absolutePath)
-    }
-}
-
-configurations.consumable("compiledSmokeElements") {
-    attributes(semantifyrArtifact("compiled-smoke"))
-    outgoing.artifact(compiledSmokeFile) {
-        builtBy(compileGammaSmoke)
-    }
 }
