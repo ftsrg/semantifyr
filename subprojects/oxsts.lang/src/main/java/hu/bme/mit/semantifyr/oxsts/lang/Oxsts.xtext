@@ -142,16 +142,27 @@ PatternParameterType returns TypeSpecification:
     domain=[DomainDeclaration|QualifiedIdentifier]
 ;
 
-// a block holds its literals one per line, as a sequence holds its operations
 Conjunction:
-    '{' literals += PatternExpression+ '}'
+    '{' literals += PatternLiteral+ '}'
+;
+
+// a sign after a term continues it, so a literal does not start with one
+PatternLiteral returns PatternExpression:
+    PatternUnsignedAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
+;
+
+PatternUnsignedAdditive returns PatternExpression:
+    PatternUnsignedMultiplicative (=>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative)*
+;
+
+PatternUnsignedMultiplicative returns PatternExpression:
+    PatternPrimary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary)*
 ;
 
 PatternExpression returns PatternExpression:
     PatternAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
 ;
 
-// a sign after a term continues it, so the next literal of a block does not start with one
 PatternAdditive returns PatternExpression:
     PatternMultiplicative (=>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative)*
 ;

@@ -110,4 +110,37 @@ public class OxstsFormatterTest {
                 }
             }""");
     }
+
+    // a copy has no text to reuse, so the serializer writes the closure token itself
+    @Test
+    void serializedPatternKeepsItsClosureAndItsBlocks() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node[0..*]
+            }
+            pred linked(source: Node, target: Node) {
+                next+(source, target)
+            } or {
+                next(target, source)
+            }
+            """);
+        parsedPackage.assertNoResourceErrors();
+        var resourceSet = parsedPackage.getOxstsPackage().eResource().getResourceSet();
+        var copy = EcoreUtil.copy(parsedPackage.getOxstsPackage());
+        resourceSet
+                .createResource(URI.createURI("copy.semantifyr"))
+                .getContents()
+                .add(copy);
+
+        var serialized =
+                serializer.serialize(copy, SaveOptions.newBuilder().format().getOptions());
+
+        assertThat(serialized).endsWith("""
+            pred linked(source: Node, target: Node) {
+                Node::next+(source, target)
+            } or {
+                Node::next(target, source)
+            }""");
+    }
 }
