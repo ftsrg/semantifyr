@@ -142,7 +142,7 @@ class WebSocketLspConnector(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                logger.info(e) { "Server -> client writer stopped" }
+                logger.info { "Server -> client writer stopped: ${e.message}" }
                 return
             } catch (e: Throwable) {
                 logger.warn(e) { "Server -> client send failed" }
