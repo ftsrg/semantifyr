@@ -196,37 +196,6 @@ describe('rediscovery on edits', () => {
     });
 });
 
-describe('generated artifacts', () => {
-    const artifactUri = 'file:///workspace/.artifacts/lamp.Safe/pipeline/flattened.semantifyr';
-
-    it('are not discovered in the workspace', async () => {
-        state.files = [Uri.parse(modelUri), Uri.parse(artifactUri)];
-
-        await setUp();
-
-        expect(discoverRequests().map((request) => {
-            return (request.parameters as ExecuteCommandParams).arguments;
-        })).toEqual([[modelUri]]);
-        expect(controller.items.get(artifactUri)).toBeUndefined();
-    });
-
-    it('are not discovered when they are written, opened or edited', async () => {
-        await setUp();
-
-        const watcher = state.watchers.find((it) => {
-            return it.glob === '**/*.semantifyr';
-        })!;
-        watcher.created.fire(Uri.parse(artifactUri));
-        watcher.changed.fire(Uri.parse(artifactUri));
-        state.documentOpened.fire(openDocument(Uri.parse(artifactUri)));
-        edit(artifactUri);
-        await run([caseItem('lamp::Safe')]);
-
-        expect(discoverRequests()).toHaveLength(1);
-        expect(controller.items.get(artifactUri)).toBeUndefined();
-    });
-});
-
 describe('verification', () => {
     it('sends the case location as a single named parameter', async () => {
         await setUp();

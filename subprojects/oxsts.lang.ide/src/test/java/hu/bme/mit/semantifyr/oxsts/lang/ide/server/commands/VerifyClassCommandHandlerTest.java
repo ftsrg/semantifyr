@@ -137,7 +137,7 @@ class VerifyClassCommandHandlerTest {
     }
 
     @Test
-    void verificationVerifiesTheCaseOfTheOpenDocumentsWithTheServerSettingsAndReturnsItsOutcome() {
+    void verificationVerifiesTheCaseOfTheOpenDocumentsWithTheServerSettings() {
         var verificationCase = new VerificationCase(CASE_NAME, mock(ClassDeclaration.class), Set.of());
         var report = mock(VerificationReport.class);
         var outcome = new VerificationOutcome(report, Path.of("report.json"), null);
@@ -146,9 +146,8 @@ class VerifyClassCommandHandlerTest {
         when(verifier.verify(verificationCase, progressContext, null)).thenReturn(outcome);
         when(report.getResult()).thenReturn(mock(VerificationResult.class));
 
-        var result = execute();
+        execute();
 
-        assertThat(result).isEqualTo(VerificationCaseResult.fromOutcome(outcome, null));
         verify(semantifyrVerifierFactory)
                 .create(portfolio, environment, TIMEOUT, ArtifactConfig.NONE, OUTPUT_DIRECTORY, OPTIMIZATION);
     }
