@@ -13,6 +13,8 @@ plugins {
 }
 
 dependencies {
+    api(project(":backend"))
+
     testImplementation(testFixtures(project(":backend")))
     testImplementation(testFixtures(project(":oxsts.lang")))
 }

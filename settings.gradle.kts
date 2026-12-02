@@ -80,6 +80,7 @@ include(
     "compiler",
     "verifier",
     "portfolios",
+    "execution",
     "backend",
     "lang-ide-common",
     "cli-common",
