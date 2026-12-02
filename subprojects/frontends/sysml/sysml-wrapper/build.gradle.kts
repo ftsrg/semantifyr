@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "569fe43143fe23f96eb668dc9e87af2d5b9cf8c7" // feat: a transition whose first names the entry action of its state is initial
+val sysmlCommit = "9f0d8cf66de35ae3245eee9bc033a588f6e3abd6" // feat: every exhibited state subsets exhibitState and a second one is no longer refused
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
