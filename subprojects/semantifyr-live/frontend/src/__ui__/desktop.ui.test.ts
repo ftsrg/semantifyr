@@ -248,6 +248,7 @@ for (const theme of THEMES) {
 
       const unknown = await ui.open('/language/level-crosing', { colorScheme: theme })
       await shown(unknown, '.orientation.is-error')
+      await shown(unknown, 'section.editor .monaco-editor')
       await expectFits(unknown, theme, DESKTOP)
     })
 

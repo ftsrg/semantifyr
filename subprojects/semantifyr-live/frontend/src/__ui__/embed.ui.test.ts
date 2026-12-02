@@ -270,8 +270,9 @@ for (const theme of THEMES) {
     })
 
     test('lays out an address it does not have, and a server that does not answer', async ({ ui }) => {
-      const unknown = await ui.open('/language/level-crosing?view=embed', { width: 760, height: 1200 , colorScheme: theme })
+      const unknown = await ui.open('/language/level-crosing?view=embed', { width: 760, height: 1200, colorScheme: theme })
       await shown(unknown, '.embed-address-error')
+      await shown(unknown, '.embed-editor .monaco-editor')
       await expectEmbedFits(unknown, theme)
       await unknown.close()
       ui.backend.rest('GET /api/flavors', () => {
@@ -296,7 +297,7 @@ for (const theme of THEMES) {
       ui.backend.cases = []
       const model = await encodeCompressedBase64Url(LAMP)
       const lines = LAMP.split('\n').length
-      const whole = await ui.open(`/language?view=edit-only#model=${model}`, { width: 760, height: 1200 , colorScheme: theme })
+      const whole = await ui.open(`/language?view=edit-only#model=${model}`, { width: 760, height: 1200, colorScheme: theme })
       await expect.poll(async () => {
         return numberedLines(whole, '.embed-editor')
       }, { message: 'every line drawn' }).toEqual(upTo(lines))
@@ -528,7 +529,7 @@ for (const theme of THEMES) {
     })
 
     test('as edit-only fills a slide with its editor', async ({ ui }) => {
-      const page = await ui.open('/language/modeling-and-verification?view=edit-only&frame=fixed', { width: SLIDE.width, height: SLIDE.height , colorScheme: theme })
+      const page = await ui.open('/language/modeling-and-verification?view=edit-only&frame=fixed', { width: SLIDE.width, height: SLIDE.height, colorScheme: theme })
 
       await shown(page, '.embed-editor .monaco-editor')
       await shown(page, '.embed-strip', 0)
