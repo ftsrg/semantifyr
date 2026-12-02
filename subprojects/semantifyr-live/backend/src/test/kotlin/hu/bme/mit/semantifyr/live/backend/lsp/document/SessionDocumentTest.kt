@@ -15,7 +15,6 @@ import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent
 import org.eclipse.xtext.resource.XtextResource
 import org.junit.jupiter.api.Test
-import java.nio.file.Path
 import org.eclipse.emf.common.util.URI as EmfURI
 
 class SessionDocumentTest {
@@ -27,7 +26,7 @@ class SessionDocumentTest {
             .createInjectorAndDoEMFRegistration()
             .getInstance(LanguageServices::class.java)
         val resource = languageServices.newResourceSet().createResource(emfUri) as XtextResource
-        return SessionDocument(serverUri, emfUri, resource, Path.of("/tmp/test.semantifyr"), text)
+        return SessionDocument(serverUri, emfUri, resource, text)
     }
 
     private fun fullChange(text: String): TextDocumentContentChangeEvent {

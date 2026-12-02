@@ -20,11 +20,11 @@ import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.service.RunningVerification
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageClient
 import hu.bme.mit.semantifyr.live.backend.lsp.service.VerificationsChangedParams
-import hu.bme.mit.semantifyr.live.backend.utils.currentMdcContextBlocking
 import hu.bme.mit.semantifyr.live.backend.utils.withVerificationIdMdc
 import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.verifier.VerifierMetrics
 import io.micrometer.core.instrument.Counter
@@ -124,7 +124,7 @@ class SessionVerificationManager @Inject constructor(
         }
         val verificationId = entry.verificationId
         notifyActiveChanged()
-        val launchContext = currentMdcContextBlocking() + currentSessionScopeElement()
+        val launchContext = mdcContextWith() + currentSessionScopeElement()
 
         val future = sessionRunContext.coroutineScope.future(launchContext) {
             val mdcContext = withVerificationIdMdc(verificationId)

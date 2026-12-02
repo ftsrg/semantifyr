@@ -15,14 +15,11 @@ import org.eclipse.xtext.ide.server.Document
 import org.eclipse.xtext.resource.XtextResource
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
 
 class SessionDocument(
     val uri: String,
     val emfUri: URI,
     val resource: XtextResource,
-    val onDiskPath: Path,
     initialText: String,
 ) {
 
@@ -61,14 +58,6 @@ class SessionDocument(
         currentText = newText
         currentVersion++
         loadResourceFromText(newText)
-    }
-
-    fun flushToDisk() {
-        try {
-            Files.writeString(onDiskPath, currentText)
-        } catch (e: Throwable) {
-            logger.warn(e) { "Failed to flush document to disk uri=$uri path=$onDiskPath" }
-        }
     }
 
     fun unload() {

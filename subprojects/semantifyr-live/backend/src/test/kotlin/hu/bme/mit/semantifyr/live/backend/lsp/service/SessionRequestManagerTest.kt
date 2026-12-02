@@ -6,7 +6,8 @@
 
 package hu.bme.mit.semantifyr.live.backend.lsp.service
 
-import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
+import hu.bme.mit.semantifyr.live.backend.BackendConfig
+import hu.bme.mit.semantifyr.live.backend.VerificationConfig
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.withSessionScope
@@ -34,17 +35,16 @@ class SessionRequestManagerTest {
 
     private val sessionRunContext = SessionRunContext()
 
+    private val languageBound = Runtime.getRuntime().availableProcessors()
+
     private val verificationsMayFinish = CountDownLatch(1)
 
     private val runningVerifications = CountDownLatch(VERIFICATION_PARALLELISM)
-
-    private val commandSteps = Collections.synchronizedList(mutableListOf<String>())
 
     private val blockingCommandService = mock<IExecutableCommandService> {
         on { execute(any(), any(), any()) } doAnswer {
             runningVerifications.countDown()
             verificationsMayFinish.await()
-            commandSteps += "command"
             null
         }
     }
@@ -53,18 +53,13 @@ class SessionRequestManagerTest {
 
     private val requestManager = SessionRequestManager(
         sessionRunContext,
-        WorkDispatchers(LANGUAGE_PARALLELISM, VERIFICATION_PARALLELISM),
+        WorkDispatchers(BackendConfig(verification = VerificationConfig(concurrency = VERIFICATION_PARALLELISM))),
         mock<LanguageServices> {
             on { operationCanceledManager } doReturn OperationCanceledManager()
             on { commandService } doReturn blockingCommandService
         },
         mock<SessionLanguageServerAccessFactory> {
             on { create(any()) } doReturn access
-        },
-        mock<SessionDocumentManager> {
-            on { flushAllToDisk() } doAnswer {
-                commandSteps += "flush"
-            }
         },
     )
 
@@ -139,24 +134,6 @@ class SessionRequestManagerTest {
     }
 
     @Test
-    suspend fun `a command runs after the session's documents are written to disk`() {
-        verificationsMayFinish.countDown()
-        withTimeout(10.seconds) {
-            withSessionScope {
-                requestManager.executeCommand(ExecuteCommandParams("oxsts.case.discover", emptyList())).await()
-                requestManager.executeVerification(ExecuteCommandParams("oxsts.case.verify", emptyList())).await()
-            }
-        }
-
-        assertThat(commandSteps).containsExactly(
-            "flush",
-            "command",
-            "flush",
-            "command",
-        )
-    }
-
-    @Test
     suspend fun `a burst of reads and writes runs no more language work at once than the language bound`() {
         val running = AtomicInteger()
         val mostRunning = AtomicInteger()
@@ -167,8 +144,8 @@ class SessionRequestManagerTest {
         }
         withTimeout(10.seconds) {
             withSessionScope {
-                val requests = (0..<32).map {
-                    if (it % 8 == 0) {
+                val requests = (0..<4 * (languageBound + 2)).map {
+                    if (it % (languageBound + 2) == 0) {
                         requestManager.runWrite(
                             mutation = work,
                             validation = { _, _ ->
@@ -186,7 +163,7 @@ class SessionRequestManagerTest {
             }
         }
 
-        assertThat(mostRunning.get()).isEqualTo(LANGUAGE_PARALLELISM)
+        assertThat(mostRunning.get()).isEqualTo(languageBound)
     }
 
     @Test
@@ -212,7 +189,6 @@ class SessionRequestManagerTest {
     }
 
     private companion object {
-        const val LANGUAGE_PARALLELISM = 2
-        const val VERIFICATION_PARALLELISM = LANGUAGE_PARALLELISM
+        const val VERIFICATION_PARALLELISM = 2
     }
 }

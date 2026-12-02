@@ -8,13 +8,12 @@ package hu.bme.mit.semantifyr.live.backend.lsp.service
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager
-import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.live.backend.lsp.session.currentSessionScopeElement
 import hu.bme.mit.semantifyr.live.backend.utils.coroutineScopeCancelIndicator
-import hu.bme.mit.semantifyr.live.backend.utils.currentMdcContextBlocking
+import hu.bme.mit.semantifyr.logging.mdcContextWith
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -36,7 +35,6 @@ class SessionRequestManager @Inject constructor(
     private val workDispatchers: WorkDispatchers,
     private val languageServices: LanguageServices,
     private val sessionLanguageServerAccessFactory: SessionLanguageServerAccessFactory,
-    private val sessionDocumentManager: SessionDocumentManager,
 ) : LockingRequestManager(NoopExecutor, languageServices.operationCanceledManager) {
 
     private class PendingWrite(
@@ -57,7 +55,6 @@ class SessionRequestManager @Inject constructor(
 
     private fun commandOf(params: ExecuteCommandParams): Functions.Function1<CancelIndicator, Any?> {
         return Functions.Function1 {
-            sessionDocumentManager.flushAllToDisk()
             val access = sessionLanguageServerAccessFactory.create(it)
             languageServices.commandService.execute(params, access, it)
         }
@@ -73,7 +70,7 @@ class SessionRequestManager @Inject constructor(
         cancellable: Functions.Function1<in CancelIndicator, out V>,
     ): CompletableFuture<V> {
         val previousWrite = pendingWrite?.job
-        val coroutineContext = currentMdcContextBlocking() + currentSessionScopeElement()
+        val coroutineContext = mdcContextWith() + currentSessionScopeElement()
         return sessionRunContext.coroutineScope.future(coroutineContext) {
             joinIgnoringCancellation(previousWrite)
             runInterruptible(dispatcher) {
@@ -102,7 +99,7 @@ class SessionRequestManager @Inject constructor(
         val previousWrite = pendingWrite
         previousWrite?.validation?.cancel()
         val validationJob = Job()
-        val coroutineContext = currentMdcContextBlocking() + currentSessionScopeElement()
+        val coroutineContext = mdcContextWith() + currentSessionScopeElement()
         val deferred = sessionRunContext.coroutineScope.async(coroutineContext) {
             joinIgnoringCancellation(previousWrite?.job)
             runInterruptible(workDispatchers.language) {

@@ -12,14 +12,10 @@ import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import kotlinx.coroutines.Dispatchers
 
 @Singleton
-class WorkDispatchers(
-    languageParallelism: Int,
-    verificationParallelism: Int,
+class WorkDispatchers @Inject constructor(
+    backendConfig: BackendConfig,
 ) {
-    @Inject
-    constructor(backendConfig: BackendConfig) : this(Runtime.getRuntime().availableProcessors(), backendConfig.verification.concurrency)
+    val language = Dispatchers.IO.limitedParallelism(Runtime.getRuntime().availableProcessors())
 
-    val language = Dispatchers.IO.limitedParallelism(languageParallelism)
-
-    val verification = Dispatchers.IO.limitedParallelism(verificationParallelism)
+    val verification = Dispatchers.IO.limitedParallelism(backendConfig.verification.concurrency)
 }

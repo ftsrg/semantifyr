@@ -94,7 +94,7 @@ class SessionManagerTest {
         }
     }
 
-    private class Client(answersClose: Boolean = true) {
+    private class Client(answersClose: Boolean) {
         val incoming = Channel<Frame>()
         val sent = Channel<Frame>(Channel.UNLIMITED)
         val session = mock<WebSocketServerSession> {
@@ -129,7 +129,7 @@ class SessionManagerTest {
     @Test
     suspend fun `a running session is listed with its working directory, and its end frees the slot and removes the directory`() {
         val manager = sessionManager()
-        val client = Client()
+        val client = Client(answersClose = false)
         withTimeout(10.seconds) {
             val session = start(manager, client)
             connected.receive()
@@ -153,13 +153,13 @@ class SessionManagerTest {
     @Test
     suspend fun `a session past the global limit is refused and counted as rejected`() {
         val manager = sessionManager(maxSessionsGlobal = 1)
-        val first = Client()
+        val first = Client(answersClose = false)
         withTimeout(10.seconds) {
             val running = start(manager, first)
             connected.receive()
 
             val refusal = try {
-                manager.runSession(Client().session, "127.0.0.1", testFlavor(), SessionKind.Full, "oxsts")
+                manager.runSession(Client(answersClose = false).session, "127.0.0.1", testFlavor(), SessionKind.Full, "oxsts")
                 null
             } catch (e: SessionLimitReachedException) {
                 e
@@ -179,7 +179,7 @@ class SessionManagerTest {
     suspend fun `cancelling a session by its id ends it as terminated`() {
         val manager = sessionManager()
         withTimeout(10.seconds) {
-            val session = start(manager, Client())
+            val session = start(manager, Client(answersClose = false))
             connected.receive()
 
             assertThat(manager.cancelSession(manager.getSessionInfos().single().sessionId)).isTrue()
@@ -198,7 +198,7 @@ class SessionManagerTest {
     @Test
     suspend fun `closing the manager tells an open session the server is going away and the session ends normally`() {
         val manager = sessionManager()
-        val client = Client()
+        val client = Client(answersClose = true)
         withTimeout(10.seconds) {
             val session = start(manager, client)
             connected.receive()

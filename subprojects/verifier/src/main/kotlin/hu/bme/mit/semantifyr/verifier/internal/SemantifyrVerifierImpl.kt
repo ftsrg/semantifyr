@@ -23,6 +23,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -50,11 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.eclipse.emf.ecore.util.EcoreUtil
-import org.slf4j.MDC
 import java.io.IOException
 import java.nio.file.Path
 import java.util.Collections
@@ -106,7 +105,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
     )
 
     override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
-        return withContext(caseLoggingContext(verificationCase)) {
+        return withContext(mdcContextWith("case" to verificationCase.qualifiedName)) {
             val deadline = markNow() + semantifyrVerifierConfiguration.timeout
             progressContext.reportProgress("Compiling ${verificationCase.qualifiedName}")
             logger.info { "Compiling '${verificationCase.qualifiedName}'" }
@@ -119,7 +118,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
 
     override suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext): VerificationOutcome {
         val case = verificationCaseDiscoverer.caseOf(inlinedOxsts.classDeclaration)
-        return withContext(caseLoggingContext(case)) {
+        return withContext(mdcContextWith("case" to case.qualifiedName)) {
             val deadline = markNow() + semantifyrVerifierConfiguration.timeout
             progressContext.reportProgress("Compiling ${case.qualifiedName}")
             logger.info { "Compiling inlined of '${case.qualifiedName}'" }
@@ -131,11 +130,6 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
                 compiler.compile(clone, validationDirectory)
             }
         }
-    }
-
-    // MDCContext replaces the whole map, so the caller's entries are carried over
-    private fun caseLoggingContext(case: VerificationCase): MDCContext {
-        return MDCContext(MDC.getCopyOfContextMap().orEmpty() + ("case" to case.qualifiedName))
     }
 
     private suspend fun compileAndVerify(
