@@ -97,21 +97,6 @@ public class InlineOperationSyntaxTest {
     }
 
     @Test
-    void inlineSeqForExplicitSeqKeyword() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Counter {
-                var total: int := 0
-                redefine tran { inline for seq (index in 1..3) { total := total + 1 } }
-            }
-            """);
-        parsedPackage.assertNoResourceErrors();
-        var inlineFors = EcoreUtil2.eAllOfType(
-                parsedPackage.classByName("Counter").anonymousMain().eObject(), InlineSeqFor.class);
-        assertThat(inlineFors).hasSize(1);
-    }
-
-    @Test
     void inlineSeqForWithElse() {
         var parsedPackage = parseHelper.parse("""
             package test

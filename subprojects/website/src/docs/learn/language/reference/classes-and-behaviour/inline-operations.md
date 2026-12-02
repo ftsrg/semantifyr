@@ -121,7 +121,7 @@ class Frozen : Counter {
 
 ## `inline for` (sequence)
 
-`inline for` repeats its body for each instance of a feature, or for each value of a range, one after the other. `inline for seq` means the same. A step of `Counters` increments `first` and then `second`:
+`inline for` repeats its body for each instance of a feature, or for each value of a range, one after the other. A step of `Counters` increments `first` and then `second`:
 
 ```oxsts
 class Counter {

@@ -12,9 +12,6 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import kotlin.time.measureTimedValue
 
 interface Analysis<T : Any> {
-    val key: Class<out Analysis<*>>
-        get() = javaClass
-
     fun compute(input: EvaluableCompilationContext): T
 }
 
@@ -24,7 +21,7 @@ class AnalysisManager(
     private val logger by loggerFactory()
 
     private val analysisMap: Map<Class<out Analysis<*>>, Analysis<*>> = analyses.associateBy {
-        it.key
+        it.javaClass
     }
 
     private val cache = mutableMapOf<Class<*>, Any>()

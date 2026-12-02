@@ -28,9 +28,6 @@ data class LivenessInfo(
     fun isAssigned(variable: VariableDeclaration): Boolean {
         return variable in assignments
     }
-    fun readCount(variable: VariableDeclaration): Int {
-        return reads[variable]?.size ?: 0
-    }
     fun assignmentCount(variable: VariableDeclaration): Int {
         return assignments[variable]?.size ?: 0
     }

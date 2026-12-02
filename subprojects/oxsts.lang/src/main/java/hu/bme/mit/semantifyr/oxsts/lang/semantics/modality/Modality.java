@@ -18,12 +18,4 @@ public enum Modality {
     public boolean isAtMost(Modality upperBound) {
         return ordinal() <= upperBound.ordinal();
     }
-
-    public static Modality leastUpperBoundOf(Modality... modalities) {
-        Modality result = CONSTANT;
-        for (Modality m : modalities) {
-            result = result.leastUpperBound(m);
-        }
-        return result;
-    }
 }

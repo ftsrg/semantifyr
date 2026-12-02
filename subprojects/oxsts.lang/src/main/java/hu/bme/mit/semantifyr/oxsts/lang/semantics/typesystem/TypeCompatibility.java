@@ -17,7 +17,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
@@ -34,10 +33,6 @@ public class TypeCompatibility {
 
     @Inject
     private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
-
-    public boolean isEnumType(TypeEvaluation typeEvaluation) {
-        return typeEvaluation != null && typeEvaluation.getDomain() instanceof EnumDeclaration;
-    }
 
     public boolean isDataType(TypeEvaluation typeEvaluation) {
         return typeEvaluation != null && typeEvaluation.getDomain() instanceof DataTypeDeclaration;
@@ -313,7 +308,6 @@ public class TypeCompatibility {
         return assignee.getLowerBound() == 0 || assigned.getLowerBound() > 0;
     }
 
-    // the one definition of an array: a bounded number of slots above one
     public static boolean isArray(RangeEvaluation range) {
         return range != null && range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
     }
@@ -331,7 +325,6 @@ public class TypeCompatibility {
                 && !(type.getDomain() instanceof ClassDeclaration || type.getDomain() instanceof FeatureDeclaration);
     }
 
-    // a one-value literal fills an array whose size comes from a binding
     public TypeEvaluation asArrayOfOne(Expression expression, TypeEvaluation type, TypeEvaluation other) {
         if (expression instanceof ArrayLiteral literal
                 && !literal.isRepeatsLast()
