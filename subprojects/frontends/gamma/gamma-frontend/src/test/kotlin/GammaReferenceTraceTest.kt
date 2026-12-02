@@ -153,10 +153,10 @@ class GammaReferenceTraceTest {
 
     private fun read(vararg paths: Path): List<GammaRoot> {
         return gammaReader.readGammaFiles(
-            paths.map {
+            (paths.toList() + listOf(CROSSROADS_MODEL)).map {
                 it.toFile()
             },
-        )
+        ).take(paths.size)
     }
 
     private data class CompiledReferenceCase(
@@ -166,7 +166,8 @@ class GammaReferenceTraceTest {
 
     companion object {
         private val RESOURCES = Path("src", "test", "resources", "GammaReferenceTraceTest")
-        private val CROSSROADS_CASES = RESOURCES.resolve("CrossroadsFurtherCases.gamma")
+        private val CROSSROADS_CASES = Path("..", "models", "tests", "CrossroadsFurtherCases.gamma")
+        private val CROSSROADS_MODEL = Path("..", "models", "examples", "Crossroads.gamma")
         private val REFERENCE_TRACE = RESOURCES.resolve("crossroads-ACanBeGreen.trace.get")
         private val REFERENCE_REPORT = RESOURCES.resolve("crossroads-ACanBeGreen.report.json")
         private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
