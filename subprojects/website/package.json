@@ -36,7 +36,7 @@
     "@slorber/remark-comment": "1.0.0",
     "@testing-library/react": "^16.3.0",
     "@types/mdast": "4.0.4",
-    "@types/node": "^22.13.14",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.4",
     "jsdom": "^31.0.1",

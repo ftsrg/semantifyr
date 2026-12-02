@@ -26,7 +26,7 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "vitest": "^5.1.2"
   },
