@@ -93,9 +93,7 @@ public class PatternValidationTest {
                     !next(node, other).
                 """);
 
-        assertOnlyErrorsAre(
-                parsedPackage,
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(2));
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(2));
     }
 
     @Test

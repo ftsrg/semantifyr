@@ -40,7 +40,7 @@ import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.EcoreUtil2;
 
-// the types of a clause's variables and the bindings its literals make, as the validator checks them and the compiler translates them
+// the types of a clause's variables and the bindings of its literals, for the validator and the compiler alike
 public class PatternClauses {
 
     public static final String ANONYMOUS = "_";
@@ -144,10 +144,7 @@ public class PatternClauses {
     }
 
     private void unify(
-            PatternVariable variable,
-            PatternType type,
-            Map<String, PatternType> types,
-            List<Problem> problems) {
+            PatternVariable variable, PatternType type, Map<String, PatternType> types, List<Problem> problems) {
         var name = variable.getVariable();
         if (ANONYMOUS.equals(name) || type == null) {
             return;
@@ -219,13 +216,16 @@ public class PatternClauses {
             var leftType = types.get(leftName);
             var rightType = types.get(rightName);
             if ((leftType == null || leftType.isNode()) && (rightType == null || rightType.isNode())) {
-                return bound.contains(leftName) && bound.add(rightName) || bound.contains(rightName) && bound.add(leftName);
+                return bound.contains(leftName) && bound.add(rightName)
+                        || bound.contains(rightName) && bound.add(leftName);
             }
         }
-        if (left instanceof PatternVariable variable && assign(comparison, variable, right, types, bound, assignments, problems)) {
+        if (left instanceof PatternVariable variable
+                && assign(comparison, variable, right, types, bound, assignments, problems)) {
             return true;
         }
-        return right instanceof PatternVariable variable && assign(comparison, variable, left, types, bound, assignments, problems);
+        return right instanceof PatternVariable variable
+                && assign(comparison, variable, left, types, bound, assignments, problems);
     }
 
     private boolean assign(
@@ -310,7 +310,8 @@ public class PatternClauses {
             case LiteralReal _ -> patternTypes.realType(constant);
             case LiteralBoolean _ -> patternTypes.boolType(constant);
             case LiteralString _ -> patternTypes.stringType(constant);
-            case ElementReference reference when reference.getElement() instanceof EnumLiteral literal ->
+            case ElementReference reference
+            when reference.getElement() instanceof EnumLiteral literal ->
                 new PatternType(Kind.ENUM, (EnumDeclaration) literal.eContainer());
             default -> null;
         };

@@ -184,7 +184,10 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
         var truth = patternTypes.isTruthLiteral(symbol, atom.getArguments().size());
         if (atom.isTransitiveClosure()
-                && (truth || relation.size() != 2 || !relation.get(0).isNode() || !relation.get(1).isNode())) {
+                && (truth
+                        || relation.size() != 2
+                        || !relation.get(0).isNode()
+                        || !relation.get(1).isNode())) {
             error(
                     "The transitive closure of '%s' needs a relation of two instances.".formatted(name),
                     atom,
@@ -206,7 +209,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
         var expected = String.join(" or ", arities.stream().map(String::valueOf).toList());
         error(
-                "'%s' takes %s argument(s), not %d.".formatted(name, expected, atom.getArguments().size()),
+                "'%s' takes %s argument(s), not %d."
+                        .formatted(name, expected, atom.getArguments().size()),
                 atom,
                 OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
                 PATTERN_ARITY_MISMATCH);
@@ -215,7 +219,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
 
     @Check
     public void checkAmbiguousFeature(PatternAtom atom) {
-        if (!(atom.getSymbol() instanceof FeatureDeclaration) || atom.getSymbol().eIsProxy()) {
+        if (!(atom.getSymbol() instanceof FeatureDeclaration)
+                || atom.getSymbol().eIsProxy()) {
             return;
         }
         var nodes = NodeModelUtils.findNodesForFeature(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
@@ -263,7 +268,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             var type = patternTypes.typeOrNull(domain);
             if (type == null || type.kind() == Kind.ANY) {
                 error(
-                        "The type of parameter '%s' is a class, int, real, bool, string or an enumeration.".formatted(name),
+                        "The type of parameter '%s' is a class, int, real, bool, string or an enumeration."
+                                .formatted(name),
                         typeSpecification,
                         OxstsPackage.Literals.TYPE_SPECIFICATION__DOMAIN,
                         INVALID_PATTERN_SYMBOL);
@@ -435,13 +441,17 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
         if (value == null) {
             error(
-                    "'%s' aggregates the value after '->'.".formatted(aggregation.getAggregator().getLiteral()),
+                    "'%s' aggregates the value after '->'."
+                            .formatted(aggregation.getAggregator().getLiteral()),
                     aggregation,
                     OxstsPackage.Literals.PATTERN_AGGREGATION__AGGREGATOR,
                     INVALID_PATTERN_TERM);
             return;
         }
-        checkNumeric(value, "'%s' aggregates int and real values.".formatted(aggregation.getAggregator().getLiteral()));
+        checkNumeric(
+                value,
+                "'%s' aggregates int and real values."
+                        .formatted(aggregation.getAggregator().getLiteral()));
         var atomVariables = new HashSet<String>();
         for (var argument : aggregation.getAtom().getArguments()) {
             atomVariables.add(argument.getVariable());
@@ -449,7 +459,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         for (var variable : EcoreUtil2.getAllContentsOfType(value, PatternVariable.class)) {
             if (!atomVariables.contains(variable.getVariable())) {
                 error(
-                        "The value reads only variables of the aggregated call, not '%s'.".formatted(variable.getVariable()),
+                        "The value reads only variables of the aggregated call, not '%s'."
+                                .formatted(variable.getVariable()),
                         variable,
                         OxstsPackage.Literals.PATTERN_VARIABLE__VARIABLE,
                         UNBOUND_PATTERN_VARIABLE);
@@ -545,7 +556,9 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         var occurrences = new LinkedHashMap<String, List<PatternVariable>>();
         for (var variable : EcoreUtil2.getAllContentsOfType(clause, PatternVariable.class)) {
             if (!ANONYMOUS.equals(variable.getVariable())) {
-                occurrences.computeIfAbsent(variable.getVariable(), name -> new ArrayList<>()).add(variable);
+                occurrences
+                        .computeIfAbsent(variable.getVariable(), name -> new ArrayList<>())
+                        .add(variable);
             }
         }
         return occurrences;
@@ -579,7 +592,9 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                     && reaches(called, definition, new HashSet<>())) {
                 error(
                         "'%s' calls itself through '%s'; write the recursion as a transitive closure."
-                                .formatted(((NamedElement) definition).getName(), atom.getSymbol().getName()),
+                                .formatted(
+                                        ((NamedElement) definition).getName(),
+                                        atom.getSymbol().getName()),
                         atom,
                         OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
                         RECURSIVE_PATTERN);
@@ -612,7 +627,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
         if (patternTypes.isClassMember(pattern)) {
             error(
-                    "'%s' is an error predicate of a class, which is evaluated, not called.".formatted(pattern.getName()),
+                    "'%s' is an error predicate of a class, which is evaluated, not called."
+                            .formatted(pattern.getName()),
                     call,
                     OxstsPackage.Literals.POSTFIX_UNARY_EXPRESSION__PRIMARY,
                     OxstsValidator.INCORRECT_CALLED_ELEMENT);
@@ -627,7 +643,8 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             }
             if (!modality.isAtMost(Modality.COMPILE_TIME)) {
                 error(
-                        "The argument of a pattern call must be evaluable at compile time (got modality %s).".formatted(modality),
+                        "The argument of a pattern call must be evaluable at compile time (got modality %s)."
+                                .formatted(modality),
                         argument.getExpression(),
                         null,
                         OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH);
@@ -667,9 +684,11 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
         for (var element : read) {
             if (element instanceof PatternDeclaration
-                    || element instanceof FeatureDeclaration feature && !feature.getBodies().isEmpty()) {
+                    || element instanceof FeatureDeclaration feature
+                            && !feature.getBodies().isEmpty()) {
                 error(
-                        "A multiplicity cannot read '%s': patterns are evaluated after instantiation.".formatted(element.getName()),
+                        "A multiplicity cannot read '%s': patterns are evaluated after instantiation."
+                                .formatted(element.getName()),
                         multiplicity,
                         OxstsPackage.Literals.DEFINITE_MULTIPLICITY__EXPRESSION,
                         READ_BEFORE_PATTERNS);

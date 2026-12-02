@@ -271,7 +271,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.format(patternDeclaration.getAnnotation());
     }
 
-    // each clause indented under the header, the semicolons between clauses on lines of their own, as Refinery writes them
+    // a clause indented under the header, a semicolon between clauses on a line of its own, as Refinery writes them
     protected void formatPatternBodies(PatternDefinition definition, IFormattableDocument document) {
         document.prepend(regionFor(definition).keyword("<->"), this::oneSpace);
         regionFor(definition).keywords(";").forEach(semicolon -> {

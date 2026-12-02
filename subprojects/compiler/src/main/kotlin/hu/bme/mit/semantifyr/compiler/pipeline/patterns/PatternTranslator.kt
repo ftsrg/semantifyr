@@ -374,11 +374,11 @@ class PatternTranslator(
         context: ClauseContext,
     ): List<Literal> {
         val symbol = atom.symbol
-        if (symbol is FeatureDeclaration
-            && atom.isNegated
-            && context.variant[atom] == null
-            && patternTypes.valueTypeOrNull(symbol)?.kind() == Kind.ANY
-            && !patternTypes.isTruthLiteral(symbol, atom.arguments.size)
+        if (symbol is FeatureDeclaration &&
+            atom.isNegated &&
+            context.variant[atom] == null &&
+            patternTypes.valueTypeOrNull(symbol)?.kind() == Kind.ANY &&
+            !patternTypes.isTruthLiteral(symbol, atom.arguments.size)
         ) {
             val holder = atom.arguments.dropLast(1).mapIndexed { index, argument ->
                 context.variableOf(argument, patternTypes.holderTypes(symbol)[index])
@@ -460,6 +460,7 @@ class PatternTranslator(
             }
             val term = translateTerm(value, context, literals, sites)
             val kind = context.kindOf(assigned.variable, PatternType(term.kind, null))
+
             @Suppress("UNCHECKED_CAST")
             val variable = context.variableOf(assigned, PatternType(kind, null)) as DataVariable<Any>
             @Suppress("UNCHECKED_CAST")
@@ -629,8 +630,10 @@ class PatternTranslator(
         }
         val innerParameters = inner.variables.values.toList()
         val outerParameters = innerParameters.map(outerOf)
+
         @Suppress("UNCHECKED_CAST")
         val output = Variable.of("value", InstanceModelSymbols.valueClassOf(value.kind)) as DataVariable<Any>
+
         @Suppress("UNCHECKED_CAST")
         val valuesDnf = Dnf.builder("${aggregation.aggregator.literal}#${helperIndex++}")
             .parameters(innerParameters + output)

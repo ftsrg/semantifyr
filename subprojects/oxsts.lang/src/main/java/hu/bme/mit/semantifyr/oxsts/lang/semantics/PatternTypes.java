@@ -13,7 +13,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
@@ -64,7 +63,8 @@ public class PatternTypes {
         }
         return switch (domain) {
             case ClassDeclaration classDeclaration -> new PatternType(Kind.NODE, classDeclaration);
-            case FeatureDeclaration feature -> typeOrNull(feature.getTypeSpecification().getDomain());
+            case FeatureDeclaration feature ->
+                typeOrNull(feature.getTypeSpecification().getDomain());
             case EnumDeclaration enumDeclaration -> new PatternType(Kind.ENUM, enumDeclaration);
             default -> dataTypeOrNull(domain);
         };
@@ -147,7 +147,8 @@ public class PatternTypes {
         return switch (symbol) {
             case ClassDeclaration classDeclaration -> List.of(new PatternType(Kind.NODE, classDeclaration));
             case PatternDeclaration pattern when !isClassMember(pattern) -> parameterTypes(pattern);
-            case FeatureDeclaration feature when isHeld(feature) -> {
+            case FeatureDeclaration feature
+            when isHeld(feature) -> {
                 var value = valueTypeOrNull(feature);
                 if (value == null) {
                     yield null;
@@ -160,7 +161,7 @@ public class PatternTypes {
         };
     }
 
-    // a data feature is called as a term with its holder only, a bool or any one also as a literal holding where it is true
+    // a data feature is read as a term of its holder, a bool or any one also as a literal holding where it is true
     public List<PatternType> holderOfValueOrNull(NamedElement symbol) {
         if (symbol instanceof FeatureDeclaration feature && isHeld(feature) && isDataFeature(feature)) {
             return holderTypes(feature);
@@ -194,7 +195,8 @@ public class PatternTypes {
             if (feature.eContainer() instanceof ClassDeclaration owner) {
                 parameters.add(new Parameter(SELF, new PatternType(Kind.NODE, owner)));
             }
-            parameters.add(new Parameter(feature.getName(), typeOrNull(feature.getTypeSpecification().getDomain())));
+            parameters.add(new Parameter(
+                    feature.getName(), typeOrNull(feature.getTypeSpecification().getDomain())));
             return parameters;
         }
         var pattern = (PatternDeclaration) definition;
@@ -217,9 +219,5 @@ public class PatternTypes {
             return null;
         }
         return typeOrNull(typeSpecification.getDomain());
-    }
-
-    public boolean isPatternDerivedFeature(FeatureDeclaration feature) {
-        return feature.getKind() == FeatureKind.DERIVED && !feature.getBodies().isEmpty();
     }
 }

@@ -63,10 +63,12 @@ public class PatternSyntaxTest {
                 """);
 
         parsedPackage.assertNoResourceErrors();
-        var pattern = (PatternDeclaration) parsedPackage.getOxstsPackage().getDeclarations().get(1);
+        var pattern = (PatternDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().get(1);
         assertThat(pattern.isError()).isFalse();
         assertThat(pattern.getParameters())
-                .extracting(parameter -> parameter.getTypeSpecification().getDomain().getName())
+                .extracting(parameter ->
+                        parameter.getTypeSpecification().getDomain().getName())
                 .containsExactly("Node", "int");
         assertThat(pattern.getBodies()).hasSize(2);
         var first = pattern.getBodies().get(0).getLiterals();
@@ -118,13 +120,15 @@ public class PatternSyntaxTest {
                 """);
 
         parsedPackage.assertNoResourceErrors();
-        var pattern = (PatternDeclaration) parsedPackage.getOxstsPackage().getDeclarations().get(2);
+        var pattern = (PatternDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().get(2);
         assertThat(pattern.isError()).isTrue();
         var literals = pattern.getBodies().getFirst().getLiterals();
         assertThat(constantOf(literals.get(0))).isInstanceOf(LiteralReal.class);
         assertThat(constantOf(literals.get(1))).isInstanceOf(LiteralBoolean.class);
         assertThat(constantOf(literals.get(2))).isInstanceOf(LiteralString.class);
-        assertThat(((ElementReference) constantOf(literals.get(3))).getElement().getName()).isEqualTo("Green");
+        assertThat(((ElementReference) constantOf(literals.get(3))).getElement().getName())
+                .isEqualTo("Green");
         assertThat(constantOf(literals.get(4))).isInstanceOf(LiteralNothing.class);
         // the terminator after an integer keeps it an integer, as Refinery reads `1.`
         assertThat(((LiteralInteger) constantOf(literals.get(5))).getValue()).isEqualTo(1);
@@ -157,7 +161,8 @@ public class PatternSyntaxTest {
                 """);
 
         parsedPackage.assertNoResourceErrors();
-        var queue = (ClassDeclaration) parsedPackage.getOxstsPackage().getDeclarations().getFirst();
+        var queue = (ClassDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().getFirst();
         var derived = (FeatureDeclaration) queue.getMembers().get(2);
         assertThat(derived.getBodies()).hasSize(1);
         assertThat(((PatternAtom) derived.getBodies().getFirst().getLiterals().getFirst()).getArguments())

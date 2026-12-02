@@ -150,7 +150,7 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         if (definition == null) {
             return IScope.NULLSCOPE;
         }
-        // the parameters of a pattern are variables, not symbols, and a derived feature's body sees its class, not its type
+        // a pattern's parameters are variables, not symbols; a derived feature's body sees its class, not its type
         var outerScope = super.getScope(definition.eContainer(), reference);
         var modelPackage = EcoreUtil2.getContainerOfType(definition, OxstsModelPackage.class);
         return new PatternSymbolScope(outerScope, context, domainMemberCollectionProvider, () -> {
@@ -161,7 +161,7 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         });
     }
 
-    // the features and variables declared in the classes the package names by simple name, a redefinition keeping its feature's name, a variable named to refuse its modality
+    // the features and variables of the classes the package names by simple name; a variable resolves to be refused
     protected Map<String, List<Declaration>> computeVisibleFeatures(
             OxstsModelPackage modelPackage, EReference reference) {
         var packageScope = ((OxstsLocalScopeProvider) getDelegate()).getUnrecordedPackageScope(modelPackage, reference);
