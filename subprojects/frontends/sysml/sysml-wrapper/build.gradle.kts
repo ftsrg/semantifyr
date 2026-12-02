@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "46aa488750d831d50de3363765af3d3552210e39" // chore: merged mapper-reachability beside exhibit-subsets
+val sysmlCommit = "ee94232beed1b4372f717e0b109952a4bb95877f" // chore: an Oxford comma in the usage specialization row, a redundant trace assertion dropped
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 

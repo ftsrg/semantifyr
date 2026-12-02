@@ -7,23 +7,23 @@ description: Which SysML v2 constructs the frontend supports and how it reads th
 
 # SysML v2 Language Support
 
-The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It transforms the verification cases of the checked file, the part, port, item, and state definitions at the top level of that file, and what they reach through references, across packages and the [files of the model's folder](verifying.md#a-model-over-a-folder), and nothing else, so use cases, scenarios, and the requirements no case verifies stand beside them untransformed. It reports a construct it does not support among them on the construct, and then transforms nothing of the model. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
+The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It transforms the verification cases of the checked file, the part, port, item, and state definitions at the top level of that file, and what they reach through references and specializations, across packages and the [files of the model's folder](verifying.md#a-model-over-a-folder), and nothing else, so use cases, scenarios, and the requirements no case verifies stand beside them untransformed. It reports a construct it does not support among them on the construct, and then transforms nothing of the model. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
 
 ## Structure
 
-- **Supported:** packages and aliases, part and port definitions, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, the binding of a part's own port to a sub-part's port, and `satisfy`, `allocate`, and dependencies in a part definition, which are [not transformed](semantic-decisions.mdx#trace-links).
-- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, and messages. The frontend refuses an individual, snapshot, or timeslice part usage, a usage other than a requirement as a member of a file or a package, and action, constraint, requirement, attribute, occurrence, connection, interface, and allocation definitions.
+- **Supported:** packages and aliases, part and port definitions, a part definition specializing one part definition, `part def B :> A`, which inherits A's ports, parts, attributes, flows, bindings, and exhibited states, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, a port usage redefining a port of the supertype, `port :>> p;`, that keeps its definition, conjugation, and multiplicity, the binding of a part's own or inherited port to a sub-part's port, and `satisfy`, `allocate`, and dependencies in a part definition, which are [not transformed](semantic-decisions.mdx#trace-links).
+- **Not supported:** a part definition specializing several part definitions or anything but a part definition of the model, the specialization of port, state, and verification definitions, subsetting, redefinition other than a port's, a port redefinition that changes the port's definition, conjugation, or multiplicity, the binding of a port a supertype binds, and connections, interfaces, and messages. The frontend refuses an individual, snapshot, or timeslice part usage, a usage other than a requirement as a member of a file or a package, and action, constraint, requirement, attribute, occurrence, connection, interface, and allocation definitions.
 - **Planned:** the multiplicity `[0..1]`, and usages with more than one typing.
 
 ## State Machines
 
 - **Supported:** one exhibited state per part, typed by a state definition or not, or a plain `state` in its place, with nested and parallel states, transitions with a trigger, a guard, and an effect, entry and exit actions, and transitions to `done`.
-- **Not supported:** a composite state without an initial transition, a transition declared in a parallel state, a trigger on an initial transition, and a transition to or from an action, a decision, or `terminate`. A part with a second exhibited state is transformed, and its compilation fails in the SysML v2 semantic library.
+- **Not supported:** a composite state without an initial transition, a transition declared in a parallel state, a trigger on an initial transition, and a transition to or from an action, a decision, or `terminate`. A part with a second exhibited state, its own or inherited, is transformed, and its compilation fails in the SysML v2 semantic library.
 - **Planned:** do actions, a part's plain `state` beside another state of the part, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
 
 ## Actions
 
-- **Supported:** sends and assignments to the part's own attributes, in entry actions, exit actions, and effects, and composite actions.
+- **Supported:** sends and assignments to the part's own and inherited attributes, in entry actions, exit actions, and effects, and composite actions.
 - **Not supported:** `if`, loops, `perform` by reference, and the creation and destruction of parts: `new` of a part definition and `terminate`.
 - **Planned:** actions and `perform` in a part definition, and accept actions and control nodes inside an action.
 
