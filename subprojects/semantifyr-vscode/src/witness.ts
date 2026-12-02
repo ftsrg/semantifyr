@@ -7,20 +7,17 @@
 import { type CancellationToken, commands, EventEmitter, type ExtensionContext, ProgressLocation, type TestItem, type TextDocumentContentProvider, Uri, ViewColumn, window, workspace } from "vscode";
 import {
     caseOutcomeOf,
+    formatReportValue,
     formatSeconds,
-    formatTraceCall,
     isoDurationToMs,
-    noWitnessMessage,
+    lastNameSegment,
     type ReportCall,
     soundnessLabel,
     traceStates,
-    traceStepLabel,
     type TraceValue,
     type VerificationCaseResult,
-    witnessOpenFailureMessage,
     type WitnessValidationResult,
     WitnessValidationStatus,
-    witnessValidationLabel,
     witnessValidationStatusOf,
 } from "@semantifyr/editor-common";
 import { writeErrorMessage, writeToOutputChannel } from "./outputChannel.js";
@@ -297,4 +294,43 @@ function renderTable(values: readonly TraceValue[]): string[] {
 
 function escapeCell(text: string): string {
     return text.replaceAll("|", "\\|");
+}
+
+function traceStepLabel(index: number): string {
+    if (index === 0) {
+        return "Init";
+    }
+    return `Step ${String(index)}`;
+}
+
+function formatTraceCall(call: ReportCall): string {
+    const argumentList = Object.entries(call.arguments).map(([parameter, value]) => {
+        return `${parameter}=${formatReportValue(value)}`;
+    }).join(", ");
+    return `${call.self}.${lastNameSegment(call.transition)}(${argumentList})`;
+}
+
+function noWitnessMessage(caseLabel: string): string {
+    return `No witness for ${caseLabel}.`;
+}
+
+function witnessOpenFailureMessage(witnessUri: string, error: unknown): string {
+    return `Cannot open the witness ${witnessUri}: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+function witnessValidationLabel(status: WitnessValidationStatus): string {
+    switch (status) {
+        case WitnessValidationStatus.Valid:
+            return "Witness valid";
+        case WitnessValidationStatus.Invalid:
+            return "Witness invalid";
+        case WitnessValidationStatus.Inconclusive:
+            return "Validation inconclusive";
+        case WitnessValidationStatus.Timeout:
+            return "Validation timed out";
+        case WitnessValidationStatus.Cancelled:
+            return "Validation cancelled";
+        case WitnessValidationStatus.Errored:
+            return "Validation errored";
+    }
 }

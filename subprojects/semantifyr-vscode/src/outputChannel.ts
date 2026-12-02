@@ -20,11 +20,6 @@ export function registerOutputChannel(context: ExtensionContext) {
     context.subscriptions.push(outputChannel);
 }
 
-export async function writeSuccessMessage(message: string) {
-    await vscode.window.showInformationMessage(message);
-    writeToOutputChannel(message);
-}
-
 export async function writeErrorMessage(message: string) {
     await vscode.window.showErrorMessage(message);
     writeToOutputChannel(message);
