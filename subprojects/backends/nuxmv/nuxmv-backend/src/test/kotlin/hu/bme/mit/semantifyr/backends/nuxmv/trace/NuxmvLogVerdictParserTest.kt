@@ -185,4 +185,17 @@ class NuxmvLogVerdictParserTest {
         assertThat(failure).isNull()
     }
 
+    @Test
+    fun `running out of memory names nuXmv's message without its frame`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "",
+                "##################################################",
+                "### Out of memory allocating 8388640 bytes",
+                "##################################################",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("Out of memory allocating 8388640 bytes")
+    }
 }

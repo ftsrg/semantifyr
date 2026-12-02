@@ -152,19 +152,22 @@ class NuxmvVerificationContext @AssistedInject constructor(
             checkRejection()
         }
 
-        if (result.exitCode != 0 && result.exitCode != 1) {
-            val failure = listOf(artifactManager.logFile, artifactManager.errorFile).filter {
-                it.exists()
-            }.firstNotNullOfOrNull { file ->
-                file.useLines {
-                    nuxmvLogVerdictParser.failure(it)
-                }
-            }
-            val message = "nuXmv exited with code ${result.exitCode}"
-            error(if (failure == null) message else "$message: $failure")
+        val unexpectedExit = result.exitCode != 0 && result.exitCode != 1
+        if (verdict != null && !unexpectedExit) {
+            return verdict
         }
-
-        return verdict
+        val failure = listOf(artifactManager.logFile, artifactManager.errorFile).filter {
+            it.exists()
+        }.firstNotNullOfOrNull { file ->
+            file.useLines {
+                nuxmvLogVerdictParser.failure(it)
+            }
+        }
+        if (failure == null && !unexpectedExit) {
+            return null
+        }
+        val message = "nuXmv exited with code ${result.exitCode}"
+        error(if (failure == null) message else "$message: $failure")
     }
 
     private fun checkRejection() {

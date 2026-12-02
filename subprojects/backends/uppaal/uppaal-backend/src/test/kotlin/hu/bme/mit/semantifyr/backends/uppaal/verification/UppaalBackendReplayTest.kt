@@ -216,4 +216,43 @@ class UppaalBackendReplayTest {
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).isEqualTo("uppaal:default does not support boundedness.semantifyr:54: an assignment of 1073741824 outside the declared range (\$\$root\$\$x)")
     }
+
+    @Test
+    suspend fun `a run out of memory is Errored with verifyta's message`() {
+        val result = verify(
+            "OutOfMemory",
+            models.parse(
+                """
+                    inlined oxsts of semantifyr::Anything
+                    var first : int := 0
+                    var second : int := 0
+                    var third : int := 0
+                    init {
+                    }
+                    tran {
+                        choice {
+                            if (first < 1000) {
+                                first := first + 1
+                            }
+                        } or {
+                            if (second < 1000) {
+                                second := second + 1
+                            }
+                        } or {
+                            if (third < 1000) {
+                                third := third + 1
+                            }
+                        }
+                    }
+                    prop {
+                        AG first >= 0
+                    }
+                """,
+            ),
+            TransitionCallTraceMap(emptyMap()),
+        )
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).endsWith("verifyta exited with code 1: Out of memory.")
+    }
 }

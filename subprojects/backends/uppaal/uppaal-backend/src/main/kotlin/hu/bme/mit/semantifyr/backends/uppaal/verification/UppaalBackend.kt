@@ -144,19 +144,22 @@ class UppaalVerificationContext @AssistedInject constructor(
             checkRejection()
         }
 
-        if (result.exitCode != 0 && result.exitCode != 1) {
-            val failure = listOf(artifactManager.errorFile, artifactManager.logFile).filter {
-                it.exists()
-            }.firstNotNullOfOrNull { file ->
-                file.useLines {
-                    uppaalLogVerdictParser.failure(it)
-                }
-            }
-            val message = "verifyta exited with code ${result.exitCode}"
-            error(if (failure == null) message else "$message: $failure")
+        val unexpectedExit = result.exitCode != 0 && result.exitCode != 1
+        if (verdict != null && !unexpectedExit) {
+            return verdict
         }
-
-        return verdict
+        val failure = listOf(artifactManager.errorFile, artifactManager.logFile).filter {
+            it.exists()
+        }.firstNotNullOfOrNull { file ->
+            file.useLines {
+                uppaalLogVerdictParser.failure(it)
+            }
+        }
+        if (failure == null && !unexpectedExit) {
+            return null
+        }
+        val message = "verifyta exited with code ${result.exitCode}"
+        error(if (failure == null) message else "$message: $failure")
     }
 
     // Uppaal's concrete trace rounds its delays and fails on long runs of small ones

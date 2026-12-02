@@ -185,4 +185,12 @@ class NuxmvBackendReplayTest {
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).matches("nuxmv:ic3-invar does not support \\S+:2: variables of type real \\(ratio\\)")
     }
+
+    @Test
+    suspend fun `a run out of memory is Errored with nuXmv's message`() {
+        val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).matches(".*nuXmv exited with code 1: Out of memory allocating \\d+ bytes")
+    }
 }
