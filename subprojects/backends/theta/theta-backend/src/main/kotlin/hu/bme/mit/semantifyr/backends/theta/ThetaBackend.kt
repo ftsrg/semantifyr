@@ -19,8 +19,6 @@ import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.exitFailure
-import hu.bme.mit.semantifyr.backend.execution.failureCause
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -135,21 +133,18 @@ class ThetaVerificationContext @AssistedInject constructor(
         val result = executor.execute(spec)
 
         if (result.exitCode != 0) {
-            error(exitFailure("Theta", result.exitCode, exitCause()))
+            val failure = artifactManager.logFile.takeIf {
+                it.exists()
+            }?.useLines {
+                thetaLogVerdictParser.failure(it)
+            }
+            val message = "Theta exited with code ${result.exitCode}"
+            error(if (failure == null) message else "$message: $failure")
         }
 
         return spec.logFile?.takeIf { it.exists() }?.useLines {
             thetaLogVerdictParser.parse(it)
         }
-    }
-
-    private fun exitCause(): String? {
-        val failure = artifactManager.logFile.takeIf {
-            it.exists()
-        }?.useLines {
-            thetaLogVerdictParser.failure(it)
-        }
-        return failure ?: failureCause(artifactManager.errorFile)
     }
 
     override fun interpret(rawVerdict: ThetaVerdict?, artifacts: ThetaArtifacts): VerificationVerdict {

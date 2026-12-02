@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal.trace
 
+private const val OUT_OF_MEMORY = "Out of memory."
+private val FAILURE = Regex("\\[error]|: parser error : |^EXCEPTION: |^Options error: |^Error reading |^verifyta: |licen[cs]e", RegexOption.IGNORE_CASE)
 private val OUT_OF_RANGE_ASSIGNMENT = Regex("Assignment of value '(-?\\d+)' to variable '([^']+)' is out of range")
 
 class UppaalOutOfRangeAssignment(
@@ -39,6 +41,19 @@ class UppaalLogVerdictParser {
             return null
         }
         return messages.joinToString("; ")
+    }
+
+    // verifyta overwrites its progress line in place, so its out-of-memory message ends that line
+    fun failure(lines: Sequence<String>): String? {
+        return lines.map {
+            it.trim()
+        }.firstNotNullOfOrNull {
+            when {
+                it.endsWith(OUT_OF_MEMORY) -> OUT_OF_MEMORY
+                FAILURE.containsMatchIn(it) -> it
+                else -> null
+            }
+        }
     }
 
     private fun detectInLine(trimmedLine: String): UppaalVerdict? {

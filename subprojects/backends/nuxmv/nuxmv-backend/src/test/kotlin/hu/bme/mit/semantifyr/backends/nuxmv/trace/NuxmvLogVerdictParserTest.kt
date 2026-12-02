@@ -132,4 +132,57 @@ class NuxmvLogVerdictParserTest {
         assertThat(rejection).isNull()
     }
 
+    @Test
+    fun `a command that aborts the script names nuXmv's message, not the usage after it`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "check_invar_ic3: unknown option Z",
+                "usage: check_invar_ic3 [-h] [-d] [-i] ",
+                "\t\t\t[-O 0|1|2] [-a 0|1|2] [-u <num>] [-g] [-m <num>] [-v <num>]",
+                "   -k number\t\tSet the bound of IC3 to the given number",
+                "aborting 'source commands.cmd'",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("check_invar_ic3: unknown option Z")
+    }
+
+    @Test
+    fun `an error nuXmv prints on its standard output names nuXmv's message`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "-- no proof or counterexample found with bound 1",
+                "-- invariant x < 4  is true",
+                "Error: 3 is not a valid property index, must be in the range [0,0].",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("Error: 3 is not a valid property index, must be in the range [0,0].")
+    }
+
+    @Test
+    fun `warnings before an abort are no failure`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "at line 3 CASE has no explicit default condition",
+                "Warning: cannot assign value 4 to variable x",
+                "aborting 'source commands.cmd'",
+            ),
+        )
+
+        assertThat(failure).isNull()
+    }
+
+    @Test
+    fun `a check that ran has no failure`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "WARNING: line: 24: case conditions are not exhaustive",
+                "at line 25 CASE has no explicit default condition",
+            ),
+        )
+
+        assertThat(failure).isNull()
+    }
+
 }

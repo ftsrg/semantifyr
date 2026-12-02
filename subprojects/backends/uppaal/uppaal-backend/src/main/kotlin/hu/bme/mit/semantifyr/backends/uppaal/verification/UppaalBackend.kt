@@ -20,8 +20,6 @@ import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.exitFailure
-import hu.bme.mit.semantifyr.backend.execution.failureCause
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -147,7 +145,15 @@ class UppaalVerificationContext @AssistedInject constructor(
         }
 
         if (result.exitCode != 0 && result.exitCode != 1) {
-            error(exitFailure("verifyta", result.exitCode, failureCause(artifactManager.errorFile)))
+            val failure = listOf(artifactManager.errorFile, artifactManager.logFile).filter {
+                it.exists()
+            }.firstNotNullOfOrNull { file ->
+                file.useLines {
+                    uppaalLogVerdictParser.failure(it)
+                }
+            }
+            val message = "verifyta exited with code ${result.exitCode}"
+            error(if (failure == null) message else "$message: $failure")
         }
 
         return verdict

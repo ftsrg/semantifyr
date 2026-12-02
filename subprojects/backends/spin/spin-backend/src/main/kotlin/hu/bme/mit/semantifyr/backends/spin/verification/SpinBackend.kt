@@ -18,8 +18,6 @@ import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.exitFailure
-import hu.bme.mit.semantifyr.backend.execution.failureCause
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -158,7 +156,9 @@ class SpinVerificationContext @AssistedInject constructor(
         // Spin returns 1 on counterexample; treat non-crash exits as valid and rely on output parsing.
         if (result.exitCode != 0 && result.exitCode != 1) {
             checkRejection(logFile)
-            error(exitFailure("Spin", result.exitCode, failureCause(artifactManager.errorFile)))
+            val failure = failure(logFile)
+            val message = "Spin exited with code ${result.exitCode}"
+            error(if (failure == null) message else "$message: $failure")
         }
     }
 
@@ -171,6 +171,14 @@ class SpinVerificationContext @AssistedInject constructor(
             }
         } ?: return
         error("Spin rejected the model: $rejection")
+    }
+
+    private fun failure(logFile: File): String? {
+        return logFile.takeIf {
+            it.exists()
+        }?.useLines {
+            spinLogVerdictParser.failure(it)
+        }
     }
 
     private fun exceedsMergeLimit(file: File): Boolean {
@@ -207,7 +215,9 @@ class SpinVerificationContext @AssistedInject constructor(
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
-            throw WitnessFailedException(exitFailure("Spin's trail replay", replayResult.exitCode, failureCause(artifactManager.errorFile)))
+            val failure = failure(artifactManager.replayLogFile)
+            val message = "Spin's trail replay exited with code ${replayResult.exitCode}"
+            throw WitnessFailedException(if (failure == null) message else "$message: $failure")
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }
