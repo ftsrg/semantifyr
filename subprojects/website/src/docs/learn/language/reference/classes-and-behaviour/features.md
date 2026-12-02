@@ -60,7 +60,7 @@ class Shelf {
 }
 ```
 
-A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding or the opposite.
+A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding, the opposite or the pattern.
 
 ## `opposite`
 
@@ -97,6 +97,8 @@ class Edge {
   refers target: Node opposite incoming
 }
 ```
+
+A `derived refers` without an `opposite` holds the instances its pattern matches ([Derived Features](patterns.md#derived-features)).
 
 ## `features`
 

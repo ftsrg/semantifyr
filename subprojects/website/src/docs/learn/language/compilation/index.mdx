@@ -31,7 +31,7 @@ In the room model, the root gets a `hall`, and the hall gets its `top` and `bott
 
 <InstanceTree />
 
-No other feature creates instances. A `contains` of any other multiplicity holds the instances of the features that [subset](../reference/classes-and-behaviour/features.md#subsets) it. A `refers` gets its instances from its binding or its subsetters, and a `derived refers` from its opposite. So a `Shelf` has exactly two items:
+No other feature creates instances. A `contains` of any other multiplicity holds the instances of the features that [subset](../reference/classes-and-behaviour/features.md#subsets) it. A `refers` gets its instances from its binding or its subsetters, and a `derived refers` from its opposite or its pattern. So a `Shelf` has exactly two items:
 
 ```oxsts
 class Item
@@ -42,6 +42,8 @@ class Shelf {
   contains second: Item subsets items
 }
 ```
+
+Once the instances exist, the compiler evaluates the [patterns](../reference/classes-and-behaviour/patterns.md): a match of an error predicate fails the compilation, and each feature derived by a pattern gets its instances.
 
 ## Inlining
 
