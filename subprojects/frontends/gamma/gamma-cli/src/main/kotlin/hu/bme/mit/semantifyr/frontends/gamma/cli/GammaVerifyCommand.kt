@@ -28,16 +28,14 @@ import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationCase
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.portfolios.Portfolios
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 
 class GammaVerifyCommand(
     private val gammaInjector: Injector,
     private val oxstsInjector: Injector,
+    private val verifierFactory: SemantifyrVerifierFactory,
 ) : SuspendingCliktCommand("verify") {
     private val logger by loggerFactory()
-
-    internal var portfolios: List<VerificationPortfolio> = Portfolios.all
 
     override val printHelpOnEmptyArgs = true
 
@@ -53,9 +51,7 @@ class GammaVerifyCommand(
         .path(mustExist = true, canBeFile = false)
         .help("The directory whose Gamma files, in it and below it, the model's imports resolve in; by default the Gamma files of the model's own directory, and none below it.")
 
-    private val backendOptions by BackendOptionGroup {
-        portfolios
-    }
+    private val backendOptions by BackendOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -80,6 +76,7 @@ class GammaVerifyCommand(
         val frontend = GammaFrontend.builder()
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)
+            .verifierFactory(verifierFactory)
             .portfolio(portfolio)
             .environment(backendOptions.resolved)
             .timeout(backendOptions.timeout)

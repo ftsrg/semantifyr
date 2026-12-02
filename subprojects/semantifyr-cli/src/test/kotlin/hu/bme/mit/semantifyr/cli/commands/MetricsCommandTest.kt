@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.cli.SMOKE_CASE
 import hu.bme.mit.semantifyr.cli.common.MetricsLine
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
+import hu.bme.mit.semantifyr.cli.common.assumeDefaultPortfolioAvailable
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.cli.runCli
@@ -44,8 +45,9 @@ class MetricsCommandTest {
     @ParameterizedTest
     @ValueSource(strings = ["all", "none"])
     suspend fun `the json sizes are the ones report json records`(optimization: String, @TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
-        val verify = runCli("verify", "--json", "--optimization", optimization, "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val verify = runCli("verify", "--json", "--optimization", optimization, "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
         val report = Path(jsonLines<VerifyOutcomeLine>(verify.stdout).single().report)
         val compilation = Json.decodeFromString<VerificationReport>(report.readText()).result.metrics.verifier.compilation
 

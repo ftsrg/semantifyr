@@ -8,10 +8,12 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 
 import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.cli.common.FakePortfolioVerifierFactory
 import hu.bme.mit.semantifyr.cli.common.execute
+import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.frontends.gamma.lang.GammaStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
-import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.io.path.Path
 
@@ -28,10 +30,9 @@ private val oxstsInjector by lazy {
 
 suspend fun runGammaCli(
     vararg arguments: String,
-    portfolios: List<VerificationPortfolio> = Portfolios.all,
+    portfolio: VerificationPortfolio = fakePortfolio("fixed", VerificationVerdict.Passed),
 ): CliktCommandTestResult {
-    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector)
-    command.registeredSubcommands().filterIsInstance<GammaVerifyCommand>().single().portfolios = portfolios
+    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector, FakePortfolioVerifierFactory(oxstsInjector, portfolio))
     return command.test(arguments.toList()) {
         command.execute(it)
     }

@@ -8,10 +8,13 @@ package hu.bme.mit.semantifyr.cli
 
 import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
-import hu.bme.mit.semantifyr.cli.commands.VerifyCommand
+import com.google.inject.AbstractModule
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.cli.common.FakePortfolioVerifierFactory
 import hu.bme.mit.semantifyr.cli.common.execute
+import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
-import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.resource.FileExtensionProvider
 import kotlin.io.path.Path
@@ -31,10 +34,16 @@ val oxstsExtensions by lazy {
 
 suspend fun runCli(
     vararg arguments: String,
-    portfolios: List<VerificationPortfolio> = Portfolios.all,
+    portfolio: VerificationPortfolio = fakePortfolio("fixed", VerificationVerdict.Passed),
 ): CliktCommandTestResult {
-    val command = injector.getInstance(SemantifyrCommand::class.java)
-    command.registeredSubcommands().filterIsInstance<VerifyCommand>().single().portfolios = portfolios
+    val child = injector.createChildInjector(
+        object : AbstractModule() {
+            override fun configure() {
+                bind(SemantifyrVerifierFactory::class.java).toInstance(FakePortfolioVerifierFactory(injector, portfolio))
+            }
+        },
+    )
+    val command = child.getInstance(SemantifyrCommand::class.java)
     return command.test(arguments.toList()) {
         command.execute(it)
     }

@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.cli.common.options
 import com.github.ajalt.clikt.parameters.groups.OptionGroup
 import com.github.ajalt.clikt.parameters.options.convert
 import com.github.ajalt.clikt.parameters.options.default
-import com.github.ajalt.clikt.parameters.options.defaultLazy
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
@@ -33,7 +32,6 @@ import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.io.IOException
 import java.nio.file.Files
 import kotlin.io.path.createDirectories
@@ -138,28 +136,21 @@ enum class ThetaExecutor {
     Docker,
 }
 
-class BackendOptionGroup(
-    private val portfolios: () -> List<VerificationPortfolio>,
-) : OptionGroup("Backend options") {
+class BackendOptionGroup : OptionGroup("Backend options") {
     val portfolio by option("--portfolio")
         .convert("id") { id ->
-            val portfolios = portfolios()
-            portfolios.firstOrNull {
+            Portfolios.all.firstOrNull {
                 it.id == id
             } ?: fail(
                 context.localization.invalidChoice(
                     id,
-                    portfolios.map {
+                    Portfolios.all.map {
                         it.id
                     },
                 ),
             )
         }
-        .defaultLazy(defaultForHelp = Portfolios.Default.id) {
-            portfolios().first {
-                it.id == Portfolios.Default.id
-            }
-        }
+        .default(Portfolios.Default, defaultForHelp = Portfolios.Default.id)
         .help("The portfolio, the strategy for the backend runs; the portfolios command lists them.")
 
     val thetaExecutor by option("--theta-executor")

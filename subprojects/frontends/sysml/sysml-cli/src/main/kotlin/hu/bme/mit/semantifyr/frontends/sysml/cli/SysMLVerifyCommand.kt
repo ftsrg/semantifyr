@@ -31,9 +31,8 @@ import hu.bme.mit.semantifyr.frontends.sysml.SysMLv2Frontend
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.resource.FileExtensionProvider
 
 class SysMLVerifyCommand @Inject constructor(
@@ -41,10 +40,9 @@ class SysMLVerifyCommand @Inject constructor(
     private val injector: Injector,
     private val fileExtensionProvider: FileExtensionProvider,
     private val compiler: SysMLv2Compiler,
+    private val verifierFactory: SemantifyrVerifierFactory,
 ) : SuspendingCliktCommand("verify") {
     private val logger by loggerFactory()
-
-    internal var portfolios: List<VerificationPortfolio> = Portfolios.all
 
     override val printHelpOnEmptyArgs = true
 
@@ -58,9 +56,7 @@ class SysMLVerifyCommand @Inject constructor(
         .help("A library in the Semantifyr Language added to the bundled SysML v2 library, repeatable.")
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
-    private val backendOptions by BackendOptionGroup {
-        portfolios
-    }
+    private val backendOptions by BackendOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -88,6 +84,7 @@ class SysMLVerifyCommand @Inject constructor(
                 .compiler(compiler)
                 .additionalLibraryPaths(libraries)
                 .injector(injector)
+                .verifierFactory(verifierFactory)
                 .portfolio(portfolio)
                 .environment(backendOptions.resolved)
                 .timeout(backendOptions.timeout)

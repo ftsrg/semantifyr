@@ -18,6 +18,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.GammaStandaloneSetup
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.reader.GammaReader
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import java.nio.file.Path
 
 internal fun checkGammaModel(model: Path) {
@@ -32,11 +33,12 @@ internal fun checkGammaModel(model: Path) {
 class SemantifyrGammaCommand(
     gammaInjector: Injector,
     oxstsInjector: Injector,
+    verifierFactory: SemantifyrVerifierFactory,
 ) : RootCommand(
     "semantifyr-gamma",
     "Verify Gamma models with Semantifyr, a framework to support the declarative definition of engineering model semantics.",
     listOf(
-        GammaVerifyCommand(gammaInjector, oxstsInjector),
+        GammaVerifyCommand(gammaInjector, oxstsInjector, verifierFactory),
         GammaCompileCommand(gammaInjector, oxstsInjector),
         PortfoliosCommand(),
     ),
@@ -57,7 +59,7 @@ internal fun readGammaModel(
 suspend fun main(arguments: Array<String>) {
     val gammaInjector = GammaStandaloneSetup().createInjectorAndDoEMFRegistration()
     val oxstsInjector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
-    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector)
+    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector, oxstsInjector.getInstance(SemantifyrVerifierFactory::class.java))
     CommandLineParser.main(command) {
         command.execute(arguments.asList())
     }
