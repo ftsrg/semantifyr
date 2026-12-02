@@ -10,7 +10,7 @@ import { describe, expect } from 'vitest'
 import { CAN_LIGHT, NEVER_LIT } from './fake/defaults'
 import { gate, Held } from './gate'
 import { casesListed, results, servedExample, statesOf, test, titleOf } from './harness'
-import { misfits, expectTheme } from './layout'
+import { misfits, THEMES, type Theme } from './layout'
 
 const PHONE = { width: 390, height: 844, touch: true }
 const TABLET = { width: 1024, height: 768, touch: true }
@@ -157,8 +157,12 @@ describe('touch input', () => {
 })
 
 // the phone fills the viewport with one pane, its bar inside it, and the views of a trace and the lines of each editor fit its width
-async function phoneMisfits(page: Page, inView: readonly string[] = []): Promise<string[]> {
-  const found = await misfits(page, {
+async function phoneMisfits(page: Page, theme: Theme, inView: readonly string[] = []): Promise<string[]> {
+  const found = await misfits(page, theme, {
+    surfaces: [
+      'body',
+      '.monaco-editor',
+    ],
     inView: [
       '.phone-bottom',
       ...inView,
@@ -199,15 +203,12 @@ async function phoneMisfits(page: Page, inView: readonly string[] = []): Promise
   ]
 }
 
-async function expectPhoneFits(page: Page): Promise<void> {
-  expect(await phoneMisfits(page)).toEqual([])
+async function expectPhoneFits(page: Page, theme: Theme): Promise<void> {
+  expect(await phoneMisfits(page, theme)).toEqual([])
 }
 
 describe('the phone\'s layout', () => {
-  for (const theme of [
-    'light',
-    'dark',
-  ] as const) {
+  for (const theme of THEMES) {
     test(`lays out each pane through a run, its trace's views, the menu and the chooser in the ${theme} theme`, async ({ ui }) => {
       const discovery = gate()
       const diagnostics = gate()
@@ -232,20 +233,16 @@ describe('the phone\'s layout', () => {
       }
       await ready(page)
 
-      await expectTheme(page, theme, [
-        'body',
-        '.monaco-editor',
-      ])
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       await phone(page).tab('Results').click()
       await shown('.phone-init-step.is-current', 2)
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       await phone(page).verify.click()
       await shown('.phone-init-pressed')
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       discovery.open()
       await shown('.phone-case.status-queued', 2)
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       diagnostics.open()
       await expect.poll(() => {
         return queue.started.length
@@ -254,7 +251,7 @@ describe('the phone\'s layout', () => {
       await expect.poll(async () => {
         return statesOf(rows, 'status-')
       }).toEqual(['running', 'queued'])
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       queue.open(CAN_LIGHT)
       ui.backend.answer('queue', () => {})
       verification.open(NEVER_LIT, CAN_LIGHT)
@@ -262,7 +259,7 @@ describe('the phone\'s layout', () => {
         return statesOf(rows, 'status-')
       }).toEqual(['failed', 'passed'])
       await shown('.phone-tab .tab-dot.status-failed')
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       await page.locator('.phone-case.status-failed').click()
       await expect.poll(async () => {
         return phone(page).shell.getAttribute('data-pane')
@@ -277,22 +274,22 @@ describe('the phone\'s layout', () => {
           return page.locator(content).count()
         }, { message: content, timeout: 30_000 }).toBeGreaterThan(0)
         await expect.poll(async () => {
-          return phoneMisfits(page, [
+          return phoneMisfits(page, theme, [
             '.trace-views .segmented-option',
           ])
         }, { message: `the ${view} view` }).toEqual([])
       }
       await page.getByRole('button', { name: 'Menu' }).click()
       await shown('.sheet-bottom')
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       await page.locator('.sheet-bottom .sheet-item', { hasText: /^Verification/ }).click()
       await shown('.portfolio-choice', 4)
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
       await page.keyboard.press('Escape')
       await shown('.sheet-bottom', 0)
       await page.getByRole('button', { name: 'Choose a model' }).click()
       await shown('.sheet-full .chooser-item.is-current')
-      await expectPhoneFits(page)
+      await expectPhoneFits(page, theme)
     })
   }
 })

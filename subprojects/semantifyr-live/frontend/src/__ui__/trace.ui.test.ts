@@ -10,7 +10,7 @@ import { describe, expect } from 'vitest'
 
 import { CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
-import { expectFits, expectTheme, type Bounds } from './layout'
+import { expectFits, THEMES, type Bounds, type Theme } from './layout'
 
 // a Gamma run writes the case's Gamma trace beside its witness
 function withGammaTrace(stated: StatedCase): StatedCase {
@@ -51,8 +51,8 @@ const VIEW_CONTENT: Readonly<Record<string, string>> = {
 }
 
 // verifies every case and waits for the trace of the case selected after the run
-async function traced(ui: Ui, address: string): Promise<Page> {
-  const page = await ui.open(address)
+async function traced(ui: Ui, address: string, theme: Theme = 'light'): Promise<Page> {
+  const page = await ui.open(address, { colorScheme: theme })
   await casesListed(page)
   await results(page).verifyAll.click()
   await expect.poll(async () => {
@@ -321,7 +321,13 @@ function callsIn(calls: readonly ReportCall[]): number {
   }, 0)
 }
 
+const SURFACES = [
+  'body',
+  '.monaco-editor',
+]
+
 const TRACE_AREA: Bounds = {
+  surfaces: SURFACES,
   inView: [
     '.case-trace',
   ],
@@ -334,10 +340,7 @@ const TRACE_AREA: Bounds = {
 }
 
 describe('the layout of a trace', () => {
-  for (const theme of [
-    'light',
-    'dark',
-  ] as const) {
+  for (const theme of THEMES) {
     test(`lays out each view of a recorded, timed trace in the results column, and a trace without calls, in the ${theme} theme`, async ({ ui }) => {
       const [neverLit, canLight] = LAMP_CASES
       ui.backend.cases = [
@@ -351,18 +354,14 @@ describe('the layout of a trace', () => {
         return caseTrace(page).locator('[data-testid="trace-steps"] .step').count()
       }).toBe(RECORDED.states.length)
 
-      await expectTheme(page, theme, [
-        'body',
-        '.monaco-editor',
-      ])
       expect(await caseTrace(page).locator('.step.is-final.status-failed').count()).toBe(1)
-      await expectFits(page, TRACE_AREA)
+      await expectFits(page, theme, TRACE_AREA)
       await caseTrace(page).locator('.step-toggle').nth(1).click()
       await expect.poll(async () => {
         return caseTrace(page).locator('.step.is-open .step-variable').count()
       }).toBe(RECORDED.variables.length)
       expect(await caseTrace(page).locator('.step.is-open .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
-      await expectFits(page, TRACE_AREA)
+      await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'calls')
       expect(await page.evaluate(() => {
         const found: string[] = []
@@ -389,12 +388,12 @@ describe('the layout of a trace', () => {
       expect(await caseTrace(page).locator('.call-arrow.from-environment').count(), 'the environment calls the root in every step').toBe(await caseTrace(page).locator('.band').count())
       expect(await caseTrace(page).locator('.call-arrow:not(.from-environment)').count(), 'an arrow for every recorded call').toBe(callsIn(RECORDED_CALLS.flat()))
       expect(await caseTrace(page).locator('[data-testid=calls-elapsed]').count(), 'the time of every step').toBe(ELAPSED.length)
-      await expectFits(page, TRACE_AREA)
+      await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'witness')
       expect(await caseTrace(page).locator('.trace-editor').evaluate((traceEditor) => {
         return traceEditor.querySelector('.view-lines')!.scrollWidth <= traceEditor.clientWidth
       }), 'the trace text wraps').toBe(true)
-      await expectFits(page, TRACE_AREA)
+      await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'calls')
       await results(page).row(CAN_LIGHT).click()
 
@@ -402,46 +401,49 @@ describe('the layout of a trace', () => {
         return caseTrace(page).locator('[data-testid=trace-no-calls]').count()
       }).toBe(1)
       expect(await caseTrace(page).locator('.calls').count()).toBe(0)
-      await expectFits(page, TRACE_AREA)
+      await expectFits(page, theme, TRACE_AREA)
     })
   }
 })
 
-describe('the layout of the documents menu', () => {
-  test('holds the long list of the SysML library files in a scroller inside the viewport, each name inside it, and opens the witness of the selected case', async ({ ui }) => {
-    ui.backend.cases = SYSML_CASES
-    const page = await traced(ui, '/sysml/level-crossing')
+for (const theme of THEMES) {
+  describe(`the layout of the documents menu in the ${theme} theme`, () => {
+    test('holds the long list of the SysML library files in a scroller inside the viewport, each name inside it, and opens the witness of the selected case', async ({ ui }) => {
+      ui.backend.cases = SYSML_CASES
+      const page = await traced(ui, '/sysml/level-crossing', theme)
 
-    await page.getByRole('button', { name: 'Read-only documents' }).click()
+      await page.getByRole('button', { name: 'Read-only documents' }).click()
 
-    await expect.poll(async () => {
-      return page.locator('.documents-menu .menu-item-detail').count()
-    }).toBeGreaterThan(10)
-    expect(await page.evaluate(() => {
-      const found: string[] = []
-      const menu = document.querySelector('.documents-menu')!.getBoundingClientRect()
-      const list = document.querySelector('.documents-list')!
-      if (list.scrollHeight <= list.clientHeight) {
-        found.push('the list does not scroll inside the menu')
-      }
-      for (const detail of document.querySelectorAll<HTMLElement>('.documents-menu .menu-item-detail')) {
-        if (detail.getBoundingClientRect().right > menu.right) {
-          found.push(`${detail.innerText} runs out of the menu`)
+      await expect.poll(async () => {
+        return page.locator('.documents-menu .menu-item-detail').count()
+      }).toBeGreaterThan(10)
+      expect(await page.evaluate(() => {
+        const found: string[] = []
+        const menu = document.querySelector('.documents-menu')!.getBoundingClientRect()
+        const list = document.querySelector('.documents-list')!
+        if (list.scrollHeight <= list.clientHeight) {
+          found.push('the list does not scroll inside the menu')
         }
-      }
-      return found
-    })).toEqual([])
-    await expectFits(page, {
-      inView: [
-        '.documents-menu',
-      ],
+        for (const detail of document.querySelectorAll<HTMLElement>('.documents-menu .menu-item-detail')) {
+          if (detail.getBoundingClientRect().right > menu.right) {
+            found.push(`${detail.innerText} runs out of the menu`)
+          }
+        }
+        return found
+      })).toEqual([])
+      await expectFits(page, theme, {
+        surfaces: SURFACES,
+        inView: [
+          '.documents-menu',
+        ],
+      })
+      await page.locator('.documents-menu [data-document=witness]').click()
+      await expect.poll(async () => {
+        return editor(page).selectedTab.innerText()
+      }).toMatch(/\.witness\.semantifyr$/)
+      await expect.poll(async () => {
+        return (await editor(page).lines.innerText()).replaceAll('\u00a0', ' ')
+      }, { timeout: 30_000 }).toContain('witness of')
     })
-    await page.locator('.documents-menu [data-document=witness]').click()
-    await expect.poll(async () => {
-      return editor(page).selectedTab.innerText()
-    }).toMatch(/\.witness\.semantifyr$/)
-    await expect.poll(async () => {
-      return (await editor(page).lines.innerText()).replaceAll('\u00a0', ' ')
-    }, { timeout: 30_000 }).toContain('witness of')
   })
-})
+}

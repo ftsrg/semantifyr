@@ -7,17 +7,24 @@
 import type { Frame, Page } from 'playwright'
 import { expect } from 'vitest'
 
-export type Theme = 'light' | 'dark'
+export const THEMES = [
+  'light',
+  'dark',
+] as const
+
+export type Theme = typeof THEMES[number]
 
 export interface Bounds {
+  // elements drawn opaque, dark in the dark theme and light in the light one; the body if none are named
+  surfaces?: readonly string[]
   // elements that lie wholly inside the viewport
   inView?: readonly string[]
   // elements whose content is not cut
   whole?: readonly string[]
 }
 
-// what does not fit once the page stopped moving: the document scrolling sideways, an element outside the viewport, a cut text
-export async function misfits(page: Page | Frame, bounds: Bounds = {}): Promise<string[]> {
+// what does not fit once the page stopped moving: a surface not in the theme, the document scrolling sideways, an element outside the viewport, a cut text
+export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds = {}): Promise<string[]> {
   await expect.poll(async () => {
     return page.evaluate(() => {
       return document.getAnimations().filter((animation) => {
@@ -25,8 +32,20 @@ export async function misfits(page: Page | Frame, bounds: Bounds = {}): Promise<
       }).length
     })
   }, { message: 'animations still moving' }).toBe(0)
-  return page.evaluate(({ inView, whole }) => {
+  return page.evaluate(({ dark, surfaces, inView, whole }) => {
     const found: string[] = []
+    for (const selector of surfaces) {
+      const element = document.querySelector(selector)
+      if (element === null) {
+        found.push(`no ${selector}`)
+        continue
+      }
+      const [red = 0, green = 0, blue = 0, alpha = 1] = (getComputedStyle(element).backgroundColor.match(/[\d.]+/g) ?? []).map(Number)
+      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
+      if (alpha < 1 || (dark ? luminance > 0.25 : luminance < 0.75)) {
+        found.push(`${selector} is not drawn in the ${dark ? 'dark' : 'light'} theme: ${getComputedStyle(element).backgroundColor}`)
+      }
+    }
     const root = document.documentElement
     if (root.scrollWidth > root.clientWidth) {
       found.push(`the page scrolls sideways by ${root.scrollWidth - root.clientWidth} px`)
@@ -51,29 +70,9 @@ export async function misfits(page: Page | Frame, bounds: Bounds = {}): Promise<
       }
     }
     return found
-  }, { inView: bounds.inView ?? [], whole: bounds.whole ?? [] })
+  }, { dark: theme === 'dark', surfaces: bounds.surfaces ?? ['body'], inView: bounds.inView ?? [], whole: bounds.whole ?? [] })
 }
 
-export async function expectFits(page: Page | Frame, bounds: Bounds = {}): Promise<void> {
-  expect(await misfits(page, bounds)).toEqual([])
-}
-
-// each surface is drawn opaque, dark in the dark theme and light in the light one
-export async function expectTheme(page: Page | Frame, theme: Theme, surfaces: readonly string[]): Promise<void> {
-  const shades = await page.evaluate((selectors) => {
-    return selectors.map((selector) => {
-      const element = document.querySelector(selector)
-      if (element === null) {
-        return `no ${selector}`
-      }
-      const [red = 0, green = 0, blue = 0, alpha = 1] = (getComputedStyle(element).backgroundColor.match(/[\d.]+/g) ?? []).map(Number)
-      return alpha < 1 ? `${selector} is not opaque` : (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
-    })
-  }, surfaces)
-  const wrong = shades.filter((shade) => {
-    return typeof shade === 'string' || (theme === 'dark' ? shade > 0.25 : shade < 0.75)
-  }).map((shade) => {
-    return String(shade)
-  })
-  expect(wrong, `the ${theme} theme over ${surfaces.join(', ')}: ${shades.join(', ')}`).toEqual([])
+export async function expectFits(page: Page | Frame, theme: Theme, bounds: Bounds = {}): Promise<void> {
+  expect(await misfits(page, theme, bounds)).toEqual([])
 }

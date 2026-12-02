@@ -11,7 +11,7 @@ import type { AdminConfigResponse, AdminStatusResponse } from '../lib/api/types'
 import { fakeSession } from '../__tests__/fixtures/sessions'
 import type { RestAnswer } from './fake/backend'
 import { test, type Ui } from './harness'
-import { expectFits, expectTheme, type Bounds } from './layout'
+import { expectFits, THEMES, type Bounds } from './layout'
 
 const CONFIG: AdminConfigResponse = {
   server: {
@@ -171,70 +171,64 @@ const ADMIN: Bounds = {
   ],
 }
 
-describe('the admin page\'s layout', () => {
-  for (const theme of [
-    'light',
-    'dark',
-  ] as const) {
-    test(`lays out the sessions, an open one, a filter with and without matches and a paused refresh in the ${theme} theme`, async ({ ui }) => {
+for (const theme of THEMES) {
+  describe(`the admin page's layout in the ${theme} theme`, () => {
+    test('lays out the sessions, an open one, a filter with and without matches and a paused refresh', async ({ ui }) => {
       serveAdmin(ui)
       const page = await ui.open('/admin', { colorScheme: theme })
       await expect.poll(async () => {
         return sessionRows(page).count()
       }).toBe(status().sessions.length)
 
-      await expectTheme(page, theme, [
-        'body',
-      ])
-      await expectFits(page, ADMIN)
+      await expectFits(page, theme, ADMIN)
       await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
       await expect.poll(async () => {
         return page.locator('.admin-session.is-open').count()
       }).toBe(1)
-      await expectFits(page, ADMIN)
+      await expectFits(page, theme, ADMIN)
       await page.getByLabel('Filter sessions').fill('gamma')
       await expect.poll(async () => {
         return sessionRows(page).count()
       }).toBe(1)
-      await expectFits(page, ADMIN)
+      await expectFits(page, theme, ADMIN)
       await page.getByLabel('Filter sessions').fill('nothing here')
       await expect.poll(async () => {
         return page.getByTestId('sessions-unmatched').count()
       }).toBe(1)
-      await expectFits(page, ADMIN)
+      await expectFits(page, theme, ADMIN)
       await page.getByRole('button', { name: 'Pause auto-refresh' }).click()
       await expect.poll(async () => {
         return page.getByRole('button', { name: 'Resume auto-refresh' }).count()
       }).toBe(1)
-      await expectFits(page, ADMIN)
+      await expectFits(page, theme, ADMIN)
     })
-  }
 
-  test('lays out a server without sessions', async ({ ui }) => {
-    serveAdmin(ui)
-    ui.backend.rest('GET /api/admin/status', () => {
-      return { status: 200, body: { ...status(), sessions: [] } }
+    test('lays out a server without sessions', async ({ ui }) => {
+      serveAdmin(ui)
+      ui.backend.rest('GET /api/admin/status', () => {
+        return { status: 200, body: { ...status(), sessions: [] } }
+      })
+      const page = await ui.open('/admin', { colorScheme: theme })
+
+      await expect.poll(async () => {
+        return page.getByTestId('sessions-empty').count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
     })
-    const page = await ui.open('/admin')
 
-    await expect.poll(async () => {
-      return page.getByTestId('sessions-empty').count()
-    }).toBe(1)
-    await expectFits(page, ADMIN)
+    test('lays out an open session at a tablet\'s width', async ({ ui }) => {
+      serveAdmin(ui)
+      const page = await ui.open('/admin', { width: 768, height: 1024, colorScheme: theme })
+      await expect.poll(async () => {
+        return sessionRows(page).count()
+      }).toBe(status().sessions.length)
+
+      await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
+
+      await expect.poll(async () => {
+        return page.locator('.admin-session.is-open .admin-verifications').count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+    })
   })
-
-  test('lays out an open session at a tablet\'s width', async ({ ui }) => {
-    serveAdmin(ui)
-    const page = await ui.open('/admin', { width: 768, height: 1024 })
-    await expect.poll(async () => {
-      return sessionRows(page).count()
-    }).toBe(status().sessions.length)
-
-    await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
-
-    await expect.poll(async () => {
-      return page.locator('.admin-session.is-open .admin-verifications').count()
-    }).toBe(1)
-    await expectFits(page, ADMIN)
-  })
-})
+}
