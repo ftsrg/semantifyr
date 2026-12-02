@@ -42,14 +42,12 @@ import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.EcoreUtil2;
 
-// the types of a clause's variables and the bindings of its literals, for the validator and the compiler alike
 public class PatternClauses {
 
     public static final String ANONYMOUS = "_";
 
     public record Problem(EObject object, String message) {}
 
-    // an assignment binds the variable side of an equality to the value of its other side
     public record Analysis(
             Map<String, PatternType> types,
             Set<String> bound,
@@ -63,7 +61,6 @@ public class PatternClauses {
         return EcoreUtil2.getContainerOfType(object, PatternDefinition.class);
     }
 
-    // an atom standing alone or aggregated is a call of a relation, one inside a term reads a value
     public static boolean isTerm(PatternAtom atom) {
         return !(atom.eContainer() instanceof Conjunction)
                 && atom.eContainingFeature() != OxstsPackage.Literals.PATTERN_AGGREGATION__ATOM;
@@ -73,7 +70,6 @@ public class PatternClauses {
         return expression instanceof PatternConstant constant && constant.getValue() instanceof LiteralNothing;
     }
 
-    // `f(x) == nothing` is the negative call of f's relation, `f(x) != nothing` the positive one
     public static PatternAtom absenceTestOrNull(PatternComparison comparison) {
         if (comparison.getOp() != ComparisonOp.EQ && comparison.getOp() != ComparisonOp.NOT_EQ) {
             return null;
@@ -91,7 +87,7 @@ public class PatternClauses {
         return analyze(clause, inputsOf(definitionOf(clause)), new HashSet<>());
     }
 
-    // a data parameter a clause does not bind is an input every call gives; a cycle of calls is refused elsewhere
+    // a cycle of calls is refused elsewhere
     public Set<String> inputsOf(PatternDefinition definition) {
         return inputsOf(definition, new HashSet<>());
     }
@@ -116,7 +112,6 @@ public class PatternClauses {
         return inputs;
     }
 
-    // the arguments a call gives to its callee's inputs, which the call itself does not bind
     public List<PatternVariable> inputArgumentsOf(PatternAtom atom) {
         return inputArgumentsOf(atom, new HashSet<>());
     }
@@ -179,7 +174,6 @@ public class PatternClauses {
         return new Analysis(types, bound, assignments, problems);
     }
 
-    // the columns an atom's arguments fill: a relation's, or a value's holder
     public List<PatternType> columnsOrNull(PatternAtom atom) {
         var symbol = atom.getSymbol();
         if (symbol == null || symbol.eIsProxy()) {
@@ -257,7 +251,6 @@ public class PatternClauses {
         }
     }
 
-    // a data variable bound nowhere else takes the value of the other side, an instance variable the other's instance
     private boolean bindThroughEquality(
             PatternComparison comparison,
             Map<String, PatternType> types,

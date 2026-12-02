@@ -31,7 +31,6 @@ private val nameMapFormat = Json {
     ignoreUnknownKeys = true
 }
 
-// a library error is located on the declaration the mapper emitted, which the name map traces to its SysML element
 class SysMLElementLocations(
     private val sourcePath: Path,
     nameMapPath: Path,
@@ -59,7 +58,7 @@ class SysMLElementLocations(
         return PatternViolationException(violations)
     }
 
-    // the mapper's path of a declaration: its class, then the features it is nested in
+    // the path the mapper writes in the name map
     private fun oxstsPathOf(location: EObject): String? {
         val names = ArrayDeque<String>()
         var current: EObject? = location

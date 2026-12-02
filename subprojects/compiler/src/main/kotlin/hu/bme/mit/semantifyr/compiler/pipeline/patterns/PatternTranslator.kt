@@ -61,20 +61,17 @@ import tools.refinery.logic.term.comparable.NotEqTerm
 import tools.refinery.logic.term.real.RealTerms
 import java.math.BigInteger
 
-// a definition becomes one Dnf, a clause one Dnf clause per kind of value its `any`-typed reads may hold
 class PatternTranslator(
     private val symbols: InstanceModelSymbols,
     private val patternTypes: PatternTypes,
     private val patternClauses: PatternClauses,
 ) {
 
-    // a division check matches where the clause of the division holds and its divisor is zero
     class DivisionCheck(
         val division: PatternArithmetic,
         val query: RelationalQuery,
     )
 
-    // the matches of a definition: its instance columns, and the data values of each as rows
     class Enumeration(
         val parameters: List<PatternTypes.Parameter>,
         val nodeQuery: RelationalQuery?,
@@ -123,7 +120,6 @@ class PatternTranslator(
             it.query
         }
 
-    // the matches of a definition whose inputs take the given values, over its other parameters
     fun enumerate(
         definition: PatternDefinition,
         inputs: Map<String, Any> = emptyMap(),
@@ -170,7 +166,6 @@ class PatternTranslator(
             .build()
     }
 
-    // the data columns of a definition's matches, collected per tuple of its instance columns
     private fun rowsOf(
         definition: PatternDefinition,
         dnf: Dnf,
@@ -263,7 +258,6 @@ class PatternTranslator(
         return Variable.of(name, InstanceModelSymbols.valueClassOf(type.kind()))
     }
 
-    // the reads of `any`-typed features that bind or compute a value, each of which holds one concrete kind per variant
     private fun anyReadsOf(clause: Conjunction): List<PatternAtom> {
         return EcoreUtil2.getAllContentsOfType(clause, PatternAtom::class.java).filter { atom ->
             val feature = atom.symbol as? FeatureDeclaration ?: return@filter false
@@ -301,7 +295,6 @@ class PatternTranslator(
         val variables: MutableMap<String, Variable>,
     ) {
 
-        // a variable bound by an `any`-typed read holds that read's kind in the variant
         private val variantKinds: Map<String, Kind> = buildMap {
             for ((atom, kind) in variant) {
                 if (!PatternClauses.isTerm(atom) && atom.eContainer() !is PatternComparison) {
@@ -418,7 +411,7 @@ class PatternTranslator(
         }
     }
 
-    // a relation call; a negated read of an `any`-typed feature fails for every kind its value may hold
+    // a negated read of an `any`-typed feature fails for every kind its value may hold
     private fun callsOf(
         atom: PatternAtom,
         context: ClauseContext,
@@ -523,7 +516,6 @@ class PatternTranslator(
         return literals
     }
 
-    // `f(x) == nothing` holds where f has no value of any kind, `f(x) != nothing` where it has one
     private fun absenceTestOf(
         atom: PatternAtom,
         absent: Boolean,
@@ -590,7 +582,6 @@ class PatternTranslator(
         }
     }
 
-    // the value of a data feature is a function of its holder, absent when the feature holds nothing
     private fun readValue(
         atom: PatternAtom,
         context: ClauseContext,
@@ -645,7 +636,6 @@ class PatternTranslator(
         return result
     }
 
-    // the aggregated values are those of a query over the aggregated call's variables, an outer one shared, an inner one quantified
     private fun translateAggregation(
         aggregation: PatternAggregation,
         context: ClauseContext,
@@ -720,7 +710,6 @@ class PatternTranslator(
         return Variable.of(variable.name)
     }
 
-    // the names an aggregation shares with the rest of its clause are bound there
     private fun sharedNamesOf(aggregation: PatternAggregation): Set<String> {
         val clause = EcoreUtil2.getContainerOfType(aggregation, Conjunction::class.java)
         val inside = EcoreUtil2.getAllContentsOfType(aggregation, PatternVariable::class.java).toSet()

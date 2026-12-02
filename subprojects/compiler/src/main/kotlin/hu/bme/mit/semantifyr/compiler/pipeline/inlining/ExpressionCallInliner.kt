@@ -46,7 +46,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordLiteral
@@ -274,9 +273,9 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression) {
-        if ((expression.primary as? ElementReference)?.element is PatternDeclaration) {
-            val holds = compileTimeExpressionEvaluatorProvider.getEvaluator(instance).evaluateBoolean(expression)
-            replace(expression, OxstsFactory.createLiteralBoolean(holds))
+        val folded = expressionCallExpander.foldCompileTimeCallOrNull(expression, instance)
+        if (folded != null) {
+            replace(expression, folded)
             compilationArtifactManager.commitStep(CompilationPass.ExpressionCallInlining)
             return
         }

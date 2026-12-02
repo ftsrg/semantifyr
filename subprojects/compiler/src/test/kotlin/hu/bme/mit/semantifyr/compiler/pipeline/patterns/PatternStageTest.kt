@@ -802,8 +802,9 @@ class PatternStageTest : InliningTestBase() {
         pattern: PatternDeclaration,
     ): List<String> {
         return prepare(caseClass, OptimizationConfig.NONE) { prepared ->
-            val result = prepared.compilationInjector.getInstance(PatternEvaluator::class.java).evaluate(prepared.context.instanceTree, listOf(pattern))
-            result.evaluation.matchesOf(pattern).map {
+            val request = PatternMatcher.Request(pattern, emptyMap())
+            val matches = prepared.compilationInjector.getInstance(PatternMatcher::class.java).evaluate(prepared.context.instanceTree, listOf(request))
+            matches.getValue(request).map {
                 it.toString()
             }
         }

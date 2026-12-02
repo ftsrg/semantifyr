@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.eclipse.emf.ecore.EObject;
 
-// what a pattern's variables, parameters and symbols stand for: an instance or one compile-time value
 public class PatternTypes {
 
     public static final String SELF = "self";
@@ -37,7 +36,6 @@ public class PatternTypes {
         ANY,
     }
 
-    // a node's domain is its class, an enumeration value's its enumeration, any other value's its data type
     public record PatternType(Kind kind, DomainDeclaration domain) {
 
         public boolean isNode() {
@@ -134,7 +132,6 @@ public class PatternTypes {
         return type != null && !type.isNode();
     }
 
-    // the holder of a class's feature is an instance of the class, a global feature's the universe no variable names
     public List<PatternType> holderTypes(FeatureDeclaration feature) {
         if (feature.eContainer() instanceof ClassDeclaration owner) {
             return List.of(new PatternType(Kind.NODE, owner));
@@ -142,7 +139,6 @@ public class PatternTypes {
         return List.of();
     }
 
-    // the symbols a call names as a relation, with the types of their columns; null for no relation
     public List<PatternType> relationOrNull(NamedElement symbol) {
         return switch (symbol) {
             case ClassDeclaration classDeclaration -> List.of(new PatternType(Kind.NODE, classDeclaration));
@@ -161,7 +157,6 @@ public class PatternTypes {
         };
     }
 
-    // a data feature is read as a term of its holder, a bool or any one also as a literal holding where it is true
     public List<PatternType> holderOfValueOrNull(NamedElement symbol) {
         if (symbol instanceof FeatureDeclaration feature && isHeld(feature) && isDataFeature(feature)) {
             return holderTypes(feature);
@@ -188,7 +183,6 @@ public class PatternTypes {
         return pattern.eContainer() instanceof ClassDeclaration;
     }
 
-    // a class's error predicate takes `self` first, a derived feature `self` and the feature's name
     public List<Parameter> parametersOf(PatternDefinition definition) {
         var parameters = new ArrayList<Parameter>();
         if (definition instanceof FeatureDeclaration feature) {

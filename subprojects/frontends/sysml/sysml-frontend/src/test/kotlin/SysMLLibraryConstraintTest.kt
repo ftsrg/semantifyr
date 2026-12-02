@@ -27,7 +27,6 @@ import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 
-// the libraries state their assumptions as error predicates of their own
 class SysMLLibraryConstraintTest {
 
     private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()

@@ -195,7 +195,6 @@ object IntegerSumAggregator : StatelessAggregator<BigInteger, BigInteger> {
 
 }
 
-// the data values of a match, in the order of the pattern's data parameters
 data class PatternRow(
     val values: List<Any>,
 )

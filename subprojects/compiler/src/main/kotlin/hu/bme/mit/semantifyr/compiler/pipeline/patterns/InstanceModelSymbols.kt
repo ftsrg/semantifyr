@@ -19,7 +19,6 @@ import tools.refinery.store.representation.AnySymbol
 import tools.refinery.store.representation.Symbol
 import java.math.BigInteger
 
-// a class is a relation over its instances, a feature holding instances a relation from its holder, a data feature a function of its holder per kind of value it holds
 class InstanceModelSymbols(
     private val patternTypes: PatternTypes,
 ) {
@@ -72,7 +71,6 @@ class InstanceModelSymbols(
         }
     }
 
-    // a bool feature called as a literal holds where its value is true
     fun truthViewOf(feature: FeatureDeclaration): FilteredView<Any> {
         return truths.getOrPut(feature) {
             FilteredView(functionViewOf(feature, Kind.BOOL).symbol, "true") {

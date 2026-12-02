@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.expression
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
-import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternResults
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
@@ -24,7 +23,6 @@ class FeatureEvaluator(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val oppositeHandler: OppositeHandler,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
-    private val patternResults: PatternResults,
 ) {
 
     fun evaluateFeature(
@@ -117,10 +115,6 @@ class FeatureEvaluator(
         instance: Instance,
         featureDeclaration: FeatureDeclaration,
     ): ExpressionEvaluation {
-        if (featureDeclaration.bodies.isNotEmpty()) {
-            return InstanceEvaluation(patternResults.valuesOf(featureDeclaration, instance, featureDeclaration))
-        }
-
         val opposite = oppositeHandler.getOppositeFeature(featureDeclaration)
 
         if (opposite == null) {

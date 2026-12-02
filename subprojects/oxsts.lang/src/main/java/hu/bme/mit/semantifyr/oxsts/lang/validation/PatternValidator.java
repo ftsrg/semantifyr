@@ -57,7 +57,6 @@ import org.eclipse.xtext.validation.AbstractDeclarativeValidator;
 import org.eclipse.xtext.validation.Check;
 import org.eclipse.xtext.validation.EValidatorRegistrar;
 
-// Refinery's rules for graph predicates, and the compile-time modality of everything a pattern reads
 @SuppressWarnings("unused") // check functions are used by reflection
 public class PatternValidator extends AbstractDeclarativeValidator {
 
@@ -301,7 +300,6 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
     }
 
-    // a derived feature's values are the instances its pattern matches with `self`, so nothing else gives it values
     @Check
     public void checkPatternDerivedFeature(FeatureDeclaration feature) {
         if (feature.getBodies().isEmpty()) {
@@ -593,7 +591,6 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         }
     }
 
-    // a variable inside an aggregation is quantified by it, any other by the literal it stands in
     private EObject quantifierOf(PatternVariable variable) {
         var aggregation = EcoreUtil2.getContainerOfType(variable, PatternAggregation.class);
         if (aggregation != null) {
@@ -674,7 +671,6 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         return false;
     }
 
-    // outside a pattern a call is a compile-time boolean over compile-time arguments
     @Check
     public void checkPatternCall(CallSuffixExpression call) {
         if (!(calledOrNull(call) instanceof PatternDeclaration pattern)) {

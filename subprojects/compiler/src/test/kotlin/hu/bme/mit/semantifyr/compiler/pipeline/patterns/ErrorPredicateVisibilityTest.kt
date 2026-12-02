@@ -19,7 +19,7 @@ import org.eclipse.xtext.testing.util.ParseHelper
 import org.junit.jupiter.api.Test
 
 @InjectWithOxsts
-class CompilationPackagesTest {
+class ErrorPredicateVisibilityTest {
 
     @Inject
     private lateinit var parseHelper: ParseHelper<OxstsModelPackage>
@@ -28,7 +28,7 @@ class CompilationPackagesTest {
     private lateinit var resourceSetProvider: Provider<XtextResourceSet>
 
     @Inject
-    private lateinit var compilationPackages: CompilationPackages
+    private lateinit var errorPredicateVisibility: ErrorPredicateVisibility
 
     private val sources = listOf(
         """
@@ -68,7 +68,7 @@ class CompilationPackagesTest {
     fun `the case's package reaches the packages of its imports transitively`() {
         val packages = parseAll()
 
-        val visible = compilationPackages.visiblePackageFiles(caseOf(packages), emptySet())
+        val visible = errorPredicateVisibility.visiblePackageFiles(caseOf(packages), emptySet())
 
         assertThat(visible).contains(packages.getValue("test::model"), packages.getValue("test::middle"), packages.getValue("test::deep"))
         assertThat(visible).doesNotContain(packages.getValue("test::classes"), packages.getValue("test::unrelated"))
@@ -79,7 +79,7 @@ class CompilationPackagesTest {
         val packages = parseAll()
         val part = packages.getValue("test::classes").declarations.single() as ClassDeclaration
 
-        val visible = compilationPackages.visiblePackageFiles(caseOf(packages), setOf(part))
+        val visible = errorPredicateVisibility.visiblePackageFiles(caseOf(packages), setOf(part))
 
         assertThat(visible).contains(packages.getValue("test::classes"))
         assertThat(visible).doesNotContain(packages.getValue("test::unrelated"))

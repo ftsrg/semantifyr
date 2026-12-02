@@ -271,7 +271,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.format(patternDeclaration.getAnnotation());
     }
 
-    // the blocks of a body joined by `or`, as the branches of a transition
     protected void formatPatternBodies(PatternDefinition definition, IFormattableDocument document) {
         regionFor(definition).keywords("or").forEach(or -> {
             document.surround(or, this::oneSpace);
@@ -279,7 +278,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         definition.getBodies().forEach(document::format);
     }
 
-    // a block holds one literal a line
     protected void format(Conjunction conjunction, IFormattableDocument document) {
         formatCurlyBrackets(conjunction, document);
         for (var literal : conjunction.getLiterals()) {

@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionE
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.PackageFiles
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
@@ -20,32 +21,33 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.resource.Resource
+import org.eclipse.xtext.EcoreUtil2
 
-// every violation of a compilation fails it as one compile error, each located in the case's package
 class PatternViolationReporter @Inject constructor(
-    private val compilationPackages: CompilationPackages,
-    private val patternResults: PatternResults,
+    private val packageFiles: PackageFiles,
+    private val patternEvaluator: PatternEvaluator,
     private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val inheritanceHandler: InheritanceHandler,
 ) {
 
     fun report(
-        evaluation: PatternEvaluation,
         errorPredicates: List<PatternDeclaration>,
         derivedFeatures: List<FeatureDeclaration>,
         context: InstantiatedCompilationContext,
     ) {
         val caseClass = context.inlinedOxsts.classDeclaration
-        val casePackageResources = compilationPackages.casePackageFiles(caseClass).map {
+        val casePackage = EcoreUtil2.getContainerOfType(caseClass, OxstsModelPackage::class.java)
+        val casePackageResources = packageFiles.filesOf(casePackage).map {
             it.eResource()
         }.toSet()
         val violations = mutableListOf<PatternViolation>()
         for (predicate in errorPredicates) {
-            for (match in evaluation.matchesOf(predicate)) {
+            for (match in patternEvaluator.matchesOf(predicate, predicate)) {
                 val location = locationOf(match.firstInstance, casePackageResources) ?: caseClass
                 violations += PatternViolation(location, "Error predicate '${predicate.name}' matches $match")
             }
@@ -57,7 +59,7 @@ class PatternViolationReporter @Inject constructor(
                 if (owner !in inheritanceHandler.getTransitiveSuperDomains(holder.domain)) {
                     continue
                 }
-                val count = patternResults.valuesOf(feature, holder, feature).size.toLong()
+                val count = patternEvaluator.valuesOf(feature, holder, feature).size.toLong()
                 val range = multiplicityOf(feature, holder)
                 if (count < range.lowerBound || count > range.upperBound) {
                     val location = locationOf(holder, casePackageResources) ?: caseClass
@@ -70,7 +72,6 @@ class PatternViolationReporter @Inject constructor(
         }
     }
 
-    // a multiplicity bound to a feature of the holder is evaluated on the holder
     private fun multiplicityOf(
         feature: FeatureDeclaration,
         holder: Instance,
@@ -96,7 +97,7 @@ class PatternViolationReporter @Inject constructor(
         return "[${range.lowerBound}..$upper]"
     }
 
-    // the declaration nearest the instance that the case's package makes, never one of a library
+    // a library's declaration is no place a user can fix
     private fun locationOf(
         instance: Instance?,
         casePackageResources: Set<Resource>,
