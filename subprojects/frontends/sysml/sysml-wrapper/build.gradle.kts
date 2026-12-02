@@ -22,16 +22,6 @@ dependencies {
     implementation(project(":logging"))
 }
 
-testing {
-    suites {
-        named<JvmTestSuite>("integrationTest") {
-            dependencies {
-                implementation(testFixtures(project(":oxsts.lang")))
-            }
-        }
-    }
-}
-
 val sysmlCommit = "c0c6912208f4f9879f079d6e2154a95967f3fdc8" // feat: construct rows refuse portion part usages and the creation and destruction of parts
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
@@ -140,6 +130,8 @@ val collectExtension = tasks.register<Sync>("collectExtension") {
     into(sysideVsixDirectory)
 }
 
+val languageServerDirectory = sysmlDirectory.dir("packages/syside-languageserver")
+
 val cliBundleDirectory = layout.buildDirectory.dir("cli-bundle")
 
 val bundleCli = tasks.register<Sync>("bundleCli") {
@@ -147,6 +139,9 @@ val bundleCli = tasks.register<Sync>("bundleCli") {
     from(sysmlDirectory.dir("SysML-v2-Release/sysml.library")) {
         include("**/*.sysml")
         include("**/*.kerml")
+        into("sysml.library")
+    }
+    from(languageServerDirectory.file("library/Verification.sysml")) {
         into("sysml.library")
     }
     into(cliBundleDirectory)
@@ -162,8 +157,6 @@ val assembleLanguageServer = tasks.register<PnpmTask>("assembleLanguageServer") 
 
     pnpmCommand = listOf("-r", "assemble")
 }
-
-val languageServerDirectory = sysmlDirectory.dir("packages/syside-languageserver")
 
 val bundleWorker = tasks.register<PnpmTask>("bundleWorker") {
     dependsOn(tasks.pnpmInstall)
