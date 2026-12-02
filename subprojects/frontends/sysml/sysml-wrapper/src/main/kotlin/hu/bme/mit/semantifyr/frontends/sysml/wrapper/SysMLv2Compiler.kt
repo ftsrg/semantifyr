@@ -42,16 +42,26 @@ class SysMLv2Compiler(
         bundleDirectory.resolve("sysml.library")
     }
 
-    fun compile(sourcePath: Path, outputPath: Path): Path {
+    fun compile(
+        sourcePath: Path,
+        workspace: Path,
+        outputPath: Path,
+    ): Path {
         require(Files.isRegularFile(sourcePath)) {
             "SysML v2 source does not exist or is not a regular file: $sourcePath"
         }
+        require(Files.isDirectory(workspace)) {
+            "SysML v2 workspace does not exist or is not a directory: $workspace"
+        }
+        require(sourcePath.toAbsolutePath().normalize().startsWith(workspace.toAbsolutePath().normalize())) {
+            "SysML v2 source '$sourcePath' is not in its workspace '$workspace'"
+        }
 
-        val entry = cacheEntry(sourcePath, outputPath.extension)
+        val entry = cacheEntry(sourcePath, workspace, outputPath.extension)
         if (Files.isRegularFile(entry)) {
             logger.info { "Reusing the cached Semantifyr model '$entry' for SysMLv2 source '$sourcePath'" }
         } else {
-            compileIntoCache(sourcePath, entry)
+            compileIntoCache(sourcePath, workspace, entry)
         }
 
         Files.createDirectories(outputPath.toAbsolutePath().parent)
@@ -71,23 +81,30 @@ class SysMLv2Compiler(
         }
     }
 
-    private fun cacheEntry(sourcePath: Path, fileExtension: String): Path {
-        // the CLI builds every SysML and KerML file under the model's directory as its workspace
-        val workspace = sourcePath.toAbsolutePath().parent
-        val files = Files.walk(workspace).use { walk ->
+    // the CLI builds every SysML and KerML file under the workspace
+    private fun cacheEntry(
+        sourcePath: Path,
+        workspace: Path,
+        fileExtension: String,
+    ): Path {
+        val root = workspace.toAbsolutePath().normalize()
+        val files = Files.walk(root).use { walk ->
             walk.filter {
                 Files.isRegularFile(it) && it.extension in WORKSPACE_EXTENSIONS
             }.toList().associate {
-                workspace.relativize(it).invariantSeparatorsPathString to Files.readAllBytes(it)
+                root.relativize(it).invariantSeparatorsPathString to Files.readAllBytes(it)
             }
         }
+        val source = root.relativize(sourcePath.toAbsolutePath().normalize()).invariantSeparatorsPathString
         return cacheDirectory
             .resolve(bundleDirectory.fileName.toString())
-            .resolve("${sourcePath.fileName}-${sha256Hex(files)}.$fileExtension")
+            .resolve(sha256Hex(files))
+            .resolve("$source.$fileExtension")
     }
 
     fun trace(
         sourcePath: Path,
+        workspace: Path,
         reportPath: Path,
         nameMapPath: Path,
         outputPath: Path,
@@ -113,6 +130,8 @@ class SysMLv2Compiler(
                 sysmlLibraryPath.toString(),
                 reportPath.toString(),
                 nameMapPath.toString(),
+                "--workspace",
+                workspace.toString(),
                 "-o",
                 temporary.toString(),
             )
@@ -138,8 +157,12 @@ class SysMLv2Compiler(
         )
     }
 
-    private fun compileIntoCache(sourcePath: Path, entry: Path) {
-        logger.info { "Compiling SysMLv2 source '$sourcePath' via bundled CLI '$cliPath'" }
+    private fun compileIntoCache(
+        sourcePath: Path,
+        workspace: Path,
+        entry: Path,
+    ) {
+        logger.info { "Compiling SysMLv2 source '$sourcePath' in workspace '$workspace' via bundled CLI '$cliPath'" }
 
         Files.createDirectories(entry.parent)
         val temporary = entry.resolveSibling(".tmp-${UUID.randomUUID()}.${entry.extension}")
@@ -149,6 +172,8 @@ class SysMLv2Compiler(
                 "compile",
                 sourcePath.toString(),
                 sysmlLibraryPath.toString(),
+                "--workspace",
+                workspace.toString(),
                 "-o",
                 temporary.toString(),
             )

@@ -44,6 +44,7 @@ class SysMLv2VerificationResult(
 
 class SysMLv2FrontendConfig(
     val sourcePath: Path,
+    val workspace: Path,
     val variant: SysMLv2Variant,
     val libraryPaths: List<Path>,
     val oxstsInjector: Injector,
@@ -114,6 +115,7 @@ class SysMLv2Frontend private constructor(
         try {
             compiler.trace(
                 sourcePath = sysmlConfiguration.sourcePath,
+                workspace = sysmlConfiguration.workspace,
                 reportPath = reportPath,
                 nameMapPath = nameMapPath(compiledOxstsPath),
                 outputPath = tracePath,
@@ -151,6 +153,7 @@ class SysMLv2Frontend private constructor(
         private val logger by loggerFactory()
 
         private var sourcePath: Path? = null
+        private var workspace: Path? = null
         private var variant = SysMLv2Variant.Default
         private var additionalLibraryPaths = emptyList<Path>()
         private var oxstsInjector: Injector? = null
@@ -167,6 +170,11 @@ class SysMLv2Frontend private constructor(
 
         fun source(path: Path): Builder {
             this.sourcePath = path
+            return this
+        }
+
+        fun workspace(path: Path): Builder {
+            this.workspace = path
             return this
         }
 
@@ -255,6 +263,7 @@ class SysMLv2Frontend private constructor(
             val effectiveOxstsInjector = requireNotNull(oxstsInjector) {
                 "SysMLv2Frontend.Builder requires .injector(...)."
             }
+            val resolvedWorkspace = workspace ?: resolvedSource.toAbsolutePath().parent
             val effectiveLoader = loader ?: effectiveOxstsInjector.getInstance(SemantifyrLoader::class.java)
             val discoverer = effectiveOxstsInjector.getInstance(VerificationCaseDiscoverer::class.java)
 
@@ -269,17 +278,19 @@ class SysMLv2Frontend private constructor(
                         .resolve("${resolvedSource.nameWithoutExtension}.${fileExtensionProvider.primaryFileExtension}")
                     compiler.compile(
                         sourcePath = resolvedSource,
+                        workspace = resolvedWorkspace,
                         outputPath = target,
                     )
                 }
             }
 
             logger.info {
-                "Building SysMLv2Frontend (variant=${variant.name}, source=$resolvedSource, compiled=$compiledOxsts, libraryPaths=$resolvedLibraryPaths)"
+                "Building SysMLv2Frontend (variant=${variant.name}, source=$resolvedSource, workspace=$resolvedWorkspace, compiled=$compiledOxsts, libraryPaths=$resolvedLibraryPaths)"
             }
 
             val sysmlConfiguration = SysMLv2FrontendConfig(
                 sourcePath = resolvedSource,
+                workspace = resolvedWorkspace,
                 variant = variant,
                 libraryPaths = resolvedLibraryPaths,
                 oxstsInjector = effectiveOxstsInjector,

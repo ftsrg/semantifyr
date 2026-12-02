@@ -53,11 +53,11 @@ class ReferenceTraceTest {
         val output = temporaryDirectory.resolve("out").resolve("trace.sysml")
         val compiler = SysMLv2Compiler(temporaryDirectory.resolve("cache"))
         val model = crossroadsWorkspace()
-        val nameMap = nameMapPath(compiler.compile(model, temporaryDirectory.resolve("compiled").resolve("crossroads.semantifyr")))
+        val nameMap = nameMapPath(compiler.compile(model, model.parent, temporaryDirectory.resolve("compiled").resolve("crossroads.semantifyr")))
         output.parent.createDirectories()
 
         assertThatThrownBy {
-            compiler.trace(model, nameMap, nameMap, output)
+            compiler.trace(model, model.parent, nameMap, nameMap, output)
         }.isInstanceOf(IllegalStateException::class.java)
         assertThat(output.parent).isEmptyDirectory()
     }
@@ -65,9 +65,9 @@ class ReferenceTraceTest {
     private fun generateTrace(report: Path, output: Path): Path {
         val compiler = SysMLv2Compiler(temporaryDirectory.resolve("cache"))
         val model = crossroadsWorkspace()
-        val compiled = compiler.compile(model, temporaryDirectory.resolve("compiled").resolve("crossroads.semantifyr"))
+        val compiled = compiler.compile(model, model.parent, temporaryDirectory.resolve("compiled").resolve("crossroads.semantifyr"))
         output.parent.createDirectories()
-        return compiler.trace(model, report, nameMapPath(compiled), output)
+        return compiler.trace(model, model.parent, report, nameMapPath(compiled), output)
     }
 
     private fun crossroadsWorkspace(): Path {

@@ -32,7 +32,7 @@ class ReferenceWitnessTest {
         val workspace = temporaryDirectory.resolve("workspace").createDirectories()
         val model = RESOURCES.resolve(MODEL).copyTo(workspace.resolve(MODEL))
         RESOURCES.resolve(VERIFICATION).copyTo(workspace.resolve(VERIFICATION))
-        val compiled = SysMLv2Compiler(temporaryDirectory.resolve("cache")).compile(model, temporaryDirectory.resolve("crossroads.semantifyr"))
+        val compiled = SysMLv2Compiler(temporaryDirectory.resolve("cache")).compile(model, workspace, temporaryDirectory.resolve("crossroads.semantifyr"))
 
         val context = loader.startContext()
             .loadLibraries(MODELS.resolve("libraries").resolve("default"))

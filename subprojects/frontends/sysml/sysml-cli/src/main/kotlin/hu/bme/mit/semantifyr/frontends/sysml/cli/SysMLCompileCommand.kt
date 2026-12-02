@@ -39,21 +39,26 @@ class SysMLCompileCommand @Inject constructor(
         .path(canBeDir = false)
         .help("Output file.")
 
+    private val workspace by option("--workspace")
+        .path(mustExist = true, canBeFile = false)
+        .help(WORKSPACE_HELP)
+
     override fun help(context: Context): String {
         return "Compile a SysML v2 model to a Semantifyr model."
     }
 
     override suspend fun run() {
         logger.info {
-            "compile model=$model output=$outputPath"
+            "compile model=$model workspace=$workspace output=$outputPath"
         }
 
         checkInputFile("Model", model, SYSML_FILE_SUFFIX)
+        val modelWorkspace = resolveWorkspace(model, workspace)
         val target = outputPath ?: model.resolveSibling("${model.nameWithoutExtension}.${fileExtensionProvider.primaryFileExtension}")
 
         echo("Compiling $model to $target")
         try {
-            compiler.compile(model, target)
+            compiler.compile(model, modelWorkspace, target)
         } catch (exception: Exception) {
             throw CommandExit(ExitCode.Compilation, exception.message ?: exception::class.simpleName)
         }

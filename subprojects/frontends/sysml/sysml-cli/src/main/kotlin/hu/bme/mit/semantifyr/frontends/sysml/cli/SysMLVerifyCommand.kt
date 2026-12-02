@@ -52,6 +52,10 @@ class SysMLVerifyCommand @Inject constructor(
         .path()
         .help(MODEL_HELP)
 
+    private val workspace by option("--workspace")
+        .path(mustExist = true, canBeFile = false)
+        .help(WORKSPACE_HELP)
+
     private val libraries by option("-l", "--library")
         .path()
         .multiple()
@@ -72,10 +76,11 @@ class SysMLVerifyCommand @Inject constructor(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=$model libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=$model workspace=$workspace libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
         checkInputFile("Model", model, SYSML_FILE_SUFFIX)
+        val modelWorkspace = resolveWorkspace(model, workspace)
         for (library in libraries) {
             checkInputPath("Library", library, fileExtensionProvider.fileExtensions)
         }
@@ -85,6 +90,7 @@ class SysMLVerifyCommand @Inject constructor(
         val (frontend, context) = try {
             val frontend = SysMLv2Frontend.builder()
                 .source(model)
+                .workspace(modelWorkspace)
                 .compiler(compiler)
                 .additionalLibraryPaths(libraries)
                 .injector(injector)

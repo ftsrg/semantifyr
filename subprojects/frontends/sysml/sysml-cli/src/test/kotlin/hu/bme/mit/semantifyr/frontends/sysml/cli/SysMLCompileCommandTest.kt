@@ -21,6 +21,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 
 class SysMLCompileCommandTest {
@@ -48,7 +49,7 @@ class SysMLCompileCommandTest {
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
         assertThat(result.stdout).isEqualTo("Compiling $model to $target\n")
-        verify(compiler).compile(model, target)
+        verify(compiler).compile(model, directory, target)
     }
 
     @Test
@@ -59,13 +60,34 @@ class SysMLCompileCommandTest {
         val result = compile("-o", target.toString(), model.toString())
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
-        verify(compiler).compile(model, target)
+        verify(compiler).compile(model, directory, target)
+    }
+
+    @Test
+    suspend fun `the transformation resolves the model's names in the given workspace`(@TempDir directory: Path) {
+        val model = directory.resolve("checks").createDirectories().resolve("room.sysml").createFile()
+
+        val result = compile("--workspace", directory.toString(), model.toString())
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        verify(compiler).compile(model, directory, model.resolveSibling("room.semantifyr"))
+    }
+
+    @Test
+    suspend fun `a model outside its workspace is an input error`(@TempDir directory: Path) {
+        val model = directory.resolve("room.sysml").createFile()
+        val workspace = directory.resolve("definitions").createDirectories()
+
+        val result = compile("--workspace", workspace.toString(), model.toString())
+
+        assertThat(result.statusCode).isEqualTo(ExitCode.Input.code)
+        assertThat(result.stderr).contains("is not in the workspace")
     }
 
     @Test
     suspend fun `a failed transformation is a compilation error`(@TempDir directory: Path) {
         val model = directory.resolve("room.sysml").createFile()
-        whenever(compiler.compile(any(), any())).thenThrow(IllegalStateException("the model does not transform"))
+        whenever(compiler.compile(any(), any(), any())).thenThrow(IllegalStateException("the model does not transform"))
 
         val result = compile(model.toString())
 

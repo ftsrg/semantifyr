@@ -22,6 +22,16 @@ semantifyr-sysml verify model.sysml
 
 In VS Code, see [Try in VS Code](../../start/vscode.md). To install either, see [Install](../../start/install.md).
 
+### A Model Over a Folder
+
+A model spread over the files of a folder is verified from the file that holds its verification cases, with the folder as its workspace:
+
+```bash
+semantifyr-sysml verify --workspace model model/checks/CrossStreet.sysml
+```
+
+The model's names resolve in every `.sysml` and `.kerml` file of the workspace, in it and below it; without `--workspace`, the workspace is the file's own directory. The frontend transforms what the file's verification cases reach and leaves the rest of the folder alone ([Language Support](language-support.mdx)). Keep the artifact directory outside the workspace, since the traces written there are SysML v2 files the next run would read.
+
 ## Writing a Verification Case
 
 Requirements use three calculation definitions, which Semantifyr recognizes by their names:

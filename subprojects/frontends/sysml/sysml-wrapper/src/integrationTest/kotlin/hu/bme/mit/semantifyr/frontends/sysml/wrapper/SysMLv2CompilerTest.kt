@@ -25,8 +25,9 @@ class SysMLv2CompilerTest {
         get() = temporaryDirectory.resolve("cache")
 
     private fun writeModel(name: String, content: String): Path {
-        Files.createDirectories(workspace)
-        return Files.writeString(workspace.resolve(name), content)
+        val model = workspace.resolve(name)
+        Files.createDirectories(model.parent)
+        return Files.writeString(model, content)
     }
 
     private fun cacheEntries(): List<Path> {
@@ -41,23 +42,35 @@ class SysMLv2CompilerTest {
     }
 
     @Test
-    fun `cache entry is shared across instances until a workspace file changes`() {
-        val model = writeModel("door.sysml", "part def Door;\n")
+    fun `cache entry is shared across instances until a file of the workspace changes`() {
+        val model = writeModel("checks/door.sysml", "part def Door;\n")
 
-        SysMLv2Compiler(cacheDirectory).compile(model, temporaryDirectory.resolve("first.semantifyr"))
+        SysMLv2Compiler(cacheDirectory).compile(model, workspace, temporaryDirectory.resolve("first.semantifyr"))
         val entry = cacheEntries().single {
             it.toString().endsWith(".semantifyr")
         }
         Files.writeString(entry, "cached")
 
-        val second = SysMLv2Compiler(cacheDirectory).compile(model, temporaryDirectory.resolve("second.semantifyr"))
+        val second = SysMLv2Compiler(cacheDirectory).compile(model, workspace, temporaryDirectory.resolve("second.semantifyr"))
         assertThat(second).hasContent("cached")
 
-        writeModel("window.sysml", "part def Window;\n")
-        val third = SysMLv2Compiler(cacheDirectory).compile(model, temporaryDirectory.resolve("third.semantifyr"))
+        writeModel("definitions/window.sysml", "part def Window;\n")
+        val third = SysMLv2Compiler(cacheDirectory).compile(model, workspace, temporaryDirectory.resolve("third.semantifyr"))
         assertThat(Files.readString(third)).contains("class Door")
         assertThat(nameMapPath(third)).isRegularFile()
         assertThat(cacheEntries()).hasSize(4)
+    }
+
+    @Test
+    fun `models of one name in two directories of a workspace are cached apart`() {
+        val door = writeModel("north/entrance.sysml", "part def Door;\n")
+        val gate = writeModel("south/entrance.sysml", "part def Gate;\n")
+        val compiler = SysMLv2Compiler(cacheDirectory)
+
+        compiler.compile(door, workspace, temporaryDirectory.resolve("door.semantifyr"))
+        val compiled = compiler.compile(gate, workspace, temporaryDirectory.resolve("gate.semantifyr"))
+
+        assertThat(Files.readString(compiled)).contains("class Gate")
     }
 
     @Test
@@ -65,7 +78,7 @@ class SysMLv2CompilerTest {
         val model = writeModel("broken.sysml", "part def Door {\n")
 
         assertThatThrownBy {
-            SysMLv2Compiler(cacheDirectory).compile(model, temporaryDirectory.resolve("broken.semantifyr"))
+            SysMLv2Compiler(cacheDirectory).compile(model, workspace, temporaryDirectory.resolve("broken.semantifyr"))
         }.isInstanceOf(IllegalStateException::class.java)
         assertThat(cacheEntries()).isEmpty()
     }

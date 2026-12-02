@@ -66,8 +66,8 @@ class SysMLVerifyCommandTest {
     suspend fun `the verify command transforms the model and reports the verdicts of its cases`(@TempDir directory: Path) {
         val model = directory.resolve("room.sysml").createFile()
         val artifacts = directory.resolve("artifacts")
-        whenever(compiler.compile(any(), any())).thenAnswer {
-            it.getArgument<Path>(1).createParentDirectories().apply {
+        whenever(compiler.compile(any(), any(), any())).thenAnswer {
+            it.getArgument<Path>(2).createParentDirectories().apply {
                 writeText(transformed)
             }
         }
@@ -75,7 +75,7 @@ class SysMLVerifyCommandTest {
 
         val result = verifyTransformed(portfolio, "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), model.toString())
 
-        verify(compiler).compile(eq(model), any())
+        verify(compiler).compile(eq(model), eq(directory), any())
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(5)
         val lines = jsonLines<VerifyOutcomeLine>(result.stdout)
         assertThat(
@@ -94,7 +94,7 @@ class SysMLVerifyCommandTest {
     @Test
     suspend fun `a failed transformation is a compilation error of the verify command`(@TempDir directory: Path) {
         val model = directory.resolve("room.sysml").createFile()
-        whenever(compiler.compile(any(), any())).thenThrow(IllegalStateException("the model does not transform"))
+        whenever(compiler.compile(any(), any(), any())).thenThrow(IllegalStateException("the model does not transform"))
         val portfolio = fakePortfolio("fixed")
 
         val result = verifyTransformed(portfolio, "--portfolio", portfolio.id, "-d", directory.resolve("artifacts").toString(), model.toString())
