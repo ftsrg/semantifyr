@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.service
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager
+import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
@@ -15,6 +16,7 @@ import hu.bme.mit.semantifyr.live.backend.lsp.session.currentSessionScopeElement
 import hu.bme.mit.semantifyr.live.backend.utils.coroutineScopeCancelIndicator
 import hu.bme.mit.semantifyr.live.backend.utils.currentMdcContextBlocking
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.future.asCompletableFuture
@@ -31,8 +33,10 @@ import java.util.concurrent.TimeUnit
 @SessionScoped
 class SessionRequestManager @Inject constructor(
     private val sessionRunContext: SessionRunContext,
+    private val workDispatchers: WorkDispatchers,
     private val languageServices: LanguageServices,
     private val sessionLanguageServerAccessFactory: SessionLanguageServerAccessFactory,
+    private val sessionDocumentManager: SessionDocumentManager,
 ) : LockingRequestManager(NoopExecutor, languageServices.operationCanceledManager) {
 
     private class PendingWrite(
@@ -44,19 +48,35 @@ class SessionRequestManager @Inject constructor(
     private var pendingWrite: PendingWrite? = null
 
     fun executeCommand(params: ExecuteCommandParams): CompletableFuture<Any?> {
-        return runRead {
+        return runRead(workDispatchers.language, commandOf(params))
+    }
+
+    fun executeVerification(params: ExecuteCommandParams): CompletableFuture<Any?> {
+        return runRead(workDispatchers.verification, commandOf(params))
+    }
+
+    private fun commandOf(params: ExecuteCommandParams): Functions.Function1<CancelIndicator, Any?> {
+        return Functions.Function1 {
+            sessionDocumentManager.flushAllToDisk()
             val access = sessionLanguageServerAccessFactory.create(it)
             languageServices.commandService.execute(params, access, it)
         }
     }
 
-    @Synchronized
     override fun <V> runRead(cancellable: Functions.Function1<in CancelIndicator, out V>): CompletableFuture<V> {
+        return runRead(workDispatchers.language, cancellable)
+    }
+
+    @Synchronized
+    private fun <V> runRead(
+        dispatcher: CoroutineDispatcher,
+        cancellable: Functions.Function1<in CancelIndicator, out V>,
+    ): CompletableFuture<V> {
         val previousWrite = pendingWrite?.job
         val coroutineContext = currentMdcContextBlocking() + currentSessionScopeElement()
         return sessionRunContext.coroutineScope.future(coroutineContext) {
             joinIgnoringCancellation(previousWrite)
-            runInterruptible {
+            runInterruptible(dispatcher) {
                 lockProvider.acquireReadLock()
                 try {
                     cancellable.apply(coroutineScopeCancelIndicator())
@@ -85,7 +105,7 @@ class SessionRequestManager @Inject constructor(
         val coroutineContext = currentMdcContextBlocking() + currentSessionScopeElement()
         val deferred = sessionRunContext.coroutineScope.async(coroutineContext) {
             joinIgnoringCancellation(previousWrite?.job)
-            runInterruptible {
+            runInterruptible(workDispatchers.language) {
                 lockProvider.acquireWriteLock()
                 try {
                     val result = mutation()

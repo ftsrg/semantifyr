@@ -6,9 +6,11 @@
 
 package hu.bme.mit.semantifyr.backends.spin.execution
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class ShellBasedSpinExecutorTest {
@@ -52,7 +54,20 @@ class ShellBasedSpinExecutorTest {
     }
 
     @Test
-    fun `spin without its C compiler is not available`() {
-        assertThat(ShellBasedSpinExecutor(compilerName = "semantifyr-missing-compiler").isAvailable()).isFalse
+    fun `spin that answers without its C compiler is unavailable for the missing compiler`(@TempDir directory: File) {
+        val spin = if (System.getProperty("os.name").lowercase().contains("windows")) {
+            directory.resolve("spin.cmd").apply {
+                writeText("@exit /b 0\r\n")
+            }
+        } else {
+            directory.resolve("spin").apply {
+                writeText("#!/bin/sh\nexit 0\n")
+                setExecutable(true)
+            }
+        }
+
+        val executor = ShellBasedSpinExecutor(binaryName = spin.absolutePath, compilerName = "semantifyr-missing-compiler")
+
+        assertThat(executor.availability()).isEqualTo(AvailabilityReport.Unavailable("semantifyr-missing-compiler is not on PATH"))
     }
 }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 abstract class ShellBasedBackendExecutor : BackendExecutor {
@@ -28,7 +29,7 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
 
     private val isWindows = System.getProperty("os.name").lowercase().contains("windows")
 
-    override fun isAvailable(): Boolean {
+    override fun availability(): AvailabilityReport {
         return probeAvailability(listOf("-V"))
     }
 
@@ -37,21 +38,39 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
         timeoutSeconds: Long = 2,
         expectedExitCode: Int = 0,
         binary: String = binaryName,
-    ): Boolean {
-        val available = runCatching {
-            val process = buildProcess(binary, probeArgs)
+    ): AvailabilityReport {
+        val report = probe(binary, probeArgs, timeoutSeconds, expectedExitCode)
+        logger.debug { "$binary probe: $report" }
+        return report
+    }
+
+    private fun probe(
+        binary: String,
+        probeArgs: List<String>,
+        timeoutSeconds: Long,
+        expectedExitCode: Int,
+    ): AvailabilityReport {
+        val probeCommand = (listOf(binary) + probeArgs).joinToString(" ")
+        val process = try {
+            buildProcess(binary, probeArgs)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start()
-            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                process.destroyTree()
-                false
-            } else {
-                process.exitValue() == expectedExitCode
-            }
-        }.getOrElse { false }
-        logger.debug { "$binary on PATH: $available" }
-        return available
+        } catch (_: IOException) {
+            return AvailabilityReport.Unavailable("$binary is not on PATH")
+        }
+        if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+            process.destroyTree()
+            return AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
+        }
+        val exitCode = process.exitValue()
+        if (isWindows && exitCode == WINDOWS_COMMAND_NOT_FOUND) {
+            return AvailabilityReport.Unavailable("$binary is not on PATH")
+        }
+        if (exitCode != expectedExitCode) {
+            return AvailabilityReport.Unavailable("$probeCommand exited with code $exitCode")
+        }
+        return AvailabilityReport.Available
     }
 
     protected suspend fun runProcess(
@@ -90,6 +109,9 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (process.isAlive) {
+                        logger.info { "Destroying $binaryName (pid ${process.pid()}) on cancellation" }
+                    }
                     process.destroyTree()
                 }
             }
@@ -107,6 +129,11 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
             listOf(binary) + arguments
         }
         return ProcessBuilder(command)
+    }
+
+    private companion object {
+        // cmd /c answers a command it cannot find with this exit code
+        const val WINDOWS_COMMAND_NOT_FOUND = 9009
     }
 
 }

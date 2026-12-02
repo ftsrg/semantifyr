@@ -14,11 +14,11 @@ import com.google.inject.util.Modules
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.BackendModule
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.live.backend.server.AdminHandler
 import hu.bme.mit.semantifyr.live.backend.server.ApiRoutesHandler
 import hu.bme.mit.semantifyr.live.backend.server.WebSocketHandler
+import hu.bme.mit.semantifyr.live.backend.server.stopAfterSessions
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.serialization.kotlinx.json.json
@@ -94,36 +94,27 @@ suspend fun withRealServer(
     block: suspend (HttpClient, Int) -> Unit,
 ) {
     val injector = Guice.createInjector(BackendModule(config))
-    val server = embeddedServer(Netty, port = 0) {
-        install(ContentNegotiation) {
+    HttpClient(CIO) {
+        install(ClientContentNegotiation) {
             json()
         }
-        install(ServerWebSockets)
-        installSemantifyrLiveBackend(injector)
-    }.start(wait = false)
-    try {
-        val port = server.engine.resolvedConnectors().first().port
-        HttpClient(CIO) {
-            install(ClientContentNegotiation) {
+        install(ClientWebSockets)
+        engine {
+            maxConnectionsCount = 4096
+            endpoint.maxConnectionsPerRoute = 4096
+        }
+    }.use {
+        val server = embeddedServer(Netty, port = 0) {
+            install(ContentNegotiation) {
                 json()
             }
-            install(ClientWebSockets)
-            engine {
-                maxConnectionsCount = 4096
-                endpoint.maxConnectionsPerRoute = 4096
-            }
-        }.use {
-            block(it, port)
-        }
-    } finally {
-        server.stop(gracePeriodMillis = 500, timeoutMillis = 2_000)
+            install(ServerWebSockets)
+            installSemantifyrLiveBackend(injector)
+        }.start(wait = false)
         try {
-            injector.getInstance(SessionManager::class.java).close()
-        } catch (_: Throwable) {
-        }
-        try {
-            injector.getInstance(SharedExecutorProvider::class.java).close()
-        } catch (_: Throwable) {
+            block(it, server.engine.resolvedConnectors().first().port)
+        } finally {
+            server.stopAfterSessions(injector.getInstance(SessionManager::class.java))
         }
     }
 }

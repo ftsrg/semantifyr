@@ -148,23 +148,23 @@ class SessionVerificationManager @Inject constructor(
                     recordWitness(entry, result)
                     recordFinished(entry, result)
                     result
-                } catch (e: TimeoutCancellationException) {
+                } catch (_: TimeoutCancellationException) {
                     val message = "Verification timed out after ${backendConfig.verification.timeout}"
-                    logger.warn(e) { message }
+                    logger.warn { message }
                     timedOutResult(kind, portfolioId, message).also {
                         recordFinished(entry, it)
                     }
-                } catch (e: CancellationException) {
-                    logger.info(e) { entry.cancellationMessage }
+                } catch (_: CancellationException) {
+                    logger.info { entry.cancellationMessage }
                     recordCancelled(entry)
                     cancelledResult(kind, portfolioId, entry.cancellationMessage)
                 } catch (e: SyntaxErrorException) {
-                    logger.info(e) { "Verification refused: ${e.message}" }
+                    logger.info { "Verification refused: ${e.message}" }
                     erroredResult(kind, portfolioId, e.message.orEmpty()).also {
                         recordFinished(entry, it)
                     }
                 } catch (e: WorkspaceUriException) {
-                    logger.warn(e) { "Verification refused: ${e.message}" }
+                    logger.warn { "Verification refused: ${e.message}" }
                     erroredResult(kind, portfolioId, "The request names a file outside the workspace").also {
                         recordFinished(entry, it)
                     }

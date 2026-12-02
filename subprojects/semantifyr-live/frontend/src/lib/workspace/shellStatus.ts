@@ -96,7 +96,7 @@ function connectionStatus(connection: ConnectionState, now: number): ShellStatus
       }
       return {
         kind: 'warning',
-        text: seconds ? `Connection lost. Reconnecting in ${seconds} s.` : 'Connection lost. Reconnecting.',
+        text: seconds ? `${connection.reason ?? 'Connection lost'}. Reconnecting in ${seconds} s.` : `${connection.reason ?? 'Connection lost'}. Reconnecting.`,
         action: 'reconnect',
         actionLabel: 'Reconnect now',
       }

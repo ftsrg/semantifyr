@@ -40,7 +40,7 @@ class LiveVerificationExecutor : VerificationExecutor {
     ): Any? {
         ensureDocumentAvailable(sessionRequestManager, sessionDocumentManager, params)
         rejectSyntaxErrors(sessionRequestManager, sessionDocumentManager, params)
-        val result = sessionRequestManager.executeCommand(withServerWitnessUri(sessionDocumentManager, params)).await()
+        val result = sessionRequestManager.executeVerification(withServerWitnessUri(sessionDocumentManager, params)).await()
         return withClientUris(sessionDocumentManager, result)
     }
 

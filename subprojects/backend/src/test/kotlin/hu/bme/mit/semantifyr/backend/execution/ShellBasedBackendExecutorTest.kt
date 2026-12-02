@@ -47,7 +47,7 @@ class ShellBasedBackendExecutorTest {
             return runProcess(arguments, workingDirectory, logFile, errorFile)
         }
 
-        fun probe(timeoutSeconds: Long = 2): Boolean {
+        fun probe(timeoutSeconds: Long = 2): AvailabilityReport {
             return probeAvailability(listOf("-V"), timeoutSeconds)
         }
     }
@@ -305,12 +305,77 @@ class ShellBasedBackendExecutorTest {
     }
 
     @Test
-    fun `the probe succeeds when the tool answers with exit code zero`() {
-        assertThat(stub().probe()).isTrue()
+    @DisabledOnOs(OS.WINDOWS, disabledReason = "the launchers are shell scripts")
+    suspend fun `a cancelled run destroys a descendant spawned after the destroy began`() {
+        val executor = launcher("late.sh", "trap '' TERM\ntouch waiting.txt\nsleep 0.5\nsleep \"\$1\"\nexit 0")
+        val workingDirectory = workingDirectory()
+        val marker = "${3600 + Random.nextInt(1000)}.${Random.nextInt(1000)}"
+
+        try {
+            coroutineScope {
+                val run = async {
+                    executor.run(listOf(marker), workingDirectory)
+                }
+                withTimeout(10.seconds) {
+                    while (!workingDirectory.resolve("waiting.txt").exists()) {
+                        delay(10.milliseconds)
+                    }
+                }
+
+                run.cancelAndJoin()
+            }
+
+            assertThat(liveProcessesWithArgument(marker)).isEmpty()
+        } finally {
+            liveProcessesWithArgument(marker).forEach {
+                it.destroyForcibly()
+            }
+        }
+    }
+
+    private fun probeScript(
+        name: String,
+        posixBody: String,
+        windowsBody: String,
+    ): String {
+        val script = if (isWindows) {
+            temporaryDirectory.resolve("$name.cmd").apply {
+                writeText("@echo off\r\n$windowsBody\r\n")
+            }
+        } else {
+            temporaryDirectory.resolve(name).apply {
+                writeText("#!/bin/sh\n$posixBody\n")
+                setExecutable(true)
+            }
+        }
+        return script.absolutePath
     }
 
     @Test
-    fun `the probe fails when the tool is missing`() {
-        assertThat(StubExecutor(temporaryDirectory.resolve("missing-tool").absolutePath).probe()).isFalse()
+    fun `a tool that answers with exit code zero is available`() {
+        val script = probeScript("answering", "exit 0", "exit /b 0")
+
+        assertThat(StubExecutor(script).probe()).isEqualTo(AvailabilityReport.Available)
+    }
+
+    @Test
+    fun `a missing tool is unavailable for not being on the path`() {
+        val missing = temporaryDirectory.resolve("missing-tool").absolutePath
+
+        assertThat(StubExecutor(missing).probe()).isEqualTo(AvailabilityReport.Unavailable("$missing is not on PATH"))
+    }
+
+    @Test
+    fun `a tool that exits with another code is unavailable with its exit code`() {
+        val script = probeScript("failing", "exit 3", "exit /b 3")
+
+        assertThat(StubExecutor(script).probe()).isEqualTo(AvailabilityReport.Unavailable("$script -V exited with code 3"))
+    }
+
+    @Test
+    fun `a tool that does not answer in time is unavailable for the timeout`() {
+        val script = probeScript("silent", "sleep 30", "ping -n 30 127.0.0.1 > nul")
+
+        assertThat(StubExecutor(script).probe(timeoutSeconds = 1)).isEqualTo(AvailabilityReport.Unavailable("$script -V did not answer within 1s"))
     }
 }

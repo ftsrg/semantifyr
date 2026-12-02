@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
+import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -144,7 +145,7 @@ class SmartFullPortfolioTest {
     }
 
     @Test
-    suspend fun `no available backends yields Inconclusive with an explanatory message`(
+    suspend fun `no available backends yields Inconclusive naming why each cannot run`(
         @TempDir output: Path,
     ) {
         val portfolio = SmartFullPortfolio(
@@ -157,18 +158,18 @@ class SmartFullPortfolioTest {
         val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("No backend is installed")
+        assertThat(result.message).contains("fake is not on PATH", "other-fake -V exited with code 1")
         assertThat((portfolio.availability() as AvailabilityReport.Unavailable).hints).containsExactly("Install the other fake.")
     }
 
     @Test
-    suspend fun `a trusted answer cancels the legs still running`(@TempDir output: Path) {
+    fun `a trusted answer cancels the legs still running`(@TempDir output: Path) = runTest {
         val slowUppaal = SlowBackend<UppaalConfig>("uppaal")
         val portfolio = SmartFullPortfolio(
-            theta = PassingBackend("theta"),
+            theta = SlowBackend("theta", delayMillis = 1_000),
             uppaal = slowUppaal,
-            nuxmv = PassingBackend("nuxmv"),
-            spin = PassingBackend("spin"),
+            nuxmv = SlowBackend("nuxmv", delayMillis = 1_000),
+            spin = SlowBackend("spin", delayMillis = 1_000),
         )
 
         val result = portfolio.verify(parentInjector, stubRequest(output), LimitedConcurrencyGate(maxConcurrency = 16), ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)

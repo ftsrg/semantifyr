@@ -22,11 +22,11 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -215,10 +215,44 @@ private fun undecidedResult(
     )
 }
 
-private class GateRace(
-    val decided: BackendVerificationResult?,
-    val runs: List<LegRun>,
-)
+private class CaseRun(
+    private val work: Job,
+) {
+    val decided = AtomicReference<BackendVerificationResult?>()
+
+    private val gates = CopyOnWriteArrayList<GateRun>()
+
+    fun open(stage: String?, legs: List<LegSpecification>): GateRun {
+        val gate = GateRun(stage, legs)
+        gates += gate
+        return gate
+    }
+
+    fun decide(result: BackendVerificationResult) {
+        if (decided.compareAndSet(null, result)) {
+            work.cancel()
+        }
+    }
+
+    fun runs(): List<LegRun> {
+        return gates.flatMap {
+            it.runs()
+        }
+    }
+}
+
+private class GateRun(
+    val stage: String?,
+    val legs: List<LegSpecification>,
+) {
+    val ends = AtomicReferenceArray<LegEnd>(legs.size)
+
+    fun runs(): List<LegRun> {
+        return legs.mapIndexed { index, leg ->
+            LegRun(leg.name, stage, ends.get(index) ?: LegEnd.NeverStarted)
+        }
+    }
+}
 
 private class LegResult(
     val legId: String,
@@ -250,12 +284,6 @@ private fun planStages(stages: List<PortfolioStage>, available: List<PortfolioTa
     }
 }
 
-private enum class LegState {
-    Waiting,
-    Started,
-    Closed,
-}
-
 abstract class VerificationPortfolio(
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
@@ -283,8 +311,16 @@ abstract class VerificationPortfolio(
         if (unavailable.size == 1) {
             return unavailable.single()
         }
+        val reasons = unavailable.map {
+            it.reason
+        }.distinct()
+        val listedReasons = when (reasons.size) {
+            1 -> reasons.single()
+            2 -> reasons.joinToString(" and ")
+            else -> "${reasons.dropLast(1).joinToString(", ")}, and ${reasons.last()}"
+        }
         return AvailabilityReport.Unavailable(
-            reason = "No backend is installed.",
+            reason = "No backend can run: $listedReasons",
             hints = unavailable.flatMap {
                 it.hints
             }.distinct(),
@@ -317,25 +353,37 @@ abstract class VerificationPortfolio(
         stage: String? = null,
         block: PortfolioScope.() -> Unit,
     ): PortfolioOutcome {
+        val run = runCase {
+            firstDecisive(it, case, window, stage, block)
+        }
+        val decided = run.decided.get()
+        return if (decided != null) {
+            PortfolioOutcome.Decided(decided, run.runs())
+        } else {
+            classify(run.runs(), describedBound(case, window))
+        }
+    }
+
+    private suspend fun firstDecisive(
+        run: CaseRun,
+        case: PortfolioCase,
+        window: Duration,
+        stage: String?,
+        block: PortfolioScope.() -> Unit,
+    ) {
         val scope = PortfolioScope(case)
         scope.block()
 
         require(scope.legs.isNotEmpty()) { "$id: firstDecisive requires at least one job" }
         logger.info { "$id: firstDecisive over ${scope.legs.size} job(s)${stageSuffix(stage)}, window=${describedBound(case, window)}" }
 
-        val race = race(case, window, stage, scope) {
+        race(run, case, window, stage, scope) {
             if (it.result.isTrusted) {
                 logger.info { "$id: ${it.legId} produced trusted ${it.result.verdict}" }
                 it.result
             } else {
                 null
             }
-        }
-
-        return if (race.decided != null) {
-            PortfolioOutcome.Decided(race.decided, race.runs)
-        } else {
-            classify(race.runs, describedBound(case, window))
         }
     }
 
@@ -353,29 +401,32 @@ abstract class VerificationPortfolio(
         logger.info { "$id: firstNDecisive(n=$count) over ${scope.legs.size} job(s)${stageSuffix(stage)}, window=${describedBound(case, window)}" }
 
         val decisive = mutableListOf<LegResult>()
-        val race = race(case, window, stage, scope) {
-            if (!it.result.isTrusted) {
-                return@race null
-            }
-            decisive += it
-            if (decisive.size < count) {
-                return@race null
-            }
-            val allAgree = decisive.map { decided ->
-                decided.result.verdict
-            }.distinct().size == 1
-            if (allAgree) {
-                decisive.first().result
-            } else {
-                logger.warn { "$id: firstNDecisive(n=$count) disagreement among the first $count decisive results (${describeVerdicts(decisive)})" }
-                null
+        val run = runCase { run ->
+            race(run, case, window, stage, scope) {
+                if (!it.result.isTrusted) {
+                    return@race null
+                }
+                decisive += it
+                if (decisive.size < count) {
+                    return@race null
+                }
+                val allAgree = decisive.map { decided ->
+                    decided.result.verdict
+                }.distinct().size == 1
+                if (allAgree) {
+                    decisive.first().result
+                } else {
+                    logger.warn { "$id: firstNDecisive(n=$count) disagreement among the first $count decisive results (${describeVerdicts(decisive)})" }
+                    null
+                }
             }
         }
+        val decided = run.decided.get()
 
         return when {
-            race.decided != null -> PortfolioOutcome.Decided(race.decided, race.runs)
-            decisive.size >= count -> PortfolioOutcome.NoDecision("$id: firstNDecisive(n=$count) disagreement (${describeVerdicts(decisive)})", race.runs)
-            else -> classify(race.runs, describedBound(case, window))
+            decided != null -> PortfolioOutcome.Decided(decided, run.runs())
+            decisive.size >= count -> PortfolioOutcome.NoDecision("$id: firstNDecisive(n=$count) disagreement (${describeVerdicts(decisive)})", run.runs())
+            else -> classify(run.runs(), describedBound(case, window))
         }
     }
 
@@ -391,11 +442,13 @@ abstract class VerificationPortfolio(
         require(scope.legs.isNotEmpty()) { "$id: all requires at least one job" }
         logger.info { "$id: all over ${scope.legs.size} job(s)${stageSuffix(stage)}, window=${describedBound(case, window)}" }
 
-        val race = race(case, window, stage, scope) {
-            null
-        }
+        val runs = runCase {
+            race(it, case, window, stage, scope) {
+                null
+            }
+        }.runs()
 
-        val decisive = race.runs.mapNotNull {
+        val decisive = runs.mapNotNull {
             val end = it.end
             if (end is LegEnd.Finished && end.result.isDecisive) {
                 LegResult(it.legId, end.result)
@@ -407,7 +460,7 @@ abstract class VerificationPortfolio(
             it.result.isTrusted
         }
         return when {
-            trusted.isEmpty() -> classify(race.runs, describedBound(case, window))
+            trusted.isEmpty() -> classify(runs, describedBound(case, window))
             trusted.map { it.result.verdict }.distinct().size > 1 -> {
                 val breakdown = trusted.joinToString(", ") {
                     "${it.legId}=${it.result.verdict} (${it.result.soundness})"
@@ -422,7 +475,7 @@ abstract class VerificationPortfolio(
                         ),
                         message = "Portfolio '$id' saw trusted verdicts disagree: $breakdown",
                     ),
-                    race.runs,
+                    runs,
                 )
             }
             else -> {
@@ -431,13 +484,13 @@ abstract class VerificationPortfolio(
                     it.result.verdict != agreed.result.verdict
                 }
                 if (overruled.isEmpty()) {
-                    PortfolioOutcome.Decided(agreed.result, race.runs)
+                    PortfolioOutcome.Decided(agreed.result, runs)
                 } else {
                     val breakdown = overruled.joinToString(", ") {
                         "${it.legId}=${it.result.verdict} (not trusted, ${it.result.soundness})"
                     }
                     logger.info { "$id: resolved to ${agreed.result.verdict} over $breakdown" }
-                    PortfolioOutcome.Decided(agreed.result.copy(message = "Portfolio '$id' resolved to ${agreed.result.verdict} from ${agreed.legId} over $breakdown"), race.runs)
+                    PortfolioOutcome.Decided(agreed.result.copy(message = "Portfolio '$id' resolved to ${agreed.result.verdict} from ${agreed.legId} over $breakdown"), runs)
                 }
             }
         }
@@ -472,74 +525,59 @@ abstract class VerificationPortfolio(
         available: List<PortfolioTask<*>>,
     ): PortfolioOutcome {
         val plans = planStages(stages, available)
-        val runs = CopyOnWriteArrayList<LegRun>()
-        val decided = CompletableDeferred<PortfolioOutcome?>()
-
-        fun endedOnItsOwn(task: PortfolioTask<*>): Boolean {
-            return runs.any {
-                it.legId == task.leg.id && it.end.endedOnItsOwn
+        val caseRun = runCase { run ->
+            fun endedOnItsOwn(task: PortfolioTask<*>): Boolean {
+                return run.runs().any {
+                    it.legId == task.leg.id && it.end.endedOnItsOwn
+                }
             }
-        }
 
-        fun record(outcome: PortfolioOutcome) {
-            runs += outcome.runs
-            if (outcome is PortfolioOutcome.Decided) {
-                decided.complete(outcome)
-            }
-        }
-
-        return coroutineScope {
-            val work = launch {
-                coroutineScope {
-                    val pendingThrough = mutableListOf<PortfolioTask<*>>()
-                    for (plan in plans) {
-                        val stage = plan.stage
-                        pendingThrough += plan.throughTasks
-                        val window = stage.window(case)
-                        if (minOf(window, case.timeLeft()) < stage.skippedUnder) {
-                            logger.info { "$id: skipping the ${stage.name} stage, its window of $window is shorter than ${stage.skippedUnder}" }
-                            continue
-                        }
-                        if (pendingThrough.isNotEmpty()) {
-                            val throughTasks = pendingThrough.toList()
-                            pendingThrough.clear()
-                            launch {
-                                record(runGate(stage, "running from the ${stage.name} stage", throughTasks, Duration.INFINITE, case))
-                            }
-                        }
-                        val stageTasks = plan.ownLegs.filter { stageLeg ->
-                            !endedOnItsOwn(stageLeg.task) && stageLeg.unlessEndedOnItsOwn.none {
-                                endedOnItsOwn(it)
-                            }
-                        }.map {
-                            it.task
-                        }
-                        if (stageTasks.isEmpty()) {
-                            logger.info { "$id: the ${stage.name} stage has no configuration of its own to start" }
-                            continue
-                        }
-                        val outcome = runGate(stage, "${stage.name} stage", stageTasks, window, case)
-                        record(outcome)
-                        if (outcome is PortfolioOutcome.Decided) {
-                            return@coroutineScope
-                        }
+            val pendingThrough = mutableListOf<PortfolioTask<*>>()
+            for (plan in plans) {
+                val stage = plan.stage
+                pendingThrough += plan.throughTasks
+                val window = stage.window(case)
+                if (minOf(window, case.timeLeft()) < stage.skippedUnder) {
+                    logger.info { "$id: skipping the ${stage.name} stage, its window of $window is shorter than ${stage.skippedUnder}" }
+                    continue
+                }
+                if (pendingThrough.isNotEmpty()) {
+                    val throughTasks = pendingThrough.toList()
+                    pendingThrough.clear()
+                    launch {
+                        runGate(run, stage, "running from the ${stage.name} stage", throughTasks, Duration.INFINITE, case)
                     }
                 }
-                decided.complete(null)
+                val stageTasks = plan.ownLegs.filter { stageLeg ->
+                    !endedOnItsOwn(stageLeg.task) && stageLeg.unlessEndedOnItsOwn.none {
+                        endedOnItsOwn(it)
+                    }
+                }.map {
+                    it.task
+                }
+                if (stageTasks.isEmpty()) {
+                    logger.info { "$id: the ${stage.name} stage has no configuration of its own to start" }
+                    continue
+                }
+                runGate(run, stage, "${stage.name} stage", stageTasks, window, case)
             }
-            val outcome = decided.await()
-            work.cancelAndJoin()
-            outcome ?: undecided(runs.toList())
+        }
+        val decided = caseRun.decided.get()
+        return if (decided != null) {
+            PortfolioOutcome.Decided(decided, caseRun.runs())
+        } else {
+            undecided(caseRun.runs())
         }
     }
 
     private suspend fun runGate(
+        run: CaseRun,
         stage: PortfolioStage,
         label: String,
         tasks: List<PortfolioTask<*>>,
         window: Duration,
         case: PortfolioCase,
-    ): PortfolioOutcome {
+    ) {
         val within = if (window.isInfinite()) {
             "until the case's time runs out"
         } else {
@@ -547,85 +585,71 @@ abstract class VerificationPortfolio(
         }
         logger.info { "$id: $label, racing ${tasks.size} configurations on ${case.slots} slots $within" }
         case.progress.reportProgress("$label: racing ${tasks.size} backend configurations $within")
-        return firstDecisive(case, window, label) {
+        firstDecisive(run, case, window, label) {
             for (task in tasks) {
                 leg(task, "${stage.name}/${task.subPath}")
             }
         }
     }
 
-    // no leg starts after the close, and each leg's end is read only once every leg has stopped
+    // a decision cancels every gate of the case at once, so no waiting leg takes a slot the deciding gate frees
+    private suspend fun runCase(body: suspend CoroutineScope.(CaseRun) -> Unit): CaseRun {
+        lateinit var run: CaseRun
+        coroutineScope {
+            launch {
+                run = CaseRun(coroutineContext.job)
+                body(run)
+            }
+        }
+        return run
+    }
+
     private suspend fun race(
+        run: CaseRun,
         case: PortfolioCase,
         window: Duration,
         stage: String?,
         scope: PortfolioScope,
         onResult: (LegResult) -> BackendVerificationResult?,
-    ): GateRace = coroutineScope {
+    ) = coroutineScope {
         val legs = scope.legs
         val total = legs.size
-        val states = List(total) {
-            AtomicReference(LegState.Waiting)
-        }
-        val ends = AtomicReferenceArray<LegEnd>(total)
-        val finished = Channel<Int>(Channel.UNLIMITED)
+        val gate = run.open(stage, legs)
+        val lock = Any()
         val progressPrefix = if (stage == null) {
             ""
         } else {
             "$stage: "
         }
-        var received = 0
-        var decided: BackendVerificationResult? = null
+        var ended = 0
 
-        fun receive(index: Int, count: Int): BackendVerificationResult? {
-            val end = ends.get(index)
-            if (end !is LegEnd.Finished) {
-                return null
-            }
-            case.progress.reportProgress("${progressPrefix}result $count/$total: ${end.result.verdict}")
-            return onResult(LegResult(legs[index].name, end.result))
-        }
-
-        for ((index, leg) in legs.withIndex()) {
+        val jobs = legs.mapIndexed { index, leg ->
             launch {
                 case.gate.withPermit {
-                    if (states[index].compareAndSet(LegState.Waiting, LegState.Started)) {
-                        ends.set(index, runLeg(leg))
-                        finished.trySend(index)
+                    ensureActive()
+                    gate.ends.set(index, LegEnd.Cut)
+                    val end = runLeg(leg)
+                    gate.ends.set(index, end)
+                    val decision = synchronized(lock) {
+                        ended++
+                        if (end is LegEnd.Finished) {
+                            case.progress.reportProgress("${progressPrefix}result $ended/$total: ${end.result.verdict}")
+                            onResult(LegResult(leg.name, end.result))
+                        } else {
+                            null
+                        }
+                    }
+                    if (decision != null) {
+                        run.decide(decision)
                     }
                 }
             }
         }
 
         withTimeoutOrNull(minOf(window, case.timeLeft())) {
-            while (received < total && decided == null) {
-                val index = finished.receive()
-                received++
-                decided = receive(index, received)
-            }
-        }
-
-        for (state in states) {
-            state.compareAndSet(LegState.Waiting, LegState.Closed)
+            jobs.joinAll()
         }
         coroutineContext.cancelChildren()
-        coroutineContext.job.children.toList().joinAll()
-
-        while (decided == null) {
-            val index = finished.tryReceive().getOrNull() ?: break
-            received++
-            decided = receive(index, received)
-        }
-
-        val runs = legs.mapIndexed { index, leg ->
-            val end = ends.get(index) ?: if (states[index].get() == LegState.Started) {
-                LegEnd.Cut
-            } else {
-                LegEnd.NeverStarted
-            }
-            LegRun(leg.name, stage, end)
-        }
-        GateRace(decided, runs)
     }
 
     private suspend fun runLeg(leg: LegSpecification): LegEnd {
