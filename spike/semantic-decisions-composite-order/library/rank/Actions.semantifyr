@@ -1,0 +1,79 @@
+/*
+ * SPDX-FileCopyrightText: 2025 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::actions
+
+import semantifyr::sysml::attributes
+import semantifyr::sysml::expressions
+import semantifyr::sysml::ports
+import semantifyr::sysml::items
+
+// the slice has neither pattern-derived features nor pattern calls in expressions, so the case models bind rank and lastRank to what the patterns below derive
+abstract class Action {
+    refers rank: int = 0
+}
+
+class Succession {
+    refers earlier: Action
+    refers later: Action
+}
+
+pred precedes(Action earlier, Action later) <->
+    Succession::earlier(succession, earlier),
+    Succession::later(succession, later).
+
+error pred successionCycle(Action action) <->
+    precedes+(action, action).
+
+class SendItemAction : Action {
+    refers viaPort: Port
+    refers payload: Item
+
+    redefine tran {
+        inline send()
+    }
+
+    @Trace
+    tran send() {
+        inline viaPort.setOutgoingItem(payload)
+    }
+}
+
+class AssignmentAction : Action {
+    refers attribute: Attribute
+    contains expression: Expression
+    redefine tran {
+        inline attribute.set(expression.evaluate())
+    }
+}
+
+// the children run rank by rank, a child's rank the number of its transitive predecessors; the slice predates static parameters, its parameters being compile-time when their argument is
+class CompositeAction : Action {
+    contains children: Action[0..*]
+    contains successions: Succession[0..*]
+    refers lastRank: int = 0
+    redefine tran {
+        inline runRank(0)
+    }
+    tran runRank(rankToRun: int) {
+        inline for (child in children) {
+            inline if (child.rank == rankToRun) {
+                inline child.main()
+            }
+        }
+        inline if (rankToRun < lastRank) {
+            inline runRank(rankToRun + 1)
+        }
+    }
+}
+
+class Guard {
+    contains expression: Expression
+
+    prop isOpen(): bool {
+        return expression.evaluate() as bool
+    }
+}

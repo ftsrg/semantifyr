@@ -1,0 +1,196 @@
+package spike::order::case6
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::attributes
+import semantifyr::sysml::states
+import semantifyr::sysml::parts
+import semantifyr::sysml::ports
+import semantifyr::sysml::items
+import semantifyr::sysml::actions
+import semantifyr::sysml::verification
+
+class Signal : Item
+
+global containment global_Signal: Signal[1]
+
+class SignalOut : NormalPort
+
+class System : Part {
+    contains order: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains output: SignalOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Done
+            redefine contains action: CompositeAction {
+                redefine refers lastRank: int = 2
+                contains c1: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                    redefine refers rank: int = 1
+                }
+                contains c2: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 2
+                        }
+                    }
+                    redefine refers rank: int = 1
+                }
+                contains c3: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 3
+                        }
+                    }
+                    redefine refers rank: int = 0
+                }
+                contains c4: SendItemAction subsets children {
+                    redefine refers viaPort: Port = output
+                    redefine refers payload: Item = global_Signal
+                    redefine refers rank: int = 0
+                }
+                contains c5: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 5
+                        }
+                    }
+                    redefine refers rank: int = 0
+                }
+                contains c6: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 6
+                        }
+                    }
+                    redefine refers rank: int = 1
+                }
+                contains c7: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 7
+                        }
+                    }
+                    redefine refers rank: int = 2
+                }
+                contains c8: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 8
+                        }
+                    }
+                    redefine refers rank: int = 0
+                }
+                contains succession1: Succession subsets successions {
+                    redefine refers earlier: Action = c3
+                    redefine refers later: Action = c1
+                }
+                contains succession2: Succession subsets successions {
+                    redefine refers earlier: Action = c5
+                    redefine refers later: Action = c2
+                }
+                contains succession3: Succession subsets successions {
+                    redefine refers earlier: Action = c8
+                    redefine refers later: Action = c6
+                }
+                contains succession4: Succession subsets successions {
+                    redefine refers earlier: Action = c1
+                    redefine refers later: Action = c7
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class Case6TodaysOrder : VerificationCaseDefinition {
+    contains system: System[1] redefines subject
+    redefine prop {
+        return AG (system.order.value == 0 || system.order.value == 3152786)
+    }
+}
+
+@VerificationCase
+class Case6Reached : VerificationCaseDefinition {
+    contains system: System[1] redefines subject
+    redefine prop {
+        return EF (system.order.value == 3152786)
+    }
+}

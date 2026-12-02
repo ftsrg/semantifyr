@@ -1,0 +1,115 @@
+package spike::order::case7
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::attributes
+import semantifyr::sysml::states
+import semantifyr::sysml::parts
+import semantifyr::sysml::ports
+import semantifyr::sysml::items
+import semantifyr::sysml::actions
+import semantifyr::sysml::verification
+
+class Signal : Item
+
+global containment global_Signal: Signal[1]
+
+class SignalOut : NormalPort
+
+class System : Part {
+    contains order: IntegerAttribute subsets attributes {
+        redefine contains initialValue: LiteralIntegerExpression {
+            redefine refers value: int = 0
+        }
+    }
+    contains output: SignalOut subsets ports
+    contains Behaviour: ExhibitedState redefines exhibitState {
+        contains Idle: State subsets states
+        contains Done: State subsets states
+        contains initial1: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains transition1: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Done
+            redefine contains action: CompositeAction {
+                redefine refers lastRank: int = 2
+                contains a: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 1
+                        }
+                    }
+                    redefine refers rank: int = 2
+                }
+                contains b: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 2
+                        }
+                    }
+                    redefine refers rank: int = 2
+                }
+                contains c: AssignmentAction subsets children {
+                    redefine refers attribute: Attribute = order
+                    redefine contains expression: PlusOperatorExpression {
+                        redefine contains left: MultiplicationOperatorExpression {
+                            redefine contains left: AttributeReferenceExpression {
+                                redefine refers attribute: Attribute = order
+                            }
+                            redefine contains right: LiteralIntegerExpression {
+                                redefine refers value: int = 10
+                            }
+                        }
+                        redefine contains right: LiteralIntegerExpression {
+                            redefine refers value: int = 3
+                        }
+                    }
+                    redefine refers rank: int = 0
+                }
+                contains succession1: Succession subsets successions {
+                    redefine refers earlier: Action = a
+                    redefine refers later: Action = b
+                }
+                contains succession2: Succession subsets successions {
+                    redefine refers earlier: Action = b
+                    redefine refers later: Action = a
+                }
+            }
+        }
+    }
+}
+
+@VerificationCase
+class Case7Runs : VerificationCaseDefinition {
+    contains system: System[1] redefines subject
+    redefine prop {
+        return EF (system.order.value != 0)
+    }
+}
+
+@VerificationCase
+class Case7SkipsTheCycle : VerificationCaseDefinition {
+    contains system: System[1] redefines subject
+    redefine prop {
+        return AG (system.order.value == 0 || system.order.value == 3)
+    }
+}
