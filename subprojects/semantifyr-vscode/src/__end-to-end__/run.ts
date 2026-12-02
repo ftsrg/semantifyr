@@ -75,7 +75,7 @@ async function describeLauncher() {
         const login = spawnSync(process.env.SHELL ?? '/bin/sh', ['-ilc', 'echo "JAVA_HOME=$JAVA_HOME"; command -v java; java -version 2>&1'], { encoding: 'utf8', timeout: 30_000 });
         console.error(`in a login shell: ${`${login.stdout}${login.stderr}`.trim()}`);
     }
-    const installed =existsSync(extensionsDirectory) ? readdirSync(extensionsDirectory).find((name) => {
+    const installed = existsSync(extensionsDirectory) ? readdirSync(extensionsDirectory).find((name) => {
         return name.startsWith('ftsrg.semantifyr-');
     }) : undefined;
     const launcher = installed === undefined ? null : path.join(extensionsDirectory, installed, 'bin', 'oxsts.lang.ide', 'bin', `oxsts.lang.ide${windows ? '.bat' : ''}`);
@@ -158,7 +158,7 @@ function processTreeOf(root: number): { pid: string; name: string }[] {
         }
     }
     return processes.filter(([pid]) => {
-        return pid !== undefined && tree.has(pid);
+        return pid !== undefined && pid !== String(root) && tree.has(pid);
     }).map(([pid, , ...name]) => {
         return { pid: String(pid), name: name.join(' ') };
     });
