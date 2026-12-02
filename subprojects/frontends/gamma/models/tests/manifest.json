@@ -1,7 +1,7 @@
 {
     "models": [
         {
-            "file": "Crossroads.gamma",
+            "file": "CrossroadsFurtherCases.gamma",
             "cases": [
                 { "name": "ControllerOperatingReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "ControllerOperatingBothYellowReachable", "verdict": "Passed", "tier": "Integration" },
@@ -33,7 +33,7 @@
             ]
         },
         {
-            "file": "Spacecraft.gamma",
+            "file": "SpacecraftFurtherCases.gamma",
             "cases": [
                 { "name": "Station_IdleReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "Station_OperationReachable", "verdict": "Passed", "tier": "Integration" },

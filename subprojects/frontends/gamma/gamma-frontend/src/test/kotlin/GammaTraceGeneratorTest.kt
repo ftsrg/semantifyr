@@ -278,6 +278,20 @@ class GammaTraceGeneratorTest {
         assertThat((comparison.right as LiteralBoolean).isValue).isTrue()
     }
 
+    @Test
+    fun `a variable typed by an alias of boolean is asserted equal to its value`() {
+        val trace = generate(
+            "BooleanAlias.gamma",
+            "FlagIsWritten",
+            emptyList(),
+            mapOf("root.component._written.value" to ReportValue.Bool(true)),
+            directory = RESOURCES,
+        )
+
+        val comparison = trace.steps.last().asserts.filterIsInstance<ComparisonOperator>().single()
+        assertThat((comparison.right as LiteralBoolean).isValue).isTrue()
+    }
+
     private fun actTypes(step: Step): List<Class<*>> {
         return step.acts.map {
             it.eClass().instanceClass
@@ -291,8 +305,9 @@ class GammaTraceGeneratorTest {
         values: Map<String, ReportValue>,
         elapsed: Fraction = Fraction.ZERO,
         timeUnitMilliseconds: Int = 1000,
+        directory: Path = SEMANTICS,
     ): ExecutionTrace {
-        return generateSteps(modelFile, caseName, emptyMap(), listOf(calls to values), elapsed, timeUnitMilliseconds)
+        return generateSteps(modelFile, caseName, emptyMap(), listOf(calls to values), elapsed, timeUnitMilliseconds, directory)
     }
 
     private fun generateSteps(
@@ -302,8 +317,9 @@ class GammaTraceGeneratorTest {
         steps: List<Pair<List<ReportCall>, Map<String, ReportValue>>>,
         elapsed: Fraction = Fraction.ZERO,
         timeUnitMilliseconds: Int = 1000,
+        directory: Path = SEMANTICS,
     ): ExecutionTrace {
-        val gammaPackage = gammaReader.readGammaFile(SEMANTICS.resolve(modelFile).toFile())
+        val gammaPackage = gammaReader.readGammaFile(directory.resolve(modelFile).toFile())
         val nameMap = gammaCompiler.compile(gammaPackage, temporaryDirectory.resolve("model.semantifyr"))
         val verificationCase = gammaPackage.verificationCases.single {
             it.name == caseName
@@ -351,6 +367,7 @@ class GammaTraceGeneratorTest {
 
     companion object {
         private val SEMANTICS = Path("..", "models", "semantics")
+        private val RESOURCES = Path("src", "test", "resources", "GammaTraceGeneratorTest")
         private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
         private const val SET_OUTPUT_EVENT = "semantifyr::gamma::ports::Port::setOutputEvent"
         private const val FIRE = "semantifyr::gamma::statecharts::Transition::fire"
