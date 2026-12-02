@@ -18,8 +18,8 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 ## State Machines
 
 - **Supported:** one exhibited state per part, typed by a state definition or not, or a plain `state` in its place, with nested and parallel states, transitions with a trigger, a guard, and an effect, entry and exit actions, and transitions to `done`.
-- **Not supported:** a composite state without an initial transition, a transition declared in a parallel state, a trigger on an initial transition, and a transition to or from an action, a decision, or `terminate`.
-- **Planned:** do actions, a second exhibited state per part, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
+- **Not supported:** a composite state without an initial transition, a transition declared in a parallel state, a trigger on an initial transition, and a transition to or from an action, a decision, or `terminate`. A part with a second exhibited state is transformed, and its compilation fails in the SysML v2 semantic library.
+- **Planned:** do actions, a part's plain `state` beside another state of the part, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
 
 ## Actions
 
