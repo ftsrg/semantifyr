@@ -266,20 +266,6 @@ public class PatternSyntaxTest {
                 .isEqualTo(ArithmeticOp.SUB);
     }
 
-    @Test
-    void aParenthesizedTermAfterABareNameThatReadsAsNoArgumentsStartsALiteral() {
-        var literals = firstBlockOf(parse("""
-                pred grouped(node: Node, limit: int) {
-                    weight(node, limit)
-                    weight(node) > limit
-                    (limit + 1) > 2
-                }
-                """));
-
-        assertThat(literals).hasSize(3);
-        assertThat(((PatternComparison) literals.get(2)).getLeft()).isInstanceOf(PatternArithmetic.class);
-    }
-
     private List<Declaration> parse(String patterns) {
         var parsedPackage = parseHelper.parse(NODE + patterns);
         parsedPackage.assertNoResourceErrors();

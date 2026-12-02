@@ -28,7 +28,7 @@ pred step(origin: State, destination: State) {
 }
 ```
 
-A block holds when all of its literals hold, and a body of several blocks joined by `or`, as the branches of a transition, holds when one of them does. A literal calls a class, a feature or another pattern, or compares two values. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the block hold, and `_` for one used nowhere else.
+A block holds when all of its literals hold, and a body of several blocks joined by `or`, as the branches of a transition, holds when one of them does. Literals have no separator, so a `+` or `-` after a term continues it: a literal does not start with a sign, nor with `(` after a line ending in a name, which would read as a call of that name. A literal calls a class, a feature or another pattern, or compares two values. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the block hold, and `_` for one used nowhere else.
 
 A call negated with `!` holds where the call does not, and a variable of a negated call is either bound elsewhere or used only there. A pattern calls itself only through the transitive closure of a relation of two instances, written `+` between the name and its arguments: `next+(origin, destination)` is a closure, `size + (limit)` an addition.
 

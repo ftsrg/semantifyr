@@ -129,6 +129,24 @@ public class PatternValidationTest {
     }
 
     @Test
+    void aLiteralStartingWithAParenthesisAfterABareNameIsRefused() {
+        var parsedPackage = validate("""
+                pred grouped(node: Node, limit: int) {
+                    weight(node, limit)
+                    weight(node) > limit
+                    (limit + 1) > 2
+                }
+
+                pred calm(node: Node, limit: int) {
+                    weight(node, limit)
+                    (limit + 1) > 2
+                }
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.LITERAL_READS_AS_CALL + "@" + line(4));
+    }
+
+    @Test
     void variableUsedOnceIsAWarningUnlessItStartsWithAnUnderscore() {
         var parsedPackage = validate("""
                 pred hasNext(node: Node) {

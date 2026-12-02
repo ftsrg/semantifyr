@@ -51,6 +51,7 @@ import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.linking.impl.LinkingHelper;
 import org.eclipse.xtext.naming.QualifiedName;
+import org.eclipse.xtext.nodemodel.INode;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.scoping.IScopeProvider;
 import org.eclipse.xtext.validation.AbstractDeclarativeValidator;
@@ -68,6 +69,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
     public static final String INVALID_PATTERN_TERM = OxstsValidator.ISSUE_PREFIX + "INVALID_PATTERN_TERM";
     public static final String INVALID_DERIVED_FEATURE = OxstsValidator.ISSUE_PREFIX + "INVALID_DERIVED_FEATURE";
     public static final String READ_BEFORE_PATTERNS = OxstsValidator.ISSUE_PREFIX + "READ_BEFORE_PATTERNS";
+    public static final String LITERAL_READS_AS_CALL = OxstsValidator.ISSUE_PREFIX + "LITERAL_READS_AS_CALL";
 
     private static final String ANONYMOUS = PatternClauses.ANONYMOUS;
 
@@ -366,6 +368,44 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                 error("A literal is a call or a comparison.", literal, null, INVALID_PATTERN_TERM);
             }
         }
+    }
+
+    // the parser reads `(` after a name as a call when it can, so a block never starts a literal there
+    @Check
+    public void checkParenthesisAfterName(Conjunction clause) {
+        var literals = clause.getLiterals();
+        for (int i = 1; i < literals.size(); i++) {
+            var name = trailingNameOf(literals.get(i - 1));
+            var current = NodeModelUtils.findActualNodeFor(literals.get(i));
+            if (name != null && current != null && current.getText().strip().startsWith("(")) {
+                error(
+                        "This line reads as a call of '%s', which the line before ends in.".formatted(name),
+                        literals.get(i),
+                        null,
+                        LITERAL_READS_AS_CALL);
+            }
+        }
+    }
+
+    private static String trailingNameOf(PatternExpression literal) {
+        var node = NodeModelUtils.findActualNodeFor(literal);
+        if (node == null) {
+            return null;
+        }
+        INode last = null;
+        for (var leaf : node.getLeafNodes()) {
+            if (!leaf.isHidden()) {
+                last = leaf;
+            }
+        }
+        if (last == null) {
+            return null;
+        }
+        var owner = NodeModelUtils.findActualSemanticObjectFor(last);
+        if (owner instanceof PatternVariable || owner instanceof ElementReference) {
+            return last.getText();
+        }
+        return null;
     }
 
     @Check
