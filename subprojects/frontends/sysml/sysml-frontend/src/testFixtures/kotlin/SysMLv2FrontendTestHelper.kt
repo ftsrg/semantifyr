@@ -117,7 +117,7 @@ class SysMLv2FrontendTestHelper {
             verificationPortfolio = frontend.portfolio,
             outputDirectory = frontend.outputDirectory,
             validationPortfolio = validationPortfolio,
-            timeout = frontend.timeout ?: 30.minutes,
+            timeout = frontend.timeout,
             expectedVerdict = entry.case.expectedVerdict,
         )
     }
@@ -151,7 +151,6 @@ class SysMLv2FrontendTestHelper {
         fun guardedInitialTransitionModel(fixture: Path, workspace: Path): Path {
             val model = CaseManifest.load(fixture).models.single().file
             workspace.createDirectories()
-            fixture.resolve("Verification.sysml").copyTo(workspace.resolve("Verification.sysml"), overwrite = true)
             return fixture.resolve(model).copyTo(workspace.resolve(model), overwrite = true)
         }
 

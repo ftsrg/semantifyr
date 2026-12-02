@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.ReportTrace
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
 import hu.bme.mit.semantifyr.verifier.boundedDirectoryName
@@ -40,6 +41,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeText
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
 private const val MAX_GAMMA_CASE_DIRECTORY_LENGTH = 32
@@ -75,9 +78,9 @@ class GammaFrontendConfig(
     val oxstsInjector: Injector,
     val portfolio: VerificationPortfolio,
     val environment: ExecutionEnvironment,
-    val timeout: Duration?,
-    val maxConcurrency: Int?,
-    val optimization: OptimizationConfig?,
+    val verifierFactory: SemantifyrVerifierFactory,
+    val timeout: Duration,
+    val optimization: OptimizationConfig,
     val artifacts: ArtifactConfig,
     val outputDirectory: Path,
 )
@@ -98,7 +101,7 @@ class GammaFrontend @Inject private constructor(
     val outputDirectory: Path
         get() = gammaFrontendConfiguration.outputDirectory
 
-    val timeout: Duration?
+    val timeout: Duration
         get() = gammaFrontendConfiguration.timeout
 
     suspend fun verify(
@@ -206,24 +209,14 @@ class GammaFrontend @Inject private constructor(
         outputPath: Path,
         portfolioOverride: VerificationPortfolio = gammaFrontendConfiguration.portfolio,
     ): SemantifyrVerifier {
-        val verifierBuilder = SemantifyrVerifier.builder()
-            .injector(gammaFrontendConfiguration.oxstsInjector)
-            .portfolio(portfolioOverride)
-            .artifacts(gammaFrontendConfiguration.artifacts)
-            .outputDirectory(outputPath)
-            .environment(gammaFrontendConfiguration.environment)
-
-        gammaFrontendConfiguration.timeout?.let {
-            verifierBuilder.timeout(it)
-        }
-        gammaFrontendConfiguration.maxConcurrency?.let {
-            verifierBuilder.maxConcurrency(it)
-        }
-        gammaFrontendConfiguration.optimization?.let {
-            verifierBuilder.optimization(it)
-        }
-
-        return verifierBuilder.build()
+        return gammaFrontendConfiguration.verifierFactory.create(
+            portfolioOverride,
+            gammaFrontendConfiguration.environment,
+            gammaFrontendConfiguration.timeout.toJavaDuration(),
+            gammaFrontendConfiguration.artifacts,
+            outputPath,
+            gammaFrontendConfiguration.optimization,
+        )
     }
 
     class Builder internal constructor() {
@@ -235,9 +228,9 @@ class GammaFrontend @Inject private constructor(
         private var oxstsInjector: Injector? = null
         private var portfolio: VerificationPortfolio? = null
         private var environment = ExecutionEnvironment.Empty
-        private var timeout: Duration? = null
-        private var maxConcurrency: Int? = null
-        private var optimization: OptimizationConfig? = null
+        private var verifierFactory: SemantifyrVerifierFactory? = null
+        private var timeout = 5.minutes
+        private var optimization = OptimizationConfig.ALL
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
 
@@ -280,8 +273,8 @@ class GammaFrontend @Inject private constructor(
             return timeout(timeout.toKotlinDuration())
         }
 
-        fun maxConcurrency(limit: Int): Builder {
-            this.maxConcurrency = limit
+        fun verifierFactory(factory: SemantifyrVerifierFactory): Builder {
+            this.verifierFactory = factory
             return this
         }
 
@@ -331,8 +324,8 @@ class GammaFrontend @Inject private constructor(
                 oxstsInjector = effectiveOxstsInjector,
                 portfolio = resolvedPortfolio,
                 environment = environment,
+                verifierFactory = verifierFactory ?: effectiveOxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
                 timeout = timeout,
-                maxConcurrency = maxConcurrency,
                 optimization = optimization,
                 artifacts = resolvedArtifacts,
                 outputDirectory = resolvedOutputDirectory,

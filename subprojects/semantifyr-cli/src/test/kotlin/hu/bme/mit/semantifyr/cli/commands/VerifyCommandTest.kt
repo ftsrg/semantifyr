@@ -6,16 +6,12 @@
 
 package hu.bme.mit.semantifyr.cli.commands
 
-import com.google.inject.Injector
-import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
-import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.cli.SMOKE_CASE
 import hu.bme.mit.semantifyr.cli.common.CaseFailureLine
 import hu.bme.mit.semantifyr.cli.common.CasePhase
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
+import hu.bme.mit.semantifyr.cli.common.assumeDefaultPortfolioAvailable
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLineFormat
 import hu.bme.mit.semantifyr.cli.common.jsonLines
@@ -25,12 +21,8 @@ import hu.bme.mit.semantifyr.cli.testModels
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
-import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.VerificationReport
-import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
-import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -66,9 +58,10 @@ class VerifyCommandTest {
         exitCode: Int,
         @TempDir artifacts: Path,
     ) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", verdict)
 
-        val result = runCli("verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--json", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(exitCode)
         val line = jsonLines<VerifyOutcomeLine>(result.stdout).single()
@@ -81,9 +74,10 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `quiet mode prints only the verdict`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Failed)
 
-        val result = runCli("verify", "-q", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "-q", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isEqualTo(5)
         assertThat(result.stdout).isEqualTo("FAILED\n")
@@ -91,9 +85,10 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `text mode names the case, the verdict and the report`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isZero()
         val lines = result.stdout.lines()
@@ -105,15 +100,16 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `every case runs and the most serious exit code wins`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("sequence", VerificationVerdict.Timeout, VerificationVerdict.Failed)
         val model = testModels.resolve("semantic/arithmetic.semantifyr")
 
         val result = runCli(
-            "verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(),
+            "verify", "--json", "-d", artifacts.toString(),
             "--case-name", "semantifyr::verification::lang::arithmetic::AddReach",
             "--case-name", "semantifyr::verification::lang::arithmetic::AddBound",
             model.toString(),
-            portfolios = listOf(portfolio),
+            portfolio = portfolio,
         )
 
         assertThat(result.statusCode).isEqualTo(5)
@@ -126,9 +122,10 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `the timeout option reaches the verifier`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--json", "-t", "37", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--json", "-t", "37", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
         val line = jsonLines<VerifyOutcomeLine>(result.stdout).single()
@@ -136,30 +133,14 @@ class VerifyCommandTest {
     }
 
     @Test
-    suspend fun `an unavailable portfolio exits with the error code before loading the model`(@TempDir directory: Path) {
-        val model = directory.resolve("broken.semantifyr")
-        model.writeText(
-            """
-            package broken
-
-            class {
-            """.trimIndent(),
-        )
-
-        val result = runCli("verify", "--portfolio", "absent", model.toString(), portfolios = listOf(UnavailablePortfolio))
-
-        assertThat(result.statusCode).isEqualTo(8)
-        assertThat(result.stderr).contains("Portfolio 'absent' is unavailable: no backend").contains("install a backend")
-    }
-
-    @Test
     suspend fun `a case that fails to compile does not stop the run and exits with the compilation code`(@TempDir directory: Path) {
+        assumeDefaultPortfolioAvailable()
         val model = directory.resolve("untemporal.semantifyr")
         model.writeText(checkNotNull(javaClass.getResource("VerifyCommandTest/untemporal_and_temporal.semantifyr")).readText())
         val backend = FakeBackend.verdict("counted", VerificationVerdict.Passed)
         val portfolio = SingleBackendPortfolio(backend, FakeConfig("counted"))
 
-        val result = runCli("verify", "--json", "--portfolio", portfolio.id, "-d", directory.resolve("artifacts").toString(), model.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--json", "-d", directory.resolve("artifacts").toString(), model.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isEqualTo(4)
         val lines = result.stdout.lines().filter {
@@ -181,6 +162,7 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `a directory with a model that fails to compile verifies the other models`(@TempDir directory: Path) {
+        assumeDefaultPortfolioAvailable()
         val models = directory.resolve("models").createDirectory()
         models.resolve("untemporal.semantifyr").writeText(
             """
@@ -204,7 +186,7 @@ class VerifyCommandTest {
         val backend = FakeBackend.verdict("counted", VerificationVerdict.Passed)
         val portfolio = SingleBackendPortfolio(backend, FakeConfig("counted"))
 
-        val result = runCli("verify", "--portfolio", portfolio.id, "-d", directory.resolve("artifacts").toString(), models.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "-d", directory.resolve("artifacts").toString(), models.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(4)
         val lines = result.stdout.lines()
@@ -265,17 +247,18 @@ class VerifyCommandTest {
     }
 
     @Test
-    suspend fun `a missing model is an input error before the portfolio is probed`(@TempDir directory: Path) {
-        val result = runCli("verify", "--portfolio", "absent", directory.resolve("absent.semantifyr").toString(), portfolios = listOf(UnavailablePortfolio))
+    suspend fun `a missing model is an input error`(@TempDir directory: Path) {
+        val result = runCli("verify", directory.resolve("absent.semantifyr").toString())
 
         assertThat(result.statusCode).isEqualTo(3)
     }
 
     @Test
     suspend fun `the printed time includes the compilation`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
         val lines = result.stdout.lines()
@@ -286,9 +269,10 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `the json line keeps the compilation and verification durations apart`(@TempDir artifacts: Path) {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--json", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
         val line = jsonLines<VerifyOutcomeLine>(result.stdout).single()
@@ -299,10 +283,11 @@ class VerifyCommandTest {
 
     @Test
     suspend fun `cases of models sharing a file stem get their own reports`(@TempDir directory: Path) {
+        assumeDefaultPortfolioAvailable()
         val models = checkNotNull(javaClass.getResource("VerifyCommandTest/same_stem")).toURI().toPath()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--json", "--portfolio", portfolio.id, "-d", directory.resolve("artifacts").toString(), models.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--json", "-d", directory.resolve("artifacts").toString(), models.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
         val reports = jsonLines<VerifyOutcomeLine>(result.stdout).map {
@@ -321,7 +306,7 @@ class VerifyCommandTest {
         val backend = FakeBackend.verdict("counted", VerificationVerdict.Passed)
         val portfolio = SingleBackendPortfolio(backend, FakeConfig("counted"))
 
-        val result = runCli("verify", "--portfolio", portfolio.id, "-d", readOnly.resolve("artifacts").toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "-d", readOnly.resolve("artifacts").toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(10)
         assertThat(result.stdout).isEmpty()
@@ -329,33 +314,12 @@ class VerifyCommandTest {
         assertThat(backend.invocations.get()).isZero()
     }
 
-    private object UnavailablePortfolio : VerificationPortfolio() {
-        override val id = "absent"
-        override val displayName = id
-        override val description = "test-only"
-        override val legs = emptyList<PortfolioLeg<*>>()
-
-        override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-            return AvailabilityReport.Unavailable("no backend", listOf("install a backend"))
-        }
-
-        override suspend fun verify(
-            parentInjector: Injector,
-            request: BackendVerificationRequest,
-            gate: ConcurrencyGate,
-            environment: ExecutionEnvironment,
-            progress: ProgressContext,
-            readBack: suspend (BackendVerificationResult) -> BackendVerificationResult,
-        ): BackendVerificationResult {
-            error("UnavailablePortfolio.verify was called")
-        }
-    }
-
     @Test
     suspend fun `a tag filter that matches no case is an input error`() {
+        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
-        val result = runCli("verify", "--portfolio", portfolio.id, "--include-tag", "no-such-tag", smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runCli("verify", "--include-tag", "no-such-tag", smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isEqualTo(3)
         assertThat(result.stderr).contains("No verification case matches")

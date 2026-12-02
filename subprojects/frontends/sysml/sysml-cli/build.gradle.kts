@@ -20,6 +20,7 @@ dependencies {
     testFixturesApi(project(":verifier"))
     testFixturesApi(libs.clikt)
     testFixturesImplementation(project(":cli-common"))
+    testFixturesImplementation(testFixtures(project(":cli-common")))
     testFixturesImplementation(project(":portfolios"))
     testFixturesImplementation(libs.junit.api)
     testFixturesImplementation(libs.mordant.core)

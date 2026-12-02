@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.cli.commands
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.google.inject.Inject
-import com.google.inject.Injector
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
@@ -21,25 +20,22 @@ import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.portfolios.Portfolios
-import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.resource.FileExtensionProvider
+import kotlin.time.toJavaDuration
 
 class VerifyCommand @Inject constructor(
     semantifyrLoader: SemantifyrLoader,
     fileExtensionProvider: FileExtensionProvider,
     verificationCaseDiscoverer: VerificationCaseDiscoverer,
-    private val injector: Injector,
+    private val verifierFactory: SemantifyrVerifierFactory,
 ) : BaseSemantifyrCommand("verify", semantifyrLoader, fileExtensionProvider) {
     private val logger by loggerFactory()
 
-    internal var portfolios: List<VerificationPortfolio> = Portfolios.all
-
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
     private val tagOptions by TagOptionGroup()
-    private val backendOptions by BackendOptionGroup { portfolios }
+    private val backendOptions by BackendOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -61,16 +57,14 @@ class VerifyCommand @Inject constructor(
         val semantifyrModelContext = readModelContext()
         val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
-        val verifier = SemantifyrVerifier
-            .builder()
-            .injector(injector)
-            .portfolio(portfolio)
-            .environment(backendOptions.resolved)
-            .timeout(backendOptions.timeout)
-            .artifacts(artifactOptions.resolved)
-            .outputDirectory(artifactOptions.resolvedOutputDirectory)
-            .optimization(compilationOptions.resolved)
-            .build()
+        val verifier = verifierFactory.create(
+            portfolio,
+            backendOptions.resolved,
+            backendOptions.timeout.toJavaDuration(),
+            artifactOptions.resolved,
+            artifactOptions.resolvedOutputDirectory,
+            compilationOptions.resolved,
+        )
 
         val exitCode = ExitCode.worst(
             cases.map { case ->

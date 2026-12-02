@@ -15,11 +15,11 @@ import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.nio.file.Path
 import java.time.Duration
 
-class SemantifyrVerifierFactory @Inject constructor(
+open class SemantifyrVerifierFactory @Inject constructor(
     private val injector: Injector,
 ) {
 
-    fun create(
+    open fun create(
         portfolio: VerificationPortfolio,
         environment: ExecutionEnvironment,
         timeout: Duration,
