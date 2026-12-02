@@ -5,10 +5,11 @@
  */
 
 import hu.bme.mit.semantifyr.gradle.javaRuntimeLibrary
+import hu.bme.mit.semantifyr.gradle.runsWith
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 
 plugins {
-    id("hu.bme.mit.semantifyr.jvm")
+    id("hu.bme.mit.semantifyr.executor")
     kotlin("jvm")
 }
 
@@ -50,7 +51,7 @@ val thetaZ3LegacyLibraryFiles = configurations.resolvable("thetaZ3LegacyLibraryF
 }
 
 dependencies {
-    api(project(":backend"))
+    api(project(":execution"))
 
     implementation(project(":logging"))
 
@@ -184,6 +185,10 @@ val prepareThetaXstsCli = tasks.register<Sync>("prepareThetaXstsCli") {
     from(scriptsDirectory)
 
     into(thetaXstsCliDirectory)
+}
+
+tasks.named<Test>("adapterTest") {
+    runsWith(files(prepareThetaXstsCli))
 }
 
 configurations.consumable("thetaXstsCliElements") {
