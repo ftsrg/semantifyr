@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "eaf1e4498a8a506874cef50bcf9f6c4a2e85c343" // feat: compile, trace and validate take the workspace directory
+val sysmlCommit = "46aa488750d831d50de3363765af3d3552210e39" // chore: merged mapper-reachability beside exhibit-subsets
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
