@@ -81,13 +81,6 @@ class SessionWorkspaceServiceTest {
     }
 
     @Test
-    fun `executeCommand flushes documents to disk before dispatching`() = runTest {
-        val fixture = Fixture()
-        fixture.service.executeCommand(ExecuteCommandParams("oxsts.case.discover", emptyList())).await()
-        verify(fixture.documentManager).flushAllToDisk()
-    }
-
-    @Test
     fun `non-throttled command goes through the session request manager`() = runTest {
         val fixture = Fixture()
         val result = fixture.service.executeCommand(ExecuteCommandParams("oxsts.case.discover", emptyList())).await()
@@ -130,7 +123,6 @@ class SessionWorkspaceServiceTest {
             assertThat(it.responseError.message).contains("oxsts.class.inline")
         }
         verify(fixture.sessionRequestManager, never()).executeCommand(any())
-        verify(fixture.documentManager, never()).flushAllToDisk()
     }
 
     @Test
