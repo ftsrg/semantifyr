@@ -6,27 +6,12 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.ide.contentassist.antlr;
 
-import hu.bme.mit.semantifyr.oxsts.lang.ide.contentassist.antlr.internal.InternalOxstsParser;
-import hu.bme.mit.semantifyr.oxsts.lang.parser.antlr.TransitiveClosureTokenSource;
-import org.antlr.runtime.Token;
 import org.antlr.runtime.TokenSource;
 
-public class OxstsTokenSource extends TransitiveClosureTokenSource {
+// the content assist lexer numbers its tokens as the parser's does
+public class OxstsTokenSource extends hu.bme.mit.semantifyr.oxsts.lang.parser.antlr.OxstsTokenSource {
 
     public OxstsTokenSource(TokenSource delegate) {
         super(delegate);
-    }
-
-    @Override
-    protected int getTransitiveClosureType() {
-        return InternalOxstsParser.RULE_TRANSITIVE_CLOSURE;
-    }
-
-    @Override
-    protected boolean isHidden(Token token) {
-        var type = token.getType();
-        return type == InternalOxstsParser.RULE_WS
-                || type == InternalOxstsParser.RULE_SL_COMMENT
-                || type == InternalOxstsParser.RULE_ML_COMMENT;
     }
 }
