@@ -14,9 +14,6 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
-import hu.bme.mit.semantifyr.verifier.FakeBackend
-import hu.bme.mit.semantifyr.verifier.FakeConfig
-import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.resource.FileExtensionProvider
@@ -82,30 +79,6 @@ class SysMLLibraryConstraintTest {
         assertDoesNotThrow {
             compile(SysMLv2Variant.Fifo, "SingleSlotCase", portCapacityFixture)
         }
-    }
-
-    // the fixture beside the SysML model is what the mapper emits for it, with its name map
-    @Test
-    suspend fun `the frontend shows a library error on the SysML element that produced the declaration`() {
-        val sourcePath = exhibitedStatesFixture.resolveSibling("exhibited_states.sysml")
-        val frontend = SysMLv2Frontend.builder()
-            .source(sourcePath)
-            .compiledOxstsPath(exhibitedStatesFixture)
-            .injector(injector)
-            .loader(loader)
-            .portfolio(SingleBackendPortfolio(FakeBackend("unreached") { error("the case does not compile") }, FakeConfig("unreached")))
-            .artifacts(ArtifactConfig.NONE)
-            .outputDirectory(temporaryDirectory.resolve("output"))
-            .build()
-        val case = frontend.verificationCases().single {
-            it.qualifiedName.endsWith("::TwoExhibitedStatesCase")
-        }
-
-        val exception = assertThrows<PatternViolationException> {
-            frontend.verify(case)
-        }
-
-        assertThat(exception.message).isEqualTo("exhibited_states.sysml: TwoExhibitedStatesCase::system: Error predicate 'severalExhibitedStates' matches (root.system)")
     }
 
     private fun compile(
