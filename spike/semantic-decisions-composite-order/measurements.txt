@@ -1,0 +1,204 @@
+all choice Case1TodaysOrder Failed inlined 20/78/406 flattened 9/60/142 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 26 ms, store 70 ms, model 428 ms, export 102 ms, matching 6 ms
+   stage: Phase: patterns done in 643.222007ms
+all choice Case2TodaysOrder Passed inlined 20/84/454 flattened 6/24/67 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 35 ms, store 79 ms, model 636 ms, export 160 ms, matching 6 ms
+   stage: Phase: patterns done in 930.035316ms
+all choice Case3TodaysOrder Failed inlined 21/131/745 flattened 9/61/142 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 61 instance(s) and 2 symbol(s): translation 38 ms, store 85 ms, model 638 ms, export 167 ms, matching 11 ms
+   stage: Phase: patterns done in 955.319246ms
+all choice Case4TodaysOrder Failed inlined 20/81/430 flattened 9/58/134 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 52 instance(s) and 2 symbol(s): translation 28 ms, store 55 ms, model 429 ms, export 94 ms, matching 5 ms
+   stage: Phase: patterns done in 621.329358ms
+all choice Case5TodaysOrder Failed inlined 23/240/1414 flattened 9/60/146 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 67 instance(s) and 2 symbol(s): translation 27 ms, store 68 ms, model 554 ms, export 156 ms, matching 6 ms
+   stage: Phase: patterns done in 822.411007ms
+all choice Case6Reached Passed inlined 25/403/2266 flattened 22/300/662 tracers 12 flattened!=today
+all choice Case6TodaysOrder Failed inlined 25/403/2273 flattened 22/300/666 tracers 12 flattened!=today
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 25 ms, store 58 ms, model 523 ms, export 149 ms, matching 9 ms
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 1 ms, store 2 ms, model 4 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 780.905557ms
+   stage: Phase: patterns done in 12.031580ms
+all choice Case7Runs Failed inlined 20/84/447 flattened 4/4/9 tracers 4 
+all choice Case7SkipsTheCycle Passed inlined 20/84/454 flattened 4/4/9 tracers 4 
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 40 ms, store 78 ms, model 548 ms, export 124 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 5 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 804.907736ms
+   stage: Phase: patterns done in 10.919578ms
+all flags Case1TodaysOrder Passed inlined 20/99/466 flattened 9/77/189 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 21 ms, store 45 ms, model 337 ms, export 86 ms, matching 4 ms
+   stage: Phase: patterns done in 503.132579ms
+all flags Case2TodaysOrder Passed inlined 20/105/538 flattened 6/24/67 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 25 ms, store 61 ms, model 360 ms, export 84 ms, matching 4 ms
+   stage: Phase: patterns done in 543.137678ms
+all flags Case3TodaysOrder Passed inlined 21/167/913 flattened 9/80/207 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 61 instance(s) and 2 symbol(s): translation 30 ms, store 64 ms, model 420 ms, export 83 ms, matching 3 ms
+   stage: Phase: patterns done in 610.446511ms
+all flags Case4TodaysOrder Passed inlined 20/102/502 flattened 9/73/183 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 52 instance(s) and 2 symbol(s): translation 21 ms, store 43 ms, model 352 ms, export 105 ms, matching 5 ms
+   stage: Phase: patterns done in 535.443227ms
+all flags Case5TodaysOrder Passed inlined 23/324/1714 flattened 9/75/195 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 67 instance(s) and 2 symbol(s): translation 23 ms, store 49 ms, model 349 ms, export 81 ms, matching 4 ms
+   stage: Phase: patterns done in 515.249657ms
+all flags Case6Reached Passed inlined 25/539/2794 flattened 22/424/1128 tracers 12 flattened!=today
+all flags Case6TodaysOrder Passed inlined 25/539/2801 flattened 22/424/1132 tracers 12 flattened!=today
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 21 ms, store 45 ms, model 336 ms, export 86 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 2 ms, export 0 ms, matching 0 ms
+   stage: Phase: patterns done in 500.121260ms
+   stage: Phase: patterns done in 6.168871ms
+all flags Case7Runs Passed inlined 20/105/531 flattened 6/22/51 tracers 4 
+all flags Case7SkipsTheCycle Passed inlined 20/105/538 flattened 6/22/55 tracers 4 
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 23 ms, store 52 ms, model 370 ms, export 77 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 4 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 536.365765ms
+   stage: Phase: patterns done in 10.450664ms
+all flags-assigned Case1TodaysOrder Passed inlined 20/102/472 flattened 6/24/67 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 13 ms, store 29 ms, model 216 ms, export 60 ms, matching 3 ms
+   stage: Phase: patterns done in 327.884494ms
+all flags-assigned Case2TodaysOrder Passed inlined 20/108/544 flattened 6/24/67 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 26 ms, store 69 ms, model 440 ms, export 96 ms, matching 4 ms
+   stage: Phase: patterns done in 645.162156ms
+all flags-assigned Case3TodaysOrder Passed inlined 21/171/921 flattened 6/25/73 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 61 instance(s) and 2 symbol(s): translation 19 ms, store 55 ms, model 331 ms, export 89 ms, matching 4 ms
+   stage: Phase: patterns done in 508.409803ms
+all flags-assigned Case4TodaysOrder Passed inlined 20/105/508 flattened 6/24/67 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 52 instance(s) and 2 symbol(s): translation 23 ms, store 55 ms, model 360 ms, export 96 ms, matching 4 ms
+   stage: Phase: patterns done in 548.241576ms
+all flags-assigned Case5TodaysOrder Passed inlined 23/336/1738 flattened 6/26/79 tracers 4 flattened!=today
+   stage: Evaluated 1 pattern(s) over 67 instance(s) and 2 symbol(s): translation 21 ms, store 60 ms, model 357 ms, export 98 ms, matching 6 ms
+   stage: Phase: patterns done in 550.935669ms
+all flags-assigned Case6Reached Passed inlined 25/547/2810 flattened 14/37/113 tracers 12 flattened!=today
+all flags-assigned Case6TodaysOrder Passed inlined 25/547/2817 flattened 14/37/117 tracers 12 flattened!=today
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 23 ms, store 50 ms, model 359 ms, export 93 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 4 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 539.690373ms
+   stage: Phase: patterns done in 9.747697ms
+all flags-assigned Case7Runs Passed inlined 20/108/537 flattened 6/22/51 tracers 4 
+all flags-assigned Case7SkipsTheCycle Passed inlined 20/108/544 flattened 6/22/55 tracers 4 
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 21 ms, store 46 ms, model 359 ms, export 100 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 2 ms, export 0 ms, matching 0 ms
+   stage: Phase: patterns done in 538.219282ms
+   stage: Phase: patterns done in 6.963938ms
+all rank Case1TodaysOrder Passed inlined 9/33/160 flattened 6/25/72 tracers 4 flattened=today
+   stage: Evaluated 3 pattern(s) over 51 instance(s) and 5 symbol(s): translation 31 ms, store 62 ms, model 398 ms, export 107 ms, matching 4 ms
+   stage: Phase: patterns done in 614.085150ms
+all rank Case2TodaysOrder Passed inlined 9/33/160 flattened 6/25/72 tracers 4 flattened=today
+   stage: Evaluated 3 pattern(s) over 53 instance(s) and 5 symbol(s): translation 22 ms, store 48 ms, model 380 ms, export 98 ms, matching 6 ms
+   stage: Phase: patterns done in 563.620176ms
+all rank Case3TodaysOrder Passed inlined 9/35/173 flattened 6/26/86 tracers 4 flattened=today
+   stage: Evaluated 3 pattern(s) over 61 instance(s) and 5 symbol(s): translation 21 ms, store 54 ms, model 371 ms, export 87 ms, matching 9 ms
+   stage: Phase: patterns done in 556.891428ms
+all rank Case4TodaysOrder Failed inlined 9/33/160 flattened 6/25/72 tracers 4 flattened!=today
+   stage: Evaluated 3 pattern(s) over 52 instance(s) and 5 symbol(s): translation 21 ms, store 50 ms, model 350 ms, export 101 ms, matching 5 ms
+   stage: Phase: patterns done in 536.292260ms
+all rank Case5TodaysOrder Failed inlined 9/37/186 flattened 6/27/104 tracers 4 flattened!=today
+   stage: Evaluated 3 pattern(s) over 67 instance(s) and 5 symbol(s): translation 21 ms, store 49 ms, model 359 ms, export 85 ms, matching 14 ms
+   stage: Phase: patterns done in 536.879339ms
+all rank Case6Reached Failed inlined 9/44/215 flattened 7/31/153 tracers 5 flattened!=today
+all rank Case6TodaysOrder Failed inlined 9/44/222 flattened 7/31/157 tracers 5 flattened!=today
+   stage: Evaluated 3 pattern(s) over 80 instance(s) and 5 symbol(s): translation 22 ms, store 48 ms, model 358 ms, export 83 ms, matching 11 ms
+   stage: Evaluated 3 pattern(s) over 80 instance(s) and 5 symbol(s): translation 1 ms, store 2 ms, model 8 ms, export 2 ms, matching 0 ms
+   stage: Phase: patterns done in 532.060202ms
+   stage: Phase: patterns done in 16.891108ms
+all rank case7.spike.order.case7.Case7Runs no report
+all rank case7.spike.order.case7.Case7SkipsTheCycle no report
+   stage: Evaluated 3 pattern(s) over 53 instance(s) and 5 symbol(s): translation 22 ms, store 51 ms, model 378 ms, export 117 ms, matching 7 ms
+   stage: Evaluated 3 pattern(s) over 53 instance(s) and 5 symbol(s): translation 1 ms, store 2 ms, model 6 ms, export 1 ms, matching 0 ms
+    error: Compiling spike::order::case7::Case7Runs failed: case7.semantifyr:37: Error predicate 'successionCycle' matches (root.system.Behaviour.transition1.action.a)
+    error: Compiling spike::order::case7::Case7SkipsTheCycle failed: case7.semantifyr:37: Error predicate 'successionCycle' matches (root.system.Behaviour.transition1.action.a)
+all today Case1TodaysOrder Passed inlined 9/33/160 flattened 6/25/72 tracers 4 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 25 ms, store 57 ms, model 444 ms, export 107 ms, matching 5 ms
+   stage: Phase: patterns done in 649.772341ms
+all today Case2TodaysOrder Passed inlined 9/33/160 flattened 6/25/72 tracers 4 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 26 ms, store 64 ms, model 437 ms, export 123 ms, matching 6 ms
+   stage: Phase: patterns done in 668.050972ms
+all today Case3TodaysOrder Passed inlined 9/35/173 flattened 6/26/86 tracers 4 
+   stage: Evaluated 1 pattern(s) over 57 instance(s) and 2 symbol(s): translation 29 ms, store 67 ms, model 448 ms, export 100 ms, matching 4 ms
+   stage: Phase: patterns done in 658.685866ms
+all today Case4TodaysOrder Passed inlined 9/33/160 flattened 6/25/72 tracers 4 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 116 ms, store 262 ms, model 1131 ms, export 262 ms, matching 17 ms
+   stage: Phase: patterns done in 1.811085902s
+all today Case5TodaysOrder Passed inlined 9/37/186 flattened 6/27/104 tracers 4 
+   stage: Evaluated 1 pattern(s) over 64 instance(s) and 2 symbol(s): translation 20 ms, store 48 ms, model 407 ms, export 122 ms, matching 5 ms
+   stage: Phase: patterns done in 611.282004ms
+all today Case6Reached Passed inlined 9/44/215 flattened 7/31/153 tracers 5 
+all today Case6TodaysOrder Passed inlined 9/44/222 flattened 7/31/157 tracers 5 
+   stage: Evaluated 1 pattern(s) over 76 instance(s) and 2 symbol(s): translation 24 ms, store 48 ms, model 326 ms, export 91 ms, matching 5 ms
+   stage: Evaluated 1 pattern(s) over 76 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 2 ms, export 0 ms, matching 0 ms
+   stage: Phase: patterns done in 505.016609ms
+   stage: Phase: patterns done in 7.595506ms
+none flags Case1TodaysOrder Passed inlined 20/130/519 flattened 26/134/295 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 20 ms, store 44 ms, model 331 ms, export 92 ms, matching 3 ms
+   stage: Phase: patterns done in 500.540420ms
+none flags Case2TodaysOrder Passed inlined 20/136/591 flattened 26/140/325 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 21 ms, store 54 ms, model 366 ms, export 86 ms, matching 4 ms
+   stage: Phase: patterns done in 540.905980ms
+none flags Case3TodaysOrder Passed inlined 21/198/966 flattened 27/202/499 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 61 instance(s) and 2 symbol(s): translation 23 ms, store 47 ms, model 352 ms, export 79 ms, matching 5 ms
+   stage: Phase: patterns done in 515.497890ms
+none flags Case4TodaysOrder Passed inlined 20/133/555 flattened 26/137/310 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 52 instance(s) and 2 symbol(s): translation 23 ms, store 54 ms, model 357 ms, export 103 ms, matching 6 ms
+   stage: Phase: patterns done in 554.498655ms
+none flags Case5TodaysOrder Passed inlined 23/355/1767 flattened 29/359/847 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 67 instance(s) and 2 symbol(s): translation 19 ms, store 43 ms, model 359 ms, export 102 ms, matching 5 ms
+   stage: Phase: patterns done in 540.298124ms
+none flags Case6Reached Passed inlined 25/570/2847 flattened 39/574/1411 tracers 14 flattened!=today
+none flags Case6TodaysOrder Passed inlined 25/570/2854 flattened 39/574/1415 tracers 14 flattened!=today
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 28 ms, store 46 ms, model 359 ms, export 114 ms, matching 5 ms
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 3 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 564.114698ms
+   stage: Phase: patterns done in 8.441503ms
+none flags Case7Runs Passed inlined 20/136/584 flattened 26/140/321 tracers 6 
+none flags Case7SkipsTheCycle Passed inlined 20/136/591 flattened 26/140/325 tracers 6 
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 23 ms, store 52 ms, model 330 ms, export 96 ms, matching 5 ms
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 3 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 516.231814ms
+   stage: Phase: patterns done in 9.400116ms
+none flags-assigned Case1TodaysOrder Passed inlined 20/133/525 flattened 26/137/301 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 21 ms, store 55 ms, model 344 ms, export 95 ms, matching 5 ms
+   stage: Phase: patterns done in 528.580555ms
+none flags-assigned Case2TodaysOrder Passed inlined 20/139/597 flattened 26/143/331 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 20 ms, store 42 ms, model 356 ms, export 80 ms, matching 4 ms
+   stage: Phase: patterns done in 510.595522ms
+none flags-assigned Case3TodaysOrder Passed inlined 21/202/974 flattened 27/206/507 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 61 instance(s) and 2 symbol(s): translation 23 ms, store 48 ms, model 360 ms, export 75 ms, matching 3 ms
+   stage: Phase: patterns done in 519.551712ms
+none flags-assigned Case4TodaysOrder Passed inlined 20/136/561 flattened 26/140/316 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 52 instance(s) and 2 symbol(s): translation 24 ms, store 49 ms, model 355 ms, export 88 ms, matching 4 ms
+   stage: Phase: patterns done in 529.530706ms
+none flags-assigned Case5TodaysOrder Passed inlined 23/367/1791 flattened 29/371/871 tracers 6 flattened!=today
+   stage: Evaluated 1 pattern(s) over 67 instance(s) and 2 symbol(s): translation 20 ms, store 53 ms, model 337 ms, export 99 ms, matching 4 ms
+   stage: Phase: patterns done in 523.137042ms
+none flags-assigned Case6Reached Passed inlined 25/578/2863 flattened 39/582/1427 tracers 14 flattened!=today
+none flags-assigned Case6TodaysOrder Passed inlined 25/578/2870 flattened 39/582/1431 tracers 14 flattened!=today
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 22 ms, store 48 ms, model 374 ms, export 87 ms, matching 5 ms
+   stage: Evaluated 1 pattern(s) over 80 instance(s) and 2 symbol(s): translation 0 ms, store 1 ms, model 2 ms, export 0 ms, matching 0 ms
+   stage: Phase: patterns done in 546.531948ms
+   stage: Phase: patterns done in 6.139981ms
+none flags-assigned Case7Runs Passed inlined 20/139/590 flattened 26/143/327 tracers 6 
+none flags-assigned Case7SkipsTheCycle Passed inlined 20/139/597 flattened 26/143/331 tracers 6 
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 20 ms, store 51 ms, model 346 ms, export 82 ms, matching 5 ms
+   stage: Evaluated 1 pattern(s) over 53 instance(s) and 2 symbol(s): translation 1 ms, store 2 ms, model 6 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 514.746954ms
+   stage: Phase: patterns done in 13.400511ms
+none today Case1TodaysOrder Passed inlined 9/64/213 flattened 15/68/140 tracers 6 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 18 ms, store 42 ms, model 336 ms, export 80 ms, matching 4 ms
+   stage: Phase: patterns done in 489.325541ms
+none today Case2TodaysOrder Passed inlined 9/64/213 flattened 15/68/140 tracers 6 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 24 ms, store 47 ms, model 339 ms, export 92 ms, matching 5 ms
+   stage: Phase: patterns done in 517.927228ms
+none today Case3TodaysOrder Passed inlined 9/66/226 flattened 15/70/147 tracers 6 
+   stage: Evaluated 1 pattern(s) over 57 instance(s) and 2 symbol(s): translation 19 ms, store 45 ms, model 341 ms, export 79 ms, matching 4 ms
+   stage: Phase: patterns done in 496.254805ms
+none today Case4TodaysOrder Passed inlined 9/64/213 flattened 15/68/140 tracers 6 
+   stage: Evaluated 1 pattern(s) over 51 instance(s) and 2 symbol(s): translation 23 ms, store 47 ms, model 335 ms, export 104 ms, matching 4 ms
+   stage: Phase: patterns done in 522.011668ms
+none today Case5TodaysOrder Passed inlined 9/68/239 flattened 15/72/154 tracers 6 
+   stage: Evaluated 1 pattern(s) over 64 instance(s) and 2 symbol(s): translation 21 ms, store 50 ms, model 414 ms, export 82 ms, matching 4 ms
+   stage: Phase: patterns done in 581.153952ms
+none today Case6Reached Passed inlined 9/75/268 flattened 16/79/171 tracers 7 
+none today Case6TodaysOrder Passed inlined 9/75/275 flattened 16/79/175 tracers 7 
+   stage: Evaluated 1 pattern(s) over 76 instance(s) and 2 symbol(s): translation 23 ms, store 56 ms, model 376 ms, export 77 ms, matching 4 ms
+   stage: Evaluated 1 pattern(s) over 76 instance(s) and 2 symbol(s): translation 0 ms, store 2 ms, model 3 ms, export 1 ms, matching 0 ms
+   stage: Phase: patterns done in 544.897966ms
+   stage: Phase: patterns done in 9.331985ms
