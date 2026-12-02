@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "46aa488750d831d50de3363765af3d3552210e39" // chore: merged mapper-reachability beside exhibit-subsets
+val sysmlCommit = "b848e41725a525381ed671d09a63aeeecf133c6e" // fix: reserve Anything's members in class scopes only
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
