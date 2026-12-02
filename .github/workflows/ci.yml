@@ -256,27 +256,17 @@ jobs:
         uses: ./.github/actions/browsers
         with:
           browsers: chromium firefox webkit
-      - name: Run the live flows on the image on Chromium
+      - name: Run the live flows on the image
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 45
         env:
           SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: chromium
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
-      - name: Run the live flows on the image on Firefox
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: firefox
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
-      - name: Run the live flows on the image on WebKit
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: webkit
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
+        run: |
+          status=0
+          for browser in chromium firefox webkit; do
+            TEST_BROWSER=$browser pnpm --filter @ftsrg/semantifyr-live-frontend run flows || status=1
+          done
+          exit $status
       - name: Upload the evidence of failed live flows
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

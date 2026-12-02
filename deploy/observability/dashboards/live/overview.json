@@ -1,8 +1,8 @@
 {
-  "uid": "live-@environment@-overview",
-  "title": "Semantifyr Live @environment@: overview",
+  "uid": "live-overview",
+  "title": "Semantifyr Live: overview",
   "tags": [
-    "semantifyr-live-@environment@"
+    "semantifyr-live"
   ],
   "schemaVersion": 41,
   "editable": false,
@@ -17,19 +17,37 @@
     {
       "type": "dashboards",
       "tags": [
-        "semantifyr-live-@environment@"
+        "semantifyr-live"
       ],
       "asDropdown": false,
       "keepTime": true,
-      "includeVars": false,
-      "title": "Semantifyr Live @environment@",
+      "includeVars": true,
+      "title": "Semantifyr Live",
       "targetBlank": false,
       "icon": "external link",
       "tooltip": ""
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "type": "query",
+        "name": "instance",
+        "label": "Instance",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(semantifyr_live_sessions_active, instance)",
+          "refId": "instance"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
   },
   "panels": [
     {
@@ -45,7 +63,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_sessions_active{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_sessions_active{instance=\"$instance\"}",
           "legendFormat": "open",
           "refId": "A",
           "instant": true,
@@ -56,7 +74,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_sessions_limit{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_sessions_limit{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT",
           "instant": true,
@@ -144,7 +162,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_verifications_running{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_verifications_running{instance=\"$instance\"}",
           "legendFormat": "running",
           "refId": "A",
           "instant": true,
@@ -155,7 +173,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_verifications_queued{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_verifications_queued{instance=\"$instance\"}",
           "legendFormat": "queued",
           "refId": "B",
           "instant": true,
@@ -247,7 +265,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(semantifyr_live_container_cpu_usage_seconds_total{instance=\"@instance@\"}[1m])",
+          "expr": "rate(semantifyr_live_container_cpu_usage_seconds_total{instance=\"$instance\"}[1m])",
           "legendFormat": "used",
           "refId": "A",
           "instant": true,
@@ -258,7 +276,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_cpu_limit_cores{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_cpu_limit_cores{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT",
           "instant": true,
@@ -346,7 +364,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_memory_working_set_bytes{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_memory_working_set_bytes{instance=\"$instance\"}",
           "legendFormat": "working set",
           "refId": "A",
           "instant": true,
@@ -357,7 +375,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_memory_limit_bytes{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_memory_limit_bytes{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT",
           "instant": true,
@@ -445,7 +463,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"@instance@\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"$instance\"}[5m])))",
           "legendFormat": "p95",
           "refId": "A",
           "instant": true,
@@ -529,7 +547,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_language_requests_seconds_bucket{instance=\"@instance@\",method!=\"workspace/executeCommand\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_language_requests_seconds_bucket{instance=\"$instance\",method!=\"workspace/executeCommand\"}[5m])))",
           "legendFormat": "p95",
           "refId": "A",
           "instant": true,
@@ -613,7 +631,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(semantifyr_live_verification_seconds_count{instance=\"@instance@\",verdict=~\"timeout|errored\"}[1h])) or vector(0)",
+          "expr": "sum(increase(semantifyr_live_verification_seconds_count{instance=\"$instance\",verdict=~\"timeout|errored\"}[1h])) or vector(0)",
           "legendFormat": "verifications",
           "refId": "A",
           "instant": true,
@@ -624,7 +642,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(semantifyr_live_sessions_rejected_total{instance=\"@instance@\"}[1h])) or vector(0)",
+          "expr": "sum(increase(semantifyr_live_sessions_rejected_total{instance=\"$instance\"}[1h])) or vector(0)",
           "legendFormat": "sessions refused",
           "refId": "B",
           "instant": true,
@@ -635,7 +653,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(ktor_http_server_requests_seconds_count{instance=\"@instance@\",status=~\"5..|429\"}[1h])) or vector(0)",
+          "expr": "sum(increase(ktor_http_server_requests_seconds_count{instance=\"$instance\",status=~\"5..|429\"}[1h])) or vector(0)",
           "legendFormat": "HTTP 5xx, 429",
           "refId": "C",
           "instant": true,
@@ -707,7 +725,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (kind) (semantifyr_live_sessions_active_by_kind{instance=\"@instance@\"})",
+          "expr": "sum by (kind) (semantifyr_live_sessions_active_by_kind{instance=\"$instance\"})",
           "legendFormat": "{{kind}}",
           "refId": "A",
           "range": true
@@ -717,7 +735,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_sessions_limit{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_sessions_limit{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT0",
           "range": true
@@ -864,7 +882,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_verifications_running{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_verifications_running{instance=\"$instance\"}",
           "legendFormat": "running",
           "refId": "A",
           "range": true
@@ -874,7 +892,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_verifications_queued{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_verifications_queued{instance=\"$instance\"}",
           "legendFormat": "queued",
           "refId": "B",
           "range": true
@@ -884,7 +902,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_verifications_limit{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_verifications_limit{instance=\"$instance\"}",
           "legendFormat": "permits",
           "refId": "LIMIT0",
           "range": true
@@ -1016,7 +1034,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"@instance@\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"$instance\"}[$__rate_interval])))",
           "legendFormat": "permit wait p50",
           "refId": "A",
           "range": true
@@ -1026,7 +1044,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"@instance@\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_queue_seconds_bucket{instance=\"$instance\"}[$__rate_interval])))",
           "legendFormat": "permit wait p95",
           "refId": "B",
           "range": true
@@ -1036,7 +1054,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(semantifyr_live_verification_seconds_bucket{instance=\"@instance@\",kind=\"verify\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(semantifyr_live_verification_seconds_bucket{instance=\"$instance\",kind=\"verify\"}[$__rate_interval])))",
           "legendFormat": "verification p50",
           "refId": "C",
           "range": true
@@ -1046,7 +1064,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_seconds_bucket{instance=\"@instance@\",kind=\"verify\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_verification_seconds_bucket{instance=\"$instance\",kind=\"verify\"}[$__rate_interval])))",
           "legendFormat": "verification p95",
           "refId": "D",
           "range": true
@@ -1168,7 +1186,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_language_requests_seconds_bucket{instance=\"@instance@\",method!=\"workspace/executeCommand\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(semantifyr_live_language_requests_seconds_bucket{instance=\"$instance\",method!=\"workspace/executeCommand\"}[$__rate_interval])))",
           "legendFormat": "editor response p95",
           "refId": "A",
           "range": true
@@ -1245,7 +1263,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(semantifyr_live_container_cpu_usage_seconds_total{instance=\"@instance@\"}[$__rate_interval])",
+          "expr": "rate(semantifyr_live_container_cpu_usage_seconds_total{instance=\"$instance\"}[$__rate_interval])",
           "legendFormat": "used",
           "refId": "A",
           "range": true
@@ -1255,7 +1273,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(semantifyr_live_container_cpu_throttled_seconds_total{instance=\"@instance@\"}[$__rate_interval])",
+          "expr": "rate(semantifyr_live_container_cpu_throttled_seconds_total{instance=\"$instance\"}[$__rate_interval])",
           "legendFormat": "throttled",
           "refId": "B",
           "range": true
@@ -1265,7 +1283,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_cpu_limit_cores{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_cpu_limit_cores{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT0",
           "range": true
@@ -1397,7 +1415,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_memory_working_set_bytes{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_memory_working_set_bytes{instance=\"$instance\"}",
           "legendFormat": "working set",
           "refId": "A",
           "range": true
@@ -1407,7 +1425,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "semantifyr_live_container_memory_limit_bytes{instance=\"@instance@\"}",
+          "expr": "semantifyr_live_container_memory_limit_bytes{instance=\"$instance\"}",
           "legendFormat": "limit",
           "refId": "LIMIT0",
           "range": true
@@ -1524,7 +1542,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (verdict) (rate(semantifyr_live_verification_seconds_count{instance=\"@instance@\",verdict=~\"timeout|errored\"}[$__rate_interval])) * 60",
+          "expr": "sum by (verdict) (rate(semantifyr_live_verification_seconds_count{instance=\"$instance\",verdict=~\"timeout|errored\"}[$__rate_interval])) * 60",
           "legendFormat": "verification {{verdict}}",
           "refId": "A",
           "range": true
@@ -1534,7 +1552,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(semantifyr_live_sessions_rejected_total{instance=\"@instance@\"}[$__rate_interval]) * 60",
+          "expr": "rate(semantifyr_live_sessions_rejected_total{instance=\"$instance\"}[$__rate_interval]) * 60",
           "legendFormat": "session refused at the limit",
           "refId": "B",
           "range": true
@@ -1544,7 +1562,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(ktor_http_server_requests_seconds_count{instance=\"@instance@\",status=~\"5..\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(ktor_http_server_requests_seconds_count{instance=\"$instance\",status=~\"5..\"}[$__rate_interval])) * 60",
           "legendFormat": "HTTP 5xx",
           "refId": "C",
           "range": true
@@ -1554,7 +1572,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(ktor_http_server_requests_seconds_count{instance=\"@instance@\",status=\"429\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(ktor_http_server_requests_seconds_count{instance=\"$instance\",status=\"429\"}[$__rate_interval])) * 60",
           "legendFormat": "HTTP 429",
           "refId": "D",
           "range": true

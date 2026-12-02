@@ -22,11 +22,6 @@ runs:
     - name: Install dependencies
       shell: sh
       run: pnpm install --frozen-lockfile --ignore-scripts
-    - name: Wait for the hostname
-      shell: sh
-      env:
-        SEMANTIFYR_LIVE_URL: ${{ inputs.url }}
-      run: curl -fsS -o /dev/null --max-time 10 --retry 20 --retry-delay 5 --retry-max-time 120 --retry-all-errors "$SEMANTIFYR_LIVE_URL/api/health"
     - name: Smoke test
       shell: sh
       env:
