@@ -145,7 +145,6 @@ function processTreeOf(root) {
         return listing.stdout.split('\n').map((line) => {
             return /^(\d+)\s+(\d+)\s+(.*)$/.exec(line.trim()) ?? [];
         }).filter(([, , group, name]) => {
-            // the crashpad handler leaves the process group, but runs from the downloaded installation
             return group === String(root) || name?.startsWith(testDirectory);
         }).map(([, pid, , name]) => {
             return { pid: String(pid), name: String(name) };
@@ -155,7 +154,6 @@ function processTreeOf(root) {
     const processes = listing.stdout.split(/\r?\n/).map((line) => {
         return line.trim().split(' ');
     });
-    // Windows does not reparent: a child keeps its parent's pid after the parent exits
     const tree = new Set([String(root)]);
     for (let size = 0; size !== tree.size;) {
         size = tree.size;
@@ -211,7 +209,6 @@ async function runVSCode(command, args) {
         });
     });
     const root = child.pid ?? 0;
-    // helpers such as the agent host can outlive the main process and hold files in the user data directory
     const survivors = await awaitProcessTree(root, PROCESS_TREE_TIME_MS);
     if (survivors.length > 0) {
         console.error(`still running ${String(PROCESS_TREE_TIME_MS / 1000)} s after VS Code exited, killed: ${survivors.map(({ pid, name }) => {

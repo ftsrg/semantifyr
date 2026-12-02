@@ -592,7 +592,6 @@ abstract class VerificationPortfolio(
         }
     }
 
-    // a decision cancels every gate of the case at once, so no waiting leg takes a slot the deciding gate frees
     private suspend fun runCase(body: suspend CoroutineScope.(CaseRun) -> Unit): CaseRun {
         lateinit var run: CaseRun
         coroutineScope {

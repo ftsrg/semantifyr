@@ -256,7 +256,6 @@ class SessionManager @Inject constructor(
     }
 
     companion object {
-        // a container stop allows ten seconds, and Ktor's stop takes up to five after this
         private val CLOSE_TIMEOUT = 3.seconds
     }
 }

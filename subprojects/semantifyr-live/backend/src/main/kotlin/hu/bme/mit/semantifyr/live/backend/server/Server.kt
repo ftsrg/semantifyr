@@ -98,11 +98,9 @@ fun EmbeddedServer<*, *>.stopAfterSessions(sessionManager: SessionManager) {
     try {
         sessionManager.close()
     } catch (_: Throwable) {
-        // best-effort
     }
     try {
         stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
     } catch (_: Throwable) {
-        // best-effort
     }
 }

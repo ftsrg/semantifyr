@@ -46,7 +46,6 @@ class NuxmvLogVerdictParser {
         return messages.joinToString("; ")
     }
 
-    // under on_failure_script_quits nuXmv prints the failing command's message, then aborts the script
     fun failure(lines: Sequence<String>): String? {
         val messages = lines.map {
             it.trim()

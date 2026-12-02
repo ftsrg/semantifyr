@@ -20,7 +20,6 @@ internal class PosixProcessTree(command: List<String>, configure: ProcessBuilder
             it.destroy()
         }
         if (!awaitExit(tree, treeExitTimeout)) {
-            // a process that ignored the polite destroy may have spawned since the snapshot
             val remaining = withDescendants(
                 tree.filter {
                     it.isAlive
