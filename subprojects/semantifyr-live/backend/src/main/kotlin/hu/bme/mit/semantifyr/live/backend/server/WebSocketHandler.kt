@@ -78,7 +78,7 @@ class WebSocketHandler @Inject constructor(
                         logger.info { "WebSocket session ended normally for ip=$remoteIp flavor=$flavorId" }
                         CloseReason(CloseReason.Codes.NORMAL, "Session ended")
                     } catch (e: SessionLimitReachedException) {
-                        logger.warn(e) { "Session limit reached for ip=$remoteIp" }
+                        logger.warn { "Session limit reached for ip=$remoteIp" }
                         CloseReason(4429, e.message ?: "Too many sessions")
                     } catch (e: SessionTerminatedException) {
                         logger.info { "WebSocket session terminated for ip=$remoteIp flavor=$flavorId" }
