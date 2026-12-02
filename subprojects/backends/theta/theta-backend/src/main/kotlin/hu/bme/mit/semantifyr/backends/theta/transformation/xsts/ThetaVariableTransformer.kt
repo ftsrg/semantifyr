@@ -95,7 +95,7 @@ class ThetaVariableTransformer @Inject constructor(
         variable.name = nameOf(variableDeclaration)
 
         val type = variableDeclaration.typeSpecification.domain
-        variable.type = thetaTypeReferenceTransformer.transform(type, variableDeclaration.typeSpecification?.multiplicity)
+        variable.type = thetaTypeReferenceTransformer.transform(type)
 
         variable.expression = thetaExpressionTransformer.transform(initializer)
     }

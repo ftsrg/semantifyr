@@ -38,6 +38,7 @@ class VerifyCommand @Inject constructor(
     internal var portfolios: List<VerificationPortfolio> = Portfolios.all
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
     private val backendOptions by BackendOptionGroup { portfolios }
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
@@ -58,7 +59,7 @@ class VerifyCommand @Inject constructor(
         backendOptions.checkAvailable()
 
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val verifier = SemantifyrVerifier
             .builder()
@@ -71,11 +72,13 @@ class VerifyCommand @Inject constructor(
             .optimization(compilationOptions.resolved)
             .build()
 
-        val exitCode = cases.maxOf { case ->
-            verifyCase(output, case.qualifiedName) {
-                verifier.verify(case)
-            }
-        }
+        val exitCode = ExitCode.worst(
+            cases.map { case ->
+                verifyCase(output, case.qualifiedName) {
+                    verifier.verify(case)
+                }
+            },
+        )
         if (exitCode != ExitCode.Success) {
             throw CommandExit(exitCode)
         }

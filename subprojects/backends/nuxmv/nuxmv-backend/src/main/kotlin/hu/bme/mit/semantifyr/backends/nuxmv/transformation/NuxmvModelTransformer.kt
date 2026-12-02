@@ -7,7 +7,9 @@
 package hu.bme.mit.semantifyr.backends.nuxmv.transformation
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.backend.transformation.usedEnums
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
@@ -52,6 +54,7 @@ class NuxmvModelTransformer @Inject constructor(
         val primedDeclarations = allPrimedDeclarations(allResults)
         val frozenVariables = allFrozenVariables(allResults)
         nuxmvDeclarationRenderer.renderVariablesSection(builder, nuxmvVariables, primedDeclarations)
+        nuxmvDeclarationRenderer.renderConstantsSection(builder, variablelessEnums(inlinedOxsts, variables))
         nuxmvDeclarationRenderer.renderInputVariablesSection(builder, delayVariables(clocks) + allInputVariables(allResults))
         nuxmvDeclarationRenderer.renderFrozenVariablesSection(builder, frozenVariables)
         nuxmvFormulaRenderer.renderInitSection(builder, variables, initResults.map { it.branch }, initializedVariables)
@@ -66,6 +69,15 @@ class NuxmvModelTransformer @Inject constructor(
                 it.name
             },
         )
+    }
+
+    private fun variablelessEnums(inlinedOxsts: InlinedOxsts, variables: List<VariableDeclaration>): List<EnumDeclaration> {
+        val typed = variables.map {
+            it.typeSpecification?.domain
+        }
+        return usedEnums(inlinedOxsts).filter {
+            it !in typed
+        }
     }
 
     private fun collectInitializedVariables(variables: List<VariableDeclaration>): Map<VariableDeclaration, String> {

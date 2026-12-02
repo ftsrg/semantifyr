@@ -24,6 +24,12 @@ class SpinArtifactManager(
     val errorFile: File
         get() = rootDirectory.resolve("spin.err").toFile()
 
+    val unmergedErrorFile: File
+        get() = rootDirectory.resolve("spin-unmerged.err").toFile()
+
+    val replayErrorFile: File
+        get() = rootDirectory.resolve("spin-replay.err").toFile()
+
     val trailFile: File
         get() = rootDirectory.resolve("model.pml.trail").toFile()
 

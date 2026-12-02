@@ -24,6 +24,7 @@ dependencies {
     testImplementation(testFixtures(project(":verifier")))
     testImplementation(libs.kotlinx.serialization.json)
 
+    testFixturesApi(project(":corpus-check"))
     testFixturesApi(libs.junit.params)
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(project(":portfolios"))
@@ -42,7 +43,6 @@ dependencies {
     exampleLogging(libs.slf4j.log4j)
 }
 
-val examplesDirectory = layout.projectDirectory.dir("../models/examples")
 val librariesDirectory = layout.projectDirectory.dir("../models/libraries")
 
 tasks.processResources {
@@ -54,21 +54,13 @@ tasks.withType<Test>().configureEach {
         layout.projectDirectory.dir("../models").asFileTree.matching {
             include(
                 "corpus/**",
+                "examples/**",
                 "semantics/**",
                 "smoke/**",
+                "tests/**",
             )
         },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-listOf(
-    "integrationTest",
-    "nightlyTest",
-).forEach {
-    tasks.named(it) {
-        inputs.dir(examplesDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.dir(layout.projectDirectory.dir("../models/tests")).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
 }
 
 val smokeSourceFile = layout.projectDirectory.file("../models/smoke/smoke.gamma")

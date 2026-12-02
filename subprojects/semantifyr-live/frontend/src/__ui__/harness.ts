@@ -7,8 +7,7 @@
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
 import { expect, inject, test as base } from 'vitest'
 
-import { servedExamples, type ExampleLanguage, type ServedExample } from '@semantifyr/editor-common/examples'
-
+import { servedExamples, type ExampleLanguage, type ServedExample } from '../servedExamples'
 import { compiledLabel, LANGUAGES, PRODUCT_NAME } from '../texts'
 import { launchTestBrowser } from '../testBrowser'
 import { keepEvidence, recordEvidence } from './evidence'
@@ -17,11 +16,11 @@ import { FakeBackend } from './fake/backend'
 export const LIVE_URL = inject('liveUrl')
 
 export function servedExample(language: ExampleLanguage, id: string): ServedExample {
-  const example = servedExamples.find((candidate) => {
-    return candidate.language === language && candidate.id === id
+  const example = servedExamples[language].find((candidate) => {
+    return candidate.id === id
   })
   if (example === undefined) {
-    throw new Error(`the registry serves no ${language} example ${id}`)
+    throw new Error(`live serves no ${language} example ${id}`)
   }
   return example
 }
@@ -36,6 +35,9 @@ export interface OpenOptions {
   width?: number
   height?: number
   touch?: boolean
+  colorScheme?: 'light' | 'dark'
+  // the page's timers run on a clock the test can move forward
+  clock?: boolean
   before?: () => void
   held?: { url: string, until: Promise<void> }
 }
@@ -72,6 +74,7 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
         viewport: { width: options.width ?? DESKTOP.width, height: options.height ?? DESKTOP.height },
         hasTouch: options.touch ?? false,
         isMobile: options.touch ?? false,
+        colorScheme: options.colorScheme ?? 'light',
         serviceWorkers: 'block',
       })
       await recordEvidence(context)
@@ -83,6 +86,9 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
       page.on('pageerror', (error) => {
         pageErrors.push(`${page.url()}: ${error.stack ?? error.message}`)
       })
+      if (options.clock) {
+        await page.clock.install()
+      }
       if (options.before) {
         await page.addInitScript(options.before)
       }

@@ -108,17 +108,17 @@ class SpinVerificationContext @AssistedInject constructor(
     }
 
     override suspend fun run(artifacts: SpinArtifacts): SpinVerdict? {
-        search(artifacts, statementMerging = true, artifactManager.logFile)
-        val logFile = if (exceedsMergeLimit(artifactManager.logFile) || exceedsMergeLimit(artifactManager.errorFile)) {
+        search(artifacts, statementMerging = true, artifactManager.logFile, artifactManager.errorFile)
+        val (logFile, errorFile) = if (exceedsMergeLimit(artifactManager.logFile) || exceedsMergeLimit(artifactManager.errorFile)) {
             logger.info {
                 "[$backendId] spin cannot merge the statements of a step (merge requires more than 256 bups), searching again without statement merging"
             }
-            search(artifacts, statementMerging = false, artifactManager.unmergedLogFile)
-            artifactManager.unmergedLogFile
+            search(artifacts, statementMerging = false, artifactManager.unmergedLogFile, artifactManager.unmergedErrorFile)
+            artifactManager.unmergedLogFile to artifactManager.unmergedErrorFile
         } else {
-            artifactManager.logFile
+            artifactManager.logFile to artifactManager.errorFile
         }
-        checkRejection(logFile)
+        checkRejection(logFile, errorFile)
 
         val summary = logFile.takeIf {
             it.exists()
@@ -139,13 +139,14 @@ class SpinVerificationContext @AssistedInject constructor(
         artifacts: SpinArtifacts,
         statementMerging: Boolean,
         logFile: File,
+        errorFile: File,
     ) {
         val spec = SpinExecutionSpecification(
             workingDirectory = artifactManager.modelFile.parentFile,
             modelFileName = artifactManager.modelFile.name,
             extraArguments = config.extraArguments,
             logFile = logFile,
-            errorFile = artifactManager.errorFile,
+            errorFile = errorFile,
             maxSearchDepth = config.maxSearchDepth,
             statementMerging = statementMerging,
             vectorSize = artifacts.vectorSize,
@@ -155,13 +156,13 @@ class SpinVerificationContext @AssistedInject constructor(
 
         // Spin returns 1 on counterexample; treat non-crash exits as valid and rely on output parsing.
         if (result.exitCode != 0 && result.exitCode != 1) {
-            checkRejection(logFile)
+            checkRejection(logFile, errorFile)
             error("spin execution failed with exit code ${result.exitCode}")
         }
     }
 
-    private fun checkRejection(logFile: File) {
-        val rejection = listOf(logFile, artifactManager.errorFile).filter {
+    private fun checkRejection(logFile: File, errorFile: File) {
+        val rejection = listOf(logFile, errorFile).filter {
             it.exists()
         }.firstNotNullOfOrNull { file ->
             file.useLines {
@@ -201,7 +202,7 @@ class SpinVerificationContext @AssistedInject constructor(
             workingDirectory = artifactManager.modelFile.parentFile,
             modelFileName = artifactManager.modelFile.name,
             logFile = artifactManager.replayLogFile,
-            errorFile = artifactManager.errorFile,
+            errorFile = artifactManager.replayErrorFile,
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {

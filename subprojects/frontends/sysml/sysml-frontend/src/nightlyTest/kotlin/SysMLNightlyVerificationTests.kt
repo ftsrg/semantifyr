@@ -7,9 +7,9 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
+import hu.bme.mit.semantifyr.corpuscheck.ManifestVerdict
 import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusEntry
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusTier
-import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusVerdict
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import org.assertj.core.api.Assertions.assertThat
@@ -24,14 +24,14 @@ class SysMLNightlyVerificationTests {
         @JvmStatic
         fun `Nightly Cases Reach Their Expected Verdict`(): List<CorpusEntry> {
             return SysMLv2FrontendTestHelper.corpusEntries.filter {
-                it.case.tier == CorpusTier.Nightly && it.case.verdict != CorpusVerdict.Unknown
+                it.case.tier == ManifestTier.Nightly && it.case.verdict != ManifestVerdict.Unknown
             }
         }
 
         @JvmStatic
         fun `Nightly Cases Without A Known Verdict Reach A Decided Verdict`(): List<CorpusEntry> {
             return SysMLv2FrontendTestHelper.corpusEntries.filter {
-                it.case.tier == CorpusTier.Nightly && it.case.verdict == CorpusVerdict.Unknown
+                it.case.tier == ManifestTier.Nightly && it.case.verdict == ManifestVerdict.Unknown
             }
         }
     }

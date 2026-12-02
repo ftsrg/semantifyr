@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.server.hover;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
-import hu.bme.mit.semantifyr.oxsts.lang.serializer.ExpressionSerializer;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AnnotationDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
@@ -33,11 +32,12 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import java.util.stream.Collectors;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
+import org.eclipse.xtext.serializer.ISerializer;
 
 public class OxstsDeclarationRenderer {
 
     @Inject
-    private ExpressionSerializer expressionSerializer;
+    private ISerializer serializer;
 
     public String render(EObject element) {
         return switch (element) {
@@ -59,7 +59,11 @@ public class OxstsDeclarationRenderer {
     }
 
     public String renderParameter(ParameterDeclaration parameter) {
-        return parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        var text = parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        if (parameter.isStatic()) {
+            return "static " + text;
+        }
+        return text;
     }
 
     public String renderParameters(ParametricDeclaration declaration) {
@@ -183,7 +187,7 @@ public class OxstsDeclarationRenderer {
     protected String renderSize(Expression size) {
         var node = NodeModelUtils.getNode(size);
         if (node == null) {
-            return expressionSerializer.serialize(size);
+            return serializer.serialize(size).strip();
         }
         return NodeModelUtils.getTokenText(node);
     }

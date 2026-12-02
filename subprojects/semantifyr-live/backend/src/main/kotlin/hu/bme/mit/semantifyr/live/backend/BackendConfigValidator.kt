@@ -90,6 +90,9 @@ object BackendConfigValidator {
         if (config.verification.concurrency < 1) {
             problems += "verification.concurrency must be >= 1 (got ${config.verification.concurrency})"
         }
+        if (config.verification.maxPendingPerSession < 1) {
+            problems += "verification.maxPendingPerSession must be >= 1 (got ${config.verification.maxPendingPerSession})"
+        }
         if (config.sessionManager.maxSessionsGlobal < 1) {
             problems += "sessionManager.maxSessionsGlobal must be >= 1 (got ${config.sessionManager.maxSessionsGlobal})"
         }

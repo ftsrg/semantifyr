@@ -216,4 +216,29 @@ class UppaalBackendReplayTest {
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).isEqualTo("uppaal:default does not support boundedness.semantifyr:54: an assignment of 1073741824 outside the declared range (\$\$root\$\$x)")
     }
+
+    @Test
+    suspend fun `a rejection of the model in the verifyta log errors the result with it`() {
+        val executor = object : UppaalExecutor {
+            override fun isAvailable(): Boolean {
+                return true
+            }
+
+            override suspend fun execute(uppaalExecutionSpecification: UppaalExecutionSpecification): UppaalExecutionResult {
+                uppaalExecutionSpecification.logFile!!.writeText("[error] unknown identifier")
+                return UppaalExecutionResult(1)
+            }
+        }
+        val environment = ExecutionEnvironment.builder().put(UppaalExecutorKey) {
+            executor
+        }.build()
+        val artifactDirectory = cleanArtifactDirectory("Rejected")
+        val compilation = models.compileFlattened("control_flow", "ChoiceBound", artifactDirectory)
+        val request = BackendVerificationRequest(compilation.inlinedOxsts, artifactDirectory, transitionCallTraces = compilation.transitionCallTraces)
+
+        val result = UppaalBackend().verify(injector, UppaalConfig.Default, request, environment)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).isEqualTo("verifyta rejected the model: [error] unknown identifier")
+    }
 }

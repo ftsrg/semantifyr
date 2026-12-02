@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.frontends.sysml.testing
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
 import hu.bme.mit.semantifyr.frontends.sysml.SysMLv2Frontend
 import hu.bme.mit.semantifyr.frontends.sysml.SysMLv2Variant
 import hu.bme.mit.semantifyr.logging.info
@@ -62,7 +63,7 @@ class SysMLv2FrontendTestHelper {
         outputDirectory: Path,
         timeout: Duration = 2.minutes,
     ): SysMLv2Frontend {
-        return buildFrontend(entry.modelPath, portfolio, outputDirectory, entry.model.variant, timeout)
+        return buildFrontend(entry.modelPath, portfolio, outputDirectory, entry.variant, timeout)
     }
 
     private fun verificationCase(frontend: SysMLv2Frontend, entry: CorpusEntry): VerificationCase {
@@ -134,13 +135,13 @@ class SysMLv2FrontendTestHelper {
 
         fun guardedInitialTransitionEntries(fixture: Path, variant: SysMLv2Variant): List<CorpusEntry> {
             return SysMLCorpus.entries(fixture).map {
-                it.copy(model = it.model.copy(variant = variant))
+                it.copy(variant = variant)
             }
         }
 
         // the SysML CLI reads every model next to the source, so the fixture gets a workspace of its own
         fun guardedInitialTransitionModel(fixture: Path, workspace: Path): Path {
-            val model = SysMLCorpus.load(fixture).models.single().file
+            val model = CaseManifest.load(fixture).models.single().file
             workspace.createDirectories()
             fixture.resolve("Verification.sysml").copyTo(workspace.resolve("Verification.sysml"), overwrite = true)
             return fixture.resolve(model).copyTo(workspace.resolve(model), overwrite = true)

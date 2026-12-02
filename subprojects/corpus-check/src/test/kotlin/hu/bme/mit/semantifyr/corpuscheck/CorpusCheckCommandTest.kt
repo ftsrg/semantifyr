@@ -11,10 +11,6 @@ import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.jsonLineFormat
-import hu.bme.mit.semantifyr.verifier.CaseManifest
-import hu.bme.mit.semantifyr.verifier.ManifestCase
-import hu.bme.mit.semantifyr.verifier.ManifestModel
-import hu.bme.mit.semantifyr.verifier.ManifestVerdict
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

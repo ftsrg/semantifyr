@@ -7,6 +7,7 @@
 import com.github.gradle.node.pnpm.task.PnpmTask
 import com.github.gradle.node.task.NodeTask
 import hu.bme.mit.semantifyr.gradle.pnpmVersionOf
+import hu.bme.mit.semantifyr.gradle.runsWith
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 import org.apache.tools.ant.taskdefs.condition.Os
 
@@ -31,13 +32,34 @@ testing {
     }
 }
 
-val sysmlCommit = "569fe43143fe23f96eb668dc9e87af2d5b9cf8c7" // feat: a transition whose first names the entry action of its state is initial
+val sysmlCommit = "c0c6912208f4f9879f079d6e2154a95967f3fdc8" // feat: construct rows refuse portion part usages and the creation and destruction of parts
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
 node {
     nodeProjectDir = sysmlDirectory
     pnpmVersion = pnpmVersionOf(sysmlDirectory.file("package.json")).orElse(pnpmVersionOf(isolated.rootProject.projectDirectory.file("package.json")))
+}
+
+val nodeDirectory = tasks.nodeSetup.flatMap {
+    it.nodeDir.locationOnly.map { directory ->
+        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+            directory
+        } else {
+            directory.dir("bin")
+        }
+    }
+}
+
+configurations.consumable("nodeDirectoryElements") {
+    attributes(semantifyrArtifact("node-directory"))
+    outgoing.artifact(nodeDirectory) {
+        builtBy(tasks.nodeSetup)
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    runsWith(files(nodeDirectory).builtBy(tasks.nodeSetup))
 }
 
 val checkoutSysml = tasks.register<Exec>("checkoutSysml") {

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.xtext.EcoreUtil2;
 
 public class OxstsUtils {
     private OxstsUtils() {
@@ -175,7 +176,7 @@ public class OxstsUtils {
         return argument.getExpression();
     }
 
-    // By name, so a call resolved against a base declaration also binds the redefinition's parameters.
+    // by name, so a call resolved against a base declaration binds the redefinition's parameters too
     public static Argument getArgumentFor(List<Argument> arguments, ParameterDeclaration parameter, int position) {
         for (var argument : arguments) {
             var named = argument.getParameter();
@@ -183,17 +184,44 @@ public class OxstsUtils {
                 return argument;
             }
         }
-        if (position >= 0
-                && position < arguments.size()
-                && arguments.get(position).getParameter() == null) {
-            return arguments.get(position);
+        if (position < 0 || position >= arguments.size()) {
+            return null;
         }
-        return null;
+        for (var index = 0; index <= position; index++) {
+            if (arguments.get(index).getParameter() != null) {
+                return null;
+            }
+        }
+        return arguments.get(position);
     }
 
     public static boolean isWriteExpression(Expression expression) {
         return expression.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
                 || expression.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+    }
+
+    public static boolean isPrimaryOfWrittenExpression(Expression expression) {
+        return expression.eContainer() instanceof PostfixUnaryExpression postfix
+                && postfix.getPrimary() == expression
+                && (isWriteExpression(postfix) || isPrimaryOfWrittenExpression(postfix));
+    }
+
+    public static boolean namesUnresolvedElement(Expression expression) {
+        return EcoreUtil2.eAllOfType(expression, ElementReference.class).stream()
+                        .anyMatch(reference -> {
+                            return reference.getElement() == null
+                                    || reference.getElement().eIsProxy();
+                        })
+                || EcoreUtil2.eAllOfType(expression, NavigationSuffixExpression.class).stream()
+                        .anyMatch(navigation -> {
+                            return navigation.getMember() == null
+                                    || navigation.getMember().eIsProxy();
+                        });
+    }
+
+    public static boolean isClassLevelVariable(EObject element) {
+        return element instanceof VariableDeclaration
+                && (element.eContainer() instanceof ClassDeclaration || element.eContainer() instanceof InlinedOxsts);
     }
 
     public static VariableDeclaration requireVariableReference(EObject expression) {

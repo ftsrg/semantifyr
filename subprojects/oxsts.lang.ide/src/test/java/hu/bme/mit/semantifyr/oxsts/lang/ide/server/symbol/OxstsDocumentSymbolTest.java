@@ -80,6 +80,31 @@ class OxstsDocumentSymbolTest extends OxstsLanguageServerTest {
                 """);
     }
 
+    @Test
+    void outlineMarksAStaticParameter() throws Exception {
+        addLibraryFile(InlineModels.TRAFFIC_LIGHT_FILE_NAME, InlineModels.TRAFFIC_LIGHT);
+        var document = openModel(InlineModels.crossing("""
+                tran repeat(color: LightColor, static times: int) {
+                    inline light.blink(color, times)
+                }
+                """));
+
+        var symbols = languageServer
+                .documentSymbol(new DocumentSymbolParams(document))
+                .get();
+
+        var outline = new StringBuilder();
+        for (var symbol : symbols) {
+            render(symbol.getRight(), "", outline);
+        }
+        assertThat(outline.toString()).isEqualTo("""
+                Package example::crossing
+                    Class Crossing
+                        Property light contains TrafficLight[1]
+                        Method repeat (color: LightColor, static times: int)
+                """);
+    }
+
     private static void render(DocumentSymbol symbol, String indentation, StringBuilder outline) {
         outline.append(indentation).append(symbol.getKind()).append(' ').append(symbol.getName());
         if (!symbol.getDetail().isEmpty()) {

@@ -7,7 +7,6 @@
 @media (max-width: 1199.98px) {
   .app { min-width: 0; --results-width: clamp(400px, 44vw, 460px); }
   .orientation { height: auto; min-height: var(--orientation-height); padding-top: var(--space-3); padding-bottom: var(--space-3); line-height: 1.45; }
-  .toolbar-group-end { flex-shrink: 0; }
 }
 
 /* a tablet: the buttons and the languages not chosen keep their icons and drop their words, which stay their names */

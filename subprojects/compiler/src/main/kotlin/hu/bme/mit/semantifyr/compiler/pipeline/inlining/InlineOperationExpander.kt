@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeDeclarer
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.RedefinitionAwareReferenceResolver
@@ -20,6 +21,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality
@@ -33,6 +35,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineCall
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineChoiceFor
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineSeqFor
@@ -40,6 +43,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 
 class InlineOperationExpander @Inject constructor(
@@ -53,6 +57,7 @@ class InlineOperationExpander @Inject constructor(
     private val localVariableManager: LocalVariableManager,
     private val instanceCollector: InstanceCollector,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
+    private val inferredTypeDeclarer: InferredTypeDeclarer,
 ) {
 
     fun expand(
@@ -174,6 +179,7 @@ class InlineOperationExpander @Inject constructor(
         val inlined = OxstsFactory.createChoiceOperation().also {
             for (currentOperation in actualTransition.branches) {
                 val inlinedOperation = currentOperation.copy()
+                declareInferredLocalTypes(currentOperation, inlinedOperation)
 
                 expressionRewriter.rewriteExpressionsToContext(inlinedOperation, containerInstanceReference)
                 expressionRewriter.rewriteExpressionsToBindings(inlinedOperation, arguments.bindings)
@@ -249,7 +255,12 @@ class InlineOperationExpander @Inject constructor(
                 bindings[parameter] = expressionRewriter.omittedArgument(parameter, callExpression)
                 continue
             }
-            if (expressionModalityEvaluatorProvider.evaluate(argument.expression) != Modality.RUNTIME) {
+            val isRuntimeArgument = expressionModalityEvaluatorProvider.evaluate(argument.expression) == Modality.RUNTIME
+            if (parameter.isStatic && isRuntimeArgument) {
+                sourceError(argument.expression, "The static parameter '${parameter.name}' takes a compile-time argument, but this argument is known only at run time.")
+            }
+            // an argument known at compile time cannot change while the body runs, so substituting it binds it by value
+            if (!isRuntimeArgument) {
                 bindings[parameter] = argument.expression
                 continue
             }
@@ -273,6 +284,15 @@ class InlineOperationExpander @Inject constructor(
             },
             bindings,
         )
+    }
+
+    // a copied local is typed in its original's context, where its initializer is typed before rewriting
+    private fun declareInferredLocalTypes(original: Operation, copy: Operation) {
+        val originals = original.eAllOfType<LocalVarDeclarationOperation>().toList()
+        val copies = copy.eAllOfType<LocalVarDeclarationOperation>().toList()
+        for ((copiedLocal, originalLocal) in copies.zip(originals)) {
+            inferredTypeDeclarer.declareInferredType(copiedLocal, originalLocal)
+        }
     }
 
     private fun rewriteLocalVariables(operation: Operation, containerInstance: Instance) {
@@ -318,9 +338,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedFor = OxstsFactory.createSequenceOperation()
 
         for (value in values) {
-            val inlinedBody = operation.body.copy()
-            expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
-            inlinedFor.steps += inlinedBody
+            inlinedFor.steps += unrolledBody(operation, value)
         }
 
         if (inlinedFor.steps.isEmpty()) {
@@ -343,9 +361,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedChoice = OxstsFactory.createChoiceOperation()
 
         for (value in values) {
-            val inlinedBody = operation.body.copy()
-            expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
-            inlinedChoice.branches += inlinedBody
+            inlinedChoice.branches += unrolledBody(operation, value)
         }
 
         if (inlinedChoice.branches.isEmpty()) {
@@ -363,11 +379,29 @@ class InlineOperationExpander @Inject constructor(
         return inlinedChoice
     }
 
+    private fun unrolledBody(operation: InlineForOperation, value: Expression): SequenceOperation {
+        val inlinedBody = operation.body.copy()
+        expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
+        for (localVar in inlinedBody.eAllOfType<LocalVarDeclarationOperation>().toList()) {
+            localVariableManager.renameCopy(localVar)
+        }
+        return inlinedBody
+    }
+
+    private fun instancesOf(evaluation: ArrayEvaluation, rangeExpression: Expression): Set<Instance> {
+        return evaluation.elements.flatMapTo(LinkedHashSet()) {
+            (it as? InstanceEvaluation)?.instances ?: sourceError(rangeExpression, "inline for range must evaluate to instances or a bounded range; got an array of ${it::class.simpleName}")
+        }
+    }
+
     private fun enumerateLoopRange(rangeExpression: Expression, instance: Instance): List<Expression> {
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
         val evaluation = evaluator.evaluate(rangeExpression)
         return when (evaluation) {
             is InstanceEvaluation -> evaluation.instances.map {
+                instanceReferenceProvider.getReference(it)
+            }
+            is ArrayEvaluation -> instancesOf(evaluation, rangeExpression).map {
                 instanceReferenceProvider.getReference(it)
             }
             is RangeEvaluation -> {

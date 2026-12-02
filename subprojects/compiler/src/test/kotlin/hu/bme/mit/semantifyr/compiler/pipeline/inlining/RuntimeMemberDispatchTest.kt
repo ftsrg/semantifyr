@@ -469,4 +469,30 @@ class RuntimeMemberDispatchTest : InliningTestBase() {
             )
         }.isInstanceOf(IllegalStateException::class.java).hasMessageContaining("Writing through a variable is not supported.")
     }
+
+    @Test
+    fun `a write through a parameter bound to a run-time argument fails at its source`() {
+        assertThatThrownBy {
+            assertInlinedModel(
+                "Host",
+                worker + """
+                    @VerificationCase
+                    class Host {
+                        contains first: Worker[1]
+                        var current: Worker[0..1] := nothing
+                        tran finish(worker: Worker[0..1]) {
+                            worker.done := true
+                        }
+                        redefine tran {
+                            inline finish(current)
+                        }
+                        redefine prop {
+                            return EF first.done
+                        }
+                    }
+                """,
+                "",
+            )
+        }.isInstanceOf(IllegalStateException::class.java).hasMessageContaining("Writing through a variable is not supported.")
+    }
 }

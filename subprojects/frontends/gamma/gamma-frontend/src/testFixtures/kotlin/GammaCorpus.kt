@@ -6,9 +6,9 @@
 
 package hu.bme.mit.semantifyr.frontends.gamma.testing
 
-import hu.bme.mit.semantifyr.verifier.CaseManifest
-import hu.bme.mit.semantifyr.verifier.ManifestCase
-import hu.bme.mit.semantifyr.verifier.ManifestModel
+import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
+import hu.bme.mit.semantifyr.corpuscheck.ManifestCase
+import hu.bme.mit.semantifyr.corpuscheck.ManifestModel
 import java.nio.file.Path
 import kotlin.io.path.Path
 

@@ -6,30 +6,23 @@
 
 import type React from 'react';
 import { VerdictMark } from '@semantifyr/editor-common/marks';
-import { verdictWords, type Verdict } from '@semantifyr/editor-common/terms';
-import type { ExpectedVerdict, PageModel } from '@site/src/components/LiveEmbed';
 import styles from './styles.module.css';
 
-const VERDICT_OF: Readonly<Record<ExpectedVerdict, Verdict | null>> = {
+const VERDICT_OF = {
   Passed: 'passed',
   Failed: 'failed',
-  Unknown: null,
-};
+} as const;
 
-export default function CaseVerdict({ example, name }: { example: PageModel; name: string }): React.JSX.Element {
-  const expected = example.verdicts[name];
-  if (expected === undefined) {
-    throw new Error(`The manifest beside ${example.file} has no case ${name}`);
+export default function CaseVerdict({ name, verdict }: { name: string; verdict: keyof typeof VERDICT_OF }): React.JSX.Element {
+  if (!Object.hasOwn(VERDICT_OF, verdict)) {
+    throw new Error(`The case ${name} has the verdict ${verdict}, not Passed or Failed`);
   }
-  const verdict = VERDICT_OF[expected];
-  if (verdict === null) {
-    throw new Error(`The manifest gives the case ${name} of ${example.file} an unknown verdict, which a page cannot show`);
-  }
+  const status = VERDICT_OF[verdict];
   return (
-    <span className={`${styles.verdict} status-${verdict}`}>
+    <span className={`${styles.verdict} status-${status}`}>
       <code>{name}</code>
-      <VerdictMark status={verdict} />
-      <span className={styles.word}>{verdictWords[verdict]}</span>
+      <VerdictMark status={status} />
+      <span className={styles.word}>{verdict}</span>
     </span>
   );
 }

@@ -14,8 +14,4 @@ public record ServerSettingsPayload(
     public record Artifacts(ArtifactsLocation location, ArtifactsPreset preset) {}
 
     public record Optimization(OptimizationLevel level) {}
-
-    public static ServerSettingsPayload withArtifactsLocation(ArtifactsLocation location) {
-        return new ServerSettingsPayload(null, null, null, new Artifacts(location, null), null);
-    }
 }

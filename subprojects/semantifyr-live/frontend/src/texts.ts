@@ -5,10 +5,9 @@
  */
 
 import type { VerdictStatus } from '@semantifyr/editor-common/marks'
-import { portfolioNames, terms, verdictWords } from '@semantifyr/editor-common/terms'
 
-export const PRODUCT_NAME = terms.live.term
-export const SHORT_NAME = terms.live.short ?? terms.live.term
+export const PRODUCT_NAME = 'Semantifyr Live'
+export const SHORT_NAME = 'Live'
 
 export const WEBSITE_URL = 'https://semantifyr.org'
 export const PRIVACY_URL = `${WEBSITE_URL}/learn/live/privacy/`
@@ -78,7 +77,7 @@ export const LANGUAGES: Readonly<Record<string, LanguageTexts>> = {
 }
 
 export const LIBRARY = {
-  heading: terms.library.term,
+  heading: 'Library',
   choices: {
     'oxsts': { label: 'None', detail: null },
     'oxsts-with-gamma-library': { label: 'Gamma', detail: 'Gamma\'s semantics' },
@@ -101,7 +100,7 @@ export function languageWithLibrary(languageName: string, flavorId: string): str
   return libraryOf(flavorId).detail === null ? languageName : `${languageName}, ${libraryButton(flavorId)}`
 }
 
-export const DEFAULT_PORTFOLIO_NAME = portfolioNames.smart ?? 'smart'
+export const DEFAULT_PORTFOLIO_NAME = 'Smart'
 export const ONE_BACKEND = 'One backend'
 
 export const BACKEND_NAMES: Readonly<Record<string, string>> = {
@@ -112,10 +111,10 @@ export const BACKEND_NAMES: Readonly<Record<string, string>> = {
 }
 
 export const VERDICT_WORDS: Readonly<Record<VerdictStatus, string>> = {
-  'passed': verdictWords.passed,
-  'failed': verdictWords.failed,
-  'inconclusive': verdictWords.inconclusive,
-  'error': verdictWords.error,
+  'passed': 'Passed',
+  'failed': 'Failed',
+  'inconclusive': 'Inconclusive',
+  'error': 'Error',
   'not-run': 'Not run',
   'running': 'Running',
   'queued': 'Queued',

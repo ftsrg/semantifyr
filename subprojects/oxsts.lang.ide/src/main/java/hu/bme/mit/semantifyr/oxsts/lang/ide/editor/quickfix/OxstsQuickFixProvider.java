@@ -27,7 +27,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
@@ -85,16 +85,16 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
     private static final String LINKING_ISSUE = org.eclipse.xtext.diagnostics.Diagnostic.LINKING_DIAGNOSTIC;
 
     private static final Set<String> HANDLED_ISSUES = Set.of(
-            OxstsValidator.DATA_TYPE_NOT_IN_BUILTIN_ISSUE,
-            OxstsValidator.ELEMENT_SHADOWED,
-            OxstsValidator.REDEFINED_NOT_FOUND_ISSUE,
+            OxstsIssueCodes.DATA_TYPE_NOT_IN_BUILTIN_ISSUE,
+            OxstsIssueCodes.ELEMENT_SHADOWED,
+            OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE,
             LINKING_ISSUE,
-            OxstsValidator.TYPE_MISMATCH,
-            OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED,
-            OxstsValidator.MISSING_INITIALIZER,
-            OxstsValidator.INVALID_CALL_ARGUMENTS_COUND,
-            OxstsValidator.COULD_BE_INLINE,
-            OxstsValidator.CONSTANT_EXPRESSION);
+            OxstsIssueCodes.TYPE_MISMATCH,
+            OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED,
+            OxstsIssueCodes.MISSING_INITIALIZER,
+            OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT,
+            OxstsIssueCodes.COULD_BE_INLINE,
+            OxstsIssueCodes.CONSTANT_EXPRESSION);
 
     private static final int MAXIMUM_NEAR_MATCHES = 3;
 
@@ -144,16 +144,16 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
         if (handlesDiagnostic(diagnostic) && options.getResource() instanceof XtextResource resource) {
             var site = new IssueSite(resource, options.getDocument(), diagnostic, acceptor, eObjectAtOffsetHelper);
             switch (diagnostic.getCode().getLeft()) {
-                case OxstsValidator.DATA_TYPE_NOT_IN_BUILTIN_ISSUE -> removeDeclaration(site);
-                case OxstsValidator.ELEMENT_SHADOWED -> addRedefine(site);
-                case OxstsValidator.REDEFINED_NOT_FOUND_ISSUE -> fixRedefinedNotFound(site);
+                case OxstsIssueCodes.DATA_TYPE_NOT_IN_BUILTIN_ISSUE -> removeDeclaration(site);
+                case OxstsIssueCodes.ELEMENT_SHADOWED -> addRedefine(site);
+                case OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE -> fixRedefinedNotFound(site);
                 case LINKING_ISSUE -> changeReferenceToNearMatch(site);
-                case OxstsValidator.TYPE_MISMATCH -> insertNarrowingCast(site);
-                case OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED -> realizeAbstractMembers(site);
-                case OxstsValidator.MISSING_INITIALIZER -> addDefaultInitializer(site);
-                case OxstsValidator.INVALID_CALL_ARGUMENTS_COUND -> addMissingArguments(site);
-                case OxstsValidator.COULD_BE_INLINE -> makeInline(site);
-                case OxstsValidator.CONSTANT_EXPRESSION -> inlineAsConstant(site);
+                case OxstsIssueCodes.TYPE_MISMATCH -> insertNarrowingCast(site);
+                case OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED -> realizeAbstractMembers(site);
+                case OxstsIssueCodes.MISSING_INITIALIZER -> addDefaultInitializer(site);
+                case OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT -> addMissingArguments(site);
+                case OxstsIssueCodes.COULD_BE_INLINE -> makeInline(site);
+                case OxstsIssueCodes.CONSTANT_EXPRESSION -> inlineAsConstant(site);
                 default -> {}
             }
         }

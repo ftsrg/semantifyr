@@ -12,7 +12,7 @@ const ENGINES = {
   webkit,
 }
 
-export type TestBrowser = keyof typeof ENGINES
+type TestBrowser = keyof typeof ENGINES
 
 function testBrowserOf(value: string | undefined): TestBrowser {
   const name = value === undefined || value === '' ? 'chromium' : value
@@ -25,9 +25,9 @@ function testBrowserOf(value: string | undefined): TestBrowser {
 export const TEST_BROWSER = testBrowserOf(process.env.TEST_BROWSER)
 
 // a local Chromium instead of Playwright's download, as on a developer machine
-const chromiumPath = process.env.SCREEN_TEST_CHROMIUM
+const chromiumPath = process.env.TEST_CHROMIUM
 
-export const LAUNCH_OPTIONS: LaunchOptions = TEST_BROWSER === 'chromium' && chromiumPath ? { executablePath: chromiumPath } : {}
+const LAUNCH_OPTIONS: LaunchOptions = TEST_BROWSER === 'chromium' && chromiumPath ? { executablePath: chromiumPath } : {}
 
 export function launchTestBrowser(): Promise<Browser> {
   return ENGINES[TEST_BROWSER].launch(LAUNCH_OPTIONS)

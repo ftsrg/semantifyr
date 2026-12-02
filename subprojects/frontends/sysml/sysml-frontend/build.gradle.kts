@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.runsWith
+
 plugins {
     id("hu.bme.mit.semantifyr.theta")
     id("hu.bme.mit.semantifyr.suites")
@@ -18,6 +21,7 @@ dependencies {
     implementation(project(":logging"))
     implementation(libs.kotlinx.coroutines.core)
 
+    testFixturesApi(project(":corpus-check"))
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(testFixtures(project(":verifier")))
     testFixturesImplementation(libs.assertj.core)
@@ -31,7 +35,13 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
-    listOf("examples", "semantics", "tests").forEach {
+    runsWith(artifactsOf("node-directory", ":sysml-wrapper"))
+    listOf(
+        "examples",
+        "semantics",
+        "smoke",
+        "tests",
+    ).forEach {
         inputs.dir(layout.projectDirectory.dir("../models/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
     }
 }

@@ -43,4 +43,42 @@ class LocalVariableFlatteningTest : FlatteningTestBase() {
         }
         assertThat(mainTransition.eAllOfType<HavocOperation>().toList()).isEmpty()
     }
+
+    @Test
+    fun `each unrolled copy of an inline for body declares its own local`() {
+        val flattened = flatten(
+            "Host",
+            """
+                package flattening::locals
+                class Worker {
+                    var busy: bool := false
+                }
+                @VerificationCase
+                class Host {
+                    contains workers: Worker[0..*]
+                    contains first: Worker subsets workers
+                    contains second: Worker subsets workers
+                    var total: int := 0
+                    redefine tran {
+                        inline for (index in 0..1) {
+                            var step: int := index + 1
+                            total := total + step
+                        }
+                        inline for (worker in workers) {
+                            var current: Worker := worker
+                            assume(!current.busy)
+                        }
+                    }
+                    redefine prop {
+                        return EF total == 3
+                    }
+                }
+            """,
+        )
+
+        val names = flattened.inlinedOxsts.mainTransition.eAllOfType<LocalVarDeclarationOperation>().map {
+            it.name
+        }.toList()
+        assertThat(names).hasSize(4).doesNotHaveDuplicates()
+    }
 }

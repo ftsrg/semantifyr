@@ -197,6 +197,10 @@ class SessionDocumentManager @Inject constructor(
         return serverUri.replace(serverPrefix, CLIENT_PREFIX)
     }
 
+    fun withClientPaths(text: String): String {
+        return serverToClient(text).replace(workspaceRoot.toString(), "/workspace")
+    }
+
     fun toClientUri(serverUri: String): String {
         val path = fileUriToPathOrNull(serverUri) ?: return serverUri
         val normalized = path.toAbsolutePath().normalize()

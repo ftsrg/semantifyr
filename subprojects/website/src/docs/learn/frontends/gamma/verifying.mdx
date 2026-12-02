@@ -6,7 +6,7 @@ description: Verify a Gamma model in Live or on your machine, and write its veri
 
 import CodeBlock from '@theme/CodeBlock';
 import { selectDeclarations } from '@site/src/components/LiveEmbed';
-import levelCrossing from '@served-examples/gamma/level-crossing';
+import levelCrossing from '@gamma-examples/LevelCrossing.gamma';
 
 # Verifying Gamma Models
 
@@ -26,6 +26,6 @@ In VS Code, see [Try in VS Code](../../start/vscode.md). To install either, see 
 
 A verification case names its component and holds its property: `AG` states that every reachable state satisfies a condition, and `EF` that some run reaches one.
 
-<CodeBlock language="gamma">{selectDeclarations(levelCrossing.text, ['BarrierDownWhileTrainInCrossing'])}</CodeBlock>
+<CodeBlock language="gamma">{selectDeclarations(levelCrossing, ['BarrierDownWhileTrainInCrossing'])}</CodeBlock>
 
 To read a model and its cases step by step, see [Lesson: A Level Crossing](lesson.md).

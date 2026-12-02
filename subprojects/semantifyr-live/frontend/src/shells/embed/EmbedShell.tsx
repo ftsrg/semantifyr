@@ -345,7 +345,8 @@ function useReportedHeight(reported: boolean): React.RefObject<HTMLDivElement | 
     }
     let last = -1
     const observer = new ResizeObserver((entries) => {
-      const height = Math.ceil(entries.at(-1)?.borderBoxSize[0]?.blockSize ?? 0)
+      const sizes = entries.at(-1)?.borderBoxSize
+      const height = Math.ceil(sizes?.[0]?.blockSize ?? element.getBoundingClientRect().height)
       if (height !== last) {
         last = height
         reportHeight(height)
@@ -396,7 +397,7 @@ export default function EmbedShell({ colorMode, trace }: Props): React.JSX.Eleme
       <AddressError />
       <BackToModel />
       <div className="embed-editor" style={fitted && contentHeight !== null ? { height: contentHeight } : undefined}>
-        {languageId === undefined ? <AddressModel /> : <ModelEditor colorMode={colorMode} verdictMarks={!editOnly} tabLeaves onShown={reportShown} {...(fitted ? { onContentHeight: fit } : {})} {...(openAt ? { openAt } : {})} />}
+        {languageId === undefined ? <AddressModel /> : <ModelEditor colorMode={colorMode} verdictMarks={!editOnly} onShown={reportShown} {...(fitted ? { onContentHeight: fit } : {})} {...(openAt ? { openAt } : {})} />}
         <EditControl className="embed-edit-control" />
       </div>
       {editOnly ? null : <Strip slot={trace} fixed={fixed} />}

@@ -2,7 +2,6 @@
     "models": [
         {
             "file": "semanticstest.sysml",
-            "conformance": true,
             "cases": [
                 { "name": "EntryActionFiresOnActivationTestCase", "verdict": "Passed", "tier": "Integration" },
                 { "name": "EntryFlagAlwaysSetWhileStateIsActiveTestCase", "verdict": "Passed", "tier": "Integration" },
@@ -102,7 +101,6 @@
         {
             "file": "fifoqueue.sysml",
             "variant": "Fifo",
-            "conformance": true,
             "cases": [
                 { "name": "QueuedItemIsAcceptedLaterTestCase", "verdict": "Passed", "tier": "Integration" },
                 { "name": "QueuedItemsAreAcceptedInArrivalOrderTestCase", "verdict": "Passed", "tier": "Integration" },
@@ -113,7 +111,6 @@
         {
             "file": "topdowntransition.sysml",
             "variant": "TopDown",
-            "conformance": true,
             "cases": [
                 { "name": "OuterTransitionCanFireTestCase", "verdict": "Passed", "tier": "Integration" },
                 { "name": "OuterDoneReachableTestCase", "verdict": "Passed", "tier": "Integration" },

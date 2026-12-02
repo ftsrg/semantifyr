@@ -29,6 +29,7 @@ val tutorialDirectory = layout.projectDirectory.dir("models/tutorial")
 
 dependencies {
     testImplementation(project(":compiler"))
+    testImplementation(project(":corpus-check"))
     testImplementation(testFixtures(project(":oxsts.lang")))
     testImplementation(libs.kotlinx.serialization.json)
 
@@ -120,15 +121,6 @@ val pnpmAssemble = tasks.register<PnpmTask>("pnpmAssemble") {
     configureSharedInputs()
     inputs.property("liveBackendUrl", providers.environmentVariable("SEMANTIFYR_LIVE_URL").orElse(""))
     inputs.files(sourceAliasDirectories).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(
-        listOf(
-            "subprojects/frontends/gamma/models/examples",
-            "subprojects/frontends/sysml/models/examples",
-            "subprojects/website/models/examples",
-        ).map {
-            isolated.rootProject.projectDirectory.dir(it)
-        },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneBrandingAssets).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneApiDocs).withPathSensitivity(PathSensitivity.RELATIVE)
 
@@ -172,6 +164,16 @@ val extractFences = tasks.register<PnpmTask>("extractFences") {
 tasks.named<Test>("test") {
     inputs.files(extractFences).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(layout.projectDirectory.dir("models")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+testing {
+    suites {
+        named<JvmTestSuite>("integrationTest") {
+            dependencies {
+                implementation(project(":corpus-check"))
+            }
+        }
+    }
 }
 
 tasks.named("integrationTest") {

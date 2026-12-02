@@ -18,7 +18,11 @@ import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.spin.ReplayingSpinExecutor
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
+import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutorKey
+import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -49,9 +53,10 @@ class SpinBackendReplayTest {
         inlinedOxsts: InlinedOxsts,
         transitionCallTraces: TransitionCallTraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
+        executor: SpinExecutor = ReplayingSpinExecutor(case),
     ): BackendVerificationResult {
         val environment = ExecutionEnvironment.builder().put(SpinExecutorKey) {
-            ReplayingSpinExecutor(case)
+            executor
         }.build()
         val request = BackendVerificationRequest(inlinedOxsts, artifactDirectory, transitionCallTraces = transitionCallTraces)
         return SpinBackend().verify(injector, SpinConfig.SafeDfs, request, environment)
@@ -125,35 +130,35 @@ class SpinBackendReplayTest {
         assertThat(result.inlinedWitness).isNull()
     }
 
-    @Test
-    suspend fun `a step too long for statement merging is searched again without merging`() {
+    private fun mergeLimitModel(): InlinedOxsts {
         val padding = (1..150).flatMap {
             listOf(
                 "filler := filler + 1",
                 "filler := filler - 1",
             )
-        }.joinToString("\n" + " ".repeat(24))
-        val result = verify(
-            "MergeLimit",
-            models.parse(
-                """
-                    inlined oxsts of semantifyr::Anything
-                    var counter : int := 0
-                    var filler : int := 0
-                    init {
-                    }
-                    tran {
-                        assume(counter < 2)
-                        $padding
-                        counter := counter + 1
-                    }
-                    prop {
-                        AG counter < 2
-                    }
-                """,
-            ),
-            TransitionCallTraceMap(emptyMap()),
+        }.joinToString("\n" + " ".repeat(20))
+        return models.parse(
+            """
+                inlined oxsts of semantifyr::Anything
+                var counter : int := 0
+                var filler : int := 0
+                init {
+                }
+                tran {
+                    assume(counter < 2)
+                    $padding
+                    counter := counter + 1
+                }
+                prop {
+                    AG counter < 2
+                }
+            """,
         )
+    }
+
+    @Test
+    suspend fun `a step too long for statement merging is searched again without merging`() {
+        val result = verify("MergeLimit", mergeLimitModel(), TransitionCallTraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -164,6 +169,27 @@ class SpinBackendReplayTest {
             },
         ).containsExactly(0, 1, 2)
         assertThat(Path("build", "test-artifacts", "SpinBackendReplayTest", "MergeLimit", "spin.out").readText()).contains("merge requires more than 256 bups")
+    }
+
+    @Test
+    suspend fun `each Spin run writes its errors to a file of its own`() {
+        val errorFiles = mutableListOf<String>()
+        val replaying = ReplayingSpinExecutor("MergeLimit")
+        val executor = object : SpinExecutor by replaying {
+            override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {
+                errorFiles += specification.errorFile!!.name
+                return replaying.execute(specification)
+            }
+
+            override suspend fun replayTrail(specification: SpinReplaySpecification): SpinExecutionResult {
+                errorFiles += specification.errorFile!!.name
+                return replaying.replayTrail(specification)
+            }
+        }
+
+        verify("MergeLimit", mergeLimitModel(), TransitionCallTraceMap(emptyMap()), cleanArtifactDirectory("MergeLimitErrorFiles"), executor)
+
+        assertThat(errorFiles).containsExactly("spin.err", "spin-unmerged.err", "spin-replay.err")
     }
 
     @Test
@@ -239,5 +265,34 @@ class SpinBackendReplayTest {
                 sum + state.elapsed
             },
         ).isEqualTo(Fraction.of(1))
+    }
+
+    @Test
+    suspend fun `a rejection of the model in the Spin log errors the result with it`() {
+        val executor = object : SpinExecutor {
+            override fun isAvailable(): Boolean {
+                return true
+            }
+
+            override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {
+                specification.logFile!!.writeText("spin: model.pml:3, Error: syntax error")
+                return SpinExecutionResult(0)
+            }
+
+            override suspend fun replayTrail(specification: SpinReplaySpecification): SpinExecutionResult {
+                error("a rejected model has no trail")
+            }
+        }
+        val environment = ExecutionEnvironment.builder().put(SpinExecutorKey) {
+            executor
+        }.build()
+        val artifactDirectory = cleanArtifactDirectory("Rejected")
+        val compilation = models.compileFlattened("control_flow", "ChoiceBound", artifactDirectory)
+        val request = BackendVerificationRequest(compilation.inlinedOxsts, artifactDirectory, transitionCallTraces = compilation.transitionCallTraces)
+
+        val result = SpinBackend().verify(injector, SpinConfig.SafeDfs, request, environment)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).isEqualTo("Spin rejected the model: spin: model.pml:3, Error: syntax error")
     }
 }

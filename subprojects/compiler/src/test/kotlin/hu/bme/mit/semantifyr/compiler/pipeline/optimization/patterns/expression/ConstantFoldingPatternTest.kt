@@ -164,6 +164,35 @@ class ConstantFoldingPatternTest : PatternTestBase() {
     )
 
     @Test
+    fun `real arithmetic with a negative result folds to a minus over a literal`() = assertPatternTransforms(
+        pattern = pattern(),
+        input = """
+            inlined oxsts of semantifyr::Anything
+            var ratio: real := 0.0
+            init {
+            }
+            tran {
+                ratio := 1.5 - 4
+            }
+            prop {
+                AG true
+            }
+        """,
+        expected = """
+            inlined oxsts of semantifyr::Anything
+            var ratio: real := 0.0
+            init {
+            }
+            tran {
+                ratio := - 2.5
+            }
+            prop {
+                AG true
+            }
+        """,
+    )
+
+    @Test
     fun `division by zero is not folded`() = assertPatternDoesNotMatch(
         pattern = pattern(),
         input = """

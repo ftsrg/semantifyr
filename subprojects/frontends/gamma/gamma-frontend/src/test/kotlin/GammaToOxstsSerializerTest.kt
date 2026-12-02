@@ -994,7 +994,7 @@ class GammaToOxstsSerializerTest {
             "contains raise_measure_reading: RaiseEventAction subsets actions {",
             "redefine refers port: Port = _measure",
             "redefine refers event: Event = _measure.interface._reading",
-            "contains _value: Argument subsets arguments {",
+            "contains argument_value: Argument subsets arguments {",
             "redefine refers parameter: Parameter = _measure.interface._reading._value",
             "redefine contains expression: PlusOperatorExpression {",
         )
@@ -1640,27 +1640,6 @@ class GammaToOxstsSerializerTest {
                             transition from MainInitial to Idle [count = 0]
                         }
                     """.trimIndent(),
-                ),
-                Arguments.of(
-                    "an initial transition to 'Nested' in another region",
-                    """
-                        package test
-                        statechart Machine {
-                            region Main {
-                                initial MainInitial
-                                state Outer {
-                                    region Inner {
-                                        state Nested
-                                    }
-                                }
-                            }
-                            transition from MainInitial to Nested
-                        }
-                    """.trimIndent(),
-                ),
-                Arguments.of(
-                    "a transition from 'Left' to 'Right' between orthogonal regions",
-                    model("OrthogonalRegionTransition.gamma"),
                 ),
                 Arguments.of(
                     "an anonymous record type",

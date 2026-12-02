@@ -9,24 +9,23 @@ package hu.bme.mit.semantifyr.gradle
 import com.github.gradle.node.pnpm.task.PnpmTask
 import org.gradle.api.Project
 import org.gradle.api.Task
+import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.ProcessForkOptions
 import java.io.File
 
-fun <T> T.runsWithTheta() where T : Task, T : ProcessForkOptions {
-    val thetaDirectory = project.artifactsOf("theta-xsts-cli", ":theta-executor")
-    inputs.files(thetaDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+fun <T> T.runsWith(directory: FileCollection) where T : Task, T : ProcessForkOptions {
+    inputs.files(directory).withPathSensitivity(PathSensitivity.RELATIVE)
     doFirst {
-        prependToPath(thetaDirectory.singleFile)
+        prependToPath(directory.singleFile)
     }
 }
 
-fun PnpmTask.runsWithTheta() {
-    val thetaDirectory = project.artifactsOf("theta-xsts-cli", ":theta-executor")
-    inputs.files(thetaDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+fun PnpmTask.runsWith(directory: FileCollection) {
+    inputs.files(directory).withPathSensitivity(PathSensitivity.RELATIVE)
     environment.putAll(
-        thetaDirectory.elements.map { directories ->
+        directory.elements.map { directories ->
             val variables = System.getenv()
             val pathVariable = pathVariableOf(variables)
             mapOf(pathVariable to "${directories.single().asFile.absolutePath}${File.pathSeparator}${variables[pathVariable]}")

@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluatio
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
@@ -39,6 +40,14 @@ public class MultiplicityRangeEvaluator {
                 () -> compute(typeSpecification));
     }
 
+    public RangeEvaluation evaluateOrNull(TypeSpecification typeSpecification) {
+        try {
+            return evaluate(typeSpecification);
+        } catch (EvaluationFailureException | IllegalArgumentException _) {
+            return null;
+        }
+    }
+
     protected RangeEvaluation compute(TypeSpecification typeSpecification) {
         var multiplicity = typeSpecification.getMultiplicity();
 
@@ -55,7 +64,8 @@ public class MultiplicityRangeEvaluator {
         try {
             evaluation = constantExpressionEvaluatorProvider.evaluate(definiteMultiplicity.getExpression());
         } catch (EvaluationFailureException e) {
-            if (!holdsValues(definiteMultiplicity)) {
+            if (!holdsValues(definiteMultiplicity)
+                    || OxstsUtils.namesUnresolvedElement(definiteMultiplicity.getExpression())) {
                 throw e;
             }
             return RangeEvaluation.perInstance(lowerBoundOf(definiteMultiplicity.getExpression()));

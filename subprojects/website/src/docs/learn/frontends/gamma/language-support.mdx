@@ -11,8 +11,8 @@ The Gamma frontend supports Gamma's statecharts, their synchronous, cascade, and
 
 ## Statecharts
 
-- **Supported:** regions, simple and composite states, and nested regions, initial pseudostates and initial transitions with an action, entry and exit actions, shallow history and transitions into its node, transitions declared at the statechart level between any two of its states, and transition ids, `@(id)`.
-- **Not supported:** choice, merge, fork, and join, deep history, internal transitions, initial transitions with a trigger or a guard, and state and statechart invariants.
+- **Supported:** regions, simple and composite states, and nested regions, initial pseudostates and initial transitions with an action, entry and exit actions, shallow history and transitions into its node, transitions declared at the statechart level between two states that are not in orthogonal regions, and transition ids, `@(id)`. Two unnamed transitions with the same source, target, and trigger are accepted with the warning `Gamma.INDISTINGUISHABLE_TRANSITIONS`.
+- **Not supported:** choice, merge, fork, and join, deep history, internal transitions, initial transitions with a trigger or a guard or to a state in another region, transitions between orthogonal regions, and state and statechart invariants.
 
 ## Triggers, Guards, and Actions
 
@@ -39,7 +39,7 @@ The Gamma frontend supports Gamma's statecharts, their synchronous, cascade, and
 ## Composition
 
 - **Supported:** synchronous and cascade composites with port bindings, channels, and execution lists, asynchronous statecharts, asynchronous adapters with message queues, clocks, and control specifications, `run`, `reset-queue`, `reset-queues`, `reset-other-queues`, and the `reset` control function, and asynchronous and scheduled-asynchronous composites. A queued message may carry record parameters, and a full queue may discard its oldest message.
-- **Not supported:** an asynchronous composite inside another, a queue that holds messages of the environment together with messages of other components or clock ticks, broadcast channels, component parameters and arguments, `initial execute`, and the `full-step` control function.
+- **Not supported:** an asynchronous composite inside another and a queue that holds messages of the environment together with messages of other components or clock ticks, both refused when verification starts, a message that fits several queues of an adapter, refused by the validator, a channel between ports of different interfaces, an event passing between `any` and a single event, or between events whose parameters differ in number or type, from `any` to `any` too, where the ports' input events pair in order, broadcast channels, component parameters and arguments, `initial execute`, and the `full-step` control function. An event passing between two separately declared records is refused even when their fields match, which is stricter than Gamma, where records with the same fields are the same type.
 
 ## Variation Points
 
@@ -48,5 +48,5 @@ The Gamma frontend supports Gamma's statecharts, their synchronous, cascade, and
 
 ## Verification
 
-- **Supported:** verification cases written in the model, `verification case N of Component { property }`, with `AG` or `EF` over `state`, `variable`, and `raise` atoms joined by `and`, `or`, and `not` ([Writing a Verification Case](verifying.mdx#writing-a-verification-case)).
+- **Supported:** verification cases written in the model, `verification case N of Component { property }`, with `AG` or `EF` over `state`, `variable`, and `raise` atoms joined by `and`, `or`, and `not` ([Writing a Verification Case](verifying.mdx#writing-a-verification-case)). A case names its component in its header and holds its property as its body, where Gamma keeps properties in a separate property file; the atoms of a property resolve in the component's scope, without a named instance and without `self`.
 - **Not supported:** other temporal operators, CTL*, and LTL, and the queue size and overflow atoms.

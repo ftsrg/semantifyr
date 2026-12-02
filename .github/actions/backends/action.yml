@@ -8,16 +8,67 @@ runs:
   using: composite
   steps:
     - name: Install Spin
+      if: ${{ runner.os == 'Linux' }}
       shell: sh
       run: sudo apt-get update && sudo apt-get install -y spin
-    - name: Install nuXmv
+    - name: Install Spin
+      if: ${{ runner.os == 'macOS' }}
       shell: sh
+      run: brew install spin
+    - name: Install Cygwin
+      id: cygwin
+      if: ${{ runner.os == 'Windows' }}
+      uses: cygwin/cygwin-install-action@5a1b0cd107181fa6bb6bf3f90d500f4fb3132f18 # v7
+      with:
+        packages: gcc-core
+        add-to-path: false
+    - name: Make Cygwin's gcc the one on the path
+      if: ${{ runner.os == 'Windows' }}
+      shell: pwsh
+      env:
+        CYGWIN_ROOT: ${{ steps.cygwin.outputs.root }}
+      # Spin's Windows binary is a Cygwin program, and the pan.c it writes runs only when Cygwin's gcc builds it; appended, as GITHUB_PATH would put Cygwin's bash ahead of Git Bash
       run: |
-        mkdir -p "$HOME/tools"
-        curl -fsSL --proto '=https' -o "$HOME/tools/nuXmv.tar.xz" "https://nuxmv.fbk.eu/theme/download.php?file=nuXmv-2.1.0-linux64.tar.xz"
-        echo "c7dfec43749bcb230c857efe81099b95d868b94efd9f81bccebe542a306a7c83  $HOME/tools/nuXmv.tar.xz" | sha256sum -c
-        tar -xJf "$HOME/tools/nuXmv.tar.xz" -C "$HOME/tools"
-        echo "$HOME/tools/nuXmv-2.1.0-linux64/bin" >> "$GITHUB_PATH"
+        $path = $env:PATH -split ';' | Where-Object {
+            -not [IO.File]::Exists("$_\gcc.exe")
+        }
+        "PATH=$($path -join ';');$env:CYGWIN_ROOT\bin" >> $env:GITHUB_ENV
+    - name: Install Spin
+      if: ${{ runner.os == 'Windows' }}
+      shell: bash
+      run: |
+        mkdir -p "$HOME/tools/spin"
+        curl -fsSL --proto '=https' -o "$HOME/tools/spin/spin.exe.gz" "https://raw.githubusercontent.com/nimble-code/Spin/043fc117743d1d8902d3411d0d3d81f8e85f27da/Bin/spin652_windows64.exe.gz"
+        echo "8b411c23d2d05db8c26fddc30729e021977b0411d8fa4f0e8115ea9a7b9c9b70  $HOME/tools/spin/spin.exe.gz" | sha256sum -c
+        gunzip "$HOME/tools/spin/spin.exe.gz"
+        cygpath -w "$HOME/tools/spin" >> "$GITHUB_PATH"
+    - name: Install nuXmv
+      shell: bash
+      env:
+        PLATFORM: ${{ runner.os }}
+      run: |
+        case "$PLATFORM" in
+            Linux) file=nuXmv-2.1.0-linux64.tar.xz; sha256=c7dfec43749bcb230c857efe81099b95d868b94efd9f81bccebe542a306a7c83 ;;
+            macOS) file=nuXmv-2.1.0-macos-universal.tar.xz; sha256=dc0a1710f0ae9f36e16238d40b35dcf66f823d357013bd2e74c09f6e9b9c6dd5 ;;
+            Windows) file=nuXmv-2.1.0-win64.7z; sha256=ad1f0f1df931eb274da21f1fbebee4ba1949ef5c1718650b84ba82cf2e579f1f ;;
+        esac
+        mkdir -p "$HOME/tools/nuxmv"
+        curl -fsSL --proto '=https' -o "$HOME/tools/$file" "https://nuxmv.fbk.eu/theme/download.php?file=$file"
+        if command -v shasum > /dev/null; then checksum="shasum -a 256 -c"; else checksum="sha256sum -c"; fi
+        echo "$sha256  $HOME/tools/$file" | $checksum
+        case "$file" in
+            *.7z) 7z x -y -o"$HOME/tools/nuxmv" "$HOME/tools/$file" > /dev/null ;;
+            *) tar -xJf "$HOME/tools/$file" -C "$HOME/tools/nuxmv" ;;
+        esac
+        binary=$(find "$HOME/tools/nuxmv" -type f \( -name nuXmv -o -name nuXmv.exe \) | head -n 1)
+        test -n "$binary"
+        chmod +x "$binary"
+        if [ "$PLATFORM" = Windows ]; then cygpath -w "$(dirname "$binary")" >> "$GITHUB_PATH"; else dirname "$binary" >> "$GITHUB_PATH"; fi
+    - name: Check the backends
+      if: ${{ runner.os != 'Linux' }}
+      shell: bash
+      run: .github/scripts/check-backends.sh spin nuxmv
     - name: Check the backends and Docker
+      if: ${{ runner.os == 'Linux' }}
       shell: sh
       run: .github/scripts/check-backends.sh spin nuxmv docker

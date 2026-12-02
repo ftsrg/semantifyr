@@ -462,6 +462,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     protected void format(ParameterDeclaration parameterDeclaration, IFormattableDocument document) {
         document.set(previousHiddenRegion(parameterDeclaration), this::optionalNewLine);
         document.set(nextHiddenRegion(parameterDeclaration), this::noSpace);
+        document.append(regionFor(parameterDeclaration).keyword("static"), this::oneSpace);
         formatTypeColon(parameterDeclaration, document);
 
         document.format(parameterDeclaration.getTypeSpecification());

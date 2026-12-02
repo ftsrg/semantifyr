@@ -254,7 +254,7 @@ class GammaTraceGenerator @Inject constructor(
     }
 
     private fun createValue(variable: VariableDeclaration, value: ReportValue): Expression {
-        if (variable.type is BooleanType) {
+        if (GammaUtils.resolveType(variable.type) is BooleanType) {
             return factory.createLiteralBoolean().also {
                 it.isValue = (value as? ReportValue.Bool)?.value ?: error("Variable '${variable.name}' holds $value, not a boolean")
             }

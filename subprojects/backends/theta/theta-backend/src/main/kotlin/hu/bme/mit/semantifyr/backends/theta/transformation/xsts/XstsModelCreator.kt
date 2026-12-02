@@ -13,8 +13,7 @@ import org.eclipse.emf.common.util.URI
 import org.eclipse.xtext.resource.IResourceServiceProvider
 import org.eclipse.xtext.resource.XtextResourceSet
 
-// one injector per JVM, and one use at a time: Xtext registers global EMF state and fills
-// its serializer caches lazily, neither safe for racing legs
+// one injector per JVM, which builds the serializer's grammar analyses when it is created
 private val xstsSetup = XstsStandaloneSetup()
 private val xstsInjector by lazy {
     xstsSetup.createInjectorAndDoEMFRegistration()
@@ -24,29 +23,30 @@ private val xstsInjector by lazy {
 class XstsModelCreator {
 
     fun createEmptyXsts(xstsUri: URI): XstsModel {
-        synchronized(xstsInjector) {
-            registerAfterReset()
-            val resourceSet = xstsInjector.getInstance(XtextResourceSet::class.java)
-            val resource = resourceSet.createResource(xstsUri)
+        registerAfterReset()
+        val resourceSet = xstsInjector.getInstance(XtextResourceSet::class.java)
+        val resource = resourceSet.createResource(xstsUri)
 
-            val xstsModel = XstsFactory.createXstsModel()
-            resource.contents += xstsModel
+        val xstsModel = XstsFactory.createXstsModel()
+        resource.contents += xstsModel
 
-            return xstsModel
-        }
+        return xstsModel
     }
 
     fun save(xstsModel: XstsModel) {
-        synchronized(xstsInjector) {
-            registerAfterReset()
-            xstsModel.eResource().save(emptyMap<Any, Any>())
-        }
+        registerAfterReset()
+        xstsModel.eResource().save(emptyMap<Any, Any>())
     }
 
     // test injectors restore the global EMF registries after every test, dropping the registration
     private fun registerAfterReset() {
-        if ("xsts" !in IResourceServiceProvider.Registry.INSTANCE.extensionToFactoryMap) {
-            xstsSetup.register(xstsInjector)
+        if ("xsts" in IResourceServiceProvider.Registry.INSTANCE.extensionToFactoryMap) {
+            return
+        }
+        synchronized(xstsInjector) {
+            if ("xsts" !in IResourceServiceProvider.Registry.INSTANCE.extensionToFactoryMap) {
+                xstsSetup.register(xstsInjector)
+            }
         }
     }
 }

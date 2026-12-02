@@ -5,12 +5,12 @@
             "cases": [
                 { "name": "LockedReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "CheckingReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CheckingUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "CheckingUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "UnlockedReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "OpenReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OpenUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "OpenUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "LockedAndCheckingNeverSimultaneous", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LockedAndCheckingSimultaneousViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "LockedAndCheckingSimultaneousViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "UnlockedAndOpenNeverSimultaneous", "verdict": "Passed", "tier": "Integration" }
             ]
         },
@@ -18,13 +18,13 @@
             "file": "power_subsystems.sysml",
             "cases": [
                 { "name": "OnReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OnUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "OnUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "LowPowerReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LowPowerUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "LowPowerUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "OffReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "OnAndLowPowerNeverSimultaneous", "verdict": "Passed", "tier": "Integration" },
                 { "name": "OnAndOffNeverSimultaneous", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OnAndOffSimultaneousViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "OnAndOffSimultaneousViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "LowPowerAndOffNeverSimultaneous", "verdict": "Passed", "tier": "Integration" }
             ]
         },
@@ -33,13 +33,13 @@
             "cases": [
                 { "name": "OffReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "NominalReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NominalUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "NominalUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "JFS_FailureReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "EngineDownReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "EngineDownUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "EngineDownUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "MaintenanceUnreachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "NominalAndIdleNeverSimultaneous", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NominalAndIdleSimultaneousViolated", "verdict": "Failed", "tier": "Integration", "falsification": true }
+                { "name": "NominalAndIdleSimultaneousViolated", "verdict": "Failed", "tier": "Integration" }
             ]
         },
         {
@@ -50,10 +50,10 @@
                 { "name": "CruiseReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "IntersectionReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "CollisionAvoidanceActiveReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CollisionAvoidanceActiveUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "CollisionAvoidanceActiveUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "AvoidFrontendCollisionReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "DoneReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "DoneUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "DoneUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "HumanModeAndDoneNeverSimultaneous", "verdict": "Passed", "tier": "Integration" }
             ]
         },
@@ -63,18 +63,18 @@
                 { "name": "MasterClosedReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "MasterConnectingReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "MasterConnectedReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "MasterConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "MasterConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "SlaveClosedReachable", "verdict": "Passed", "tier": "Integration" },
                 { "name": "SlaveConnectedReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "SlaveConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "SlaveConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "MasterConnectedAndClosedNeverSimultaneous", "verdict": "Passed", "tier": "Integration" },
                 { "name": "BothMasterAndSlaveConnectedReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "BothMasterAndSlaveConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "BothMasterAndSlaveConnectedUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "MasterIsConnectedReachable", "verdict": "Passed", "tier": "Integration" }
             ]
         },
         {
-            "file": "spacecraft.sysml",
+            "file": "full_spacecraft.sysml",
             "cases": [
                 { "name": "StationBehaviorIdleReachable", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "StationBehaviorOperationReachable", "verdict": "Unknown", "tier": "Nightly" },
@@ -90,7 +90,7 @@
                 { "name": "GroundStationReceivedDataCanReach0", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach10", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach20", "verdict": "Unknown", "tier": "Nightly" },
-                { "name": "GroundStationReceivedDataCannotReach20Violated", "verdict": "Failed", "tier": "Nightly", "falsification": true },
+                { "name": "GroundStationReceivedDataCannotReach20Violated", "verdict": "Failed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach30", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach40", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach50", "verdict": "Unknown", "tier": "Nightly" },
@@ -104,7 +104,7 @@
                 { "name": "SpacecraftDataCanReach80", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach70", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach60", "verdict": "Unknown", "tier": "Nightly" },
-                { "name": "SpacecraftDataCannotReach60Violated", "verdict": "Failed", "tier": "Nightly", "falsification": true },
+                { "name": "SpacecraftDataCannotReach60Violated", "verdict": "Failed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach50", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach40", "verdict": "Unknown", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach30", "verdict": "Unknown", "tier": "Nightly" },
@@ -132,12 +132,12 @@
                 { "name": "ControllerOperatingStoppingAReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "ControllerOperatingTrafficOnBReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "ControllerOperatingStoppingBReachable", "verdict": "Passed", "tier": "Nightly" },
-                { "name": "ControllerInterruptedUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "ControllerInterruptedUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "TrafficLightABehaviorNormalReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "TrafficLightABehaviorNormalYellowReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "TrafficLightABehaviorNormalRedReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "TrafficLightABehaviorNormalGreenReachable", "verdict": "Passed", "tier": "Nightly" },
-                { "name": "TrafficLightABehaviorNormalGreenUnreachableViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "TrafficLightABehaviorNormalGreenUnreachableViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "TrafficLightABehaviorInterruptedReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "TrafficLightABehaviorInterruptedYellowReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "TrafficLightBBehaviorNormalReachable", "verdict": "Passed", "tier": "Nightly" },
@@ -148,7 +148,7 @@
                 { "name": "TrafficLightBBehaviorInterruptedBlackReachable", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "ReachableRedRed", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "ReachableRedGreen", "verdict": "Passed", "tier": "Nightly" },
-                { "name": "UnreachableRedGreenViolated", "verdict": "Failed", "tier": "Integration", "falsification": true },
+                { "name": "UnreachableRedGreenViolated", "verdict": "Failed", "tier": "Integration" },
                 { "name": "ReachableRedYellow", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "ReachableGreenRed", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "UnreachableGreenYellow", "verdict": "Passed", "tier": "Nightly" },
@@ -159,7 +159,7 @@
             ]
         },
         {
-            "file": "compressedspacecraft.sysml",
+            "file": "spacecraft.sysml",
             "cases": [
                 { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
                 { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },
@@ -177,7 +177,7 @@
                 { "name": "GroundStationReceivedDataCanReach0", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach10", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach20", "verdict": "Passed", "tier": "Nightly" },
-                { "name": "GroundStationReceivedDataCannotReach20Violated", "verdict": "Failed", "tier": "Nightly", "falsification": true },
+                { "name": "GroundStationReceivedDataCannotReach20Violated", "verdict": "Failed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach30", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach40", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "GroundStationReceivedDataCanReach50", "verdict": "Passed", "tier": "Nightly" },
@@ -191,7 +191,7 @@
                 { "name": "SpacecraftDataCanReach80", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach70", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach60", "verdict": "Passed", "tier": "Nightly" },
-                { "name": "SpacecraftDataCannotReach60Violated", "verdict": "Failed", "tier": "Nightly", "falsification": true },
+                { "name": "SpacecraftDataCannotReach60Violated", "verdict": "Failed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach50", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach40", "verdict": "Passed", "tier": "Nightly" },
                 { "name": "SpacecraftDataCanReach30", "verdict": "Passed", "tier": "Nightly" },

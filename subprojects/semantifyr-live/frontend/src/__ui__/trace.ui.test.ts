@@ -4,11 +4,13 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import type { ReportCall, ReportTrace } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { failing, LAMP_CASES, passing, type StatedCase } from './fake/defaults'
-import { casesListed, editor, results, servedExample, statesOf, test, type Ui } from './harness'
+import { CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
+import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
+import { expectFits, THEMES, type Bounds, type Theme } from './layout'
 
 // a Gamma run writes the case's Gamma trace beside its witness
 function withGammaTrace(stated: StatedCase): StatedCase {
@@ -33,7 +35,10 @@ trace ${name}Trace of ${name} {
 const GAMMA_CASES = LAMP_CASES.map(withGammaTrace)
 
 // named as the Semantifyr model the served SysML level crossing maps to names its cases
-const SYSML_CASES = servedExample('sysml', 'level-crossing').cases.map((name, index) => {
+const SYSML_CASES = [
+  'BarrierDownWhileTrainInCrossing',
+  'TwoTrainsCanBeInTheCrossing',
+].map((name, index) => {
   const id = `semantifyr::sysml::model::${name}`
   return index === 0 ? failing(id, index) : passing(id, index)
 })
@@ -46,8 +51,8 @@ const VIEW_CONTENT: Readonly<Record<string, string>> = {
 }
 
 // verifies every case and waits for the trace of the case selected after the run
-async function traced(ui: Ui, address: string): Promise<Page> {
-  const page = await ui.open(address)
+async function traced(ui: Ui, address: string, theme: Theme = 'light'): Promise<Page> {
+  const page = await ui.open(address, { colorScheme: theme })
   await casesListed(page)
   await results(page).verifyAll.click()
   await expect.poll(async () => {
@@ -259,3 +264,186 @@ describe('the documents control', () => {
     expect(second).not.toEqual(first)
   })
 })
+
+function call(self: string, transition: string, calls: ReportCall[] = []): ReportCall {
+  return { self: `root.${self}`, transition: `lamp::${transition}`, arguments: {}, calls }
+}
+
+function values(lit: boolean, broken: boolean, on: boolean) {
+  return { values: { 'root.lamp.lit': lit, 'root.lamp.broken': broken, 'root.switch.on': on } }
+}
+
+const RECORDED_CALLS = [
+  [
+    call('switch', 'Switch::press', [
+      call('lamp', 'Lamp::light'),
+    ]),
+  ],
+  [
+    call('lamp', 'Lamp::break'),
+  ],
+  [
+    call('switch', 'Switch::press'),
+  ],
+]
+
+const ELAPSED = [
+  1,
+  '3/2',
+  0,
+] as const
+
+// a switch that lights its lamp, which then breaks, every call recorded and every step timed
+const RECORDED: ReportTrace = {
+  transitions: [],
+  variables: [
+    'root.lamp.lit',
+    'root.lamp.broken',
+    'root.switch.on',
+  ].map((variable) => {
+    return { variable, type: { kind: 'datatype', name: 'semantifyr::bool' }, slot: null }
+  }),
+  initial: { state: 0, calls: [] },
+  states: [
+    values(false, false, false),
+    values(true, false, true),
+    values(false, true, true),
+    values(false, true, false),
+  ],
+  steps: RECORDED_CALLS.map((calls, index) => {
+    return { source: index, target: index + 1, elapsed: ELAPSED[index]!, calls }
+  }),
+}
+
+function callsIn(calls: readonly ReportCall[]): number {
+  return calls.reduce((sum, recorded) => {
+    return sum + 1 + callsIn(recorded.calls)
+  }, 0)
+}
+
+const SURFACES = [
+  'body',
+  '.monaco-editor',
+]
+
+const TRACE_AREA: Bounds = {
+  surfaces: SURFACES,
+  inView: [
+    '.case-trace',
+  ],
+  whole: [
+    '.step-item',
+    '.step-start-line',
+    '.step-variable',
+    '.run-line',
+  ],
+}
+
+describe('the layout of a trace', () => {
+  for (const theme of THEMES) {
+    test(`lays out each view of a recorded, timed trace in the results column, and a trace without calls, in the ${theme} theme`, async ({ ui }) => {
+      const [neverLit, canLight] = LAMP_CASES
+      ui.backend.cases = [
+        statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Failed', backendId: 'theta', seconds: 2.9, soundness: 'UnderApproximating', trace: RECORDED })),
+        canLight!,
+      ]
+      const page = await ui.open('/language/level-crossing?library=gamma', { colorScheme: theme })
+      await casesListed(page)
+      await results(page).verifyAll.click()
+      await expect.poll(async () => {
+        return caseTrace(page).locator('[data-testid="trace-steps"] .step').count()
+      }).toBe(RECORDED.states.length)
+
+      expect(await caseTrace(page).locator('.step.is-final.status-failed').count()).toBe(1)
+      await expectFits(page, theme, TRACE_AREA)
+      await caseTrace(page).locator('.step-toggle').nth(1).click()
+      await expect.poll(async () => {
+        return caseTrace(page).locator('.step.is-open .step-variable').count()
+      }).toBe(RECORDED.variables.length)
+      expect(await caseTrace(page).locator('.step.is-open .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
+      await expectFits(page, theme, TRACE_AREA)
+      await showView(page, 'calls')
+      expect(await page.evaluate(() => {
+        const found: string[] = []
+        const bands = [...document.querySelectorAll('.band-fill')].map((band) => {
+          return band.getBoundingClientRect()
+        })
+        for (const label of document.querySelectorAll('.call-arrow-label')) {
+          const [line, head] = [...label.parentElement!.querySelectorAll('path')].map((path) => {
+            return path.getBoundingClientRect()
+          })
+          const box = label.getBoundingClientRect()
+          if (box.left < Math.min(line!.left, head!.left) - 0.5 || box.right > Math.max(line!.right, head!.right) + 0.5) {
+            found.push(`the label ${label.textContent} runs out of its arrow`)
+          }
+        }
+        document.querySelectorAll('[data-testid=calls-elapsed]').forEach((time, index) => {
+          const clock = time.getBoundingClientRect()
+          if (clock.top < bands[index]!.bottom - 0.5 || clock.bottom > bands[index + 1]!.top + 0.5) {
+            found.push(`the time of step ${index + 1} is not between its steps`)
+          }
+        })
+        return found
+      })).toEqual([])
+      expect(await caseTrace(page).locator('.call-arrow.from-environment').count(), 'the environment calls the root in every step').toBe(await caseTrace(page).locator('.band').count())
+      expect(await caseTrace(page).locator('.call-arrow:not(.from-environment)').count(), 'an arrow for every recorded call').toBe(callsIn(RECORDED_CALLS.flat()))
+      expect(await caseTrace(page).locator('[data-testid=calls-elapsed]').count(), 'the time of every step').toBe(ELAPSED.length)
+      await expectFits(page, theme, TRACE_AREA)
+      await showView(page, 'witness')
+      expect(await caseTrace(page).locator('.trace-editor').evaluate((traceEditor) => {
+        return traceEditor.querySelector('.view-lines')!.scrollWidth <= traceEditor.clientWidth
+      }), 'the trace text wraps').toBe(true)
+      await expectFits(page, theme, TRACE_AREA)
+      await showView(page, 'calls')
+      await results(page).row(CAN_LIGHT).click()
+
+      await expect.poll(async () => {
+        return caseTrace(page).locator('[data-testid=trace-no-calls]').count()
+      }).toBe(1)
+      expect(await caseTrace(page).locator('.calls').count()).toBe(0)
+      await expectFits(page, theme, TRACE_AREA)
+    })
+  }
+})
+
+for (const theme of THEMES) {
+  describe(`the layout of the documents menu in the ${theme} theme`, () => {
+    test('holds the long list of the SysML library files in a scroller inside the viewport, each name inside it, and opens the witness of the selected case', async ({ ui }) => {
+      ui.backend.cases = SYSML_CASES
+      const page = await traced(ui, '/sysml/level-crossing', theme)
+
+      await page.getByRole('button', { name: 'Read-only documents' }).click()
+
+      await expect.poll(async () => {
+        return page.locator('.documents-menu .menu-item-detail').count()
+      }).toBeGreaterThan(10)
+      expect(await page.evaluate(() => {
+        const found: string[] = []
+        const menu = document.querySelector('.documents-menu')!.getBoundingClientRect()
+        const list = document.querySelector('.documents-list')!
+        if (list.scrollHeight <= list.clientHeight) {
+          found.push('the list does not scroll inside the menu')
+        }
+        for (const detail of document.querySelectorAll<HTMLElement>('.documents-menu .menu-item-detail')) {
+          if (detail.getBoundingClientRect().right > menu.right) {
+            found.push(`${detail.innerText} runs out of the menu`)
+          }
+        }
+        return found
+      })).toEqual([])
+      await expectFits(page, theme, {
+        surfaces: SURFACES,
+        inView: [
+          '.documents-menu',
+        ],
+      })
+      await page.locator('.documents-menu [data-document=witness]').click()
+      await expect.poll(async () => {
+        return editor(page).selectedTab.innerText()
+      }).toMatch(/\.witness\.semantifyr$/)
+      await expect.poll(async () => {
+        return (await editor(page).lines.innerText()).replaceAll('\u00a0', ' ')
+      }, { timeout: 30_000 }).toContain('witness of')
+    })
+  })
+}

@@ -186,6 +186,26 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
+    void redefineTransitionKeepsAStaticParameter() throws Exception {
+        var items = complete(MarkedText.of(trafficLightWith("""
+                class Pulsing {
+                    tran pulse(static times: int) {
+                    }
+                }
+
+                class SlowPulsing : Pulsing {
+                    redefine tran <|>
+                }
+                """)));
+
+        assertThat(item(items, "pulse(static times: int)")
+                        .getTextEdit()
+                        .getLeft()
+                        .getNewText())
+                .isEqualTo("pulse(static times: int) {\n\t$0\n}");
+    }
+
+    @Test
     void classBodyOffersRedefinitionsOfInheritedMembers() throws Exception {
         var items = complete(MarkedText.of(trafficLightWith("""
                 class SlowLight : TrafficLight {

@@ -19,6 +19,7 @@ dependencies {
     api(project(":nuxmv-backend"))
     api(project(":spin-backend"))
 
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
 

@@ -46,6 +46,7 @@ class CompileCommand @Inject constructor(
     private val logger by loggerFactory()
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
 
@@ -63,7 +64,7 @@ class CompileCommand @Inject constructor(
         checkInputs()
         artifactOptions.checkOutputDirectory()
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val targets = if (cases.size == 1) {
             listOf(validateSingleCaseOutput())
@@ -74,8 +75,12 @@ class CompileCommand @Inject constructor(
             }
         }
         val compiler = SemantifyrCompiler(injector, artifactOptions.resolved, compilationOptions.resolved)
-        for ((case, target) in cases.zip(targets)) {
-            writeCase(compiler, case, target)
+        try {
+            for ((case, target) in cases.zip(targets)) {
+                writeCase(compiler, case, target)
+            }
+        } finally {
+            artifactOptions.removeTemporaryDirectoryIfEmpty()
         }
     }
 

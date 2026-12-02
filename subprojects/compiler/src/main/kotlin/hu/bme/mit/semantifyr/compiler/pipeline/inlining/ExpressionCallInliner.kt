@@ -11,12 +11,23 @@ import com.google.inject.assistedinject.AssistedInject
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManager
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationPass
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EnumLiteralEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
@@ -32,8 +43,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
@@ -61,6 +74,7 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val typeCompatibility: TypeCompatibility,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
+    private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) : ExpressionVisitor<Unit>() {
 
     private val processorQueue = ArrayDeque<Expression>()
@@ -302,6 +316,7 @@ class ExpressionCallInliner @AssistedInject constructor(
         val typeSpec = expression.typespecification ?: sourceError(expression, "Cast expression has no target type specification.")
         val castType = expressionTypeEvaluatorProvider.getEvaluator(expression).fromTypeSpecification(typeSpec)
         checkCastIsNarrowing(expression, bodyType, castType)
+        checkCompileTimeValueFits(expression, castType)
 
         processorQueue.addFirst(expression.body)
         replace(expression, expression.body)
@@ -317,6 +332,48 @@ class ExpressionCallInliner @AssistedInject constructor(
                 expression,
                 "Cast from ${formatType(bodyType)} to ${formatType(castType)} is not a valid narrowing cast (widening or unrelated types are rejected).",
             )
+        }
+    }
+
+    private fun checkCompileTimeValueFits(expression: CastExpression, castType: TypeEvaluation) {
+        val value = compileTimeValueOrNull(expression.body) ?: return
+        val castRange = castType.range
+        if (castRange != null && !castRange.isPerInstance) {
+            val count = valueCountOf(value)
+            if (count < castRange.lowerBound || (castRange.upperBound != RangeEvaluation.INFINITY && count > castRange.upperBound)) {
+                sourceError(expression, "The cast's value holds $count values, outside the range of ${formatType(castType)}.")
+            }
+        }
+        for (valueDomain in valueDomainsOf(value, expression)) {
+            if (!typeCompatibility.isDomainAssignable(castType.domain, valueDomain, expression)) {
+                sourceError(expression, "The cast's value is not a ${formatType(castType)}.")
+            }
+        }
+    }
+
+    private fun valueCountOf(value: ExpressionEvaluation): Int {
+        return when (value) {
+            is NothingEvaluation -> 0
+            is InstanceEvaluation -> value.instances.size
+            is ArrayEvaluation -> value.elements.size
+            else -> 1
+        }
+    }
+
+    private fun valueDomainsOf(value: ExpressionEvaluation, context: EObject): List<DomainDeclaration> {
+        return when (value) {
+            is BooleanEvaluation -> listOf(builtinSymbolResolver.boolDatatype(context))
+            is IntegerEvaluation -> listOf(builtinSymbolResolver.intDatatype(context))
+            is RealEvaluation -> listOf(builtinSymbolResolver.realDatatype(context))
+            is StringEvaluation -> listOf(builtinSymbolResolver.stringDatatype(context))
+            is EnumLiteralEvaluation -> listOf(value.literal.eContainer() as EnumDeclaration)
+            is InstanceEvaluation -> value.instances.map {
+                it.domain
+            }
+            is ArrayEvaluation -> value.elements.flatMap {
+                valueDomainsOf(it, context)
+            }
+            else -> emptyList()
         }
     }
 
@@ -342,17 +399,25 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     private fun decisionOrNull(guard: Expression): Boolean? {
-        if (expressionModalityEvaluatorProvider.evaluate(guard) == Modality.RUNTIME) {
+        val value = compileTimeValueOrNull(guard) ?: return null
+        if (value !is BooleanEvaluation) {
+            sourceError(guard, "This expression is not evaluable to boolean!")
+        }
+        return value.value
+    }
+
+    private fun compileTimeValueOrNull(expression: Expression): ExpressionEvaluation? {
+        if (expressionModalityEvaluatorProvider.evaluate(expression) == Modality.RUNTIME) {
             return null
         }
-        val readsParameter = (listOf(guard) + guard.eAllOfType<ElementReference>().toList()).any {
+        val readsParameter = (listOf(expression) + expression.eAllOfType<ElementReference>().toList()).any {
             it is ElementReference && it.element is ParameterDeclaration
         }
         if (readsParameter) {
             return null
         }
         return try {
-            compileTimeExpressionEvaluatorProvider.getEvaluator(instance).evaluateBoolean(guard)
+            compileTimeExpressionEvaluatorProvider.evaluate(instance, expression)
         } catch (_: EvaluationFailureException) {
             null
         }

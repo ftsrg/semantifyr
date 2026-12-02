@@ -53,7 +53,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 ### Part Tree {#part-tree}
 
 - **Standard**: constrained. Occurrences are created and destroyed (SysML 7.9.1), and every feature has a multiplicity (KerML 7.4.12).
-- **Semantifyr**: the part tree is fixed and finite, built at initialization and alive for the whole run. A usage with multiplicity `[0]` is absent, and a literal `[n]` on a part or a port is n instances. The frontend does not read `individual`, `snapshot` or `timeslice` on a part usage and transforms such a part as any other.
+- **Semantifyr**: the part tree is fixed and finite, built at initialization and alive for the whole run. A usage with multiplicity `[0]` is absent, and a literal `[n]` on a part or a port is n instances. The frontend refuses `individual`, `snapshot`, and `timeslice` on a part usage, `new` of a part definition, and `terminate`.
 - **Other interpretation**: parts created and destroyed during the run.
 - **Kind**: abstraction, in the frontend and the library.
 

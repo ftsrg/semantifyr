@@ -21,6 +21,8 @@ class Counter {
 }
 ```
 
+Without a type, a variable takes the type of its initial value, so `var value := 0` is an `int`.
+
 The initial value is computed at compile time. It can use constants and [feature bindings](features.md#feature-binding), but not other variables:
 
 ```oxsts issue=OXSTS.EXPRESSION_MODALITY_TOO_HIGH
@@ -60,7 +62,7 @@ class Buffer {
 }
 ```
 
-`items[i]` is the element at index `i`, counting from 0. A constant index outside the array is an error. Any other index outside the array makes the operation [block](operations.md#blocking). You can also assign, compare, and havoc a whole array.
+`items[i]` is the element at index `i`, counting from 0. A constant index outside the array is an error. Any other index outside the array makes the operation [block](operations.md#blocking). Only an array variable is indexed, never an array literal. You can also assign, compare, and havoc a whole array, but not assign it `nothing`: an element of an array whose lower bound is 0 may hold `nothing`, the array itself does not.
 
 The length can be a feature binding, so that each instance gets its own length. When the length can be 0, guard each use of an element with an `inline if`:
 

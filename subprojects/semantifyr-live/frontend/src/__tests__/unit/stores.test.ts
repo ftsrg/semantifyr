@@ -70,8 +70,6 @@ describe('settings', () => {
       verificationPortfolioId: 'theta',
       validationPortfolioId: 'all-agree',
       autoValidate: false,
-      resultsPanelOpen: false,
-      sidePanelWidth: 512,
     })
 
     const reloaded = createSettingsStore().get()
@@ -81,8 +79,6 @@ describe('settings', () => {
       verificationPortfolioId: 'theta',
       validationPortfolioId: 'all-agree',
       autoValidate: false,
-      resultsPanelOpen: false,
-      sidePanelWidth: 512,
     })
   })
 

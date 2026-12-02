@@ -92,6 +92,25 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
     }
 
     @Test
+    suspend fun `a negation under an equality is parenthesized and a double negation nests`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                var other : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG flag == !other && !!flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || flag == ( !other ) && !( !flag )", "}")
+    }
+
+    @Test
     suspend fun `the serialized model separates its lines with a line feed alone`() {
         val xsts = xstsOf(testModel("line_feeds.semantifyr"))
 
@@ -182,6 +201,24 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
         )
 
         assertThat(lines).containsSequence("type test\$\$colors\$\$Color : { Red, Green", "}", "var counter: integer = 0", "var flag: boolean = true", "var color: test\$\$colors\$\$Color = test\$\$colors\$\$Color.Green")
+    }
+
+    @Test
+    suspend fun `a variable with an explicit multiplicity of one is a scalar`() {
+        val lines = xstsLines(
+            """
+                var counter : int[1] := 0
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(lines).contains("var counter: integer = 0")
     }
 
     @Test
@@ -413,7 +450,43 @@ class ThetaModelTransformerTest : ThetaTransformationTestBase() {
             """,
         )
 
-        assertThat(lines).contains("prop { !__semantifyr_initialized || !( color == test\$\$colors\$\$Color.Green )")
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !color == test\$\$colors\$\$Color.Green")
+    }
+
+    @Test
+    suspend fun `an EF property over a negation parenthesizes the inner negation`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    EF !flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !( !flag )")
+    }
+
+    @Test
+    suspend fun `an AG property over a double negation parenthesizes the inner negation`() {
+        val lines = xstsLines(
+            """
+                var flag : bool := false
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG !!flag
+                }
+            """,
+        )
+
+        assertThat(lines).contains("prop { !__semantifyr_initialized || !( !flag )")
     }
 
     @Test

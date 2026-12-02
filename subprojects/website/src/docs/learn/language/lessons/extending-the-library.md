@@ -31,11 +31,11 @@ The library knows nothing of time yet. A statechart may stay in a state for as l
 
 A case that checks how long something lasts has to count. It does its own counting, so that it does not rely on the counting it checks:
 
-<LiveEmbed example={step1} show={['NorthGreenForThreeSteps']} />
+<LiveEmbed model={step1.text} language="oxsts" show={['NorthGreenForThreeSteps']} />
 
 The case contains the junction, as a system contains its parts. It starts the junction in its `init` and steps it in its own main transition. A feature can hold a number, not only an instance. Here `required` is [bound](../reference/classes-and-behaviour/features.md#feature-binding) to 3, and a subclass or a nested block could redefine it, as it redefines a reference. Before the step, the case remembers in a [local variable](../reference/classes-and-behaviour/operations.md#local-variable) whether the north light was green. A local variable lives until the end of the block that declares it, and it may read the state. After the step, an [`if`](../reference/classes-and-behaviour/operations.md#if) counts the steps the light stays green in an integer variable, up to the required number. The condition of an `if` is checked in every step, while the model runs. When the light leaves green before that, `leftGreenEarly` becomes true, and the case requires that it never does.
 
-Open <LiveLink example={step1}>the junction with this case</LiveLink> and verify all. The new case fails, <CaseVerdict example={step1} name="NorthGreenForThreeSteps" />, and its trace shows the north light turning yellow in the step right after it turned green.
+Open <LiveLink example={step1}>the junction with this case</LiveLink> and verify all. The new case fails, <CaseVerdict name="NorthGreenForThreeSteps" verdict="Failed" />, and its trace shows the north light turning yellow in the step right after it turned green.
 
 ## Time in the library
 
@@ -46,15 +46,15 @@ Let us give the library time, so that a light can say how long it stays in a sta
 - The count stays bounded. No transition asks for more than the minimum, so the count can stop there. Spin can check only numbers that stay within bounds.
 - The green state of the traffic light lasts at least three steps, and the light says so in its data.
 
-A minimum that never ends would also meet the requirement: a light that never leaves green never leaves it early. Add the case `NorthCanTurnYellow`, which asks whether the north light can still turn yellow, and verify all. It passes, <CaseVerdict example={step2} name="NorthCanTurnYellow" />. In the *Steps* view of its trace, follow the light through its first green phase: it turns yellow only after green has lasted three steps.
+A minimum that never ends would also meet the requirement: a light that never leaves green never leaves it early. Add the case `NorthCanTurnYellow`, which asks whether the north light can still turn yellow, and verify all. It passes, <CaseVerdict name="NorthCanTurnYellow" verdict="Passed" />. In the *Steps* view of its trace, follow the light through its first green phase: it turns yellow only after green has lasted three steps.
 
-`NorthGreenForThreeSteps` still fails with the library of <LiveLink example={step2}>this state of the lesson</LiveLink>: <CaseVerdict example={step2} name="NorthGreenForThreeSteps" />. If yours passes, compare your library with that one. Read the trace in Live: the first green phase lasts three steps, as it should. What happens in the second?
+`NorthGreenForThreeSteps` still fails with the library of <LiveLink example={step2}>this state of the lesson</LiveLink>: <CaseVerdict name="NorthGreenForThreeSteps" verdict="Failed" />. If yours passes, compare your library with that one. Read the trace in Live: the first green phase lasts three steps, as it should. What happens in the second?
 
 ## Fixing the library
 
 The problem is in the library. Find and fix it!
 
-When it is fixed, every case passes, <CaseVerdict example={final} name="NorthGreenForThreeSteps" /> among them. One way to write the library with time is <LiveLink example={final}>the final state of this lesson</LiveLink>.
+When it is fixed, every case passes, <CaseVerdict name="NorthGreenForThreeSteps" verdict="Passed" /> among them. One way to write the library with time is <LiveLink example={final}>the final state of this lesson</LiveLink>.
 
 A state's time belongs to one stay in the state. Before the fix, the green state kept the time it had counted. So when the light came back to green, the state had already lasted its minimum:
 
@@ -79,7 +79,7 @@ Grow the library and the light in four steps, and verify after each of them:
 - The colors of the traffic light become substates of a state `operating`, which starts at red, and the light starts in operating. Nothing new happens yet, but every path that names a color changes: the north light's red is now `north.operating.red`, in the light's own transitions, in the states the junction gives the lights to wait for, in the pedestrians' guard and in every case. Every case keeps its verdict.
 - A state `standby` lies beside operating, and the light goes from operating to standby and back at any time. The case `NorthCanStandBy` asks whether the north light can be in standby, and `NorthNeverGreenInStandby` requires that it is never in standby and green at the same time.
 
-After the third step, your model can be compared with <LiveLink example={nestedStatesStep1}>this state of the lesson</LiveLink>. After the fourth, the north light can go to standby, <CaseVerdict example={nestedStatesStep2} name="NorthCanStandBy" />, but two requirements break on <LiveLink example={nestedStatesStep2}>the state with standby</LiveLink>: <CaseVerdict example={nestedStatesStep2} name="NorthNeverGreenInStandby" /> and <CaseVerdict example={nestedStatesStep2} name="NorthGreenForThreeSteps" />.
+After the third step, your model can be compared with <LiveLink example={nestedStatesStep1}>this state of the lesson</LiveLink>. After the fourth, the north light can go to standby, <CaseVerdict name="NorthCanStandBy" verdict="Passed" />, but two requirements break on <LiveLink example={nestedStatesStep2}>the state with standby</LiveLink>: <CaseVerdict name="NorthNeverGreenInStandby" verdict="Failed" /> and <CaseVerdict name="NorthGreenForThreeSteps" verdict="Failed" />.
 
 Start from the state with standby, so that your library is the one this page speaks of, and make every requirement hold. There is a flaw in the library, and once it is repaired, a flaw in the light shows. `NorthGreenForThreeSteps` counts a light that goes to standby while it is green as leaving green early: decide whether the light or the requirement is wrong. Compare with <LiveLink example={nestedStates}>one solution</LiveLink>.
 

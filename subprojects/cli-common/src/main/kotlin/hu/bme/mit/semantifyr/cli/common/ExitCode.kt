@@ -26,6 +26,25 @@ enum class ExitCode(
     ;
 
     companion object {
+        private val precedence = listOf(
+            Failed,
+            Errored,
+            Compilation,
+            Timeout,
+            Undecided,
+            Success,
+        )
+
+        fun worst(exitCodes: Iterable<ExitCode>): ExitCode {
+            return exitCodes.minBy {
+                val rank = precedence.indexOf(it)
+                require(rank >= 0) {
+                    "$it has no precedence among verdict exit codes."
+                }
+                rank
+            }
+        }
+
         fun of(verdict: VerificationVerdict): ExitCode {
             return when (verdict) {
                 VerificationVerdict.Passed -> Success

@@ -6,22 +6,23 @@
 
 import type React from 'react';
 import type { LiveEditorLines } from '@semantifyr/editor-common';
-import type { CaseManifest, ExampleLanguage } from '@semantifyr/editor-common/examples';
 import { EmbeddedExample } from './EmbeddedExample';
+
+export type ExampleLanguage =
+  | 'sysml'
+  | 'gamma'
+  | 'oxsts';
 
 export interface PageModel {
   language: ExampleLanguage;
-  file: string;
-  id?: string | undefined;
   text: string;
   compressedModel: string;
-  verdicts: Readonly<Record<string, ExpectedVerdict>>;
 }
 
-export type ExpectedVerdict = CaseManifest['models'][number]['cases'][number]['verdict'];
-
 interface Props {
-  example: PageModel;
+  model: string;
+  language: ExampleLanguage;
+  example?: string | undefined;
   show: string[];
 }
 
@@ -105,16 +106,15 @@ export function selectDeclarations(code: string, names: string[]): string {
   return select(code, names).text;
 }
 
-export default function LiveEmbed({ example, show }: Props): React.JSX.Element {
-  const model = example.text;
+export default function LiveEmbed({ model, language, example, show }: Props): React.JSX.Element {
   const selection = select(model, show);
   return (
     <EmbeddedExample
       model={model}
-      example={example.id}
+      example={example}
       shown={selection.text}
       lines={selection.lines}
-      language={example.language}
+      language={language}
       view={VERIFICATION_CASE.test(model) ? 'embed' : 'edit-only'}
     />
   );

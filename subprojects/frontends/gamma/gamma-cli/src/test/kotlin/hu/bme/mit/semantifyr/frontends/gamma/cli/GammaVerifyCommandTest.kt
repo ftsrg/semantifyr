@@ -23,8 +23,8 @@ import kotlin.io.path.writeText
 class GammaVerifyCommandTest {
 
     @Test
-    suspend fun `every case of the model is verified and the highest exit code wins`(@TempDir artifacts: Path) {
-        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Failed)
+    suspend fun `every case of the model is verified and the most serious exit code wins`(@TempDir artifacts: Path) {
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Timeout, VerificationVerdict.Failed)
 
         val result = runGammaCli("verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
 
@@ -42,7 +42,7 @@ class GammaVerifyCommandTest {
             lines.map {
                 it.exitCode
             },
-        ).containsOnly(0, 5)
+        ).containsOnly(7, 5)
     }
 
     @Test
