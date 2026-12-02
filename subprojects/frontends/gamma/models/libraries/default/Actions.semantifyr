@@ -26,7 +26,6 @@ class RaiseEventAction : Action {
             inline argument.parameter.set(argument.expression.evaluate())
         }
         inline port.setOutputEvent(event)
-        inline event.traceParameters()
     }
 }
 
