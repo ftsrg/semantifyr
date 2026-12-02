@@ -23,21 +23,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Make the dashboards of each environment
-        run: |
-          release="$RUNNER_TEMP/release"
-          mkdir "$release"
-          cp deploy/observability/* "$release"
-          cp .github/scripts/deploy-compose-project.sh "$release/deploy.sh"
-          rm "$release"/env.example "$release"/live-*
-          mkdir -p "$release/dashboards/production" "$release/dashboards/staging"
-          for source in deploy/observability/live-*.json; do
-            name=${source##*/live-}
-            sed -e 's/@instance@/semantifyr-live/g' -e 's/@environment@/production/g' "$source" > "$release/dashboards/production/$name"
-            sed -e 's/@instance@/semantifyr-live-staging/g' -e 's/@environment@/staging/g' "$source" > "$release/dashboards/staging/$name"
-          done
       - name: Check the dashboards
-        run: jq empty "$RUNNER_TEMP"/release/*.json "$RUNNER_TEMP"/release/dashboards/*/*.json
+        run: jq empty deploy/observability/dashboards/*/*.json deploy/observability/*.json
       - name: Configure SSH
         uses: ./.github/actions/ssh
         with:
@@ -47,4 +34,9 @@ jobs:
           port: ${{ vars.DEPLOY_PORT }}
           user: ${{ vars.DEPLOY_USER }}
       - name: Deploy
-        run: tar -C "$RUNNER_TEMP/release" -cz . | ssh fured observability
+        run: |
+          release="$RUNNER_TEMP/release"
+          cp -r deploy/observability "$release"
+          cp .github/scripts/deploy-compose-project.sh "$release/deploy.sh"
+          rm "$release/env.example"
+          tar -C "$release" -cz . | ssh fured observability

@@ -82,8 +82,7 @@ services:
     volumes:
       - ./datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
       - ./dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
-      - ./dashboards/production:/etc/grafana/dashboards/production:ro
-      - ./dashboards/staging:/etc/grafana/dashboards/staging:ro
+      - ./dashboards/live:/etc/grafana/dashboards/live:ro
       - ./host-and-monitoring.json:/etc/grafana/dashboards/host/host-and-monitoring.json:ro
       - grafana:/var/lib/grafana
     mem_limit: 512m
