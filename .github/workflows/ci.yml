@@ -163,11 +163,7 @@ jobs:
         with:
           frontend: sysml
       - name: Run the frontend tests
-        run: >-
-          corpus-check --launcher "$LAUNCHER"
-          --corpus subprojects/frontends/sysml/models/semantics
-          --case-namespace semantifyr::sysml::model::
-          --timeout-seconds 120
+        run: corpus-check --launcher "$LAUNCHER" --corpus subprojects/frontends/sysml/models/semantics --timeout-seconds 120
 
   ui-tests:
     name: UI Tests (${{ matrix.browser }})

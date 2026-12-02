@@ -23,15 +23,15 @@ class CorpusCheckerTest {
     @TempDir
     lateinit var corpus: Path
 
-    private val runs = mutableListOf<List<String>>()
+    private val runs = mutableListOf<Path>()
 
     private fun writeManifest(vararg models: ManifestModel) {
         corpus.resolve("manifest.json").writeText(jsonLineFormat.encodeToString(CaseManifest(models.toList())))
     }
 
     private fun answering(vararg lines: String, exitCode: Int = 0): Launcher {
-        return Launcher { _, caseNames ->
-            runs += caseNames
+        return Launcher {
+            runs.add(it)
             LauncherRun(exitCode, lines.joinToString("\n"))
         }
     }
@@ -66,10 +66,9 @@ class CorpusCheckerTest {
                 outcome("Model.Slow", ExitCode.Timeout),
                 outcome("Model.Wrong", ExitCode.Failed),
             ),
-            caseNamespace = null,
         )
 
-        val checks = checker.check(checker.select(corpus).single())
+        val checks = checker.check(corpus)
 
         assertThat(statuses(checks)).containsExactlyInAnyOrderEntriesOf(
             mapOf(
@@ -102,10 +101,9 @@ class CorpusCheckerTest {
                 outcome("semantifyr::sysml::model::Unlisted", ExitCode.Success),
                 exitCode = ExitCode.Compilation.code,
             ),
-            caseNamespace = null,
         )
 
-        val checks = checker.check(checker.select(corpus).single())
+        val checks = checker.check(corpus)
 
         assertThat(statuses(checks)).containsExactlyInAnyOrderEntriesOf(
             mapOf(
@@ -120,88 +118,21 @@ class CorpusCheckerTest {
     }
 
     @Test
-    fun `nightly cases are left out of the run and a model of nightly cases alone is not run`() {
-        writeManifest(
-            ManifestModel(
-                "mixed.sysml",
-                cases = listOf(
-                    ManifestCase("Fast", ManifestVerdict.Passed, ManifestTier.Integration),
-                    ManifestCase("Slow", ManifestVerdict.Unknown, ManifestTier.Nightly),
-                ),
-            ),
-            ManifestModel(
-                "slow.sysml",
-                cases = listOf(
-                    ManifestCase("Slower", ManifestVerdict.Passed, ManifestTier.Nightly),
-                ),
-            ),
-        )
-        val checker = CorpusChecker(answering(outcome("semantifyr::sysml::model::Fast", ExitCode.Success)), caseNamespace = "semantifyr::sysml::model::")
-
-        val checks = checker.select(corpus).flatMap {
-            checker.check(it)
-        }
-
-        assertThat(runs).containsExactly(listOf("semantifyr::sysml::model::Fast"))
-        assertThat(statuses(checks)).containsExactlyEntriesOf(mapOf("Fast" to CaseStatus.Reached))
-    }
-
-    @Test
-    fun `a model whose cases the manifest leaves partly out is not run without a namespace`() {
-        writeManifest(
-            ManifestModel(
-                "mixed.sysml",
-                cases = listOf(
-                    ManifestCase("Fast", ManifestVerdict.Passed, ManifestTier.Integration),
-                    ManifestCase("Slow", ManifestVerdict.Passed, ManifestTier.Nightly),
-                ),
-            ),
-        )
-        val checker = CorpusChecker(answering(), caseNamespace = null)
-
-        val checks = checker.check(checker.select(corpus).single())
-
-        assertThat(runs).isEmpty()
-        assertThat(statuses(checks)).containsExactlyEntriesOf(mapOf("Fast" to CaseStatus.Unanswered))
-    }
-
-    @Test
-    fun `a model on a library variant is left out without failing`() {
-        writeManifest(
-            ManifestModel(
-                "fifo.sysml",
-                variant = "Fifo",
-                cases = listOf(
-                    ManifestCase("Queued", ManifestVerdict.Passed, ManifestTier.Integration),
-                ),
-            ),
-        )
-        val checker = CorpusChecker(answering(), caseNamespace = null)
-
-        val checks = checker.check(checker.select(corpus).single())
-
-        assertThat(runs).isEmpty()
-        assertThat(checks).singleElement().matches {
-            it.status == CaseStatus.LeftOut && it.passing
-        }
-    }
-
-    @Test
-    fun `a case outside the nightly tier without a verdict fails naming the case and the other cases run`() {
+    fun `a case without a verdict fails naming the case and the other cases run`() {
         writeManifest(
             ManifestModel(
                 "model.sysml",
                 cases = listOf(
-                    ManifestCase("Known", ManifestVerdict.Passed, ManifestTier.Integration),
-                    ManifestCase("Unjudged", ManifestVerdict.Unknown, ManifestTier.Integration),
+                    ManifestCase("Known", ManifestVerdict.Passed),
+                    ManifestCase("Unjudged", ManifestVerdict.Unknown),
                 ),
             ),
         )
-        val checker = CorpusChecker(answering(outcome("semantifyr::sysml::model::Known", ExitCode.Success)), caseNamespace = "semantifyr::sysml::model::")
+        val checker = CorpusChecker(answering(outcome("semantifyr::sysml::model::Known", ExitCode.Success)))
 
-        val checks = checker.check(checker.select(corpus).single())
+        val checks = checker.check(corpus)
 
-        assertThat(runs).containsExactly(listOf("semantifyr::sysml::model::Known"))
+        assertThat(runs).containsExactly(corpus.resolve("model.sysml"))
         assertThat(statuses(checks)).containsExactlyInAnyOrderEntriesOf(
             mapOf(
                 "Known" to CaseStatus.Reached,
@@ -225,9 +156,9 @@ class CorpusCheckerTest {
                 ),
             ),
         )
-        val checker = CorpusChecker(answering(outcome("Model.Holds", ExitCode.Success), "Compiling Model.Holds"), caseNamespace = null)
+        val checker = CorpusChecker(answering(outcome("Model.Holds", ExitCode.Success), "Compiling Model.Holds"))
 
-        val checks = checker.check(checker.select(corpus).single())
+        val checks = checker.check(corpus)
 
         assertThat(statuses(checks)).containsExactlyInAnyOrderEntriesOf(
             mapOf(

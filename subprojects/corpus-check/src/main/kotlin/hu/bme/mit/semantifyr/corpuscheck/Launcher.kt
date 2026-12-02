@@ -16,7 +16,7 @@ class LauncherRun(
 )
 
 fun interface Launcher {
-    fun verify(model: Path, caseNames: List<String>): LauncherRun
+    fun verify(model: Path): LauncherRun
 }
 
 class ProcessLauncher(
@@ -24,9 +24,9 @@ class ProcessLauncher(
     private val artifactRoot: Path,
     private val timeoutSeconds: Long?,
 ) : Launcher {
-    override fun verify(model: Path, caseNames: List<String>): LauncherRun {
+    override fun verify(model: Path): LauncherRun {
         val artifactDirectory = Files.createTempDirectory(artifactRoot, "${model.nameWithoutExtension}-")
-        val process = ProcessBuilder(command(model, caseNames, artifactDirectory))
+        val process = ProcessBuilder(command(model, artifactDirectory))
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
         val stdout = process.inputStream.bufferedReader().use {
@@ -37,15 +37,11 @@ class ProcessLauncher(
 
     internal fun command(
         model: Path,
-        caseNames: List<String>,
         artifactDirectory: Path,
     ): List<String> {
         val command = mutableListOf(executable.toString(), "verify", "--json", "-d", artifactDirectory.toString())
         if (timeoutSeconds != null) {
             command += listOf("--timeout-seconds", timeoutSeconds.toString())
-        }
-        for (caseName in caseNames) {
-            command += listOf("--case-name", caseName)
         }
         command += model.toString()
         return command

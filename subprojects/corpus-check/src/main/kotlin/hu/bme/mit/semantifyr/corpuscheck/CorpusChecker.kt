@@ -14,22 +14,6 @@ import kotlinx.serialization.SerializationException
 import java.nio.file.Path
 import kotlin.time.DurationUnit
 
-class ModelSelection(
-    val directory: Path,
-    val model: ManifestModel,
-    val cases: List<ManifestCase>,
-) {
-    val path: Path
-        get() {
-            return directory.resolve(model.file)
-        }
-
-    val leavesCasesOut: Boolean
-        get() {
-            return cases.size < model.cases.size
-        }
-}
-
 enum class CaseStatus {
     Reached,
     Missed,
@@ -37,7 +21,6 @@ enum class CaseStatus {
     Unlisted,
     NoVerdict,
     Unreadable,
-    LeftOut,
 }
 
 data class CaseCheck(
@@ -48,20 +31,14 @@ data class CaseCheck(
 ) {
     val passing: Boolean
         get() {
-            return status == CaseStatus.Reached || status == CaseStatus.LeftOut
+            return status == CaseStatus.Reached
         }
 
     override fun toString(): String {
-        val label = when (status) {
-            CaseStatus.Reached -> {
-                "passing"
-            }
-            CaseStatus.LeftOut -> {
-                "left out"
-            }
-            else -> {
-                "failed"
-            }
+        val label = if (passing) {
+            "passing"
+        } else {
+            "failed"
         }
         return "$label $file - $case: $detail"
     }
@@ -81,53 +58,26 @@ private sealed interface OutputLine {
 
 class CorpusChecker(
     private val launcher: Launcher,
-    private val caseNamespace: String?,
 ) {
-    fun select(corpus: Path): List<ModelSelection> {
-        return CaseManifest.load(corpus).models.map { model ->
-            ModelSelection(
-                corpus,
-                model,
-                model.cases.filter {
-                    it.tier != ManifestTier.Nightly
-                },
-            )
-        }.filter {
-            it.cases.isNotEmpty()
+    fun check(corpus: Path): List<CaseCheck> {
+        return CaseManifest.load(corpus).models.flatMap {
+            check(corpus, it)
         }
     }
 
-    fun check(selection: ModelSelection): List<CaseCheck> {
-        val variant = selection.model.variant
-        if (variant != null) {
-            return selection.cases.map {
-                CaseCheck(selection.model.file, it.name, CaseStatus.LeftOut, "the model needs the library variant $variant, which the launcher does not offer")
-            }
-        }
-        if (caseNamespace == null && selection.leavesCasesOut) {
-            return selection.cases.map {
-                CaseCheck(selection.model.file, it.name, CaseStatus.Unanswered, "the manifest leaves cases of the model out, and naming the others needs --case-namespace")
-            }
-        }
-        val judged = selection.cases.filter {
+    private fun check(corpus: Path, model: ManifestModel): List<CaseCheck> {
+        val judged = model.cases.filter {
             it.verdict != ManifestVerdict.Unknown
         }
-        val unjudged = selection.cases.filter {
+        val unjudged = model.cases.filter {
             it.verdict == ManifestVerdict.Unknown
         }.map {
-            CaseCheck(selection.model.file, it.name, CaseStatus.NoVerdict, "the manifest gives no verdict, which only a nightly case may lack")
+            CaseCheck(model.file, it.name, CaseStatus.NoVerdict, "the manifest gives no verdict, which only a nightly case may lack")
         }
         if (judged.isEmpty()) {
             return unjudged
         }
-        val caseNames = if (caseNamespace == null) {
-            emptyList()
-        } else {
-            judged.map {
-                "$caseNamespace${it.name}"
-            }
-        }
-        val run = launcher.verify(selection.path, caseNames)
+        val run = launcher.verify(corpus.resolve(model.file))
         val lines = run.stdout.lines().filter {
             it.isNotBlank()
         }.map {
@@ -135,7 +85,7 @@ class CorpusChecker(
         }
         val answers = lines.filterIsInstance<OutputLine.Answer>()
         val unreadable = lines.filterIsInstance<OutputLine.Unreadable>().map {
-            CaseCheck(selection.model.file, it.line, CaseStatus.Unreadable, "the launcher printed a line that is neither an outcome nor a failure")
+            CaseCheck(model.file, it.line, CaseStatus.Unreadable, "the launcher printed a line that is neither an outcome nor a failure")
         }
         val checks = judged.map { case ->
             val answer = answers.firstOrNull {
@@ -144,22 +94,22 @@ class CorpusChecker(
             val expected = ExitCode.of(case.expectedVerdict)
             when {
                 answer == null -> {
-                    CaseCheck(selection.model.file, case.name, CaseStatus.Unanswered, "no answer, the launcher exited ${run.exitCode}")
+                    CaseCheck(model.file, case.name, CaseStatus.Unanswered, "no answer, the launcher exited ${run.exitCode}")
                 }
                 answer.exitCode == expected.code -> {
-                    CaseCheck(selection.model.file, case.name, CaseStatus.Reached, "${case.verdict} as expected${answer.detail}")
+                    CaseCheck(model.file, case.name, CaseStatus.Reached, "${case.verdict} as expected${answer.detail}")
                 }
                 else -> {
-                    CaseCheck(selection.model.file, case.name, CaseStatus.Missed, "expected ${case.verdict}, answered ${answerWord(answer.exitCode)}${answer.detail}")
+                    CaseCheck(model.file, case.name, CaseStatus.Missed, "expected ${case.verdict}, answered ${answerWord(answer.exitCode)}${answer.detail}")
                 }
             }
         }
         val unlisted = answers.filter { answer ->
-            selection.model.cases.none {
+            model.cases.none {
                 it.name == simpleName(answer.case)
             }
         }.map {
-            CaseCheck(selection.model.file, it.case, CaseStatus.Unlisted, "answered ${answerWord(it.exitCode)}, but the manifest does not list the case")
+            CaseCheck(model.file, it.case, CaseStatus.Unlisted, "answered ${answerWord(it.exitCode)}, but the manifest does not list the case")
         }
         return unjudged + checks + unlisted + unreadable
     }

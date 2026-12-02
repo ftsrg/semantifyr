@@ -164,49 +164,6 @@ part def Mission {
     flow from spacecraft.dataPort to groundStation.dataPort;
 }
 
-verification def TransmissionCanStart {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(mission.spacecraft.Behaviour.Communication.Transmitting)
-                )
-            }
-        }
-    }
-}
-
-verification def ChargeNeverBelow40 {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                mustAlways(
-                    mission.spacecraft.batteryCharge >= 40
-                )
-            }
-        }
-    }
-}
-
-verification def CanTransmitWhileRecharging {
-    subject mission: Mission;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(mission.spacecraft.Behaviour.Communication.Transmitting)
-                    and isStateActive(mission.spacecraft.Behaviour.Battery.Recharging)
-                )
-            }
-        }
-    }
-}
-
 verification def StationBehaviorIdleReachable {
     subject mission: Mission;
 

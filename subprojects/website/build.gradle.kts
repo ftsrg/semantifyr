@@ -27,6 +27,7 @@ val webBranding = artifactsOf("web-branding", ":branding")
 dependencies {
     testImplementation(project(":compiler"))
     testImplementation(project(":corpus-check"))
+    testImplementation(project(":verifier"))
     testImplementation(testFixtures(project(":oxsts.lang")))
     testImplementation(libs.kotlinx.serialization.json)
 
@@ -174,8 +175,7 @@ testing {
 }
 
 tasks.named("integrationTest") {
-    inputs.dir(layout.projectDirectory.dir("models/examples")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(layout.projectDirectory.dir("models/tutorial")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(layout.projectDirectory.dir("models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register("pack") {

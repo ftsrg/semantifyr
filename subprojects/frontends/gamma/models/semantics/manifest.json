@@ -3,290 +3,290 @@
         {
             "file": "AsynchronousStatechart.gamma",
             "cases": [
-                { "name": "TheDefaultAdapterServesTheNextMessageBeforeTheTimeoutIsUp", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TheDefaultAdapterServesTheNextMessageInALaterCycle", "verdict": "Passed", "tier": "Integration" }
+                { "name": "TheDefaultAdapterServesTheNextMessageBeforeTheTimeoutIsUp", "verdict": "Passed" },
+                { "name": "TheDefaultAdapterServesTheNextMessageInALaterCycle", "verdict": "Passed" }
             ]
         },
         {
             "file": "BroadcastPorts.gamma",
             "cases": [
-                { "name": "AnOutputLedOutToTheSystemIsDeliveredAgainAtALaterTurn", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AnOutputNotLedOutDeliveredTwiceUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AnOutputLedOutToTheSystemIsDeliveredAgainAtALaterTurn", "verdict": "Passed" },
+                { "name": "AnOutputNotLedOutDeliveredTwiceUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Cascade.gamma",
             "cases": [
-                { "name": "LaterInstanceSeesTheEventInTheSameCycle", "verdict": "Passed", "tier": "Integration" },
-                { "name": "EarlierInstanceSeesTheReplyInALaterCycle", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ReplyInTheSameCycleWithoutASecondRunViolated", "verdict": "Failed", "tier": "Integration" },
-                { "name": "InstanceListedTwiceRunsTwiceInACycle", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LaterInstanceMissingTheEventOfItsCycleUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "RaiseIsDeliveredOnce", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RaiseDeliveredTwiceUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "CascadeKeepsTheOutputOfAnEarlierRun", "verdict": "Passed", "tier": "Integration" },
-                { "name": "SynchronousCompositeRunTwiceKeepingTheOutputUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "LaterInstanceSeesTheEventInTheSameCycle", "verdict": "Passed" },
+                { "name": "EarlierInstanceSeesTheReplyInALaterCycle", "verdict": "Passed" },
+                { "name": "ReplyInTheSameCycleWithoutASecondRunViolated", "verdict": "Failed" },
+                { "name": "InstanceListedTwiceRunsTwiceInACycle", "verdict": "Passed" },
+                { "name": "LaterInstanceMissingTheEventOfItsCycleUnreachable", "verdict": "Failed" },
+                { "name": "RaiseIsDeliveredOnce", "verdict": "Passed" },
+                { "name": "RaiseDeliveredTwiceUnreachable", "verdict": "Failed" },
+                { "name": "CascadeKeepsTheOutputOfAnEarlierRun", "verdict": "Passed" },
+                { "name": "SynchronousCompositeRunTwiceKeepingTheOutputUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Channels.gamma",
             "cases": [
-                { "name": "RequiredPortsRaiseReachesTheProvidedPort", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ProvidedPortsRaiseReachesTheRequiredPort", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AnswerWithoutAQuestionUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "OutputRaisedAtInitializationCrossesTheChannel", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OutputRaisedAtInitializationDeliveredTwiceUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "RequiredPortsRaiseReachesTheProvidedPort", "verdict": "Passed" },
+                { "name": "ProvidedPortsRaiseReachesTheRequiredPort", "verdict": "Passed" },
+                { "name": "AnswerWithoutAQuestionUnreachable", "verdict": "Failed" },
+                { "name": "OutputRaisedAtInitializationCrossesTheChannel", "verdict": "Passed" },
+                { "name": "OutputRaisedAtInitializationDeliveredTwiceUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Clocks.gamma",
             "cases": [
-                { "name": "AQueuedMessageIsSeenAtTheClockRun", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AClockTheQueueDoesNotStoreRunsTheComponentUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AStepAtATicksInstantMayComeBeforeIt", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AStepPastATicksInstantBeforeItUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AQueuedMessageIsSeenAtTheClockRun", "verdict": "Passed" },
+                { "name": "AClockTheQueueDoesNotStoreRunsTheComponentUnreachable", "verdict": "Failed" },
+                { "name": "AStepAtATicksInstantMayComeBeforeIt", "verdict": "Passed" },
+                { "name": "AStepPastATicksInstantBeforeItUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "ControlSpecifications.gamma",
             "cases": [
-                { "name": "AMessageWithoutARunIsSeenAtTheNextRun", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AMessageWithoutARunRunsTheComponentUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AResetMessageRunsNothing", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetOfTheOtherQueuesDropsTheirMessagesUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AResetEntersTheInitialStateAgainWithTheInitialValue", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetRestoresTheInitialValueOfAVariable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetKeepingTheValueOfAVariableUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AResetLeavesTheNestedStatesInactive", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetMessageRunningTheComponentUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AResetForgetsTheHistoryOfARegion", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetKeepingTheHistoryOfARegionUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AResetForgetsAPersistentParameter", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AResetKeepingAPersistentParameterUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AMessageWithoutARunIsSeenAtTheNextRun", "verdict": "Passed" },
+                { "name": "AMessageWithoutARunRunsTheComponentUnreachable", "verdict": "Failed" },
+                { "name": "AResetMessageRunsNothing", "verdict": "Passed" },
+                { "name": "AResetOfTheOtherQueuesDropsTheirMessagesUnreachable", "verdict": "Failed" },
+                { "name": "AResetEntersTheInitialStateAgainWithTheInitialValue", "verdict": "Passed" },
+                { "name": "AResetRestoresTheInitialValueOfAVariable", "verdict": "Passed" },
+                { "name": "AResetKeepingTheValueOfAVariableUnreachable", "verdict": "Failed" },
+                { "name": "AResetLeavesTheNestedStatesInactive", "verdict": "Passed" },
+                { "name": "AResetMessageRunningTheComponentUnreachable", "verdict": "Failed" },
+                { "name": "AResetForgetsTheHistoryOfARegion", "verdict": "Passed" },
+                { "name": "AResetKeepingTheHistoryOfARegionUnreachable", "verdict": "Failed" },
+                { "name": "AResetForgetsAPersistentParameter", "verdict": "Passed" },
+                { "name": "AResetKeepingAPersistentParameterUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "EntryAndExitOrder.gamma",
             "cases": [
-                { "name": "ParentEntersBeforeItsChild", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ChildEnteringBeforeItsParentUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "ChildExitsThenParentExitsThenTheTransitionActsThenTheTargetEnters", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ParentExitingBeforeItsChildUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TargetEnteringBeforeTheTransitionActsUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "ParentEntersBeforeItsChild", "verdict": "Passed" },
+                { "name": "ChildEnteringBeforeItsParentUnreachable", "verdict": "Failed" },
+                { "name": "ChildExitsThenParentExitsThenTheTransitionActsThenTheTargetEnters", "verdict": "Passed" },
+                { "name": "ParentExitingBeforeItsChildUnreachable", "verdict": "Failed" },
+                { "name": "TargetEnteringBeforeTheTransitionActsUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Events.gamma",
             "cases": [
-                { "name": "BothEventsOfAPortAreRaisedInOneStep", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OneEventOfAPortRaisedWithoutTheOtherUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "OutputIsVisibleAfterTheStepThatRaisedIt", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OutputKeptBeyondTheNextStepUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "BothInputEventsOfAPortArriveInOneStep", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OneRegionTakingBothInputEventsOfAStepUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "BothEventsOfAPortAreRaisedInOneStep", "verdict": "Passed" },
+                { "name": "OneEventOfAPortRaisedWithoutTheOtherUnreachable", "verdict": "Failed" },
+                { "name": "OutputIsVisibleAfterTheStepThatRaisedIt", "verdict": "Passed" },
+                { "name": "OutputKeptBeyondTheNextStepUnreachable", "verdict": "Failed" },
+                { "name": "BothInputEventsOfAPortArriveInOneStep", "verdict": "Passed" },
+                { "name": "OneRegionTakingBothInputEventsOfAStepUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "GuardEvaluation.gamma",
             "cases": [
-                { "name": "BeginningOfStepGuardMissesTheWriteOfItsStep", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OnTheFlyGuardMissingTheWriteOfItsStepUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "GuardSeesTheExitActionOfAnEarlierStep", "verdict": "Passed", "tier": "Integration" },
-                { "name": "GuardSeeingTheExitActionOfItsOwnTransitionUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "BeginningOfStepGuardMissesTheWriteOfItsStep", "verdict": "Passed" },
+                { "name": "OnTheFlyGuardMissingTheWriteOfItsStepUnreachable", "verdict": "Failed" },
+                { "name": "GuardSeesTheExitActionOfAnEarlierStep", "verdict": "Passed" },
+                { "name": "GuardSeeingTheExitActionOfItsOwnTransitionUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Hierarchy.gamma",
             "cases": [
-                { "name": "EnteringTheInnerTargetEntersItsParent", "verdict": "Passed", "tier": "Integration" },
-                { "name": "EnteringTheInnerTargetThroughItsInitialStateUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "InnerSourceActiveAfterLeavingItUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "EnteringOneRegionEntersItsOrthogonalRegion", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OrthogonalStateActiveAfterLeavingTheParentUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "EnteringOneRegionRunsTheOrthogonalRegionsEntryAction", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OrthogonalRegionEnteredWithoutItsEntryActionUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LeavingTheParentRunsTheOrthogonalRegionsExitAction", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OrthogonalRegionLeftWithoutItsExitActionUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "EnteringTheInnerTargetEntersItsParent", "verdict": "Passed" },
+                { "name": "EnteringTheInnerTargetThroughItsInitialStateUnreachable", "verdict": "Failed" },
+                { "name": "InnerSourceActiveAfterLeavingItUnreachable", "verdict": "Failed" },
+                { "name": "EnteringOneRegionEntersItsOrthogonalRegion", "verdict": "Passed" },
+                { "name": "OrthogonalStateActiveAfterLeavingTheParentUnreachable", "verdict": "Failed" },
+                { "name": "EnteringOneRegionRunsTheOrthogonalRegionsEntryAction", "verdict": "Passed" },
+                { "name": "OrthogonalRegionEnteredWithoutItsEntryActionUnreachable", "verdict": "Failed" },
+                { "name": "LeavingTheParentRunsTheOrthogonalRegionsExitAction", "verdict": "Passed" },
+                { "name": "OrthogonalRegionLeftWithoutItsExitActionUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "History.gamma",
             "cases": [
-                { "name": "TransitionToTheHistoryNodeRestoresTheLastState", "verdict": "Passed", "tier": "Integration" },
-                { "name": "InitialNodeBeatsTheHistoryNodeRestoredStateUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "NeverActiveHistoryRegionTakesTheNodesTransition", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NeverActiveHistoryRegionOtherStateUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "RestoredStateEntersItsRegionsAfresh", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RestoredStatesInnerStateUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "TransitionToTheHistoryNodeRestoresTheLastState", "verdict": "Passed" },
+                { "name": "InitialNodeBeatsTheHistoryNodeRestoredStateUnreachable", "verdict": "Failed" },
+                { "name": "NeverActiveHistoryRegionTakesTheNodesTransition", "verdict": "Passed" },
+                { "name": "NeverActiveHistoryRegionOtherStateUnreachable", "verdict": "Failed" },
+                { "name": "RestoredStateEntersItsRegionsAfresh", "verdict": "Passed" },
+                { "name": "RestoredStatesInnerStateUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "InitialTransitions.gamma",
             "cases": [
-                { "name": "InitialTransitionActionRunsAtInitialization", "verdict": "Passed", "tier": "Integration" },
-                { "name": "InitialTransitionActionSkippedUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "PersistentParameterRaisedAtInitializationIsReadLater", "verdict": "Passed", "tier": "Integration" },
-                { "name": "PersistentParameterRaisedAtInitializationLostUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "InitialTransitionActionRunsAtInitialization", "verdict": "Passed" },
+                { "name": "InitialTransitionActionSkippedUnreachable", "verdict": "Failed" },
+                { "name": "PersistentParameterRaisedAtInitializationIsReadLater", "verdict": "Passed" },
+                { "name": "PersistentParameterRaisedAtInitializationLostUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Interfaces.gamma",
             "cases": [
-                { "name": "InheritedEventCrossesTheChannel", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OwnEventAnswersTheInheritedOne", "verdict": "Passed", "tier": "Integration" },
-                { "name": "InoutEventCrossesTheChannelInBothDirections", "verdict": "Passed", "tier": "Integration" },
-                { "name": "InoutEventArrivingFromItsOwnEndUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "ProvidedPortRaisesTheOutputHalf", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OwnEventWithoutTheInheritedOneUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "InheritedEventCrossesTheChannel", "verdict": "Passed" },
+                { "name": "OwnEventAnswersTheInheritedOne", "verdict": "Passed" },
+                { "name": "InoutEventCrossesTheChannelInBothDirections", "verdict": "Passed" },
+                { "name": "InoutEventArrivingFromItsOwnEndUnreachable", "verdict": "Failed" },
+                { "name": "ProvidedPortRaisesTheOutputHalf", "verdict": "Passed" },
+                { "name": "OwnEventWithoutTheInheritedOneUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Parameters.gamma",
             "cases": [
-                { "name": "TransientParameterIsResetWhenItsEventIsNotRaised", "verdict": "Passed", "tier": "Integration" },
-                { "name": "PersistentParameterKeepsItsValueWhenItsEventIsNotRaised", "verdict": "Passed", "tier": "Integration" },
-                { "name": "EnvironmentChoosesTheParameterWithTheRaise", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RaisedArgumentCrossesTheChannel", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RaisedArgumentChangedOnTheChannelUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TransientParameterKeptUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "PersistentParameterLosingItsValueUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "NegativeArgumentTakesItsGuardedTransition", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NegativeArgumentTakingThePositiveTransitionUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "EachPortOfAnEventHoldsItsOwnParameter", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OnePortsParameterSeenOnTheOtherPortUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "TransientParameterIsResetWhenItsEventIsNotRaised", "verdict": "Passed" },
+                { "name": "PersistentParameterKeepsItsValueWhenItsEventIsNotRaised", "verdict": "Passed" },
+                { "name": "EnvironmentChoosesTheParameterWithTheRaise", "verdict": "Passed" },
+                { "name": "RaisedArgumentCrossesTheChannel", "verdict": "Passed" },
+                { "name": "RaisedArgumentChangedOnTheChannelUnreachable", "verdict": "Failed" },
+                { "name": "TransientParameterKeptUnreachable", "verdict": "Failed" },
+                { "name": "PersistentParameterLosingItsValueUnreachable", "verdict": "Failed" },
+                { "name": "NegativeArgumentTakesItsGuardedTransition", "verdict": "Passed" },
+                { "name": "NegativeArgumentTakingThePositiveTransitionUnreachable", "verdict": "Failed" },
+                { "name": "EachPortOfAnEventHoldsItsOwnParameter", "verdict": "Passed" },
+                { "name": "OnePortsParameterSeenOnTheOtherPortUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "QueuePriority.gamma",
             "cases": [
-                { "name": "TheHigherPriorityQueueIsServedFirst", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TheDeclaredFirstQueueIsServedFirstUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "TheHigherPriorityQueueIsServedFirst", "verdict": "Passed" },
+                { "name": "TheDeclaredFirstQueueIsServedFirstUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Queues.gamma",
             "cases": [
-                { "name": "MessagesAreReceivedInTheirOrder", "verdict": "Passed", "tier": "Integration" },
-                { "name": "MessagesAreReceivedInReverseUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AFullQueueDropsTheIncomingMessage", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AFullQueueDropsTheOldestMessageUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AFullQueueDiscardingTheOldestKeepsTheNewestMessage", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AFullQueueDiscardingTheOldestKeepingItUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "MessagesAreReceivedInTheirOrder", "verdict": "Passed" },
+                { "name": "MessagesAreReceivedInReverseUnreachable", "verdict": "Failed" },
+                { "name": "AFullQueueDropsTheIncomingMessage", "verdict": "Passed" },
+                { "name": "AFullQueueDropsTheOldestMessageUnreachable", "verdict": "Failed" },
+                { "name": "AFullQueueDiscardingTheOldestKeepsTheNewestMessage", "verdict": "Passed" },
+                { "name": "AFullQueueDiscardingTheOldestKeepingItUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "QueuedRecords.gamma",
             "cases": [
-                { "name": "AQueuedRecordArrivesWithItsFields", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AQueuedRecordArrivingWithTheFieldsOfNeitherUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AFullQueueDiscardingTheOldestDeliversTheNewerRecord", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AFullQueueDeliveringTheNewerRecordBeforeTheOlderUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TheEnvironmentQueuesAnyRecord", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TheEnvironmentQueuesARecordTheGuardBlocksUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AQueuedRecordArrivesWithItsFields", "verdict": "Passed" },
+                { "name": "AQueuedRecordArrivingWithTheFieldsOfNeitherUnreachable", "verdict": "Failed" },
+                { "name": "AFullQueueDiscardingTheOldestDeliversTheNewerRecord", "verdict": "Passed" },
+                { "name": "AFullQueueDeliveringTheNewerRecordBeforeTheOlderUnreachable", "verdict": "Failed" },
+                { "name": "TheEnvironmentQueuesAnyRecord", "verdict": "Passed" },
+                { "name": "TheEnvironmentQueuesARecordTheGuardBlocksUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "Records.gamma",
             "cases": [
-                { "name": "RecordVariableStartsFromItsInitialValue", "verdict": "Passed", "tier": "Integration" },
-                { "name": "FieldAndWholeRecordAssignment", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NestedFieldAssignmentKeepsTheOtherFields", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RecordAssignmentsReachTheEnd", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RecordParameterFieldReachesAVariable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RecordParameterFieldGuardBlocksSmallValueUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "RecordVariableLosingItsInitialValueUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "NestedFieldAssignmentChangingAnotherFieldUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "RecordVariableStartsFromItsInitialValue", "verdict": "Passed" },
+                { "name": "FieldAndWholeRecordAssignment", "verdict": "Passed" },
+                { "name": "NestedFieldAssignmentKeepsTheOtherFields", "verdict": "Passed" },
+                { "name": "RecordAssignmentsReachTheEnd", "verdict": "Passed" },
+                { "name": "RecordParameterFieldReachesAVariable", "verdict": "Passed" },
+                { "name": "RecordParameterFieldGuardBlocksSmallValueUnreachable", "verdict": "Failed" },
+                { "name": "RecordVariableLosingItsInitialValueUnreachable", "verdict": "Failed" },
+                { "name": "NestedFieldAssignmentChangingAnotherFieldUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "RegionOrder.gamma",
             "cases": [
-                { "name": "LaterRegionWritesLast", "verdict": "Passed", "tier": "Integration" },
-                { "name": "EarlierRegionWritingLastUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LaterRegionSeesTheEarlierRegionsWriteInTheSameStep", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LaterRegionMissingTheEarlierRegionsWriteUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "LaterRegionWritesLast", "verdict": "Passed" },
+                { "name": "EarlierRegionWritingLastUnreachable", "verdict": "Failed" },
+                { "name": "LaterRegionSeesTheEarlierRegionsWriteInTheSameStep", "verdict": "Passed" },
+                { "name": "LaterRegionMissingTheEarlierRegionsWriteUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "RegionSchedule.gamma",
             "cases": [
-                { "name": "BottomUpInnerTransitionFiresFirst", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TopDownInnerTransitionUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "BottomUpInnerTransitionFiresFirst", "verdict": "Passed" },
+                { "name": "TopDownInnerTransitionUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "ScheduledAsynchronous.gamma",
             "cases": [
-                { "name": "TwoTurnsInACycleServeTwoMessages", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ALaterTurnMayComeBeforeTheTimeoutIsUp", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ALaterTurnSeesTheTimeoutUp", "verdict": "Passed", "tier": "Integration" }
+                { "name": "TwoTurnsInACycleServeTwoMessages", "verdict": "Passed" },
+                { "name": "ALaterTurnMayComeBeforeTheTimeoutIsUp", "verdict": "Passed" },
+                { "name": "ALaterTurnSeesTheTimeoutUp", "verdict": "Passed" }
             ]
         },
         {
             "file": "SchedulingConstraints.gamma",
             "cases": [
-                { "name": "AFixedPeriodBringsTheThirdStepAfterTheTimeout", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AFixedPeriodBringingTheSecondStepAfterTheTimeoutUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "APeriodRangeBringsTheFirstStepBeforeTheTimeout", "verdict": "Passed", "tier": "Integration" },
-                { "name": "APeriodRangeLetsTheSecondStepComeAfterTheTimeout", "verdict": "Passed", "tier": "Integration" },
-                { "name": "APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AFixedPeriodBringsTheThirdStepAfterTheTimeout", "verdict": "Passed" },
+                { "name": "AFixedPeriodBringingTheSecondStepAfterTheTimeoutUnreachable", "verdict": "Failed" },
+                { "name": "APeriodRangeBringsTheFirstStepBeforeTheTimeout", "verdict": "Passed" },
+                { "name": "APeriodRangeLetsTheSecondStepComeAfterTheTimeout", "verdict": "Passed" },
+                { "name": "APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "SeveralQueues.gamma",
             "cases": [
-                { "name": "AnOutputReachingTwoQueuesIsServedFromBoth", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AnOutputReachingTwoQueuesServedTwiceFromOneUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "AnOutputReachingTwoQueuesCarriesItsValueToBoth", "verdict": "Passed", "tier": "Integration" },
-                { "name": "AnOutputReachingTwoQueuesWithoutItsValueInOneUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "AnOutputReachingTwoQueuesIsServedFromBoth", "verdict": "Passed" },
+                { "name": "AnOutputReachingTwoQueuesServedTwiceFromOneUnreachable", "verdict": "Failed" },
+                { "name": "AnOutputReachingTwoQueuesCarriesItsValueToBoth", "verdict": "Passed" },
+                { "name": "AnOutputReachingTwoQueuesWithoutItsValueInOneUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "SynchronousComposition.gamma",
             "cases": [
-                { "name": "ReceiverSeesTheRaiseInTheNextCycle", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ReceiverSeeingTheRaiseInItsCycleViolated", "verdict": "Failed", "tier": "Integration" }
+                { "name": "ReceiverSeesTheRaiseInTheNextCycle", "verdict": "Passed" },
+                { "name": "ReceiverSeeingTheRaiseInItsCycleViolated", "verdict": "Failed" }
             ]
         },
         {
             "file": "Timeouts.gamma",
             "cases": [
-                { "name": "TheShorterTimeoutIsUpFirst", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TheLongerTimeoutUpFirstUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TimeoutIsUpAfterItsValue", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OneStepPassesTheValuesOfBothTimeouts", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TimeoutUpBeforeItsValueUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TimeoutStaysUpOnceUp", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TimeoutResetOnceItFiredUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "ATimeoutBelowItsValueStays", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ATimeoutExpiringBelowItsValueUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "ATimeoutAtItsValueMayExpire", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ATimeoutAtItsValueAlwaysExpiringViolated", "verdict": "Failed", "tier": "Integration" },
-                { "name": "ATimeoutAboveItsValueHasExpired", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ATimeoutStayingAboveItsValueUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "TheShorterTimeoutIsUpFirst", "verdict": "Passed" },
+                { "name": "TheLongerTimeoutUpFirstUnreachable", "verdict": "Failed" },
+                { "name": "TimeoutIsUpAfterItsValue", "verdict": "Passed" },
+                { "name": "OneStepPassesTheValuesOfBothTimeouts", "verdict": "Passed" },
+                { "name": "TimeoutUpBeforeItsValueUnreachable", "verdict": "Failed" },
+                { "name": "TimeoutStaysUpOnceUp", "verdict": "Passed" },
+                { "name": "TimeoutResetOnceItFiredUnreachable", "verdict": "Failed" },
+                { "name": "ATimeoutBelowItsValueStays", "verdict": "Passed" },
+                { "name": "ATimeoutExpiringBelowItsValueUnreachable", "verdict": "Failed" },
+                { "name": "ATimeoutAtItsValueMayExpire", "verdict": "Passed" },
+                { "name": "ATimeoutAtItsValueAlwaysExpiringViolated", "verdict": "Failed" },
+                { "name": "ATimeoutAboveItsValueHasExpired", "verdict": "Passed" },
+                { "name": "ATimeoutStayingAboveItsValueUnreachable", "verdict": "Failed" }
             ]
         },
         {
             "file": "TransitionPriority.gamma",
             "cases": [
-                { "name": "OrderBasedFirstDeclaredFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "OrderBasedSecondDeclaredUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "PriorityOffSecondDeclaredFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ValueBasedHighestPriorityFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ValueBasedEqualPrioritiesBothFire", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ValueBasedLowerPriorityUnreachable", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LowerWrittenPriorityFiresUnderPriorityOff", "verdict": "Passed", "tier": "Integration" },
-                { "name": "HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated", "verdict": "Failed", "tier": "Integration" }
+                { "name": "OrderBasedFirstDeclaredFires", "verdict": "Passed" },
+                { "name": "OrderBasedSecondDeclaredUnreachable", "verdict": "Failed" },
+                { "name": "PriorityOffSecondDeclaredFires", "verdict": "Passed" },
+                { "name": "ValueBasedHighestPriorityFires", "verdict": "Passed" },
+                { "name": "ValueBasedEqualPrioritiesBothFire", "verdict": "Passed" },
+                { "name": "ValueBasedLowerPriorityUnreachable", "verdict": "Failed" },
+                { "name": "LowerWrittenPriorityFiresUnderPriorityOff", "verdict": "Passed" },
+                { "name": "HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated", "verdict": "Failed" }
             ]
         },
         {
             "file": "Triggers.gamma",
             "cases": [
-                { "name": "TransitionOnTheFirstTriggerFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TransitionOnTheSecondTriggerFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "SelfTransitionOnTheFirstTriggerFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "SelfTransitionOnTheSecondTriggerFires", "verdict": "Passed", "tier": "Integration" },
-                { "name": "TransitionWithoutItsTriggerUnreachable", "verdict": "Failed", "tier": "Integration" }
+                { "name": "TransitionOnTheFirstTriggerFires", "verdict": "Passed" },
+                { "name": "TransitionOnTheSecondTriggerFires", "verdict": "Passed" },
+                { "name": "SelfTransitionOnTheFirstTriggerFires", "verdict": "Passed" },
+                { "name": "SelfTransitionOnTheSecondTriggerFires", "verdict": "Passed" },
+                { "name": "TransitionWithoutItsTriggerUnreachable", "verdict": "Failed" }
             ]
         }
     ]

@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.frontends.sysml
 
-import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
 import hu.bme.mit.semantifyr.frontends.sysml.testing.CorpusEntry
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLCorpus
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
@@ -21,9 +20,7 @@ class SysMLTestModelVerdictTests {
 
         @JvmStatic
         fun `Test Model Cases Reach Their Expected Verdict`(): List<CorpusEntry> {
-            return SysMLCorpus.entries(SysMLv2FrontendTestHelper.TESTS_ROOT).filter {
-                it.case.tier != ManifestTier.Nightly
-            }
+            return SysMLCorpus.entries(SysMLv2FrontendTestHelper.TESTS_ROOT)
         }
     }
 

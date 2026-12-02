@@ -5,56 +5,33 @@
  */
 
 import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
-import hu.bme.mit.semantifyr.corpuscheck.ManifestTier
 import hu.bme.mit.semantifyr.corpuscheck.ManifestVerdict
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
+import hu.bme.mit.semantifyr.portfolios.Portfolios
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
-import kotlin.io.path.Path
 import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
-import kotlin.io.path.readText
-import kotlin.io.path.walk
 
 class SysMLCorpusTest {
 
     companion object {
-        @JvmStatic
-        fun corpusDirectories(): List<Path> {
-            return listOf(
-                SysMLv2FrontendTestHelper.EXAMPLES_ROOT,
-                SysMLv2FrontendTestHelper.SEMANTICS_ROOT,
-                SysMLv2FrontendTestHelper.TESTS_ROOT,
-                Path("..", "models", "smoke"),
-            )
-        }
-
-        @JvmStatic
-        fun manifestDirectories(): List<Path> {
-            return Path("..", "models").walk().filter {
-                it.name == "manifest.json"
-            }.map {
-                it.parent
-            }.sorted().toList()
-        }
+        private val helper = SysMLv2FrontendTestHelper()
+        private val artifactRoot = SysMLv2FrontendTestHelper.testArtifactRoot(SysMLCorpusTest::class.java)
     }
 
-    private val caseDeclaration = Regex("""^\s*verification\s+def\s+(\w+)""", RegexOption.MULTILINE)
-    private val blockComment = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
-
     private fun declaredCases(model: Path): List<String> {
-        val source = model.readText().replace(blockComment, "")
-        return caseDeclaration.findAll(source).map {
-            it.groupValues[1]
-        }.toList()
+        return helper.buildFrontend(model, Portfolios.SmartFull, artifactRoot).verificationCases().map {
+            it.qualifiedName.substringAfterLast("::")
+        }
     }
 
     @ParameterizedTest
-    @MethodSource("corpusDirectories")
+    @MethodSource("hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper#manifestDirectories")
     fun `the manifest lists every model file that declares cases`(directory: Path) {
         val modelFiles = directory.listDirectoryEntries().filter {
             it.extension == "sysml" && declaredCases(it).isNotEmpty()
@@ -70,7 +47,7 @@ class SysMLCorpusTest {
     }
 
     @ParameterizedTest
-    @MethodSource("manifestDirectories")
+    @MethodSource("hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper#manifestDirectories")
     fun `the manifest lists exactly the cases its model files declare`(directory: Path) {
         CaseManifest.load(directory).models.forEach { model ->
             assertThat(
@@ -82,11 +59,11 @@ class SysMLCorpusTest {
     }
 
     @Test
-    fun `cases without a known verdict are nightly only`() {
-        SysMLv2FrontendTestHelper.corpusEntries.filter {
-            it.case.verdict == ManifestVerdict.Unknown
-        }.forEach {
-            assertThat(it.case.tier).describedAs(it.toString()).isEqualTo(ManifestTier.Nightly)
-        }
+    fun `only nightly cases may lack a known verdict`() {
+        assertThat(
+            SysMLv2FrontendTestHelper.corpusEntries.filter {
+                it.case.verdict == ManifestVerdict.Unknown
+            },
+        ).isEmpty()
     }
 }
