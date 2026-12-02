@@ -271,28 +271,21 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.format(patternDeclaration.getAnnotation());
     }
 
-    // a clause indented under the header, a semicolon between clauses on a line of its own, as Refinery writes them
+    // the blocks of a body joined by `or`, as the branches of a transition
     protected void formatPatternBodies(PatternDefinition definition, IFormattableDocument document) {
-        document.prepend(regionFor(definition).keyword("<->"), this::oneSpace);
-        regionFor(definition).keywords(";").forEach(semicolon -> {
-            document.prepend(semicolon, this::newLine);
+        regionFor(definition).keywords("or").forEach(or -> {
+            document.surround(or, this::oneSpace);
         });
-        document.prepend(regionFor(definition).keyword("."), this::noSpace);
-
-        for (var clause : definition.getBodies()) {
-            document.set(previousHiddenRegion(clause), this::newLine);
-            document.set(previousHiddenRegion(clause), nextHiddenRegion(clause), this::indent);
-            document.format(clause);
-        }
+        definition.getBodies().forEach(document::format);
     }
 
+    // a block holds one literal a line
     protected void format(Conjunction conjunction, IFormattableDocument document) {
-        regionFor(conjunction).keywords(",").forEach(comma -> {
-            document.prepend(comma, this::noSpace);
-            document.append(comma, this::newLine);
-        });
-
-        conjunction.getLiterals().forEach(document::format);
+        formatCurlyBrackets(conjunction, document);
+        for (var literal : conjunction.getLiterals()) {
+            document.set(previousHiddenRegion(literal), this::newLine);
+            document.format(literal);
+        }
     }
 
     protected void format(PatternAtom patternAtom, IFormattableDocument document) {

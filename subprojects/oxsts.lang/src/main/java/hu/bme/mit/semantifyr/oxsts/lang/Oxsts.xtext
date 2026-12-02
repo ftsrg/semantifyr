@@ -130,8 +130,7 @@ TopLevelDeclaration returns Declaration:
         {PatternDeclaration.annotation=current}
         error?='error'? 'pred' name=Identifier
         '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
-        '<->' bodies += Conjunction (';' bodies += Conjunction)*
-        '.'
+        bodies += Conjunction ('or' bodies += Conjunction)*
     )
 ;
 
@@ -143,16 +142,18 @@ PatternParameterType returns TypeSpecification:
     domain=[DomainDeclaration|QualifiedIdentifier]
 ;
 
+// a block holds its literals one per line, as a sequence holds its operations
 Conjunction:
-    literals += PatternExpression (',' literals += PatternExpression)*
+    '{' literals += PatternExpression+ '}'
 ;
 
 PatternExpression returns PatternExpression:
     PatternAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
 ;
 
+// a sign after a term continues it, so the next literal of a block does not start with one
 PatternAdditive returns PatternExpression:
-    PatternMultiplicative ({PatternArithmetic.left=current} op=AdditiveOp right=PatternMultiplicative)*
+    PatternMultiplicative (=>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative)*
 ;
 
 PatternMultiplicative returns PatternExpression:
@@ -319,14 +320,13 @@ ClassMember returns Declaration:
             | '{'
                 innerFeatures += InnerFeature*
             '}'
-            | '<->' bodies += Conjunction (';' bodies += Conjunction)* '.'
+            | bodies += Conjunction ('or' bodies += Conjunction)*
         )
     |
         {PatternDeclaration.annotation=current}
         error?='error' 'pred' name=Identifier
         '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
-        '<->' bodies += Conjunction (';' bodies += Conjunction)*
-        '.'
+        bodies += Conjunction ('or' bodies += Conjunction)*
     )
 ;
 

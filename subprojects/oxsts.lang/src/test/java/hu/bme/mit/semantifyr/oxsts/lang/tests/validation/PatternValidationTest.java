@@ -52,29 +52,32 @@ public class PatternValidationTest {
     @Test
     void patternsFollowingTheRulesHaveNoIssue() {
         var parsedPackage = validate("""
-                pred linked(first: Node, second: Node) <->
+                pred linked(first: Node, second: Node) {
                     next(first, second)
-                ;
-                    next(second, first).
+                } or {
+                    next(second, first)
+                }
 
-                pred heavy(node: Node, limit: int) <->
-                    weight(node, limit),
+                pred heavy(node: Node, limit: int) {
+                    weight(node, limit)
                     limit > 2
-                ;
-                    Node(node),
-                    limit == weight(node) * 2,
-                    !active(node).
+                } or {
+                    Node(node)
+                    limit == weight(node) * 2
+                    !active(node)
+                }
 
-                error pred unreachable(graph: Graph, node: Node) <->
-                    nodes(graph, node),
-                    nodes(graph, root),
-                    root != node,
-                    !next+(root, node),
-                    count { next(node, _) } < 1,
-                    ratio(node) * 2 >= weight(node),
-                    color(node) == Color::Green,
-                    anything(node) > 1.5,
-                    weight(node) != nothing.
+                error pred unreachable(graph: Graph, node: Node) {
+                    nodes(graph, node)
+                    nodes(graph, root)
+                    root != node
+                    !next+(root, node)
+                    count { next(node, _) } < 1
+                    ratio(node) * 2 >= weight(node)
+                    color(node) == Color::Green
+                    anything(node) > 1.5
+                    weight(node) != nothing
+                }
                 """);
 
         parsedPackage.assertNoValidationErrors();
@@ -82,36 +85,41 @@ public class PatternValidationTest {
     }
 
     @Test
-    void aDataParameterAClauseDoesNotBindIsAnInputEveryCallGivesAndNoErrorPredicateTakes() {
+    void aDataParameterABlockDoesNotBindIsAnInputEveryCallGivesAndNoErrorPredicateTakes() {
         var parsedPackage = validate("""
-                pred above(node: Node, limit: int) <->
-                    weight(node) > limit.
+                pred above(node: Node, limit: int) {
+                    weight(node) > limit
+                }
 
-                pred heavy(node: Node) <->
-                    weight(node, value),
-                    above(node, value).
+                pred heavy(node: Node) {
+                    weight(node, value)
+                    above(node, value)
+                }
 
-                pred unbound(node: Node) <->
-                    Node(node),
-                    above(node, limit).
+                pred unbound(node: Node) {
+                    Node(node)
+                    above(node, limit)
+                }
 
-                error pred loose(node: Node, limit: int) <->
-                    weight(node) > limit.
+                error pred loose(node: Node, limit: int) {
+                    weight(node) > limit
+                }
                 """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(10),
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(12));
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(12),
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(15));
     }
 
     @Test
     void variableOfANegativeCallUsedElsewhereMustBeBoundPositively() {
         var parsedPackage = validate("""
-                pred strange(node: Node) <->
-                    Node(node),
-                    !next(node, other),
-                    other != node.
+                pred strange(node: Node) {
+                    Node(node)
+                    !next(node, other)
+                    other != node
+                }
                 """);
 
         assertOnlyErrorsAre(
@@ -123,11 +131,13 @@ public class PatternValidationTest {
     @Test
     void variableUsedOnceIsAWarningUnlessItStartsWithAnUnderscore() {
         var parsedPackage = validate("""
-                pred hasNext(node: Node) <->
-                    next(node, other).
+                pred hasNext(node: Node) {
+                    next(node, other)
+                }
 
-                pred hasNextAgain(node: Node) <->
-                    next(node, _other).
+                pred hasNextAgain(node: Node) {
+                    next(node, _other)
+                }
                 """);
 
         parsedPackage.assertNoValidationErrors();
@@ -138,11 +148,12 @@ public class PatternValidationTest {
     @Test
     void recursionOutsideATransitiveClosureIsAnError() {
         var parsedPackage = validate("""
-                pred reaches(source: Node, target: Node) <->
+                pred reaches(source: Node, target: Node) {
                     next(source, target)
-                ;
-                    next(source, middle),
-                    reaches(middle, target).
+                } or {
+                    next(source, middle)
+                    reaches(middle, target)
+                }
                 """);
 
         assertOnlyErrorsAre(parsedPackage, PatternValidator.RECURSIVE_PATTERN + "@" + line(5));
@@ -151,10 +162,11 @@ public class PatternValidationTest {
     @Test
     void symbolCalledWithTheWrongNumberOfArgumentsIsAnError() {
         var parsedPackage = validate("""
-                pred wrong(node: Node) <->
-                    next(node),
-                    Node(node, node),
-                    weight(node, _, _) > 1.
+                pred wrong(node: Node) {
+                    next(node)
+                    Node(node, node)
+                    weight(node, _, _) > 1
+                }
                 """);
 
         assertOnlyErrorsAre(
@@ -167,8 +179,9 @@ public class PatternValidationTest {
     @Test
     void readingAVariableOrAPropertyIsAnIncorrectModality() {
         var parsedPackage = validate("""
-                pred visited(node: Node) <->
-                    visits(node) > 0.
+                pred visited(node: Node) {
+                    visits(node) > 0
+                }
                 """);
 
         assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(2));
@@ -177,29 +190,32 @@ public class PatternValidationTest {
     @Test
     void aDataVariableTakesItsFeaturesTypeAndKeepsIt() {
         var parsedPackage = validate("""
-                pred mixed(node: Node) <->
-                    weight(node, value),
-                    ratio(node, value).
+                pred mixed(node: Node) {
+                    weight(node, value)
+                    ratio(node, value)
+                }
 
-                pred mismatched(node: Node) <->
-                    color(node, value),
-                    value > 1.
+                pred mismatched(node: Node) {
+                    color(node, value)
+                    value > 1
+                }
                 """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
                 PatternValidator.INVALID_PATTERN_TERM + "@" + line(3),
-                PatternValidator.INVALID_PATTERN_TERM + "@" + line(7));
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(8));
     }
 
     @Test
     void anInstanceUsedAsAValueAndNothingOutsideAnAbsenceTestAreRefused() {
         var parsedPackage = validate("""
-                pred strange(node: Node) <->
-                    next(node, other),
-                    other > 1,
-                    Node(_),
-                    count { next(node, _) } == nothing.
+                pred strange(node: Node) {
+                    next(node, other)
+                    other > 1
+                    Node(_)
+                    count { next(node, _) } == nothing
+                }
                 """);
 
         assertOnlyErrorsAre(
@@ -211,69 +227,78 @@ public class PatternValidationTest {
     @Test
     void aParameterOfAnyTypeAndAnAggregationOfAnAnyTypedFeatureAreRefused() {
         var parsedPackage = validate("""
-                pred loose(node: Node, value: any) <->
-                    anything(node, value).
+                pred loose(node: Node, value: any) {
+                    anything(node, value)
+                }
 
-                pred total(graph: Graph) <->
-                    sum { nodes(graph, node) -> anything(node) } > 1.
+                pred total(graph: Graph) {
+                    sum { nodes(graph, node) -> anything(node) } > 1
+                }
                 """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
                 PatternValidator.INVALID_PATTERN_SYMBOL + "@" + line(1),
-                PatternValidator.INVALID_PATTERN_TERM + "@" + line(5));
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(6));
     }
 
     @Test
     void classErrorPredicatesAndDerivedFeaturesNameTheirHolderSelf() {
         var parsedPackage = validate("""
                 class Hub : Graph {
-                    derived refers heavyNodes: Node[0..*] <->
-                        nodes(self, heavyNodes),
-                        weight(heavyNodes) > 1.
+                    derived refers heavyNodes: Node[0..*] {
+                        nodes(self, heavyNodes)
+                        weight(heavyNodes) > 1
+                    }
 
-                    error pred tooHeavy(limit: int) <->
-                        weight(heavy, limit),
-                        heavyNodes(self, heavy),
-                        limit > 3.
+                    error pred tooHeavy(limit: int) {
+                        weight(heavy, limit)
+                        heavyNodes(self, heavy)
+                        limit > 3
+                    }
                 }
 
-                pred outside(node: Node) <->
-                    next(self, node).
+                pred outside(node: Node) {
+                    next(self, node)
+                }
                 """);
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(13));
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(15));
     }
 
     @Test
     void aPatternDerivesADerivedFeatureOfInstancesWithoutSubsettingOrAnOpposite() {
         var parsedPackage = validate("""
                 class Hub : Graph {
-                    refers firstNodes: Node[0..*] <->
-                        nodes(self, firstNodes).
+                    refers firstNodes: Node[0..*] {
+                        nodes(self, firstNodes)
+                    }
 
-                    derived refers weights: int[0..*] <->
-                        nodes(self, node),
-                        weight(node, weights).
+                    derived refers weights: int[0..*] {
+                        nodes(self, node)
+                        weight(node, weights)
+                    }
 
-                    derived refers subset: Node[0..*] subsets nodes <->
-                        nodes(self, subset).
+                    derived refers subset: Node[0..*] subsets nodes {
+                        nodes(self, subset)
+                    }
                 }
                 """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
                 PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(2),
-                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(5),
-                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(9));
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(6),
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(11));
     }
 
     @Test
     void aPatternCallIsACompileTimeBooleanOverCompileTimeArguments() {
         var parsedPackage = validate("""
-                pred heavier(node: Node, limit: int) <->
-                    weight(node, limit),
-                    limit > 1.
+                pred heavier(node: Node, limit: int) {
+                    weight(node, limit)
+                    limit > 1
+                }
 
                 class Walker {
                     contains node: Node
@@ -287,19 +312,21 @@ public class PatternValidationTest {
                 }
                 """);
 
-        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(11));
+        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(12));
     }
 
     @Test
     void aMultiplicityReadsNoDerivedFeatureAndCallsNoPattern() {
         var parsedPackage = validate("""
-                pred heavy(node: Node) <->
-                    weight(node) > 1.
+                pred heavy(node: Node) {
+                    weight(node) > 1
+                }
 
                 class Hub : Graph {
-                    derived refers heavyNodes: Node[0..*] <->
-                        nodes(self, heavyNodes),
-                        heavy(heavyNodes).
+                    derived refers heavyNodes: Node[0..*] {
+                        nodes(self, heavyNodes)
+                        heavy(heavyNodes)
+                    }
 
                     var slots: int[if heavy(self) then 1 else 2] := [0, ...]
                 }
@@ -308,7 +335,7 @@ public class PatternValidationTest {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
                 .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
-                .contains(PatternValidator.READ_BEFORE_PATTERNS + "@" + line(9));
+                .contains(PatternValidator.READ_BEFORE_PATTERNS + "@" + line(11));
     }
 
     private static int line(int lineOfPatterns) {

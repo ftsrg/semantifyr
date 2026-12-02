@@ -11,7 +11,7 @@ A pattern is a predicate over the instances of a model and their compile-time va
 
 ## Predicates
 
-`pred` declares a pattern in a package. Its parameters are written `name: Type`, typed by a class or by `int`, `real`, `bool`, `string` or an enumeration. The body follows `<->` and ends with `.`:
+`pred` declares a pattern in a package. Its parameters are written `name: Type`, typed by a class or by `int`, `real`, `bool`, `string` or an enumeration. Its body is a block of literals, one a line:
 
 ```oxsts
 class State
@@ -21,13 +21,14 @@ class Transition {
   refers target: State
 }
 
-pred step(origin: State, destination: State) <->
-  Transition(transition),
-  source(transition, origin),
-  target(transition, destination).
+pred step(origin: State, destination: State) {
+  Transition(transition)
+  source(transition, origin)
+  target(transition, destination)
+}
 ```
 
-A body is one or more clauses separated by `;`, and a clause holds when all of its literals hold, separated by `,`. A literal calls a class, a feature or another pattern, or compares two values. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the clause hold, and `_` for one used nowhere else.
+A block holds when all of its literals hold, and a body of several blocks joined by `or`, as the branches of a transition, holds when one of them does. A literal calls a class, a feature or another pattern, or compares two values. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the block hold, and `_` for one used nowhere else.
 
 A call negated with `!` holds where the call does not, and a variable of a negated call is either bound elsewhere or used only there. A pattern calls itself only through the transitive closure of a relation of two instances, written `+` between the name and its arguments: `next+(origin, destination)` is a closure, `size + (limit)` an addition.
 
@@ -36,13 +37,21 @@ class State {
   refers next: State[0..*]
 }
 
-pred reaches(origin: State, destination: State) <->
-  next+(origin, destination).
+pred reaches(origin: State, destination: State) {
+  next+(origin, destination)
+}
 
-pred unreachable(origin: State, destination: State) <->
-  State(origin),
-  State(destination),
-  !next+(origin, destination).
+pred unreachable(origin: State, destination: State) {
+  State(origin)
+  State(destination)
+  !next+(origin, destination)
+}
+
+pred adjacent(first: State, second: State) {
+  next(first, second)
+} or {
+  next(second, first)
+}
 ```
 
 A pattern names a class, a feature or a pattern as an expression does, through its package and its imports. A feature is named by its simple name when no other class has a feature of that name, and as `Class::feature` otherwise.
@@ -59,15 +68,17 @@ class Queue {
   contains messages: Message[0..*]
 }
 
-pred small(queue: Queue, size: int) <->
-  capacity(queue, size),
-  size < 2.
+pred small(queue: Queue, size: int) {
+  capacity(queue, size)
+  size < 2
+}
 
-pred crowded(queue: Queue) <->
-  count { messages(queue, _) } > capacity(queue).
+pred crowded(queue: Queue) {
+  count { messages(queue, _) } > capacity(queue)
+}
 ```
 
-A data parameter that a clause leaves unbound is an input: every call gives it a bound value, and an error predicate has none. `above` takes its `limit` from its callers:
+A data parameter that a block leaves unbound is an input: every call gives it a bound value, and an error predicate has none. `above` takes its `limit` from its callers:
 
 ```oxsts
 class Queue {
@@ -75,12 +86,14 @@ class Queue {
   refers bound: int = 3
 }
 
-pred above(queue: Queue, limit: int) <->
-  capacity(queue) > limit.
+pred above(queue: Queue, limit: int) {
+  capacity(queue) > limit
+}
 
-pred overBound(queue: Queue) <->
-  bound(queue, limit),
-  above(queue, limit).
+pred overBound(queue: Queue) {
+  bound(queue, limit)
+  above(queue, limit)
+}
 ```
 
 `count { call }` counts the matches of a call. `sum`, `min` and `max` aggregate the value after `->`, as in `max { messages(queue, message) -> priority(message) }`. Integers are mathematical, as in a binding, and a division by zero is a compile error located at the division.
@@ -96,8 +109,9 @@ class Port {
   refers capacity: int = 1
 }
 
-error pred negativeCapacity(port: Port) <->
-  capacity(port) < 0.
+error pred negativeCapacity(port: Port) {
+  capacity(port) < 0
+}
 ```
 
 A compilation evaluates the error predicates of its case's package, of the packages it imports, transitively, and of the packages declaring the class of an instance. Each match is a compile error, located on the nearest declaration of the case's package above the instance of the match's first argument, and naming that instance. An editor checks the patterns themselves, and reports a match after a compile or verify command.
@@ -113,14 +127,15 @@ class Queue {
   refers capacity: int = 1
   contains messages: Message[0..*]
 
-  error pred overfull() <->
-    count { messages(self, _) } > capacity(self).
+  error pred overfull() {
+    count { messages(self, _) } > capacity(self)
+  }
 }
 ```
 
 ## Derived Features
 
-A `derived refers` without an `opposite` takes a pattern body after `<->`, in which `self` is the holder and the feature's name is the value. The feature holds the instances its pattern matches, which its multiplicity bounds:
+A `derived refers` without an `opposite` takes a pattern body, in which `self` is the holder and the feature's name is the value. The feature holds the instances its pattern matches, which its multiplicity bounds:
 
 ```oxsts
 class Message {
@@ -131,9 +146,10 @@ class Message {
 class Queue {
   contains messages: Message[0..*]
 
-  derived refers urgent: Message[0..*] <->
-    messages(self, urgent),
-    priority(urgent) > 1.
+  derived refers urgent: Message[0..*] {
+    messages(self, urgent)
+    priority(urgent) > 1
+  }
 
   redefine tran {
     inline for (message in urgent) {
@@ -155,8 +171,9 @@ class Message {
   var handled: bool := false
 }
 
-pred pressing(message: Message) <->
-  priority(message) > 1.
+pred pressing(message: Message) {
+  priority(message) > 1
+}
 
 class Handler {
   contains message: Message

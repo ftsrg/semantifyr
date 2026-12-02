@@ -92,8 +92,9 @@ abstract class Port {
 }
 
 // a capacity is the number of slots of the queue
-error pred negativeCapacity(port: Port) <->
-    capacity(port) < 0.
+error pred negativeCapacity(port: Port) {
+    capacity(port) < 0
+}
 
 class NormalPort : Port
 class ConjugatedPort : Port

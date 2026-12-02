@@ -156,16 +156,18 @@ class Junction {
     }
 }
 
-pred step(source: State, target: State) <->
-    Transition(transition),
-    Transition::from(transition, source),
-    Transition::to(transition, target).
+pred step(source: State, target: State) {
+    Transition(transition)
+    Transition::from(transition, source)
+    Transition::to(transition, target)
+}
 
-error pred unreachableState(state: State) <->
-    Statechart::states(chart, state),
-    Statechart::initial(chart, initial),
-    state != initial,
-    !step+(initial, state).
+error pred unreachableState(state: State) {
+    Statechart::states(chart, state)
+    Statechart::initial(chart, initial)
+    state != initial
+    !step+(initial, state)
+}
 
 @VerificationCase
 class NorthCanTurnGreen : Junction {

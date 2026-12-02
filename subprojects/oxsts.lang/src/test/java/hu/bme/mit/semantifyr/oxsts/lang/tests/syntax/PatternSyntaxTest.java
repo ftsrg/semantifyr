@@ -56,17 +56,18 @@ public class PatternSyntaxTest {
                     refers weight: int = 1
                 }
 
-                pred branch(node: Node, limit: int) <->
-                    next(node, other),
-                    !Node::next+(other, node),
-                    node != other,
+                pred branch(node: Node, limit: int) {
+                    next(node, other)
+                    !Node::next+(other, node)
+                    node != other
                     weight(node, limit)
-                ;
-                    next(node, _),
-                    weight(node, limit),
-                    count { next(node, _) } >= weight(node) * 2 - 1,
-                    max { next(node, target) -> weight(target) } > -(limit + 1) / 2,
-                    sum { next(node, target) -> weight(target) } <= limit.
+                } or {
+                    next(node, _)
+                    weight(node, limit)
+                    count { next(node, _) } >= weight(node) * 2 - 1
+                    max { next(node, target) -> weight(target) } > -(limit + 1) / 2
+                    sum { next(node, target) -> weight(target) } <= limit
+                }
                 """);
 
         parsedPackage.assertNoResourceErrors();
@@ -109,13 +110,15 @@ public class PatternSyntaxTest {
                     refers weight: int = 1
                 }
 
-                pred reaches(source: Node, target: Node) <->
-                    next+(source, target).
+                pred reaches(source: Node, target: Node) {
+                    next+(source, target)
+                }
 
-                pred heavier(node: Node, limit: int) <->
-                    weight(node, value),
-                    value + (limit) > 2,
-                    limit == 1.
+                pred heavier(node: Node, limit: int) {
+                    weight(node, value)
+                    value + (limit) > 2
+                    limit == 1
+                }
                 """);
 
         parsedPackage.assertNoResourceErrors();
@@ -166,13 +169,14 @@ public class PatternSyntaxTest {
                     refers rating: int = 1
                 }
 
-                error pred odd(lamp: Lamp) <->
-                    brightness(lamp) < 2e3,
-                    on(lamp) == false,
-                    label(lamp) != "x",
-                    color(lamp) == Color::Green,
-                    rating(lamp) != nothing,
-                    rating(lamp) > 1.
+                error pred odd(lamp: Lamp) {
+                    brightness(lamp) < 2e3
+                    on(lamp) == false
+                    label(lamp) != "x"
+                    color(lamp) == Color::Green
+                    rating(lamp) != nothing
+                    rating(lamp) > 1
+                }
                 """);
 
         parsedPackage.assertNoResourceErrors();
@@ -186,7 +190,6 @@ public class PatternSyntaxTest {
         assertThat(((ElementReference) constantOf(literals.get(3))).getElement().getName())
                 .isEqualTo("Green");
         assertThat(constantOf(literals.get(4))).isInstanceOf(LiteralNothing.class);
-        // the terminator after an integer keeps it an integer, as Refinery reads `1.`
         assertThat(((LiteralInteger) constantOf(literals.get(5))).getValue()).isEqualTo(1);
     }
 
@@ -203,12 +206,14 @@ public class PatternSyntaxTest {
                     refers capacity: int = 2
                     contains messages: Message[0..*]
 
-                    derived refers urgentMessages: Message[0..*] <->
-                        messages(self, urgentMessages),
-                        urgent(urgentMessages).
+                    derived refers urgentMessages: Message[0..*] {
+                        messages(self, urgentMessages)
+                        urgent(urgentMessages)
+                    }
 
-                    error pred overfull() <->
-                        count { messages(self, _) } > capacity(self).
+                    error pred overfull() {
+                        count { messages(self, _) } > capacity(self)
+                    }
                 }
 
                 class Message {

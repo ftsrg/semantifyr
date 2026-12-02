@@ -379,7 +379,7 @@ public class ParsedTextFormatterTest {
     }
 
     @Test
-    void patternIsWrittenAsRefineryWritesIt() {
+    void patternIsWrittenAsATransitionsBranches() {
         assertFormatted("""
                 package test
 
@@ -388,7 +388,8 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                error  pred   cycle( node : Node ,other:Node )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 , weight(node)*2>max{next(node,other)->weight(other)}+(-1) .
+                error  pred   cycle( node : Node ,other:Node ){next ( node,other )   ! next + ( other , node ) }or{node!=other
+                count{next(node,_)}>=2    weight(node)*2>max{next(node,other)->weight(other)}+(-1)}
                 """, """
                 package test
 
@@ -397,13 +398,14 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                error pred cycle(node: Node, other: Node) <->
-                    next(node, other),
+                error pred cycle(node: Node, other: Node) {
+                    next(node, other)
                     !next+(other, node)
-                ;
-                    node != other,
-                    count { next(node, _) } >= 2,
-                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (-1).
+                } or {
+                    node != other
+                    count { next(node, _) } >= 2
+                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (-1)
+                }
                 """);
     }
 
@@ -417,15 +419,17 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                pred linked(source: Node, target: Node) <->
-                    next(source, target).
+                pred linked(source: Node, target: Node) {
+                    next(source, target)
+                }
 
-                pred unlinked(source: Node, target: Node) <->
-                    !linked(source, target),
+                pred unlinked(source: Node, target: Node) {
+                    !linked(source, target)
                     source == target
-                ;
-                    Node::next+(target, source),
-                    count { next(target, _) } - 1 > sum { next(source, other) -> weight(other) * 2 }.
+                } or {
+                    Node::next+(target, source)
+                    count { next(target, _) } - 1 > sum { next(source, other) -> weight(other) * 2 }
+                }
                 """);
     }
 
@@ -437,8 +441,8 @@ public class ParsedTextFormatterTest {
                 class Node {
                     refers next: Node[0..*]
                     refers label: string = "x"
-                    derived refers successors: Node[0..*]<->next(self,successors);next(successors,self) .
-                    error   pred  unlabelled( )<->label(self)==nothing .
+                    derived refers successors: Node[0..*]{next(self,successors)}or{next(successors,self)}
+                    error   pred  unlabelled( ){label(self)==nothing}
                 }
                 """, """
                 package test
@@ -446,12 +450,14 @@ public class ParsedTextFormatterTest {
                 class Node {
                     refers next: Node[0..*]
                     refers label: string = "x"
-                    derived refers successors: Node[0..*] <->
+                    derived refers successors: Node[0..*] {
                         next(self, successors)
-                    ;
-                        next(successors, self).
-                    error pred unlabelled() <->
-                        label(self) == nothing.
+                    } or {
+                        next(successors, self)
+                    }
+                    error pred unlabelled() {
+                        label(self) == nothing
+                    }
                 }
                 """);
     }

@@ -262,7 +262,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                     .findFirst()
                     .orElseThrow();
             error(
-                    "An error predicate takes no input: bind '%s' in every clause.".formatted(input),
+                    "An error predicate takes no input: bind '%s' in every block.".formatted(input),
                     parameter,
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     UNBOUND_PATTERN_VARIABLE);
@@ -506,7 +506,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                 inputArguments.add(argument.getVariable());
                 if (!bound.contains(argument.getVariable())) {
                     error(
-                            "'%s' gives an input of '%s', so a positive literal of this clause binds it."
+                            "'%s' gives an input of '%s', so a positive literal of this block binds it."
                                     .formatted(
                                             argument.getVariable(),
                                             atom.getSymbol().getName()),
@@ -519,7 +519,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
         for (var parameter : parameters.keySet()) {
             if (!bound.contains(parameter)) {
                 error(
-                        "Parameter '%s' is not bound by a positive literal in this clause.".formatted(parameter),
+                        "Parameter '%s' is not bound by a positive literal in this block.".formatted(parameter),
                         clause,
                         null,
                         UNBOUND_PATTERN_VARIABLE);
@@ -555,7 +555,7 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             if (!quantified) {
                 for (var variable : entry.getValue()) {
                     error(
-                            "Variable '%s' is not bound by a positive literal in this clause.".formatted(name),
+                            "Variable '%s' is not bound by a positive literal in this block.".formatted(name),
                             variable,
                             OxstsPackage.Literals.PATTERN_VARIABLE__VARIABLE,
                             UNBOUND_PATTERN_VARIABLE);

@@ -113,8 +113,9 @@ class PatternStageTest {
 
             import test::library
 
-            error pred everyChain(chain: Chain) <->
-                Chain(chain).
+            error pred everyChain(chain: Chain) {
+                Chain(chain)
+            }
         """.trimIndent()
         val model = """
             package test::model
@@ -198,16 +199,19 @@ class PatternStageTest {
                 contains messages: Message[0..*]
             }
 
-            pred urgentMessage(queue: Queue, message: Message) <->
-                messages(queue, message),
-                urgent(message).
+            pred urgentMessage(queue: Queue, message: Message) {
+                messages(queue, message)
+                urgent(message)
+            }
 
-            pred calmMessage(queue: Queue, message: Message) <->
-                messages(queue, message),
-                !urgent(message).
+            pred calmMessage(queue: Queue, message: Message) {
+                messages(queue, message)
+                !urgent(message)
+            }
 
-            error pred overloadedQueue(queue: Queue) <->
-                2 * count { urgentMessage(queue, _) } + count { calmMessage(queue, _) } > capacity(queue).
+            error pred overloadedQueue(queue: Queue) {
+                2 * count { urgentMessage(queue, _) } + count { calmMessage(queue, _) } > capacity(queue)
+            }
 
             class Case {
                 contains calm: Queue {
@@ -249,9 +253,10 @@ class PatternStageTest {
 
             global reference limit: int = 3
 
-            error pred overLimit(queue: Queue) <->
-                spare(queue),
-                capacity(queue) > limit().
+            error pred overLimit(queue: Queue) {
+                spare(queue)
+                capacity(queue) > limit()
+            }
 
             class Case {
                 contains queue: Queue
@@ -275,8 +280,9 @@ class PatternStageTest {
                 refers capacity: int = 2000000000
             }
 
-            pred doubledBeyondCapacity(queue: Queue) <->
-                capacity(queue) + capacity(queue) > capacity(queue).
+            pred doubledBeyondCapacity(queue: Queue) {
+                capacity(queue) + capacity(queue) > capacity(queue)
+            }
 
             class Case {
                 contains queue: Queue
@@ -298,12 +304,14 @@ class PatternStageTest {
                 refers capacity: int = 0
             }
 
-            pred guarded(queue: Queue) <->
-                capacity(queue) != 0,
-                10 / capacity(queue) > 1.
+            pred guarded(queue: Queue) {
+                capacity(queue) != 0
+                10 / capacity(queue) > 1
+            }
 
-            error pred spread(queue: Queue) <->
-                100 / capacity(queue) > 1.
+            error pred spread(queue: Queue) {
+                100 / capacity(queue) > 1
+            }
 
             class Case {
                 contains queue: Queue
@@ -329,18 +337,22 @@ class PatternStageTest {
                 refers capacity: int
             }
 
-            pred small(port: Port) <->
-                capacity(port) < 1.
+            pred small(port: Port) {
+                capacity(port) < 1
+            }
 
-            pred unset(port: Port) <->
-                capacity(port) == nothing.
+            pred unset(port: Port) {
+                capacity(port) == nothing
+            }
 
-            pred unsetRelationally(port: Port) <->
-                Port(port),
-                !capacity(port, _).
+            pred unsetRelationally(port: Port) {
+                Port(port)
+                !capacity(port, _)
+            }
 
-            pred set(port: Port) <->
-                capacity(port) != nothing.
+            pred set(port: Port) {
+                capacity(port) != nothing
+            }
 
             class Case {
                 contains open: Port
@@ -367,15 +379,18 @@ class PatternStageTest {
                 refers content: any = 1
             }
 
-            pred aboveOne(cell: Cell) <->
-                content(cell) > 1.
+            pred aboveOne(cell: Cell) {
+                content(cell) > 1
+            }
 
-            pred one(cell: Cell) <->
-                content(cell) == 1.
+            pred one(cell: Cell) {
+                content(cell) == 1
+            }
 
-            pred halfway(cell: Cell) <->
-                content(cell, value),
-                value < 2.5.
+            pred halfway(cell: Cell) {
+                content(cell, value)
+                value < 2.5
+            }
 
             class Case {
                 contains whole: Cell
@@ -406,8 +421,9 @@ class PatternStageTest {
                 refers capacity: int = 1
                 contains messages: Message[0..*]
 
-                error pred overfull() <->
-                    count { messages(self, _) } > capacity(self).
+                error pred overfull() {
+                    count { messages(self, _) } > capacity(self)
+                }
             }
 
             class Case {
@@ -468,8 +484,9 @@ class PatternStageTest {
                 refers capacity: int = 2
             }
 
-            pred above(queue: Queue, limit: int) <->
-                capacity(queue) > limit.
+            pred above(queue: Queue, limit: int) {
+                capacity(queue) > limit
+            }
 
             class Case {
                 contains queue: Queue
@@ -504,12 +521,14 @@ class PatternStageTest {
                 refers bound: int = 3
             }
 
-            pred above(queue: Queue, limit: int) <->
-                capacity(queue) > limit.
+            pred above(queue: Queue, limit: int) {
+                capacity(queue) > limit
+            }
 
-            error pred overBound(queue: Queue) <->
-                bound(queue, limit),
-                above(queue, limit).
+            error pred overBound(queue: Queue) {
+                bound(queue, limit)
+                above(queue, limit)
+            }
 
             class Case {
                 contains small: Queue
@@ -549,11 +568,13 @@ class PatternStageTest {
                 refers busy: bool = large(self)
             }
 
-            pred large(queue: Queue) <->
-                capacity(queue) > 2.
+            pred large(queue: Queue) {
+                capacity(queue) > 2
+            }
 
-            error pred busyQueue(queue: Queue) <->
-                busy(queue).
+            error pred busyQueue(queue: Queue) {
+                busy(queue)
+            }
 
             class Case {
                 contains queue: Queue
@@ -666,8 +687,9 @@ class PatternStageTest {
                 contains head: Node[1]
             }
 
-            error pred nodeWithoutNext(node: Node) <->
-                !next(node, _).
+            error pred nodeWithoutNext(node: Node) {
+                !next(node, _)
+            }
         """.trimIndent()
 
         private val DERIVED = """
@@ -683,9 +705,10 @@ class PatternStageTest {
                 contains messages: Message[0..*]
                 var busy: bool := false
 
-                derived refers active: Message[0..*] <->
-                    messages(self, active),
-                    priority(active) > 0.
+                derived refers active: Message[0..*] {
+                    messages(self, active)
+                    priority(active) > 0
+                }
 
                 redefine tran {
                     inline for (message in active) {
@@ -702,8 +725,9 @@ class PatternStageTest {
                 }
             }
 
-            pred pressing(message: Message) <->
-                priority(message) > 1.
+            pred pressing(message: Message) {
+                priority(message) > 1
+            }
 
             class Case {
                 contains station: Station {

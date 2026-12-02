@@ -47,8 +47,9 @@ public class PatternScopingTest {
                 redefine refers initial: State = red
             }
 
-            pred reaches(source: State, target: State) <->
-                next+(source, target).
+            pred reaches(source: State, target: State) {
+                next+(source, target)
+            }
             """;
 
     @Inject
@@ -69,8 +70,9 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred member(chart: Statechart, state: State) <->
-                Statechart::states(chart, state).
+            pred member(chart: Statechart, state: State) {
+                Statechart::states(chart, state)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -87,8 +89,9 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred initialState(chart: Statechart, state: State) <->
-                initial(chart, state).
+            pred initialState(chart: Statechart, state: State) {
+                initial(chart, state)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -105,8 +108,9 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred lightState(light: TrafficLight, state: State) <->
-                TrafficLight::states(light, state).
+            pred lightState(light: TrafficLight, state: State) {
+                TrafficLight::states(light, state)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -123,8 +127,9 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred cycle(state: State) <->
-                reaches(state, state).
+            pred cycle(state: State) {
+                reaches(state, state)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -144,11 +149,13 @@ public class PatternScopingTest {
                 refers Mode: Machine[0..1]
             }
 
-            pred mode(mode: Mode) <->
-                Mode(mode).
+            pred mode(mode: Mode) {
+                Mode(mode)
+            }
 
-            pred linked(machine: Machine, other: Machine) <->
-                Machine::Mode(machine, other).
+            pred linked(machine: Machine, other: Machine) {
+                Machine::Mode(machine, other)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -169,8 +176,9 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred hasStates(states: Statechart) <->
-                states(states, _).
+            pred hasStates(states: Statechart) {
+                states(states, _)
+            }
             """));
 
         model.assertNoResourceErrors();
@@ -192,8 +200,9 @@ public class PatternScopingTest {
                 refers next: Queue[0..1]
             }
 
-            pred following(task: Task, other: Task) <->
-                next(task, other).
+            pred following(task: Task, other: Task) {
+                next(task, other)
+            }
             """));
 
         model.assertNoResourceErrors();
