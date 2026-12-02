@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.scoping;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Declaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import java.util.List;
 import java.util.Map;
@@ -27,13 +27,13 @@ public class PatternSymbolScope implements IScope {
     private final IScope outerScope;
     private final EObject context;
     private final DomainMemberCollectionProvider domainMemberCollectionProvider;
-    private final Supplier<Map<String, List<FeatureDeclaration>>> visibleFeatures;
+    private final Supplier<Map<String, List<Declaration>>> visibleFeatures;
 
     public PatternSymbolScope(
             IScope outerScope,
             EObject context,
             DomainMemberCollectionProvider domainMemberCollectionProvider,
-            Supplier<Map<String, List<FeatureDeclaration>>> visibleFeatures) {
+            Supplier<Map<String, List<Declaration>>> visibleFeatures) {
         this.outerScope = outerScope;
         this.context = context;
         this.domainMemberCollectionProvider = domainMemberCollectionProvider;
@@ -77,9 +77,9 @@ public class PatternSymbolScope implements IScope {
         if (elements.iterator().hasNext()) {
             return List.of(elements.iterator().next());
         }
-        if (object instanceof FeatureDeclaration feature && feature.eContainer() instanceof ClassDeclaration owner) {
-            var name = QualifiedName.create(NamingUtil.getName(owner), NamingUtil.getName(feature));
-            return List.of(EObjectDescription.create(name, feature));
+        if (object instanceof Declaration member && member.eContainer() instanceof ClassDeclaration owner) {
+            var name = QualifiedName.create(NamingUtil.getName(owner), NamingUtil.getName(member));
+            return List.of(EObjectDescription.create(name, member));
         }
         return List.of();
     }
@@ -111,7 +111,7 @@ public class PatternSymbolScope implements IScope {
         var memberName = QualifiedName.create(name.getLastSegment());
         var members = domainMemberCollectionProvider
                 .getMembers(classDeclaration)
-                .getExportedObjects(OxstsPackage.Literals.FEATURE_DECLARATION, memberName, false)
+                .getExportedObjects(OxstsPackage.Literals.DECLARATION, memberName, false)
                 .iterator();
         if (!members.hasNext()) {
             return List.of();

@@ -8,38 +8,49 @@ package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
 
-// a function's conflicts are the arguments for which its cases give several values
 class PatternEvaluation(
-    private val matches: Map<PatternDeclaration, List<PatternMatch>>,
-    val functionConflicts: Map<PatternFunctionDeclaration, List<PatternMatch>>,
+    private val matches: Map<PatternDefinition, List<PatternMatch>>,
 ) {
 
-    val patterns: Set<PatternDeclaration>
-        get() = matches.keys
+    fun matchesOf(definition: PatternDefinition): List<PatternMatch> {
+        return matches[definition] ?: error("Pattern '${(definition as NamedElement).name}' was not evaluated")
+    }
 
-    fun matchesOf(pattern: PatternDeclaration): List<PatternMatch> {
-        return matches[pattern] ?: error("Pattern '${pattern.name}' was not evaluated")
+    companion object {
+        val EMPTY = PatternEvaluation(emptyMap())
     }
 
 }
 
-class PatternMatch(
-    val arguments: List<Instance>,
+// an argument is an instance or a value: a BigInteger, a Double, a Boolean, a String or an EnumLiteral
+data class PatternMatch(
+    val arguments: List<Any>,
 ) {
+
+    val firstInstance: Instance?
+        get() = arguments.firstNotNullOfOrNull {
+            it as? Instance
+        }
 
     override fun toString(): String {
         return arguments.joinToString(", ", "(", ")") {
-            instancePath(it)
+            when (it) {
+                is Instance -> instancePath(it)
+                is EnumLiteral -> "${(it.eContainer() as NamedElement).name}::${it.name}"
+                is String -> "\"$it\""
+                else -> it.toString()
+            }
         }
     }
 
 }
 
 // the path of features from the root feature, as the reports name an instance
-private fun instancePath(instance: Instance): String {
+fun instancePath(instance: Instance): String {
     return instance.parentSequence().toList().asReversed().drop(1).joinToString(".") {
         it.domain.name
     }

@@ -12,7 +12,15 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralBoolean;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralNothing;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
@@ -20,7 +28,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import org.junit.jupiter.api.Test;
 
@@ -31,148 +40,131 @@ public class PatternSyntaxTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void everyLiteralParses() {
+    void everyLiteralOfAPackagePatternParses() {
         var parsedPackage = parseHelper.parse("""
-            package test
+                package test
 
-            class Node {
-                refers next: Node[0..*]
-                refers weight: int = 1
-            }
+                class Node {
+                    refers next: Node[0..*]
+                    refers weight: int = 1
+                }
 
-            pred branch(Node node, other) <->
-                next(node, other),
-                !Node::next+(other, node),
-                node != other
-            ;
-                next(node, other),
-                node == other,
-                count { next(node, _) } >= weight(node) * 2 - 1,
-                max { next(node, target) -> weight(target) } > (weight(node) + 1) / 2.
-            """);
+                pred branch(node: Node, limit: int) <->
+                    next(node, other),
+                    !Node::next+(other, node),
+                    node != other,
+                    weight(node, limit)
+                ;
+                    next(node, _),
+                    weight(node, limit),
+                    count { next(node, _) } >= weight(node) * 2 - 1,
+                    max { next(node, target) -> weight(target) } > -(limit + 1) / 2,
+                    sum { next(node, target) -> weight(target) } <= limit.
+                """);
 
         parsedPackage.assertNoResourceErrors();
-        var pattern = (PatternDeclaration)
-                parsedPackage.getOxstsPackage().getDeclarations().get(1);
+        var pattern = (PatternDeclaration) parsedPackage.getOxstsPackage().getDeclarations().get(1);
         assertThat(pattern.isError()).isFalse();
-        assertThat(pattern.getParameters().get(0).getTypeSpecification()).isNotNull();
-        assertThat(pattern.getParameters().get(1).getTypeSpecification()).isNull();
+        assertThat(pattern.getParameters())
+                .extracting(parameter -> parameter.getTypeSpecification().getDomain().getName())
+                .containsExactly("Node", "int");
         assertThat(pattern.getBodies()).hasSize(2);
-        var closure = (PatternAtom) pattern.getBodies().get(0).getLiterals().get(1);
+        var first = pattern.getBodies().get(0).getLiterals();
+        var closure = (PatternAtom) first.get(1);
         assertThat(closure.isNegated()).isTrue();
         assertThat(closure.isTransitiveClosure()).isTrue();
-        var inequality =
-                (PatternComparison) pattern.getBodies().get(0).getLiterals().get(2);
-        assertThat(inequality.getOp()).isEqualTo(ComparisonOp.NOT_EQ);
-        assertThat(inequality.getLeft()).isInstanceOf(PatternVariable.class);
-        var countComparison =
-                (PatternComparison) pattern.getBodies().get(1).getLiterals().get(2);
-        var count = (PatternAggregation) countComparison.getLeft();
-        assertThat(count.getAggregator()).isEqualTo(PatternAggregator.COUNT);
-        assertThat(count.getAtom().getArguments().get(1).getVariable()).isEqualTo("_");
-        var difference = (PatternArithmetic) countComparison.getRight();
-        assertThat(difference.getOp()).isEqualTo(ArithmeticOp.SUB);
-        assertThat(((PatternArithmetic) difference.getLeft()).getOp()).isEqualTo(ArithmeticOp.MUL);
-        var maximum = (PatternAggregation)
-                ((PatternComparison) pattern.getBodies().get(1).getLiterals().get(3)).getLeft();
-        assertThat(maximum.getAggregator()).isEqualTo(PatternAggregator.MAX);
-        assertThat(maximum.getValue()).isInstanceOf(PatternAtom.class);
+        assertThat(((PatternComparison) first.get(2)).getOp()).isEqualTo(ComparisonOp.NOT_EQ);
+        assertThat(((PatternAtom) first.get(3)).getArguments())
+                .extracting(PatternVariable::getVariable)
+                .containsExactly("node", "limit");
+        var second = pattern.getBodies().get(1).getLiterals();
+        var counted = (PatternComparison) second.get(2);
+        assertThat(((PatternAggregation) counted.getLeft()).getAggregator()).isEqualTo(PatternAggregator.COUNT);
+        assertThat(((PatternArithmetic) counted.getRight()).getOp()).isEqualTo(ArithmeticOp.SUB);
+        var maximum = (PatternComparison) second.get(3);
+        assertThat(((PatternAggregation) maximum.getLeft()).getAggregator()).isEqualTo(PatternAggregator.MAX);
+        var quotient = (PatternArithmetic) maximum.getRight();
+        assertThat(quotient.getOp()).isEqualTo(ArithmeticOp.DIV);
+        assertThat(quotient.getLeft()).isInstanceOf(PatternUnary.class);
+        var summed = (PatternComparison) second.get(4);
+        assertThat(((PatternAggregation) summed.getLeft()).getAggregator()).isEqualTo(PatternAggregator.SUM);
     }
 
     @Test
-    void closureOfASymbolIsNoAddition() {
+    void valuesAreWrittenWithTheLiteralsOfTheLanguage() {
         var parsedPackage = parseHelper.parse("""
-            package test
+                package test
 
-            class Node {
-                refers next: Node[0..*]
-            }
-
-            pred reaches(Node node, Node other) <->
-                next+(node, other).
-            """);
-
-        parsedPackage.assertNoResourceErrors();
-        var pattern = (PatternDeclaration)
-                parsedPackage.getOxstsPackage().getDeclarations().get(1);
-        assertThat(((PatternAtom) pattern.getBodies().getFirst().getLiterals().getFirst()).isTransitiveClosure())
-                .isTrue();
-    }
-
-    @Test
-    void functionParsesAsOneExpressionAndAsCases() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-
-            class Node {
-                refers weight: int = 0
-            }
-
-            int doubled(Node node) = weight(node) * 2.
-
-            int classified(Node node) =
-                weight(node) > 2 -> 1
-            ;
-                weight(node) <= 2 -> 0.
-            """);
-
-        parsedPackage.assertNoResourceErrors();
-        var declarations = parsedPackage.getOxstsPackage().getDeclarations();
-        var doubled = (PatternFunctionDeclaration) declarations.get(1);
-        assertThat(doubled.getCases()).hasSize(1);
-        assertThat(doubled.getCases().getFirst().getValue()).isNull();
-        assertThat(doubled.getCases().getFirst().getCondition().getLiterals().getFirst())
-                .isInstanceOf(PatternArithmetic.class);
-        var classified = (PatternFunctionDeclaration) declarations.get(2);
-        assertThat(classified.getCases()).hasSize(2);
-        assertThat(classified.getCases()).allSatisfy(patternCase -> {
-            assertThat(patternCase.getValue()).isInstanceOf(PatternConstant.class);
-        });
-    }
-
-    @Test
-    void errorPredicateMayLeaveOutPred() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-
-            class Node
-
-            error pred orphan(Node node) <->
-                Node(node).
-
-            error lonely(Node node) <->
-                Node(node).
-            """);
-
-        parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.getOxstsPackage().getDeclarations())
-                .filteredOn(PatternDeclaration.class::isInstance)
-                .allSatisfy(declaration -> {
-                    assertThat(((PatternDeclaration) declaration).isError()).isTrue();
-                });
-    }
-
-    @Test
-    void patternKeywordsStayIdentifiers() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-
-            class Counter {
-                var count: int := 0
-                var sum: int := 0
-                refers error: bool = false
-                refers pred: Counter[0..1]
-                refers min: int = 0
-                refers max: int = 1
-
-                redefine tran {
-                    count := count + 1
+                enum Color {
+                    Red,
+                    Green,
                 }
-            }
-            """);
+
+                class Lamp {
+                    refers brightness: real = 1.5
+                    refers on: bool = true
+                    refers label: string = "lamp"
+                    refers color: Color = Color::Red
+                    refers rating: int = 1
+                }
+
+                error pred odd(lamp: Lamp) <->
+                    brightness(lamp) < 2e3,
+                    on(lamp) == false,
+                    label(lamp) != "x",
+                    color(lamp) == Color::Green,
+                    rating(lamp) != nothing,
+                    rating(lamp) > 1.
+                """);
 
         parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.classByName("Counter").featureByName("pred").name())
-                .isEqualTo("pred");
+        var pattern = (PatternDeclaration) parsedPackage.getOxstsPackage().getDeclarations().get(2);
+        assertThat(pattern.isError()).isTrue();
+        var literals = pattern.getBodies().getFirst().getLiterals();
+        assertThat(constantOf(literals.get(0))).isInstanceOf(LiteralReal.class);
+        assertThat(constantOf(literals.get(1))).isInstanceOf(LiteralBoolean.class);
+        assertThat(constantOf(literals.get(2))).isInstanceOf(LiteralString.class);
+        assertThat(((ElementReference) constantOf(literals.get(3))).getElement().getName()).isEqualTo("Green");
+        assertThat(constantOf(literals.get(4))).isInstanceOf(LiteralNothing.class);
+        // the terminator after an integer keeps it an integer, as Refinery reads `1.`
+        assertThat(((LiteralInteger) constantOf(literals.get(5))).getValue()).isEqualTo(1);
+    }
+
+    private static Object constantOf(PatternExpression literal) {
+        return ((PatternConstant) ((PatternComparison) literal).getRight()).getValue();
+    }
+
+    @Test
+    void aClassDeclaresAnErrorPredicateAndAFeatureDerivedByAPattern() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+
+                class Queue {
+                    refers capacity: int = 2
+                    contains messages: Message[0..*]
+
+                    derived refers urgentMessages: Message[0..*] <->
+                        messages(self, urgentMessages),
+                        urgent(urgentMessages).
+
+                    error pred overfull() <->
+                        count { messages(self, _) } > capacity(self).
+                }
+
+                class Message {
+                    refers urgent: bool = false
+                }
+                """);
+
+        parsedPackage.assertNoResourceErrors();
+        var queue = (ClassDeclaration) parsedPackage.getOxstsPackage().getDeclarations().getFirst();
+        var derived = (FeatureDeclaration) queue.getMembers().get(2);
+        assertThat(derived.getBodies()).hasSize(1);
+        assertThat(((PatternAtom) derived.getBodies().getFirst().getLiterals().getFirst()).getArguments())
+                .extracting(PatternVariable::getVariable)
+                .containsExactly("self", "urgentMessages");
+        var invariant = (PatternDeclaration) queue.getMembers().get(3);
+        assertThat(invariant.isError()).isTrue();
+        assertThat(invariant.getParameters()).isEmpty();
     }
 }

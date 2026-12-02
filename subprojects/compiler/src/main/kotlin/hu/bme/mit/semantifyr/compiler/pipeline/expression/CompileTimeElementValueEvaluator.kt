@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.expression
 import com.google.inject.assistedinject.Assisted
 import com.google.inject.assistedinject.AssistedInject
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternResults
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.FeatureSubSettersFinder
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantElementValueEvaluator
@@ -22,6 +23,7 @@ class CompileTimeElementValueEvaluator @AssistedInject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val oppositeHandler: OppositeHandler,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
+    private val patternResults: PatternResults,
 ) : ConstantElementValueEvaluator() {
 
     private val featureEvaluator = FeatureEvaluator(
@@ -29,6 +31,7 @@ class CompileTimeElementValueEvaluator @AssistedInject constructor(
         compileTimeExpressionEvaluatorProvider,
         oppositeHandler,
         redefinitionAwareReferenceResolver,
+        patternResults,
     )
 
     override fun visit(element: Element): ExpressionEvaluation {

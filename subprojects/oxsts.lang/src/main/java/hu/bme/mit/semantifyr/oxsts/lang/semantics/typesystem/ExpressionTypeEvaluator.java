@@ -248,6 +248,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
             case PropertyDeclaration propertyDeclaration ->
                 fromTypeSpecification(propertyTypeHandler.getPropertyReturnType(propertyDeclaration));
             case RecordDeclaration recordDeclaration -> new ImmutableTypeEvaluation(recordDeclaration);
+            case PatternDeclaration _ -> new ImmutableTypeEvaluation(builtinSymbolResolver.boolDatatype(expression));
             default -> throw new IllegalStateException("Unexpected value: " + called);
         };
     }

@@ -1,0 +1,48 @@
+{
+    "modelHash": "fnv1a64:0000000000000000",
+    "package": "semantifyr::sysml::fixture",
+    "tick": {
+        "value": "1",
+        "unit": "s"
+    },
+    "entries": [
+        {
+            "sysml": "OneStateMachine",
+            "oxsts": "OneStateMachine"
+        },
+        {
+            "sysml": "OneStateMachine::Behaviour",
+            "oxsts": "OneStateMachine.Behaviour"
+        },
+        {
+            "sysml": "TwoStateMachine",
+            "oxsts": "TwoStateMachine"
+        },
+        {
+            "sysml": "TwoStateMachine::Behaviour",
+            "oxsts": "TwoStateMachine.Behaviour"
+        },
+        {
+            "sysml": "TwoStateMachine::Monitor",
+            "oxsts": "TwoStateMachine.Monitor"
+        },
+        {
+            "sysml": "OneExhibitedStateCase",
+            "oxsts": "OneExhibitedStateCase"
+        },
+        {
+            "sysml": "OneExhibitedStateCase::system",
+            "oxsts": "OneExhibitedStateCase.system",
+            "type": "OneStateMachine"
+        },
+        {
+            "sysml": "TwoExhibitedStatesCase",
+            "oxsts": "TwoExhibitedStatesCase"
+        },
+        {
+            "sysml": "TwoExhibitedStatesCase::system",
+            "oxsts": "TwoExhibitedStatesCase.system",
+            "type": "TwoStateMachine"
+        }
+    ]
+}

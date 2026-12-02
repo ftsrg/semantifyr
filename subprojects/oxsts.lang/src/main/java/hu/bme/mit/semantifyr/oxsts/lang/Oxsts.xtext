@@ -128,26 +128,15 @@ TopLevelDeclaration returns Declaration:
         // '}'
     |
         {PatternDeclaration.annotation=current}
-        (error?='error' 'pred'? | 'pred') name=Identifier
-        '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
+        error?='error'? 'pred' name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
         '<->' bodies += Conjunction (';' bodies += Conjunction)*
-        '.'
-    |
-        {PatternFunctionDeclaration.annotation=current}
-        returnType=[DomainDeclaration|QualifiedIdentifier] name=Identifier
-        '(' (parameters += PatternParameter (',' parameters += PatternParameter)*)? ')'
-        '=' cases += PatternCase (';' cases += PatternCase)*
         '.'
     )
 ;
 
-// a case without a value is the function's one expression
-PatternCase:
-    condition=Conjunction ('->' value=PatternAdditive)?
-;
-
 PatternParameter returns ParameterDeclaration:
-    typeSpecification=PatternParameterType? name=Identifier
+    name=Identifier ':' typeSpecification=PatternParameterType
 ;
 
 PatternParameterType returns TypeSpecification:
@@ -167,12 +156,18 @@ PatternAdditive returns PatternExpression:
 ;
 
 PatternMultiplicative returns PatternExpression:
-    PatternPrimary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternPrimary)*
+    PatternUnary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary)*
+;
+
+PatternUnary returns PatternExpression:
+    {PatternUnary} op=UnaryOp body=PatternUnary
+    | PatternPrimary
 ;
 
 PatternPrimary returns PatternExpression:
     PatternAggregation
     | PatternAtom
+    | =>PatternEnumConstant
     | PatternVariable
     | PatternConstant
     | '(' PatternExpression ')'
@@ -190,11 +185,28 @@ PatternAtom:
 ;
 
 PatternVariable:
-    variable=Identifier
+    variable=PatternVariableName
+;
+
+PatternVariableName:
+    Identifier | 'self'
 ;
 
 PatternConstant:
-    value=INT
+    value=(LiteralReal | LiteralInteger | LiteralBoolean | LiteralString | LiteralNothing)
+;
+
+PatternEnumConstant returns PatternConstant:
+    value=PatternEnumLiteral
+;
+
+// an enumeration literal is always qualified, a simple name being a variable
+PatternEnumLiteral returns ElementReference:
+    element=[NamedElement|PatternQualifiedIdentifier]
+;
+
+PatternQualifiedIdentifier:
+    Identifier ('::' Identifier)+
 ;
 
 enum PatternAggregator:
@@ -307,7 +319,14 @@ ClassMember returns Declaration:
             | '{'
                 innerFeatures += InnerFeature*
             '}'
+            | '<->' bodies += Conjunction (';' bodies += Conjunction)* '.'
         )
+    |
+        {PatternDeclaration.annotation=current}
+        error?='error' 'pred' name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
+        '<->' bodies += Conjunction (';' bodies += Conjunction)*
+        '.'
     )
 ;
 

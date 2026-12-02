@@ -257,63 +257,33 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void format(PatternDeclaration patternDeclaration, IFormattableDocument document) {
-        formatPatternHeader(patternDeclaration, document);
+        formatDeclarationStart(patternDeclaration, document);
 
         document.append(regionFor(patternDeclaration).keyword("error"), this::oneSpace);
         document.append(regionFor(patternDeclaration).keyword("pred"), this::oneSpace);
-        document.prepend(regionFor(patternDeclaration).keyword("<->"), this::oneSpace);
+        document.prepend(regionFor(patternDeclaration).keyword("("), this::noSpace);
+        formatCallBrackets(patternDeclaration, document);
+        formatCommas(regionFor(patternDeclaration).keywords(","), document);
+        patternDeclaration.getParameters().forEach(document::format);
 
-        for (var clause : patternDeclaration.getBodies()) {
-            formatPatternCase(clause, document);
-            document.format(clause);
-        }
+        formatPatternBodies(patternDeclaration, document);
+
+        document.format(patternDeclaration.getAnnotation());
     }
 
-    protected void format(PatternFunctionDeclaration functionDeclaration, IFormattableDocument document) {
-        formatPatternHeader(functionDeclaration, document);
-
-        document.append(
-                regionFor(functionDeclaration).feature(OxstsPackage.Literals.PATTERN_FUNCTION_DECLARATION__RETURN_TYPE),
-                this::oneSpace);
-        document.prepend(regionFor(functionDeclaration).keyword("="), this::oneSpace);
-
-        for (var patternCase : functionDeclaration.getCases()) {
-            formatPatternCase(patternCase, document);
-            document.format(patternCase);
-        }
-    }
-
-    protected void format(PatternCase patternCase, IFormattableDocument document) {
-        document.surround(regionFor(patternCase).keyword("->"), this::oneSpace);
-
-        document.format(patternCase.getCondition());
-        document.format(patternCase.getValue());
-    }
-
-    // the parameter list, and the semicolons between cases on lines of their own, as Refinery writes them
-    protected void formatPatternHeader(ParametricDeclaration declaration, IFormattableDocument document) {
-        formatDeclarationStart(declaration, document);
-
-        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
-        formatCallBrackets(declaration, document);
-        formatCommas(regionFor(declaration).keywords(","), document);
-        for (var parameter : declaration.getParameters()) {
-            if (parameter.getTypeSpecification() != null) {
-                document.set(nextHiddenRegion(parameter.getTypeSpecification()), this::oneSpace);
-            }
-        }
-        regionFor(declaration).keywords(";").forEach(semicolon -> {
+    // each clause indented under the header, the semicolons between clauses on lines of their own, as Refinery writes them
+    protected void formatPatternBodies(PatternDefinition definition, IFormattableDocument document) {
+        document.prepend(regionFor(definition).keyword("<->"), this::oneSpace);
+        regionFor(definition).keywords(";").forEach(semicolon -> {
             document.prepend(semicolon, this::newLine);
         });
-        document.prepend(regionFor(declaration).keyword("."), this::noSpace);
+        document.prepend(regionFor(definition).keyword("."), this::noSpace);
 
-        document.format(declaration.getAnnotation());
-    }
-
-    // a case is indented under the header
-    protected void formatPatternCase(EObject patternCase, IFormattableDocument document) {
-        document.set(previousHiddenRegion(patternCase), this::newLine);
-        document.set(previousHiddenRegion(patternCase), nextHiddenRegion(patternCase), this::indent);
+        for (var clause : definition.getBodies()) {
+            document.set(previousHiddenRegion(clause), this::newLine);
+            document.set(previousHiddenRegion(clause), nextHiddenRegion(clause), this::indent);
+            document.format(clause);
+        }
     }
 
     protected void format(Conjunction conjunction, IFormattableDocument document) {
@@ -347,6 +317,16 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
         document.format(patternArithmetic.getLeft());
         document.format(patternArithmetic.getRight());
+    }
+
+    protected void format(PatternUnary patternUnary, IFormattableDocument document) {
+        document.set(previousHiddenRegion(patternUnary.getBody()), this::noSpace);
+
+        document.format(patternUnary.getBody());
+    }
+
+    protected void format(PatternConstant patternConstant, IFormattableDocument document) {
+        document.format(patternConstant.getValue());
     }
 
     protected void format(PatternAggregation patternAggregation, IFormattableDocument document) {
@@ -424,7 +404,11 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void format(FeatureDeclaration featureDeclaration, IFormattableDocument document) {
-        formatDeclaration(featureDeclaration, document);
+        if (featureDeclaration.getBodies().isEmpty()) {
+            formatDeclaration(featureDeclaration, document);
+        } else {
+            formatDeclarationStart(featureDeclaration, document);
+        }
 
         formatTypeColon(featureDeclaration, document);
 
@@ -439,8 +423,12 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
         document.surround(regionFor(featureDeclaration).keyword("="), this::oneSpace);
 
-        document.prepend(allRegionsFor(featureDeclaration).keyword(","), this::noSpace);
-        document.append(allRegionsFor(featureDeclaration).keyword(","), this::oneSpace);
+        if (featureDeclaration.getBodies().isEmpty()) {
+            document.prepend(allRegionsFor(featureDeclaration).keyword(","), this::noSpace);
+            document.append(allRegionsFor(featureDeclaration).keyword(","), this::oneSpace);
+        } else {
+            formatPatternBodies(featureDeclaration, document);
+        }
 
         document.format(featureDeclaration.getTypeSpecification());
         document.format(featureDeclaration.getExpression());

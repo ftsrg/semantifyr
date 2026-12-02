@@ -34,6 +34,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
@@ -273,6 +274,12 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression) {
+        if ((expression.primary as? ElementReference)?.element is PatternDeclaration) {
+            val holds = compileTimeExpressionEvaluatorProvider.getEvaluator(instance).evaluateBoolean(expression)
+            replace(expression, OxstsFactory.createLiteralBoolean(holds))
+            compilationArtifactManager.commitStep(CompilationPass.ExpressionCallInlining)
+            return
+        }
         val expanded = expressionCallExpander.expandCall(expression, instance)
         replace(expression, expanded.expression)
         recordDispatch(expanded)

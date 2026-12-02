@@ -17,7 +17,9 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternValueTypes
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauses
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.Kind
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EnumLiteralEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
@@ -28,13 +30,15 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
 import tools.refinery.store.map.Cursor
 import tools.refinery.store.model.Model
 import tools.refinery.store.model.ModelStore
 import tools.refinery.store.query.ModelQueryAdapter
 import tools.refinery.store.query.interpreter.QueryInterpreterAdapter
 import tools.refinery.store.tuple.Tuple
+import java.math.BigInteger
 import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
 
@@ -42,54 +46,72 @@ class PatternEvaluator @Inject constructor(
     private val inheritanceHandler: InheritanceHandler,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
-    private val patternValueTypes: PatternValueTypes,
+    private val patternTypes: PatternTypes,
+    private val patternClauses: PatternClauses,
 ) {
+
+    class Result(
+        val evaluation: PatternEvaluation,
+        val divisionsByZero: List<PatternArithmetic>,
+    )
+
+    private class ExportedValue(
+        val kind: Kind,
+        val value: Any,
+    )
+
+    private class ResultEntry<V>(
+        val tuple: Tuple,
+        val value: V,
+    )
 
     private val logger by loggerFactory()
 
     fun evaluate(
         instanceTree: InstanceTree,
-        patterns: Collection<PatternDeclaration>,
-    ): PatternEvaluation {
+        definitions: Collection<PatternDefinition>,
+    ): Result {
         val instances = instanceTree.rootInstance.treeSequence().toList()
-        val symbols = InstanceModelSymbols(patternValueTypes)
-        val translator = PatternTranslator(symbols)
-        val translationTime = measureTime {
-            for (pattern in patterns) {
-                translator.translate(pattern)
+        val symbols = InstanceModelSymbols(patternTypes)
+        val translator = PatternTranslator(symbols, patternTypes, patternClauses)
+        val (enumerations, translationTime) = measureTimedValue {
+            definitions.associateWith {
+                translator.enumerate(it)
             }
         }
-
+        val queries = translator.queries
         val (store, storeTime) = measureTimedValue {
             ModelStore.builder()
                 .symbols(symbols.symbols)
-                .with(QueryInterpreterAdapter.builder().queries(translator.translatedQueries))
+                .with(QueryInterpreterAdapter.builder().queries(queries))
                 .build()
         }
-
         val (model, modelTime) = measureTimedValue {
             store.createEmptyModel()
         }
         model.use {
-            val (_, exportTime) = measureTimedValue {
+            val exportTime = measureTime {
                 export(model, symbols, instances)
             }
-            val (matches, matchTime) = measureTimedValue {
+            val (result, matchTime) = measureTimedValue {
                 val queryEngine = model.getAdapter(ModelQueryAdapter::class.java)
                 queryEngine.flushChanges()
-                val patternMatches = translator.translatedPatterns.mapValues { (_, query) ->
-                    matchesOf(queryEngine.getResultSet(query).all, instances)
+                val matches = enumerations.mapValues { (_, enumeration) ->
+                    matchesOf(queryEngine, enumeration, instances)
                 }
-                val functionConflicts = translator.translatedFunctionConflicts.mapValues { (_, query) ->
-                    matchesOf(queryEngine.getResultSet(query).all, instances)
+                val divisionsByZero = translator.divisionChecks.filter {
+                    queryEngine.getResultSet(it.query).all.move()
+                }.map {
+                    it.division
                 }
-                PatternEvaluation(patternMatches, functionConflicts)
+                Result(PatternEvaluation(matches), divisionsByZero)
             }
-            logger.info { "Evaluated ${translator.translatedPatterns.size} pattern(s) over ${instances.size} instance(s) and ${symbols.symbols.size} symbol(s): translation ${translationTime.inWholeMilliseconds} ms, store ${storeTime.inWholeMilliseconds} ms, model ${modelTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms, matching ${matchTime.inWholeMilliseconds} ms" }
-            return matches
+            logger.info { "Evaluated ${definitions.size} pattern(s) over ${instances.size} instance(s) and ${symbols.symbols.size} symbol(s): translation ${translationTime.inWholeMilliseconds} ms, store ${storeTime.inWholeMilliseconds} ms, model ${modelTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms, matching ${matchTime.inWholeMilliseconds} ms" }
+            return result
         }
     }
 
+    // an instance is a node numbered in the tree's order
     private fun export(
         model: Model,
         symbols: InstanceModelSymbols,
@@ -104,40 +126,43 @@ class PatternEvaluator @Inject constructor(
             when (element) {
                 is ClassDeclaration -> {
                     for (instance in instances) {
-                        if (element in inheritanceHandler.getTransitiveSuperDomains(instance.domain)) {
+                        if (hasDomain(instance, element)) {
                             interpretation.put(Tuple.of(nodes.getValue(instance)), true)
                         }
                     }
                 }
                 is FeatureDeclaration -> {
-                    if (InstanceModelSymbols.isGlobal(element)) {
+                    if (patternTypes.isGlobal(element)) {
                         for (held in instancesAt(universe, element)) {
                             interpretation.put(Tuple.of(nodes.getValue(held)), true)
                         }
                     } else {
-                        for (instance in holdersOf(element, instances)) {
-                            for (held in instancesAt(instance, element)) {
-                                interpretation.put(Tuple.of(nodes.getValue(instance), nodes.getValue(held)), true)
+                        for (holder in holdersOf(element, instances)) {
+                            for (held in instancesAt(holder, element)) {
+                                interpretation.put(Tuple.of(nodes.getValue(holder), nodes.getValue(held)), true)
                             }
                         }
                     }
                 }
             }
         }
-        for (feature in symbols.dataFeatures) {
-            val interpretation = model.getInterpretation(symbols.functionViewOf(feature).symbol)
-            val kind = symbols.kindOf(feature)
-            if (InstanceModelSymbols.isGlobal(feature)) {
-                val value = valueAt(universe, feature, kind)
-                if (value != null) {
-                    interpretation.put(Tuple.of(), value)
-                }
+        for (valueSymbol in symbols.valueSymbols) {
+            val feature = valueSymbol.feature
+            val interpretation = model.getInterpretation(valueSymbol.symbol)
+            val holders = if (patternTypes.isGlobal(feature)) {
+                listOf(universe)
             } else {
-                for (instance in holdersOf(feature, instances)) {
-                    val value = valueAt(instance, feature, kind)
-                    if (value != null) {
-                        interpretation.put(Tuple.of(nodes.getValue(instance)), value)
+                holdersOf(feature, instances)
+            }
+            for (holder in holders) {
+                val exported = valueAt(holder, feature)
+                if (exported != null && exported.kind == valueSymbol.kind) {
+                    val key = if (patternTypes.isGlobal(feature)) {
+                        Tuple.of()
+                    } else {
+                        Tuple.of(nodes.getValue(holder))
                     }
+                    interpretation.put(key, exported.value)
                 }
             }
         }
@@ -153,6 +178,13 @@ class PatternEvaluator @Inject constructor(
         }
     }
 
+    private fun hasDomain(
+        instance: Instance,
+        domain: DomainDeclaration,
+    ): Boolean {
+        return instance.domain == domain || domain in inheritanceHandler.getTransitiveSuperDomains(instance.domain)
+    }
+
     private fun instancesAt(
         instance: Instance,
         feature: FeatureDeclaration,
@@ -165,12 +197,11 @@ class PatternEvaluator @Inject constructor(
         }
     }
 
-    // a value is absent where the feature is unbound, bound to nothing, or bound to no compile-time constant
+    // a value is absent where the feature is unbound, bound to nothing, or bound to no compile-time constant; an int is a real where the feature is
     private fun valueAt(
         instance: Instance,
         feature: FeatureDeclaration,
-        kind: PatternValueTypes.Kind,
-    ): Any? {
+    ): ExportedValue? {
         val resolved = redefinitionAwareReferenceResolver.resolveOrNull(instance, feature) as FeatureDeclaration?
         if (resolved?.expression == null) {
             return null
@@ -180,44 +211,72 @@ class PatternEvaluator @Inject constructor(
         } catch (_: EvaluationFailureException) {
             return null
         }
+        val declared = patternTypes.valueTypeOrNull(feature)?.kind()
         return when (evaluation) {
             is NothingEvaluation -> null
             is IntegerEvaluation -> {
-                if (kind == PatternValueTypes.Kind.REAL) {
-                    evaluation.value.toDouble()
+                if (declared == Kind.REAL) {
+                    ExportedValue(Kind.REAL, evaluation.value.toDouble())
                 } else {
-                    evaluation.value
+                    ExportedValue(Kind.INT, BigInteger.valueOf(evaluation.value.toLong()))
                 }
             }
-            is RealEvaluation -> evaluation.value
-            is BooleanEvaluation -> evaluation.value
-            is StringEvaluation -> evaluation.value
-            is EnumLiteralEvaluation -> evaluation.literal
+            is RealEvaluation -> ExportedValue(Kind.REAL, evaluation.value)
+            is BooleanEvaluation -> ExportedValue(Kind.BOOL, evaluation.value)
+            is StringEvaluation -> ExportedValue(Kind.STRING, evaluation.value)
+            is EnumLiteralEvaluation -> ExportedValue(Kind.ENUM, evaluation.literal)
             else -> sourceError(resolved, "Feature '${resolved.name}' holds no single value a pattern reads")
         }
     }
 
-    private fun hasDomain(
-        instance: Instance,
-        domain: DomainDeclaration,
-    ): Boolean {
-        return instance.domain == domain || domain in inheritanceHandler.getTransitiveSuperDomains(instance.domain)
-    }
-
     private fun matchesOf(
-        cursor: Cursor<Tuple, Boolean>,
+        queryEngine: ModelQueryAdapter,
+        enumeration: PatternTranslator.Enumeration,
         instances: List<Instance>,
     ): List<PatternMatch> {
-        val tuples = mutableListOf<Tuple>()
-        while (cursor.move()) {
-            tuples += cursor.key
+        val nodeQuery = enumeration.nodeQuery
+        if (nodeQuery != null) {
+            return entriesOf(queryEngine.getResultSet(nodeQuery).all).map {
+                PatternMatch(nodesOf(it.tuple, instances))
+            }
         }
-        return tuples.sorted().map { tuple ->
-            PatternMatch(
-                (0..<tuple.size).map {
-                    instances[tuple.get(it)]
-                },
-            )
+        val matches = mutableListOf<PatternMatch>()
+        for (entry in entriesOf(queryEngine.getResultSet(enumeration.rowQuery!!).all)) {
+            val nodes = nodesOf(entry.tuple, instances)
+            for (row in entry.value.rows) {
+                val nodeValues = nodes.iterator()
+                val dataValues = row.values.iterator()
+                matches += PatternMatch(
+                    enumeration.parameters.map {
+                        if (it.type().isNode) {
+                            nodeValues.next()
+                        } else {
+                            dataValues.next()
+                        }
+                    },
+                )
+            }
+        }
+        return matches
+    }
+
+    private fun nodesOf(
+        tuple: Tuple,
+        instances: List<Instance>,
+    ): List<Instance> {
+        return (0..<tuple.size).map {
+            instances[tuple.get(it)]
+        }
+    }
+
+    // in the tree's order, which `inline for` follows
+    private fun <V> entriesOf(cursor: Cursor<Tuple, V>): List<ResultEntry<V>> {
+        val entries = mutableListOf<ResultEntry<V>>()
+        while (cursor.move()) {
+            entries += ResultEntry(cursor.key, cursor.value)
+        }
+        return entries.sortedWith { left, right ->
+            left.tuple.compareTo(right.tuple)
         }
     }
 

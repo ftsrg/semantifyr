@@ -156,12 +156,12 @@ class Junction {
     }
 }
 
-pred step(State source, State target) <->
+pred step(source: State, target: State) <->
     Transition(transition),
     Transition::from(transition, source),
     Transition::to(transition, target).
 
-error pred unreachableState(State state) <->
+error pred unreachableState(state: State) <->
     Statechart::states(chart, state),
     Statechart::initial(chart, initial),
     state != initial,

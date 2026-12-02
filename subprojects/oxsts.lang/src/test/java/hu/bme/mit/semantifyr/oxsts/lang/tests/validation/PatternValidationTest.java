@@ -12,6 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.PatternValidator;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
@@ -23,217 +24,292 @@ public class PatternValidationTest {
     private static final String GRAPH = """
             package test
 
+            enum Color {
+                Red,
+                Green,
+            }
+
             class Node {
                 refers next: Node[0..*]
-                refers weight: int = 0
+                refers weight: int = 1
+                refers ratio: real = 0.5
                 refers active: bool = true
+                refers color: Color = Color::Red
+                refers anything: any = 1
+                var visits: int := 0
             }
 
             class Graph {
                 contains nodes: Node[0..*]
             }
-
-            global containment graph: Graph[1]
-
-            global reference limit: int = 3
-
             """;
+
+    private static final int FIRST_LINE = 22;
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void patternFollowingTheRulesHasNoIssue() {
+    void patternsFollowingTheRulesHaveNoIssue() {
         var parsedPackage = validate("""
-            pred edge(source, target) <->
-                Node(source),
-                next(source, target).
+                pred linked(first: Node, second: Node) <->
+                    next(first, second)
+                ;
+                    next(second, first).
 
-            error pred unreachable(Graph graph, Node node) <->
-                nodes(graph, node),
-                nodes(graph, root),
-                root != node,
-                !edge+(root, node),
-                !next(node, _),
-                count { nodes(graph, _) } > 1.
-            """);
+                pred heavy(node: Node, limit: int) <->
+                    weight(node, limit),
+                    limit > 2
+                ;
+                    Node(node),
+                    limit == weight(node) * 2,
+                    !active(node).
 
-        parsedPackage.assertNoValidationIssues();
+                error pred unreachable(graph: Graph, node: Node) <->
+                    nodes(graph, node),
+                    nodes(graph, root),
+                    root != node,
+                    !next+(root, node),
+                    count { next(node, _) } < 1,
+                    ratio(node) * 2 >= weight(node),
+                    color(node) == Color::Green,
+                    anything(node) > 1.5,
+                    weight(node) != nothing.
+                """);
+
+        parsedPackage.assertNoValidationErrors();
+        assertThat(parsedPackage.getIssues()).isEmpty();
     }
 
     @Test
-    void untypedParameterNotBoundPositivelyInAClauseIsAnError() {
+    void parameterNotBoundPositivelyInEveryClauseIsAnError() {
         var parsedPackage = validate("""
-            pred isolated(node) <->
-                Node(node)
-            ;
-                !next(node, _).
-            """);
+                pred valued(node: Node, limit: int) <->
+                    next(node, _)
+                ;
+                    weight(node, limit).
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@20");
+                pred absent(node: Node, other: Node) <->
+                    !next(node, other).
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(2));
     }
 
     @Test
     void variableOfANegativeCallUsedElsewhereMustBeBoundPositively() {
         var parsedPackage = validate("""
-            pred unlinked(Node node) <->
-                !next(node, other),
-                other != node.
-            """);
+                pred strange(node: Node) <->
+                    Node(node),
+                    !next(node, other),
+                    other != node.
+                """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@18",
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@19");
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(3),
+                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(4));
     }
 
     @Test
     void variableUsedOnceIsAWarningUnlessItStartsWithAnUnderscore() {
         var parsedPackage = validate("""
-            pred hasNext(Node node) <->
-                next(node, other).
+                pred hasNext(node: Node) <->
+                    next(node, other).
 
-            pred hasNextToo(Node node) <->
-                next(node, _other).
-            """);
+                pred hasNextAgain(node: Node) <->
+                    next(node, _other).
+                """);
 
-        assertThat(parsedPackage.getIssues())
-                .extracting(issue -> {
-                    return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
-                })
-                .containsExactly("WARNING " + PatternValidator.SINGLETON_PATTERN_VARIABLE + "@18");
+        parsedPackage.assertNoValidationErrors();
+        parsedPackage.assertHasValidationIssue(PatternValidator.SINGLETON_PATTERN_VARIABLE, "'other'");
+        assertThat(parsedPackage.getIssues()).hasSize(1);
     }
 
     @Test
     void recursionOutsideATransitiveClosureIsAnError() {
         var parsedPackage = validate("""
-            pred reaches(Node source, Node target) <->
-                next(source, target)
-            ;
-                next(source, middle),
-                reaches(middle, target).
-            """);
+                pred reaches(source: Node, target: Node) <->
+                    next(source, target)
+                ;
+                    next(source, middle),
+                    reaches(middle, target).
+                """);
 
-        assertOnlyErrorsAre(parsedPackage, PatternValidator.RECURSIVE_PATTERN + "@21");
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.RECURSIVE_PATTERN + "@" + line(5));
     }
 
     @Test
     void symbolCalledWithTheWrongNumberOfArgumentsIsAnError() {
         var parsedPackage = validate("""
-            pred wrong(Node node) <->
-                next(node),
-                Node+(node, node).
-            """);
+                pred wrong(node: Node) <->
+                    next(node),
+                    Node(node, node),
+                    weight(node, _, _) > 1.
+                """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.PATTERN_ARITY_MISMATCH + "@18",
-                PatternValidator.PATTERN_ARITY_MISMATCH + "@19");
+                PatternValidator.PATTERN_ARITY_MISMATCH + "@" + line(2),
+                PatternValidator.PATTERN_ARITY_MISMATCH + "@" + line(3),
+                PatternValidator.PATTERN_ARITY_MISMATCH + "@" + line(4));
     }
 
     @Test
-    void dataTypeParameterValueCalledAsARelationAndNegatedAggregationAreRefused() {
+    void readingAVariableOrAPropertyIsAnIncorrectModality() {
         var parsedPackage = validate("""
-            pred heavy(Node node, int weight) <->
-                weight(node, weight),
-                count { !next(node, _) } > 1.
-            """);
+                pred visited(node: Node) <->
+                    visits(node) > 0.
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(2));
+    }
+
+    @Test
+    void aDataVariableTakesItsFeaturesTypeAndKeepsIt() {
+        var parsedPackage = validate("""
+                pred mixed(node: Node) <->
+                    weight(node, value),
+                    ratio(node, value).
+
+                pred mismatched(node: Node) <->
+                    color(node, value),
+                    value > 1.
+                """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.INVALID_PATTERN_SYMBOL + "@17",
-                PatternValidator.INVALID_PATTERN_TERM + "@18",
-                PatternValidator.INVALID_PATTERN_TERM + "@19");
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(3),
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(7));
     }
 
     @Test
-    void valuesFollowingTheRulesHaveNoIssue() {
+    void anInstanceUsedAsAValueAndNothingOutsideAnAbsenceTestAreRefused() {
         var parsedPackage = validate("""
-            pred heavy(Node node) <->
-                weight(node) * 2 > count { next(node, _) } + limit().
-
-            pred heaviest(Graph graph, Node node) <->
-                nodes(graph, node),
-                active(node),
-                weight(node) == max { nodes(graph, other) -> weight(other) }.
-
-            error pred unusedGraph(Graph graph) <->
-                graph(graph),
-                !nodes(graph, _).
-            """);
-
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void variableAsAValueMismatchedValuesAndAnAggregationWithoutItsValueAreRefused() {
-        var parsedPackage = validate("""
-            pred wrong(Node node, Node other) <->
-                next(node, other),
-                weight(node) > other,
-                active(node) < 1,
-                sum { next(node, _) } > 0,
-                max { next(node, _third) -> weight(_fourth) } > 0.
-            """);
+                pred strange(node: Node) <->
+                    next(node, other),
+                    other > 1,
+                    Node(_),
+                    count { next(node, _) } == nothing.
+                """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.INVALID_PATTERN_TERM + "@19",
-                PatternValidator.INVALID_PATTERN_TERM + "@20",
-                PatternValidator.INVALID_PATTERN_TERM + "@21",
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@22");
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(3),
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(5));
     }
 
     @Test
-    void functionsFollowingTheRulesHaveNoIssue() {
+    void aParameterOfAnyTypeAndAnAggregationOfAnAnyTypedFeatureAreRefused() {
         var parsedPackage = validate("""
-            int doubledWeight(Node node) = weight(node) * 2.
+                pred loose(node: Node, value: any) <->
+                    anything(node, value).
 
-            int heaviestWeight(Graph graph) =
-                nodes(graph, _) -> max { nodes(graph, node) -> weight(node) }.
-
-            bool heavy(Node node) = weight(node) > 3.
-
-            int rank(Node node) =
-                active(node) -> 1
-            ;
-                !active(node) -> 0.
-
-            pred heavyNode(Graph graph, Node node) <->
-                nodes(graph, node),
-                heavy(node),
-                doubledWeight(node) + rank(node) < heaviestWeight(graph).
-            """);
-
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void caseOfTheWrongTypeWithoutValueOrReadingAnUnboundVariableAndRecursionAreRefused() {
-        var parsedPackage = validate("""
-            int wrongType(Node node) = active(node).
-
-            int missingValue(Node node) =
-                active(node)
-            ;
-                !active(node) -> 0.
-
-            int unboundValue(Node node) =
-                active(node) -> weight(other).
-
-            int looping(Node node) = looping(node) + 1.
-            """);
+                pred total(graph: Graph) <->
+                    sum { nodes(graph, node) -> anything(node) } > 1.
+                """);
 
         assertOnlyErrorsAre(
                 parsedPackage,
-                PatternValidator.INVALID_PATTERN_TERM + "@17",
-                PatternValidator.INVALID_PATTERN_TERM + "@20",
-                PatternValidator.UNBOUND_PATTERN_VARIABLE + "@25",
-                PatternValidator.RECURSIVE_PATTERN + "@27");
+                PatternValidator.INVALID_PATTERN_SYMBOL + "@" + line(1),
+                PatternValidator.INVALID_PATTERN_TERM + "@" + line(5));
+    }
+
+    @Test
+    void classErrorPredicatesAndDerivedFeaturesNameTheirHolderSelf() {
+        var parsedPackage = validate("""
+                class Hub : Graph {
+                    derived refers heavyNodes: Node[0..*] <->
+                        nodes(self, heavyNodes),
+                        weight(heavyNodes) > 1.
+
+                    error pred tooHeavy(limit: int) <->
+                        weight(heavy, limit),
+                        heavyNodes(self, heavy),
+                        limit > 3.
+                }
+
+                pred outside(node: Node) <->
+                    next(self, node).
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, PatternValidator.UNBOUND_PATTERN_VARIABLE + "@" + line(13));
+    }
+
+    @Test
+    void aPatternDerivesADerivedFeatureOfInstancesWithoutSubsettingOrAnOpposite() {
+        var parsedPackage = validate("""
+                class Hub : Graph {
+                    refers firstNodes: Node[0..*] <->
+                        nodes(self, firstNodes).
+
+                    derived refers weights: int[0..*] <->
+                        nodes(self, node),
+                        weight(node, weights).
+
+                    derived refers subset: Node[0..*] subsets nodes <->
+                        nodes(self, subset).
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(2),
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(5),
+                PatternValidator.INVALID_DERIVED_FEATURE + "@" + line(9));
+    }
+
+    @Test
+    void aPatternCallIsACompileTimeBooleanOverCompileTimeArguments() {
+        var parsedPackage = validate("""
+                pred heavier(node: Node, limit: int) <->
+                    weight(node, limit),
+                    limit > 1.
+
+                class Walker {
+                    contains node: Node
+                    var limit: int := 0
+
+                    redefine tran {
+                        inline if (heavier(node, 2)) {
+                            assume(heavier(node, limit))
+                        }
+                    }
+                }
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(11));
+    }
+
+    @Test
+    void aMultiplicityReadsNoDerivedFeatureAndCallsNoPattern() {
+        var parsedPackage = validate("""
+                pred heavy(node: Node) <->
+                    weight(node) > 1.
+
+                class Hub : Graph {
+                    derived refers heavyNodes: Node[0..*] <->
+                        nodes(self, heavyNodes),
+                        heavy(heavyNodes).
+
+                    var slots: int[if heavy(self) then 1 else 2] := [0, ...]
+                }
+                """);
+
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .contains(PatternValidator.READ_BEFORE_PATTERNS + "@" + line(9));
+    }
+
+    private static int line(int lineOfPatterns) {
+        return FIRST_LINE + lineOfPatterns - 1;
     }
 
     private WrappedOxstsPackage validate(String patterns) {
-        var parsedPackage = parseHelper.parse(GRAPH + patterns, CheckMode.ALL);
+        var parsedPackage = parseHelper.parse(GRAPH + "\n" + patterns, CheckMode.ALL);
         parsedPackage.assertNoResourceErrors();
         return parsedPackage;
     }

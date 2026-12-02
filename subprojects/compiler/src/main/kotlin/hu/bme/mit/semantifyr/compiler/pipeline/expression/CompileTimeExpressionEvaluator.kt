@@ -9,10 +9,16 @@ package hu.bme.mit.semantifyr.compiler.pipeline.expression
 import com.google.inject.assistedinject.Assisted
 import com.google.inject.assistedinject.AssistedInject
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternResults
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.evaluationFailure
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EnumLiteralEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ElementValueEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
@@ -26,14 +32,18 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SelfReference
 import org.eclipse.emf.ecore.EObject
+import java.math.BigInteger
 
 class CompileTimeExpressionEvaluator @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
     private val compileTimeElementValueEvaluatorProvider: CompileTimeElementValueEvaluatorProvider,
+    private val patternResults: PatternResults,
+    private val patternTypes: PatternTypes,
 ) : ConstantExpressionEvaluator() {
 
     override fun getElementValueEvaluator(context: EObject): ElementValueEvaluator<ExpressionEvaluation> {
@@ -90,7 +100,37 @@ class CompileTimeExpressionEvaluator @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression): ExpressionEvaluation {
+        val pattern = (expression.primary as? ElementReference)?.element
+        if (pattern is PatternDeclaration) {
+            return BooleanEvaluation(patternResults.holds(pattern, patternArgumentsOf(pattern, expression), expression))
+        }
         evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
+    }
+
+    // an argument is the instance or the value a match holds in its column, an int one of a real column a real
+    private fun patternArgumentsOf(
+        pattern: PatternDeclaration,
+        call: CallSuffixExpression,
+    ): List<Any> {
+        return pattern.parameters.mapIndexed { index, parameter ->
+            val argument = OxstsUtils.getArgumentFor(call.arguments, parameter, index) ?: sourceError(call, "Pattern '${pattern.name}' is called without '${parameter.name}'")
+            val kind = patternTypes.parameterTypeOrNull(parameter)?.kind()
+            when (val evaluation = evaluate(argument.expression)) {
+                is InstanceEvaluation -> evaluation.instances.singleOrNull() ?: sourceError(argument, "The argument of '${parameter.name}' is not a single instance")
+                is IntegerEvaluation -> {
+                    if (kind == PatternTypes.Kind.REAL) {
+                        evaluation.value.toDouble()
+                    } else {
+                        BigInteger.valueOf(evaluation.value.toLong())
+                    }
+                }
+                is RealEvaluation -> evaluation.value
+                is BooleanEvaluation -> evaluation.value
+                is StringEvaluation -> evaluation.value
+                is EnumLiteralEvaluation -> evaluation.literal
+                else -> sourceError(argument, "The argument of '${parameter.name}' is neither an instance nor a value")
+            }
+        }
     }
 
     override fun visit(expression: IndexingSuffixExpression): ExpressionEvaluation {

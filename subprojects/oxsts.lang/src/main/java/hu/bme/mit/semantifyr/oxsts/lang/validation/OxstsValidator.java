@@ -515,12 +515,13 @@ public class OxstsValidator extends AbstractOxstsValidator {
     @Check
     public void checkDerivedFeatureHasOpposite(FeatureDeclaration featureDeclaration) {
         if (featureDeclaration.getKind() == FeatureKind.DERIVED
+                && featureDeclaration.getBodies().isEmpty()
                 && featureDeclaration.getOpposite() == null
                 && oppositeHandler.getOppositeFeature(featureDeclaration) == null) {
             acceptError(
-                    "A `derived refers` is computed from its opposite, and '"
+                    "A `derived refers` is computed from its opposite or its pattern, and '"
                             + featureDeclaration.getName()
-                            + "' has none; other derivations are not yet supported by the compiler.",
+                            + "' has neither.",
                     featureDeclaration,
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
@@ -536,7 +537,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
         String reason;
         if (superset.getKind() == FeatureKind.DERIVED) {
-            reason = "a `derived refers` holds the instances its opposite gives it";
+            reason = "a `derived refers` holds the instances its opposite or its pattern gives it";
         } else if (superset.getExpression() != null) {
             reason = "a bound feature holds the instances its expression gives it";
         } else {

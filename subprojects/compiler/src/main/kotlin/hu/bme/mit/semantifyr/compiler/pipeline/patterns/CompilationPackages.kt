@@ -26,8 +26,11 @@ class CompilationPackages @Inject constructor(
         return namedPackageFiles(casePackage)[packageName].orEmpty()
     }
 
-    // the case's package and every package it reaches through imports, the implicit one included
-    fun visiblePackageFiles(caseClass: ClassDeclaration): List<OxstsModelPackage> {
+    // the case's package, every package it reaches through imports, the implicit one included, and every package declaring a class an instance has
+    fun visiblePackageFiles(
+        caseClass: ClassDeclaration,
+        instanceClasses: Collection<ClassDeclaration>,
+    ): List<OxstsModelPackage> {
         val packageFiles = namedPackageFiles(EcoreUtil2.getContainerOfType(caseClass, OxstsModelPackage::class.java))
         val visited = LinkedHashSet<OxstsModelPackage>()
         val queue = ArrayDeque(casePackageFiles(caseClass))
@@ -38,6 +41,15 @@ class CompilationPackages @Inject constructor(
             }
             for (import in importCollector.getDirectImports(file.eResource())) {
                 queue += packageFiles[import.packageName].orEmpty()
+            }
+        }
+        for (instanceClass in instanceClasses) {
+            val declaringFile = EcoreUtil2.getContainerOfType(instanceClass, OxstsModelPackage::class.java)
+            val packageName = qualifiedNameProvider.getFullyQualifiedName(declaringFile)
+            if (packageName == null) {
+                visited += declaringFile
+            } else {
+                visited += packageFiles[packageName].orEmpty()
             }
         }
         return visited.toList()

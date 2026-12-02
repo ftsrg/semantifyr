@@ -388,7 +388,7 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                error  pred   cycle( Node node ,other )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 , weight(node)*2>max{next(node,other)->weight(other)}+(1) .
+                error  pred   cycle( node : Node ,other:Node )<->next ( node,other ) , ! next + ( other , node )  ;  node!=other,count{next(node,_)}>=2 , weight(node)*2>max{next(node,other)->weight(other)}+(-1) .
                 """, """
                 package test
 
@@ -397,42 +397,13 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                error pred cycle(Node node, other) <->
+                error pred cycle(node: Node, other: Node) <->
                     next(node, other),
                     !next+(other, node)
                 ;
                     node != other,
                     count { next(node, _) } >= 2,
-                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (1).
-                """);
-    }
-
-    @Test
-    void functionIsWrittenAsRefineryWritesIt() {
-        assertFormatted("""
-                package test
-
-                class Node {
-                    refers weight: int = 0
-                }
-
-                int  doubled( Node node )=weight(node)*2 .
-
-                int  classified( Node node )=weight(node)>2->1;weight(node)<=2->0 .
-                """, """
-                package test
-
-                class Node {
-                    refers weight: int = 0
-                }
-
-                int doubled(Node node) =
-                    weight(node) * 2.
-
-                int classified(Node node) =
-                    weight(node) > 2 -> 1
-                ;
-                    weight(node) <= 2 -> 0.
+                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (-1).
                 """);
     }
 
@@ -446,15 +417,42 @@ public class ParsedTextFormatterTest {
                     refers weight: int = 0
                 }
 
-                pred linked(Node source, Node target) <->
+                pred linked(source: Node, target: Node) <->
                     next(source, target).
 
-                pred unlinked(Node source, Node target) <->
+                pred unlinked(source: Node, target: Node) <->
                     !linked(source, target),
                     source == target
                 ;
                     Node::next+(target, source),
                     count { next(target, _) } - 1 > sum { next(source, other) -> weight(other) * 2 }.
+                """);
+    }
+
+    @Test
+    void classMembersDerivedByPatternsAreWrittenAsPatterns() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers label: string = "x"
+                    derived refers successors: Node[0..*]<->next(self,successors);next(successors,self) .
+                    error   pred  unlabelled( )<->label(self)==nothing .
+                }
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers label: string = "x"
+                    derived refers successors: Node[0..*] <->
+                        next(self, successors)
+                    ;
+                        next(successors, self).
+                    error pred unlabelled() <->
+                        label(self) == nothing.
+                }
                 """);
     }
 

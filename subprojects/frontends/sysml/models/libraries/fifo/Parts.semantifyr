@@ -86,7 +86,7 @@ class Part {
 }
 
 // the initialization and the step perform exhibitState as one state
-error pred severalExhibitedStates(Part part) <->
+error pred severalExhibitedStates(part: Part) <->
     count { exhibitState(part, _) } > 1.
 
 class Flow {

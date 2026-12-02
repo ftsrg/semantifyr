@@ -146,16 +146,13 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
     }
 
     protected IScope calculatePatternSymbolScope(EObject context, EReference reference) {
-        EObject pattern = EcoreUtil2.getContainerOfType(context, PatternDeclaration.class);
-        if (pattern == null) {
-            pattern = EcoreUtil2.getContainerOfType(context, PatternFunctionDeclaration.class);
-        }
-        if (pattern == null) {
+        var definition = EcoreUtil2.getContainerOfType(context, PatternDefinition.class);
+        if (definition == null) {
             return IScope.NULLSCOPE;
         }
-        // the parameters of a pattern or a function are variables, not symbols
-        var outerScope = super.getScope(pattern.eContainer(), reference);
-        var modelPackage = EcoreUtil2.getContainerOfType(pattern, OxstsModelPackage.class);
+        // the parameters of a pattern are variables, not symbols, and a derived feature's body sees its class, not its type
+        var outerScope = super.getScope(definition.eContainer(), reference);
+        var modelPackage = EcoreUtil2.getContainerOfType(definition, OxstsModelPackage.class);
         return new PatternSymbolScope(outerScope, context, domainMemberCollectionProvider, () -> {
             return cache.get(
                     Tuples.create(VISIBLE_FEATURES_KEY, modelPackage),
@@ -164,11 +161,11 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         });
     }
 
-    // the features declared in the classes the package names by simple name, a redefinition keeping its feature's name
-    protected Map<String, List<FeatureDeclaration>> computeVisibleFeatures(
+    // the features and variables declared in the classes the package names by simple name, a redefinition keeping its feature's name, a variable named to refuse its modality
+    protected Map<String, List<Declaration>> computeVisibleFeatures(
             OxstsModelPackage modelPackage, EReference reference) {
         var packageScope = ((OxstsLocalScopeProvider) getDelegate()).getUnrecordedPackageScope(modelPackage, reference);
-        var features = new LinkedHashMap<String, List<FeatureDeclaration>>();
+        var features = new LinkedHashMap<String, List<Declaration>>();
         for (var description : packageScope.getAllElements()) {
             if (description.getName().getSegmentCount() != 1
                     || !OxstsPackage.Literals.CLASS_DECLARATION.isSuperTypeOf(description.getEClass())) {
@@ -179,10 +176,11 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
                 continue;
             }
             for (var member : classDeclaration.getMembers()) {
-                if (member instanceof FeatureDeclaration feature && !feature.isRedefine()) {
-                    var candidates = features.computeIfAbsent(NamingUtil.getName(feature), name -> new ArrayList<>());
-                    if (!candidates.contains(feature)) {
-                        candidates.add(feature);
+                var unredefined = member instanceof FeatureDeclaration feature && !feature.isRedefine();
+                if (unredefined || member instanceof VariableDeclaration) {
+                    var candidates = features.computeIfAbsent(NamingUtil.getName(member), name -> new ArrayList<>());
+                    if (!candidates.contains(member)) {
+                        candidates.add(member);
                     }
                 }
             }

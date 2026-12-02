@@ -15,18 +15,15 @@ class State {
     contains outgoing: Transition[0..*]
 }
 
-pred enabledOutgoing(State state, Transition transition) <->
+pred enabledOutgoing(state: State, transition: Transition) <->
     outgoing(state, transition),
     enabled(transition).
 
-int highestEnabledPriority(State state) =
-    enabledOutgoing(state, _) -> max { enabledOutgoing(state, other) -> priority(other) }.
-
-pred highestPriority(State state, Transition transition) <->
+pred highestPriority(state: State, transition: Transition) <->
     enabledOutgoing(state, transition),
-    priority(transition) == highestEnabledPriority(state).
+    priority(transition) == max { enabledOutgoing(state, other) -> priority(other) }.
 
-error pred ambiguousPriority(State state) <->
+error pred ambiguousPriority(state: State) <->
     highestPriority(state, first),
     highestPriority(state, second),
     first != second.

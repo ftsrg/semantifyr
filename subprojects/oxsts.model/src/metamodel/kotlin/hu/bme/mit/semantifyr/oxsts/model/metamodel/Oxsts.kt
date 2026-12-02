@@ -58,7 +58,7 @@ object Oxsts : MetaPackage(
         val branches by contains(ONE_OR_MORE) { SequenceOperation }
     }
 
-    object FeatureDeclaration : MetaClass(DomainDeclaration, Namespace, RedefinableDeclaration) {
+    object FeatureDeclaration : MetaClass(DomainDeclaration, Namespace, RedefinableDeclaration, PatternDefinition) {
         val superset by refers { FeatureDeclaration }
         val opposite by refers { FeatureDeclaration }
         val expression by contains { Expression }
@@ -152,19 +152,12 @@ object Oxsts : MetaPackage(
         val importedPackage by refers(ONE) { OxstsModelPackage }
     }
 
-    object PatternDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration) {
+    object PatternDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration, PatternDefinition) {
         val error by attribute(EBoolean, ONE, default = false)
-        val bodies by contains(ONE_OR_MORE) { Conjunction }
     }
 
-    object PatternFunctionDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration) {
-        val returnType by refers(ONE) { DomainDeclaration }
-        val cases by contains(ONE_OR_MORE) { PatternCase }
-    }
-
-    object PatternCase : MetaClass(Element) {
-        val condition by contains(ONE) { Conjunction }
-        val value by contains { PatternExpression }
+    object PatternDefinition : AbstractMetaClass(Element) {
+        val bodies by contains(MANY) { Conjunction }
     }
 
     object Conjunction : MetaClass(Element) {
@@ -192,6 +185,11 @@ object Oxsts : MetaPackage(
         val right by contains(ONE) { PatternExpression }
     }
 
+    object PatternUnary : MetaClass(PatternExpression) {
+        val op by attribute(UnaryOp, ONE)
+        val body by contains(ONE) { PatternExpression }
+    }
+
     object PatternAggregation : MetaClass(PatternExpression) {
         val aggregator by attribute(PatternAggregator, ONE)
         val atom by contains(ONE) { PatternAtom }
@@ -209,7 +207,7 @@ object Oxsts : MetaPackage(
     }
 
     object PatternConstant : MetaClass(PatternExpression) {
-        val value by attribute(EInt, ONE)
+        val value by contains(ONE) { Expression }
     }
 
     object PatternVariable : MetaClass(PatternExpression) {

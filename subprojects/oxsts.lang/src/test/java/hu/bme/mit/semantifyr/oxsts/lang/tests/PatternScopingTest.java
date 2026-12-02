@@ -47,7 +47,7 @@ public class PatternScopingTest {
                 redefine refers initial: State = red
             }
 
-            pred reaches(State source, State target) <->
+            pred reaches(source: State, target: State) <->
                 next+(source, target).
             """;
 
@@ -69,7 +69,7 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred member(Statechart chart, State state) <->
+            pred member(chart: Statechart, state: State) <->
                 Statechart::states(chart, state).
             """));
 
@@ -87,7 +87,7 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred initialState(Statechart chart, State state) <->
+            pred initialState(chart: Statechart, state: State) <->
                 initial(chart, state).
             """));
 
@@ -105,7 +105,7 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred lightState(TrafficLight light, State state) <->
+            pred lightState(light: TrafficLight, state: State) <->
                 TrafficLight::states(light, state).
             """));
 
@@ -123,7 +123,7 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred cycle(State state) <->
+            pred cycle(state: State) <->
                 reaches(state, state).
             """));
 
@@ -144,10 +144,10 @@ public class PatternScopingTest {
                 refers Mode: Machine[0..1]
             }
 
-            pred mode(Mode mode) <->
+            pred mode(mode: Mode) <->
                 Mode(mode).
 
-            pred linked(Machine machine, Machine other) <->
+            pred linked(machine: Machine, other: Machine) <->
                 Machine::Mode(machine, other).
             """));
 
@@ -169,7 +169,7 @@ public class PatternScopingTest {
 
             import example::statecharts
 
-            pred hasStates(Statechart states) <->
+            pred hasStates(states: Statechart) <->
                 states(states, _).
             """));
 
@@ -192,7 +192,7 @@ public class PatternScopingTest {
                 refers next: Queue[0..1]
             }
 
-            pred following(Task task, Task other) <->
+            pred following(task: Task, other: Task) <->
                 next(task, other).
             """));
 

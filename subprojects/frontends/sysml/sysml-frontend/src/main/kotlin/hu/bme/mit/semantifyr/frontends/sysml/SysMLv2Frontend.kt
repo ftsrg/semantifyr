@@ -10,6 +10,7 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternViolationException
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
@@ -97,7 +98,11 @@ class SysMLv2Frontend private constructor(
     ): SysMLv2VerificationResult {
         val verifier = buildVerifier(sysmlConfiguration.outputDirectory)
         logger.info { "Verifying SysMLv2 case '${case.qualifiedName}' (variant=${variant.name})" }
-        val outcome = verifier.verify(case, progress)
+        val outcome = try {
+            verifier.verify(case, progress)
+        } catch (exception: PatternViolationException) {
+            throw SysMLElementLocations(sysmlConfiguration.sourcePath, nameMapPath(compiledOxstsPath)).relocate(exception)
+        }
         logger.info { "SysMLv2 case '${case.qualifiedName}' -> ${outcome.report.result.verdict}" }
         if (outcome.report.trace == null) {
             return SysMLv2VerificationResult(outcome, null)

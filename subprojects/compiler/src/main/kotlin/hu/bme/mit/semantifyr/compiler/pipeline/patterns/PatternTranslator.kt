@@ -6,15 +6,22 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternValueTypes
-import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauses
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.Kind
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.PatternType
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralBoolean
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic
@@ -22,10 +29,14 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternFunctionDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp
+import org.eclipse.xtext.EcoreUtil2
 import tools.refinery.logic.Constraint
+import tools.refinery.logic.dnf.AnyQuery
 import tools.refinery.logic.dnf.Dnf
 import tools.refinery.logic.dnf.FunctionalQuery
 import tools.refinery.logic.dnf.Query
@@ -34,433 +45,703 @@ import tools.refinery.logic.literal.CallPolarity
 import tools.refinery.logic.literal.Literal
 import tools.refinery.logic.literal.Literals
 import tools.refinery.logic.term.Aggregator
+import tools.refinery.logic.term.ConstantTerm
+import tools.refinery.logic.term.DataVariable
+import tools.refinery.logic.term.ExtremeValueAggregator
 import tools.refinery.logic.term.NodeVariable
 import tools.refinery.logic.term.Term
 import tools.refinery.logic.term.Variable
-import tools.refinery.logic.term.bool.BoolTerms
 import tools.refinery.logic.term.comparable.EqTerm
+import tools.refinery.logic.term.comparable.GreaterEqTerm
+import tools.refinery.logic.term.comparable.GreaterTerm
+import tools.refinery.logic.term.comparable.LessEqTerm
+import tools.refinery.logic.term.comparable.LessTerm
 import tools.refinery.logic.term.comparable.NotEqTerm
-import tools.refinery.logic.term.int_.IntTerms
 import tools.refinery.logic.term.real.RealTerms
+import java.math.BigInteger
 
-// the clauses translate the same wherever they are declared: a pattern names its parameters, another declaration may supply them
+// a definition becomes one Dnf, a clause one Dnf clause per kind of value its `any`-typed reads may hold
 class PatternTranslator(
     private val symbols: InstanceModelSymbols,
+    private val patternTypes: PatternTypes,
+    private val patternClauses: PatternClauses,
 ) {
 
-    private class QueryParameter(
-        val name: String,
-        val type: ClassDeclaration?,
+    // a division check matches where the clause of the division holds and its divisor is zero
+    class DivisionCheck(
+        val division: PatternArithmetic,
+        val query: RelationalQuery,
     )
 
-    // a value inside a term, of one of the kinds a data feature holds
+    // the matches of a definition: its instance columns, and the data values of each as rows
+    class Enumeration(
+        val parameters: List<PatternTypes.Parameter>,
+        val nodeQuery: RelationalQuery?,
+        val rowQuery: FunctionalQuery<PatternRows>?,
+    )
+
     private class TypedTerm(
         val term: Term<*>,
-        val kind: PatternValueTypes.Kind,
+        val kind: Kind,
     )
 
-    // a function is the query of its value, and the query of the arguments its cases give several values for
-    private class TranslatedFunction(
-        val value: FunctionalQuery<Any>,
-        val conflicts: RelationalQuery,
-        val kind: PatternValueTypes.Kind,
+    private class DivisionSite(
+        val division: PatternArithmetic,
+        val checkLiterals: List<Literal>,
     )
 
-    private val queries = LinkedHashMap<PatternDeclaration, RelationalQuery>()
-    private val functions = LinkedHashMap<PatternFunctionDeclaration, TranslatedFunction>()
-    private val truths = LinkedHashMap<PatternFunctionDeclaration, RelationalQuery>()
-    private val inProgress = mutableSetOf<ParametricDeclaration>()
-    private val transitiveClosures = LinkedHashMap<Constraint, RelationalQuery>()
+    private class IllTypedVariant : RuntimeException()
 
-    val translatedQueries: Collection<RelationalQuery>
-        get() = queries.values + transitiveClosures.values + truths.values + translatedFunctionConflicts.values
+    private val dnfs = LinkedHashMap<PatternDefinition, Dnf>()
+    private val inProgress = mutableSetOf<PatternDefinition>()
+    private val closures = LinkedHashMap<Constraint, RelationalQuery>()
+    private val divisionClauses = LinkedHashMap<PatternArithmetic, MutableList<List<Literal>>>()
+    private val enumerations = LinkedHashMap<PatternDefinition, Enumeration>()
+    private var helperIndex = 0
 
-    val translatedPatterns: Map<PatternDeclaration, RelationalQuery>
-        get() = queries
-
-    val translatedFunctionConflicts: Map<PatternFunctionDeclaration, RelationalQuery>
-        get() = functions.mapValues {
-            it.value.conflicts
+    // read once every definition is translated, so the queries registered are the queries read
+    val divisionChecks: List<DivisionCheck> by lazy {
+        divisionClauses.map { (division, clauses) ->
+            val builder = Query.builder("division#${helperIndex++}")
+            for (clause in clauses) {
+                builder.clause(clause)
+            }
+            DivisionCheck(division, builder.build())
         }
-
-    fun translate(pattern: PatternDeclaration): RelationalQuery {
-        val translated = queries[pattern]
-        if (translated != null) {
-            return translated
-        }
-        if (!inProgress.add(pattern)) {
-            error("Pattern '${pattern.name}' calls itself")
-        }
-
-        val parameters = pattern.parameters.map {
-            QueryParameter(it.name, it.typeSpecification?.domain as ClassDeclaration?)
-        }
-        val query = translate(pattern.name, parameters, pattern.bodies)
-
-        inProgress -= pattern
-        queries[pattern] = query
-        return query
     }
 
-    // Refinery joins the values of the cases that hold and meets them: one agreed value is the function's, several are an error
-    private fun translate(function: PatternFunctionDeclaration): TranslatedFunction {
-        val translated = functions[function]
-        if (translated != null) {
-            return translated
-        }
-        if (!inProgress.add(function)) {
-            error("Function '${function.name}' calls itself")
+    val queries: List<AnyQuery>
+        get() = enumerations.values.flatMap {
+            listOfNotNull(it.nodeQuery, it.rowQuery)
+        } + closures.values + divisionChecks.map {
+            it.query
         }
 
-        val kind = symbols.kindOf(function.returnType)
-
-        @Suppress("UNCHECKED_CAST")
-        val valueClass = InstanceModelSymbols.valueClassOf(kind) as Class<Any>
-        val parameters = function.parameters.map {
-            QueryParameter(it.name, it.typeSpecification?.domain as ClassDeclaration?)
-        }
-        val parameterVariables = parameters.associate {
-            it.name to Variable.of(it.name)
-        }
-        val arguments = parameterVariables.values.toList()
-        val caseValue = Variable.of("value", valueClass)
-        val valuesBuilder = Dnf.builder("${function.name}#values").parameters(arguments + caseValue)
-        for (patternCase in function.cases) {
-            val variables = parameterVariables.toMutableMap()
-            val literals = typeLiterals(parameters, variables)
-            val value = if (patternCase.value == null) {
-                patternCase.condition.literals.single()
+    fun enumerate(definition: PatternDefinition): Enumeration {
+        return enumerations.getOrPut(definition) {
+            val dnf = dnfOf(definition)
+            val parameters = patternTypes.parametersOf(definition)
+            if (parameters.all { it.type().isNode }) {
+                Enumeration(parameters, dnf.asRelation(), null)
             } else {
-                for (literal in patternCase.condition.literals) {
-                    literals += translateLiteral(literal, variables, literals)
+                Enumeration(parameters, null, rowsOf(definition, dnf, parameters))
+            }
+        }
+    }
+
+    // the data columns of a definition's matches, collected per tuple of its instance columns
+    private fun rowsOf(
+        definition: PatternDefinition,
+        dnf: Dnf,
+        parameters: List<PatternTypes.Parameter>,
+    ): FunctionalQuery<PatternRows> {
+        val arguments = parameters.map {
+            variableOfType(it.name, it.type())
+        }
+        val nodes = arguments.filterIsInstance<NodeVariable>()
+        var row: Term<PatternRow>? = null
+        for (argument in arguments) {
+            if (argument is DataVariable<*>) {
+                @Suppress("UNCHECKED_CAST")
+                val value = argument as DataVariable<Any>
+                row = if (row == null) {
+                    RowStartTerm(value.type, value)
+                } else {
+                    RowAppendTerm(value.type, row, value)
                 }
-                patternCase.value
             }
-            val term = translateTerm(value, variables, literals)
-            literals += caseValue.assign(coerce(term, kind))
-            valuesBuilder.clause(literals)
         }
-        val values = valuesBuilder.build()
-
-        val output = Variable.of("output", valueClass)
-        val valueQuery = Query.builder(function.name)
-            .parameters(arguments)
-            .output(output)
+        val rowVariable = Variable.of("row", PatternRow::class.java)
+        val rowDnf = Dnf.builder("${nameOf(definition)}#row")
+            .parameters(nodes + rowVariable)
+            .clause(dnf.call(CallPolarity.POSITIVE, arguments), rowVariable.assign(row!!))
+            .build()
+        val rows = Variable.of("rows", PatternRows::class.java)
+        val aggregated = Variable.of("aggregated", PatternRow::class.java)
+        return Query.builder("${nameOf(definition)}#rows")
+            .parameters(nodes)
+            .output(rows)
             .clause(
-                values.call(CallPolarity.POSITIVE, arguments + output),
-                Literals.check(IntTerms.eq(values.count(arguments + Variable.of(valueClass)), IntTerms.constant(1))),
+                rowDnf.call(CallPolarity.POSITIVE, nodes + Variable.of("present", PatternRow::class.java)),
+                rows.assign(rowDnf.aggregateBy(aggregated, RowCollector, nodes + aggregated)),
             )
             .build()
-        val conflicts = Query.builder("${function.name}#conflicts")
-            .parameters(arguments)
-            .clause(
-                values.call(CallPolarity.POSITIVE, arguments + Variable.of(valueClass)),
-                Literals.check(IntTerms.greater(values.count(arguments + Variable.of(valueClass)), IntTerms.constant(1))),
-            )
-            .build()
-
-        inProgress -= function
-        return TranslatedFunction(valueQuery, conflicts, kind).also {
-            functions[function] = it
-        }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun coerce(
-        term: TypedTerm,
-        kind: PatternValueTypes.Kind,
-    ): Term<Any> {
-        if (kind == PatternValueTypes.Kind.REAL) {
-            return asReal(term) as Term<Any>
+    fun dnfOf(definition: PatternDefinition): Dnf {
+        dnfs[definition]?.let {
+            return it
         }
-        return term.term as Term<Any>
-    }
-
-    private fun typeLiterals(
-        parameters: List<QueryParameter>,
-        variables: Map<String, NodeVariable>,
-    ): MutableList<Literal> {
-        val literals = mutableListOf<Literal>()
+        if (!inProgress.add(definition)) {
+            error("Pattern '${nameOf(definition)}' calls itself")
+        }
+        val parameters = patternTypes.parametersOf(definition)
+        val parameterVariables = LinkedHashMap<String, Variable>()
         for (parameter in parameters) {
-            if (parameter.type != null) {
-                literals += symbols.relationViewOf(parameter.type).call(variables.getValue(parameter.name))
+            parameterVariables[parameter.name()] = variableOfType(parameter.name(), parameter.type())
+        }
+        val builder = Dnf.builder(nameOf(definition)).parameters(parameterVariables.values.toList())
+        for (clause in definition.bodies) {
+            for (variant in variantsOf(clause)) {
+                val literals = try {
+                    translateClause(definition, clause, variant, parameters, parameterVariables)
+                } catch (_: IllTypedVariant) {
+                    continue
+                }
+                builder.clause(literals)
             }
         }
-        return literals
+        inProgress -= definition
+        return builder.build().also {
+            dnfs[definition] = it
+        }
     }
 
-    private fun translate(
+    private fun nameOf(definition: PatternDefinition): String {
+        val named = definition as NamedElement
+        val owner = named.eContainer() as? ClassDeclaration ?: return named.name
+        return "${owner.name}::${named.name}"
+    }
+
+    private fun variableOfType(
         name: String,
-        parameters: List<QueryParameter>,
-        clauses: List<Conjunction>,
-    ): RelationalQuery {
-        val parameterVariables = parameters.associate {
-            it.name to Variable.of(it.name)
+        type: PatternType,
+    ): Variable {
+        if (type.isNode) {
+            return Variable.of(name)
         }
-        val builder = Query.builder(name).parameters(parameterVariables.values.toList())
-        for (clause in clauses) {
-            val variables = parameterVariables.toMutableMap()
-            val literals = typeLiterals(parameters, variables)
-            for (literal in clause.literals) {
-                literals += translateLiteral(literal, variables, literals)
-            }
-            builder.clause(literals)
-        }
-        return builder.build()
+        return Variable.of(name, InstanceModelSymbols.valueClassOf(type.kind()))
     }
 
-    // a term may add the calls that read its data features to the clause's literals
+    // the reads of `any`-typed features that bind or compute a value, each of which holds one concrete kind per variant
+    private fun anyReadsOf(clause: Conjunction): List<PatternAtom> {
+        return EcoreUtil2.getAllContentsOfType(clause, PatternAtom::class.java).filter { atom ->
+            val feature = atom.symbol as? FeatureDeclaration ?: return@filter false
+            if (patternTypes.valueTypeOrNull(feature)?.kind() != Kind.ANY) {
+                return@filter false
+            }
+            val absence = (atom.eContainer() as? PatternComparison)?.let {
+                PatternClauses.absenceTestOrNull(it)
+            }
+            if (absence != null) {
+                return@filter (atom.eContainer() as PatternComparison).op == ComparisonOp.NOT_EQ
+            }
+            if (PatternClauses.isTerm(atom)) {
+                return@filter true
+            }
+            !atom.isNegated && atom.arguments.size == patternTypes.holderTypes(feature).size + 1
+        }
+    }
+
+    private fun variantsOf(clause: Conjunction): List<Map<PatternAtom, Kind>> {
+        var variants = listOf(emptyMap<PatternAtom, Kind>())
+        for (read in anyReadsOf(clause)) {
+            variants = variants.flatMap { variant ->
+                InstanceModelSymbols.concreteKinds.map {
+                    variant + (read to it)
+                }
+            }
+        }
+        return variants
+    }
+
+    private inner class ClauseContext(
+        val analysis: PatternClauses.Analysis,
+        val variant: Map<PatternAtom, Kind>,
+        val variables: MutableMap<String, Variable>,
+    ) {
+
+        // a variable bound by an `any`-typed read holds that read's kind in the variant
+        private val variantKinds: Map<String, Kind> = buildMap {
+            for ((atom, kind) in variant) {
+                if (!PatternClauses.isTerm(atom) && atom.eContainer() !is PatternComparison) {
+                    val name = atom.arguments.last().variable
+                    if (name != PatternClauses.ANONYMOUS) {
+                        val known = get(name)
+                        if (known != null && known != kind) {
+                            throw IllTypedVariant()
+                        }
+                        put(name, kind)
+                    }
+                }
+            }
+        }
+
+        fun variableOf(
+            argument: PatternVariable,
+            column: PatternType?,
+        ): Variable {
+            val name = argument.variable
+            if (name == PatternClauses.ANONYMOUS) {
+                return freshOf(name, column?.kind() ?: Kind.NODE)
+            }
+            return variables.getOrPut(name) {
+                freshOf(name, kindOf(name, column))
+            }
+        }
+
+        fun kindOf(
+            name: String,
+            column: PatternType?,
+        ): Kind {
+            val kind = variantKinds[name] ?: analysis.types()[name]?.kind() ?: column?.kind() ?: Kind.NODE
+            if (kind == Kind.ANY) {
+                return column?.kind()?.takeIf {
+                    it != Kind.ANY
+                } ?: throw IllTypedVariant()
+            }
+            return kind
+        }
+
+        fun freshOf(
+            name: String,
+            kind: Kind,
+        ): Variable {
+            if (kind == Kind.NODE) {
+                return Variable.of(name)
+            }
+            return Variable.of(name, InstanceModelSymbols.valueClassOf(kind))
+        }
+
+    }
+
+    private fun translateClause(
+        definition: PatternDefinition,
+        clause: Conjunction,
+        variant: Map<PatternAtom, Kind>,
+        parameters: List<PatternTypes.Parameter>,
+        parameterVariables: Map<String, Variable>,
+    ): List<Literal> {
+        val context = ClauseContext(patternClauses.analyze(clause), variant, LinkedHashMap(parameterVariables))
+        val typeLiterals = mutableListOf<Literal>()
+        for (parameter in parameters) {
+            val domain = parameter.type().domain()
+            if (parameter.type().isNode && domain is ClassDeclaration) {
+                typeLiterals += symbols.relationViewOf(domain).call(parameterVariables.getValue(parameter.name()))
+            }
+        }
+        val groups = mutableListOf<List<Literal>>()
+        val sites = mutableListOf<Pair<Int, DivisionSite>>()
+        for (literal in clause.literals) {
+            val literalSites = mutableListOf<DivisionSite>()
+            groups += translateLiteral(literal, context, literalSites)
+            for (site in literalSites) {
+                sites += groups.lastIndex to site
+            }
+        }
+        for ((index, site) in sites) {
+            val others = groups.filterIndexed { groupIndex, _ ->
+                groupIndex != index
+            }.flatten()
+            divisionClauses.getOrPut(site.division) {
+                mutableListOf()
+            } += typeLiterals + others + site.checkLiterals
+        }
+        return typeLiterals + groups.flatten()
+    }
+
     private fun translateLiteral(
         literal: PatternExpression,
-        variables: MutableMap<String, NodeVariable>,
-        literals: MutableList<Literal>,
-    ): Literal {
+        context: ClauseContext,
+        sites: MutableList<DivisionSite>,
+    ): List<Literal> {
         return when (literal) {
-            is PatternAtom -> translateAtom(literal, variables)
-            is PatternComparison -> translateComparison(literal, variables, literals)
+            is PatternAtom -> callsOf(literal, context)
+            is PatternComparison -> translateComparison(literal, context, sites)
             else -> error("A pattern literal is a call or a comparison, not ${literal.eClass().name}")
         }
     }
 
-    private fun translateAtom(
+    private fun argumentsOf(
         atom: PatternAtom,
-        variables: MutableMap<String, NodeVariable>,
-    ): Literal {
-        val constraint = relationOf(atom.symbol)
-        val arguments = atom.arguments.map {
-            variableOf(it, variables)
+        context: ClauseContext,
+    ): List<Variable> {
+        val columns = patternClauses.columnsOrNull(atom)
+        return atom.arguments.mapIndexed { index, argument ->
+            val column = columns?.getOrNull(index)
+            val kind = context.variant[atom]
+            if (kind != null && index == atom.arguments.lastIndex && !PatternClauses.isTerm(atom)) {
+                context.variableOf(argument, PatternType(kind, null))
+            } else {
+                context.variableOf(argument, column)
+            }
         }
+    }
 
-        if (atom.isTransitiveClosure && atom.isNegated) {
-            // Refinery cannot negate a transitive call, so the closure becomes a query of its own
-            return transitiveClosureOf(constraint).call(CallPolarity.NEGATIVE, arguments)
+    // a relation call; a negated read of an `any`-typed feature fails for every kind its value may hold
+    private fun callsOf(
+        atom: PatternAtom,
+        context: ClauseContext,
+    ): List<Literal> {
+        val symbol = atom.symbol
+        if (symbol is FeatureDeclaration
+            && atom.isNegated
+            && context.variant[atom] == null
+            && patternTypes.valueTypeOrNull(symbol)?.kind() == Kind.ANY
+            && !patternTypes.isTruthLiteral(symbol, atom.arguments.size)
+        ) {
+            val holder = atom.arguments.dropLast(1).mapIndexed { index, argument ->
+                context.variableOf(argument, patternTypes.holderTypes(symbol)[index])
+            }
+            val value = atom.arguments.last()
+            val kinds = if (value.variable == PatternClauses.ANONYMOUS) {
+                InstanceModelSymbols.concreteKinds
+            } else {
+                listOf(context.kindOf(value.variable, null))
+            }
+            return kinds.map {
+                symbols.functionViewOf(symbol, it).call(CallPolarity.NEGATIVE, holder + context.variableOf(value, PatternType(it, null)))
+            }
         }
-        if (atom.isTransitiveClosure) {
-            return constraint.call(CallPolarity.TRANSITIVE, arguments)
+        val constraint = relationOf(atom, context)
+        val arguments = argumentsOf(atom, context)
+        val literal = when {
+            atom.isTransitiveClosure && atom.isNegated -> transitiveClosureOf(constraint).dnf.call(CallPolarity.NEGATIVE, arguments)
+            atom.isTransitiveClosure -> constraint.call(CallPolarity.TRANSITIVE, arguments)
+            atom.isNegated -> constraint.call(CallPolarity.NEGATIVE, arguments)
+            else -> constraint.call(CallPolarity.POSITIVE, arguments)
         }
-        if (atom.isNegated) {
-            return constraint.call(CallPolarity.NEGATIVE, arguments)
+        return listOf(literal)
+    }
+
+    private fun relationOf(
+        atom: PatternAtom,
+        context: ClauseContext,
+    ): Constraint {
+        return when (val symbol = atom.symbol) {
+            is PatternDeclaration -> dnfOf(symbol)
+            is ClassDeclaration -> symbols.relationViewOf(symbol)
+            is FeatureDeclaration -> {
+                if (symbol.bodies.isNotEmpty()) {
+                    dnfOf(symbol)
+                } else if (patternTypes.isTruthLiteral(symbol, atom.arguments.size)) {
+                    symbols.truthViewOf(symbol)
+                } else if (patternTypes.isDataFeature(symbol)) {
+                    symbols.functionViewOf(symbol, context.variant[atom] ?: declaredKindOf(symbol))
+                } else {
+                    symbols.relationViewOf(symbol)
+                }
+            }
+            else -> error("A pattern calls a class, a feature, or a pattern, not '${symbol.name}'")
         }
-        return constraint.call(CallPolarity.POSITIVE, arguments)
+    }
+
+    private fun declaredKindOf(feature: FeatureDeclaration): Kind {
+        return patternTypes.valueTypeOrNull(feature)?.kind() ?: error("Feature '${feature.name}' holds no value a pattern reads")
     }
 
     private fun translateComparison(
         comparison: PatternComparison,
-        variables: MutableMap<String, NodeVariable>,
-        literals: MutableList<Literal>,
-    ): Literal {
+        context: ClauseContext,
+        sites: MutableList<DivisionSite>,
+    ): List<Literal> {
+        val absence = PatternClauses.absenceTestOrNull(comparison)
+        if (absence != null) {
+            return absenceTestOf(absence, comparison.op == ComparisonOp.EQ, context)
+        }
         val left = comparison.left
         val right = comparison.right
-        if (left is PatternVariable && right is PatternVariable) {
-            return compareInstances(comparison.op, variableOf(left, variables), variableOf(right, variables))
+        if (left is PatternVariable && right is PatternVariable && context.kindOf(left.variable, null) == Kind.NODE) {
+            val leftNode = context.variableOf(left, null) as NodeVariable
+            val rightNode = context.variableOf(right, null) as NodeVariable
+            return when (comparison.op) {
+                ComparisonOp.EQ -> listOf(leftNode.isEquivalent(rightNode))
+                ComparisonOp.NOT_EQ -> listOf(leftNode.notEquivalent(rightNode))
+                else -> error("Instances are compared with '==' and '!=' only")
+            }
         }
-        val leftTerm = translateTerm(left, variables, literals)
-        val rightTerm = translateTerm(right, variables, literals)
-        return Literals.check(compareValues(comparison.op, leftTerm, rightTerm))
+        val literals = mutableListOf<Literal>()
+        val assigned = context.analysis.assignments()[comparison]
+        if (assigned != null) {
+            val value = if (assigned === left) {
+                right
+            } else {
+                left
+            }
+            val term = translateTerm(value, context, literals, sites)
+            val kind = context.kindOf(assigned.variable, PatternType(term.kind, null))
+            @Suppress("UNCHECKED_CAST")
+            val variable = context.variableOf(assigned, PatternType(kind, null)) as DataVariable<Any>
+            @Suppress("UNCHECKED_CAST")
+            literals += variable.assign(coerce(term, kind) as Term<Any>)
+            return literals
+        }
+        val leftTerm = translateTerm(left, context, literals, sites)
+        val rightTerm = translateTerm(right, context, literals, sites)
+        literals += Literals.check(compare(comparison.op, leftTerm, rightTerm))
+        return literals
     }
 
-    private fun compareInstances(
-        op: ComparisonOp,
-        left: NodeVariable,
-        right: NodeVariable,
-    ): Literal {
-        return when (op) {
-            ComparisonOp.EQ -> left.isEquivalent(right)
-            ComparisonOp.NOT_EQ -> left.notEquivalent(right)
-            else -> error("Instances are compared with '==' and '!=' only")
+    // `f(x) == nothing` holds where f has no value of any kind, `f(x) != nothing` where it has one
+    private fun absenceTestOf(
+        atom: PatternAtom,
+        absent: Boolean,
+        context: ClauseContext,
+    ): List<Literal> {
+        val feature = atom.symbol as FeatureDeclaration
+        val holder = atom.arguments.mapIndexed { index, argument ->
+            context.variableOf(argument, patternTypes.holderTypes(feature)[index])
+        }
+        val variantKind = context.variant[atom]
+        val kinds = when {
+            variantKind != null -> listOf(variantKind)
+            declaredKindOf(feature) == Kind.ANY -> InstanceModelSymbols.concreteKinds
+            else -> listOf(declaredKindOf(feature))
+        }
+        val polarity = if (absent) {
+            CallPolarity.NEGATIVE
+        } else {
+            CallPolarity.POSITIVE
+        }
+        return kinds.map {
+            symbols.functionViewOf(feature, it).call(polarity, holder + context.freshOf("value", it))
         }
     }
 
     private fun translateTerm(
         expression: PatternExpression,
-        variables: MutableMap<String, NodeVariable>,
+        context: ClauseContext,
         literals: MutableList<Literal>,
+        sites: MutableList<DivisionSite>,
     ): TypedTerm {
         return when (expression) {
-            is PatternConstant -> TypedTerm(IntTerms.constant(expression.value), PatternValueTypes.Kind.INT)
-            is PatternAtom -> {
-                if (expression.symbol is PatternFunctionDeclaration) {
-                    callFunction(expression, variables, literals)
+            is PatternConstant -> constantOf(expression)
+            is PatternVariable -> {
+                val kind = context.kindOf(expression.variable, null)
+                if (kind == Kind.NODE) {
+                    error("Variable '${expression.variable}' stands for an instance, not a value")
+                }
+                TypedTerm(context.variableOf(expression, PatternType(kind, null)) as Term<*>, kind)
+            }
+            is PatternAtom -> readValue(expression, context, literals)
+            is PatternUnary -> {
+                val body = translateTerm(expression.body, context, literals, sites)
+                if (expression.op == UnaryOp.PLUS) {
+                    body
                 } else {
-                    readValue(expression, variables, literals)
+                    negate(body)
                 }
             }
-            is PatternArithmetic -> translateArithmetic(expression, variables, literals)
-            is PatternComparison -> {
-                val left = translateTerm(expression.left, variables, literals)
-                val right = translateTerm(expression.right, variables, literals)
-                TypedTerm(compareValues(expression.op, left, right), PatternValueTypes.Kind.BOOL)
-            }
-            is PatternAggregation -> translateAggregation(expression, variables)
-            else -> error("A pattern term is a constant, a data feature, arithmetic or an aggregation, not ${expression.eClass().name}")
+            is PatternArithmetic -> translateArithmetic(expression, context, literals, sites)
+            is PatternAggregation -> translateAggregation(expression, context, literals, sites)
+            else -> error("A pattern term is a value, a data feature, arithmetic or an aggregation, not ${expression.eClass().name}")
+        }
+    }
+
+    private fun constantOf(constant: PatternConstant): TypedTerm {
+        return when (val value = constant.value) {
+            is LiteralInteger -> TypedTerm(ConstantTerm(BigInteger::class.java, BigInteger.valueOf(value.value.toLong())), Kind.INT)
+            is LiteralReal -> TypedTerm(ConstantTerm(Double::class.javaObjectType, value.value), Kind.REAL)
+            is LiteralBoolean -> TypedTerm(ConstantTerm(Boolean::class.javaObjectType, value.isValue), Kind.BOOL)
+            is LiteralString -> TypedTerm(ConstantTerm(String::class.java, value.value), Kind.STRING)
+            is ElementReference -> TypedTerm(ConstantTerm(EnumLiteral::class.java, value.element as EnumLiteral), Kind.ENUM)
+            else -> error("A pattern constant is a literal, not ${value.eClass().name}")
         }
     }
 
     // the value of a data feature is a function of its holder, absent when the feature holds nothing
     private fun readValue(
         atom: PatternAtom,
-        variables: MutableMap<String, NodeVariable>,
+        context: ClauseContext,
         literals: MutableList<Literal>,
     ): TypedTerm {
         val feature = atom.symbol as FeatureDeclaration
-        val kind = symbols.kindOf(feature)
-        val value = Variable.of(feature.name, InstanceModelSymbols.valueClassOf(kind))
-        val arguments = atom.arguments.map {
-            variableOf(it, variables)
+        val kind = context.variant[atom] ?: declaredKindOf(feature)
+        val value = context.freshOf(feature.name, kind)
+        val holder = atom.arguments.mapIndexed { index, argument ->
+            context.variableOf(argument, patternTypes.holderTypes(feature)[index])
         }
-        literals += symbols.functionViewOf(feature).call(CallPolarity.POSITIVE, arguments + value)
-        return TypedTerm(value, kind)
+        literals += symbols.functionViewOf(feature, kind).call(CallPolarity.POSITIVE, holder + value)
+        return TypedTerm(value as Term<*>, kind)
     }
 
-    private fun callFunction(
-        atom: PatternAtom,
-        variables: MutableMap<String, NodeVariable>,
-        literals: MutableList<Literal>,
-    ): TypedTerm {
-        val function = atom.symbol as PatternFunctionDeclaration
-        val translated = translate(function)
-        val value = Variable.of(function.name, InstanceModelSymbols.valueClassOf(translated.kind))
-        val arguments = atom.arguments.map {
-            variableOf(it, variables)
-        }
-        literals += translated.value.dnf.call(CallPolarity.POSITIVE, arguments + value)
-        return TypedTerm(value, translated.kind)
-    }
-
-    // a function of bool values called as a literal holds where its value is true
-    private fun truthOf(function: PatternFunctionDeclaration): RelationalQuery {
-        return truths.getOrPut(function) {
-            val arguments = function.parameters.map {
-                Variable.of(it.name)
-            }
-            val value = Variable.of("value", Boolean::class.javaObjectType)
-            Query.builder("${function.name}#true")
-                .parameters(arguments)
-                .clause(
-                    translate(function).value.dnf.call(CallPolarity.POSITIVE, arguments + value),
-                    Literals.check(EqTerm(Boolean::class.javaObjectType, value, BoolTerms.constant(true))),
-                )
-                .build()
+    @Suppress("UNCHECKED_CAST")
+    private fun negate(term: TypedTerm): TypedTerm {
+        return when (term.kind) {
+            Kind.INT -> TypedTerm(IntegerNegationTerm(term.term as Term<BigInteger>), Kind.INT)
+            Kind.REAL -> TypedTerm(RealNegationTerm(term.term as Term<Double>), Kind.REAL)
+            else -> throw IllTypedVariant()
         }
     }
 
+    @Suppress("UNCHECKED_CAST")
     private fun translateArithmetic(
         arithmetic: PatternArithmetic,
-        variables: MutableMap<String, NodeVariable>,
+        context: ClauseContext,
         literals: MutableList<Literal>,
+        sites: MutableList<DivisionSite>,
     ): TypedTerm {
-        val left = translateTerm(arithmetic.left, variables, literals)
-        val right = translateTerm(arithmetic.right, variables, literals)
-        if (left.kind == PatternValueTypes.Kind.INT && right.kind == PatternValueTypes.Kind.INT) {
-            val term = when (arithmetic.op) {
-                ArithmeticOp.ADD -> IntTerms.add(asInt(left), asInt(right))
-                ArithmeticOp.SUB -> IntTerms.sub(asInt(left), asInt(right))
-                ArithmeticOp.MUL -> IntTerms.mul(asInt(left), asInt(right))
-                ArithmeticOp.DIV -> IntTerms.div(asInt(left), asInt(right))
+        val left = translateTerm(arithmetic.left, context, literals, sites)
+        val divisorLiterals = mutableListOf<Literal>()
+        val right = translateTerm(arithmetic.right, context, divisorLiterals, sites)
+        literals += divisorLiterals
+        if (!isNumeric(left.kind) || !isNumeric(right.kind)) {
+            throw IllTypedVariant()
+        }
+        val result = if (left.kind == Kind.INT && right.kind == Kind.INT) {
+            TypedTerm(IntegerArithmeticTerm(arithmetic.op, left.term as Term<BigInteger>, right.term as Term<BigInteger>), Kind.INT)
+        } else {
+            TypedTerm(RealArithmeticTerm(arithmetic.op, asReal(left), asReal(right)), Kind.REAL)
+        }
+        if (arithmetic.op == ArithmeticOp.DIV) {
+            val zero = if (right.kind == Kind.INT) {
+                TypedTerm(ConstantTerm(BigInteger::class.java, BigInteger.ZERO), Kind.INT)
+            } else {
+                TypedTerm(ConstantTerm(Double::class.javaObjectType, 0.0), Kind.REAL)
             }
-            return TypedTerm(term, PatternValueTypes.Kind.INT)
+            sites += DivisionSite(arithmetic, divisorLiterals + Literals.check(compare(ComparisonOp.EQ, right, zero)))
         }
-        val term = when (arithmetic.op) {
-            ArithmeticOp.ADD -> RealTerms.add(asReal(left), asReal(right))
-            ArithmeticOp.SUB -> RealTerms.sub(asReal(left), asReal(right))
-            ArithmeticOp.MUL -> RealTerms.mul(asReal(left), asReal(right))
-            ArithmeticOp.DIV -> RealTerms.div(asReal(left), asReal(right))
-        }
-        return TypedTerm(term, PatternValueTypes.Kind.REAL)
+        return result
     }
 
+    // the aggregated values are those of a query over the aggregated call's variables, an outer one shared, an inner one quantified
     private fun translateAggregation(
         aggregation: PatternAggregation,
-        variables: MutableMap<String, NodeVariable>,
+        context: ClauseContext,
+        literals: MutableList<Literal>,
+        sites: MutableList<DivisionSite>,
     ): TypedTerm {
         val atom = aggregation.atom
+        val shared = sharedNamesOf(aggregation)
+        val inner = ClauseContext(context.analysis, context.variant, LinkedHashMap())
+        val innerArguments = argumentsOf(atom, inner)
+        val counted = relationOf(atom, inner)
+        val outerOf = { variable: Variable ->
+            val name = inner.variables.entries.firstOrNull {
+                it.value === variable
+            }?.key
+            if (name != null && name in shared) {
+                context.variables.getOrPut(name) {
+                    variable
+                }
+            } else {
+                copyOf(variable)
+            }
+        }
         if (aggregation.aggregator == PatternAggregator.COUNT) {
-            val arguments = atom.arguments.map {
-                variableOf(it, variables)
-            }
-            return TypedTerm(countedOf(atom).count(arguments), PatternValueTypes.Kind.INT)
+            return TypedTerm(CountToIntegerTerm(counted.count(innerArguments.map(outerOf))), Kind.INT)
         }
-
-        // the aggregated values are those of a functional query over the call's variables
-        val innerVariables = LinkedHashMap<String, NodeVariable>()
-        val innerArguments = atom.arguments.map {
-            variableOf(it, innerVariables)
+        val innerLiterals = mutableListOf<Literal>(counted.call(CallPolarity.POSITIVE, innerArguments))
+        val innerSites = mutableListOf<DivisionSite>()
+        val value = translateTerm(aggregation.value, inner, innerLiterals, innerSites)
+        if (!isNumeric(value.kind)) {
+            throw IllTypedVariant()
         }
-        val innerLiterals = mutableListOf<Literal>(countedOf(atom).call(CallPolarity.POSITIVE, innerArguments))
-        val value = translateTerm(aggregation.value, innerVariables, innerLiterals)
-
+        val innerParameters = inner.variables.values.toList()
+        val outerParameters = innerParameters.map(outerOf)
         @Suppress("UNCHECKED_CAST")
-        val output = Variable.of("value", InstanceModelSymbols.valueClassOf(value.kind) as Class<Any>)
+        val output = Variable.of("value", InstanceModelSymbols.valueClassOf(value.kind)) as DataVariable<Any>
         @Suppress("UNCHECKED_CAST")
-        innerLiterals += output.assign(value.term as Term<Any>)
-        val valuesQuery = Query.builder("${atom.symbol.name}#${aggregation.aggregator.literal}")
-            .parameters(innerVariables.values.toList())
-            .output(output)
-            .clause(innerLiterals)
+        val valuesDnf = Dnf.builder("${aggregation.aggregator.literal}#${helperIndex++}")
+            .parameters(innerParameters + output)
+            .clause(innerLiterals + output.assign(value.term as Term<Any>))
             .build()
-        val outerArguments = innerVariables.keys.map {
-            variables.getOrPut(it) {
-                Variable.of(it)
-            }
+        for (site in innerSites) {
+            val check = Dnf.builder("division#${helperIndex++}")
+                .parameters(innerParameters)
+                .clause(innerLiterals + site.checkLiterals)
+                .build()
+            sites += DivisionSite(site.division, listOf(check.call(CallPolarity.POSITIVE, outerParameters)))
         }
-        return TypedTerm(valuesQuery.aggregate(aggregatorOf(aggregation.aggregator, value.kind), outerArguments), value.kind)
+        // the least or greatest of no value is no value: Refinery's sentinel for it is never matched
+        if (aggregation.aggregator != PatternAggregator.SUM) {
+            val witnesses = innerParameters.mapIndexed { index, variable ->
+                if (variable.name in shared) {
+                    outerParameters[index]
+                } else {
+                    copyOf(variable)
+                }
+            }
+            literals += valuesDnf.call(CallPolarity.POSITIVE, witnesses + Variable.of("witness", output.type))
+        }
+        @Suppress("UNCHECKED_CAST")
+        val aggregated = Variable.of("aggregated", InstanceModelSymbols.valueClassOf(value.kind)) as DataVariable<Any>
+        val term = valuesDnf.aggregateBy(aggregated, aggregatorOf(aggregation.aggregator, value.kind), outerParameters + aggregated)
+        return TypedTerm(term, value.kind)
     }
 
-    private fun countedOf(atom: PatternAtom): Constraint {
-        if (atom.isTransitiveClosure) {
-            return transitiveClosureOf(relationOf(atom.symbol)).dnf
+    private fun copyOf(variable: Variable): Variable {
+        if (variable is DataVariable<*>) {
+            return Variable.of(variable.name, variable.type)
         }
-        return relationOf(atom.symbol)
+        return Variable.of(variable.name)
+    }
+
+    // the names an aggregation shares with the rest of its clause are bound there
+    private fun sharedNamesOf(aggregation: PatternAggregation): Set<String> {
+        val clause = EcoreUtil2.getContainerOfType(aggregation, Conjunction::class.java)
+        val inside = EcoreUtil2.getAllContentsOfType(aggregation, PatternVariable::class.java).toSet()
+        val definition = PatternClauses.definitionOf(aggregation)
+        return EcoreUtil2.getAllContentsOfType(clause, PatternVariable::class.java).filter {
+            it !in inside
+        }.map {
+            it.variable
+        }.toSet() + patternTypes.parametersOf(definition).map {
+            it.name()
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun aggregatorOf(
         aggregator: PatternAggregator,
-        kind: PatternValueTypes.Kind,
+        kind: Kind,
     ): Aggregator<Any, Any> {
-        val typed = if (kind == PatternValueTypes.Kind.INT) {
-            when (aggregator) {
-                PatternAggregator.SUM -> IntTerms.INT_SUM
-                PatternAggregator.MIN -> IntTerms.INT_MIN
-                PatternAggregator.MAX -> IntTerms.INT_MAX
-                PatternAggregator.COUNT -> error("A count aggregates no value")
-            }
-        } else {
-            when (aggregator) {
-                PatternAggregator.SUM -> RealTerms.REAL_SUM
-                PatternAggregator.MIN -> RealTerms.REAL_MIN
-                PatternAggregator.MAX -> RealTerms.REAL_MAX
-                PatternAggregator.COUNT -> error("A count aggregates no value")
-            }
+        val typed: Aggregator<*, *> = when (aggregator) {
+            PatternAggregator.SUM -> if (kind == Kind.INT) IntegerSumAggregator else RealTerms.REAL_SUM
+            PatternAggregator.MIN -> extremeOf(kind, greatest = false)
+            PatternAggregator.MAX -> extremeOf(kind, greatest = true)
+            PatternAggregator.COUNT -> error("A count aggregates no value")
         }
         return typed as Aggregator<Any, Any>
     }
 
+    private fun extremeOf(
+        kind: Kind,
+        greatest: Boolean,
+    ): Aggregator<*, *> {
+        if (kind == Kind.INT) {
+            val order = if (greatest) {
+                Comparator.reverseOrder<BigInteger>()
+            } else {
+                Comparator.naturalOrder()
+            }
+            return ExtremeValueAggregator(BigInteger::class.java, BigInteger.ZERO, order)
+        }
+        return if (greatest) {
+            RealTerms.REAL_MAX
+        } else {
+            RealTerms.REAL_MIN
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
-    private fun compareValues(
+    private fun coerce(
+        term: TypedTerm,
+        kind: Kind,
+    ): Term<*> {
+        if (term.kind == kind) {
+            return term.term
+        }
+        if (term.kind == Kind.INT && kind == Kind.REAL) {
+            return IntegerToRealTerm(term.term as Term<BigInteger>)
+        }
+        throw IllTypedVariant()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun compare(
         op: ComparisonOp,
         left: TypedTerm,
         right: TypedTerm,
     ): Term<Boolean> {
-        if (left.kind == PatternValueTypes.Kind.INT && right.kind == PatternValueTypes.Kind.INT) {
-            return when (op) {
-                ComparisonOp.LESS -> IntTerms.less(asInt(left), asInt(right))
-                ComparisonOp.LESS_EQ -> IntTerms.lessEq(asInt(left), asInt(right))
-                ComparisonOp.GREATER -> IntTerms.greater(asInt(left), asInt(right))
-                ComparisonOp.GREATER_EQ -> IntTerms.greaterEq(asInt(left), asInt(right))
-                ComparisonOp.EQ -> IntTerms.eq(asInt(left), asInt(right))
-                ComparisonOp.NOT_EQ -> IntTerms.notEq(asInt(left), asInt(right))
-            }
+        if (left.kind == Kind.INT && right.kind == Kind.INT) {
+            return compareOrdered(op, BigInteger::class.java, left.term as Term<BigInteger>, right.term as Term<BigInteger>)
         }
         if (isNumeric(left.kind) && isNumeric(right.kind)) {
-            return when (op) {
-                ComparisonOp.LESS -> RealTerms.less(asReal(left), asReal(right))
-                ComparisonOp.LESS_EQ -> RealTerms.lessEq(asReal(left), asReal(right))
-                ComparisonOp.GREATER -> RealTerms.greater(asReal(left), asReal(right))
-                ComparisonOp.GREATER_EQ -> RealTerms.greaterEq(asReal(left), asReal(right))
-                ComparisonOp.EQ -> RealTerms.eq(asReal(left), asReal(right))
-                ComparisonOp.NOT_EQ -> RealTerms.notEq(asReal(left), asReal(right))
-            }
+            return compareOrdered(op, Double::class.javaObjectType, asReal(left), asReal(right))
+        }
+        if (left.kind != right.kind) {
+            throw IllTypedVariant()
         }
         val valueClass = InstanceModelSymbols.valueClassOf(left.kind) as Class<Any>
         return when (op) {
@@ -470,61 +751,42 @@ class PatternTranslator(
         }
     }
 
-    private fun isNumeric(kind: PatternValueTypes.Kind): Boolean {
-        return kind == PatternValueTypes.Kind.INT || kind == PatternValueTypes.Kind.REAL
+    private fun <T : Comparable<T>> compareOrdered(
+        op: ComparisonOp,
+        type: Class<T>,
+        left: Term<T>,
+        right: Term<T>,
+    ): Term<Boolean> {
+        return when (op) {
+            ComparisonOp.LESS -> LessTerm(type, left, right)
+            ComparisonOp.LESS_EQ -> LessEqTerm(type, left, right)
+            ComparisonOp.GREATER -> GreaterTerm(type, left, right)
+            ComparisonOp.GREATER_EQ -> GreaterEqTerm(type, left, right)
+            ComparisonOp.EQ -> EqTerm(type, left, right)
+            ComparisonOp.NOT_EQ -> NotEqTerm(type, left, right)
+        }
+    }
+
+    private fun isNumeric(kind: Kind): Boolean {
+        return kind == Kind.INT || kind == Kind.REAL
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun asInt(typed: TypedTerm): Term<Int> {
-        return typed.term as Term<Int>
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun asReal(typed: TypedTerm): Term<Double> {
-        if (typed.kind == PatternValueTypes.Kind.INT) {
-            return RealTerms.asReal(typed.term as Term<Int>)
+    private fun asReal(term: TypedTerm): Term<Double> {
+        if (term.kind == Kind.INT) {
+            return IntegerToRealTerm(term.term as Term<BigInteger>)
         }
-        return typed.term as Term<Double>
-    }
-
-    // a bool data feature called as a literal is a relation of the holders whose value is true
-    private fun relationOf(symbol: NamedElement): Constraint {
-        return when (symbol) {
-            is PatternDeclaration -> translate(symbol).dnf
-            is PatternFunctionDeclaration -> truthOf(symbol).dnf
-            is ClassDeclaration -> symbols.relationViewOf(symbol)
-            is FeatureDeclaration -> {
-                if (OxstsUtils.isDataFeature(symbol)) {
-                    symbols.truthViewOf(symbol)
-                } else {
-                    symbols.relationViewOf(symbol)
-                }
-            }
-            else -> error("A pattern names a class, a feature, or a pattern, not '${symbol.name}'")
-        }
+        return term.term as Term<Double>
     }
 
     private fun transitiveClosureOf(constraint: Constraint): RelationalQuery {
-        return transitiveClosures.getOrPut(constraint) {
+        return closures.getOrPut(constraint) {
             val source = Variable.of("source")
             val target = Variable.of("target")
             Query.builder("${constraint.name()}+")
                 .parameters(source, target)
                 .clause(constraint.call(CallPolarity.TRANSITIVE, source, target))
                 .build()
-        }
-    }
-
-    // every '_' is a variable of its own
-    private fun variableOf(
-        variable: PatternVariable,
-        variables: MutableMap<String, NodeVariable>,
-    ): NodeVariable {
-        if (variable.variable == "_") {
-            return Variable.of("_")
-        }
-        return variables.getOrPut(variable.variable) {
-            Variable.of(variable.variable)
         }
     }
 

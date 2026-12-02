@@ -13,10 +13,10 @@ class Queue {
     contains messages: Message[0..*]
 }
 
-error pred nonPositiveCapacity(Queue queue) <->
+error pred nonPositiveCapacity(queue: Queue) <->
     capacity(queue) <= 0.
 
-error pred overfullQueue(Queue queue) <->
+error pred overfullQueue(queue: Queue) <->
     count { messages(queue, _) } > capacity(queue).
 
 class Case {

@@ -210,7 +210,9 @@ public class OxstsUtils {
     }
 
     public static boolean isCallable(Element declaration) {
-        return declaration instanceof TransitionDeclaration || declaration instanceof PropertyDeclaration;
+        return declaration instanceof TransitionDeclaration
+                || declaration instanceof PropertyDeclaration
+                || declaration instanceof PatternDeclaration;
     }
 
     public static boolean isInstanceFeature(FeatureDeclaration featureDeclaration) {
