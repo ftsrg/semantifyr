@@ -108,15 +108,16 @@ class SpinVerificationContext @AssistedInject constructor(
     }
 
     override suspend fun run(artifacts: SpinArtifacts): SpinVerdict? {
-        search(artifacts, statementMerging = true, artifactManager.logFile, artifactManager.errorFile)
-        val (logFile, errorFile) = if (exceedsMergeLimit(artifactManager.logFile) || exceedsMergeLimit(artifactManager.errorFile)) {
+        var logFile = artifactManager.logFile
+        var errorFile = artifactManager.errorFile
+        var exitCode = search(artifacts, statementMerging = true, logFile, errorFile)
+        if (exceedsMergeLimit(logFile) || exceedsMergeLimit(errorFile)) {
             logger.info {
                 "[$backendId] spin cannot merge the statements of a step (merge requires more than 256 bups), searching again without statement merging"
             }
-            search(artifacts, statementMerging = false, artifactManager.unmergedLogFile, artifactManager.unmergedErrorFile)
-            artifactManager.unmergedLogFile to artifactManager.unmergedErrorFile
-        } else {
-            artifactManager.logFile to artifactManager.errorFile
+            logFile = artifactManager.unmergedLogFile
+            errorFile = artifactManager.unmergedErrorFile
+            exitCode = search(artifacts, statementMerging = false, logFile, errorFile)
         }
         checkRejection(logFile, errorFile)
 
@@ -127,6 +128,11 @@ class SpinVerificationContext @AssistedInject constructor(
         } ?: return null
 
         val verdict = summary.toVerdict()
+        if (verdict == null) {
+            failure(logFile)?.let {
+                error("Spin exited with code $exitCode: $it")
+            }
+        }
         if (verdict == null && summary.reportedNoErrors) {
             logger.warn {
                 "[$backendId] pan reported no errors but the search was not exhaustive, treating the run as inconclusive. SpinConfig.maxSearchDepth raises pan's depth bound."
@@ -140,7 +146,7 @@ class SpinVerificationContext @AssistedInject constructor(
         statementMerging: Boolean,
         logFile: File,
         errorFile: File,
-    ) {
+    ): Int {
         val spec = SpinExecutionSpecification(
             workingDirectory = artifactManager.modelFile.parentFile,
             modelFileName = artifactManager.modelFile.name,
@@ -154,11 +160,14 @@ class SpinVerificationContext @AssistedInject constructor(
 
         val result = executor.execute(spec)
 
-        // Spin returns 1 on counterexample; treat non-crash exits as valid and rely on output parsing.
+        // spin exits 0 after a search, a violation included, and 1 on its own errors, which the output names
         if (result.exitCode != 0 && result.exitCode != 1) {
             checkRejection(logFile, errorFile)
-            error("spin execution failed with exit code ${result.exitCode}")
+            val failure = failure(logFile)
+            val message = "Spin exited with code ${result.exitCode}"
+            error(if (failure == null) message else "$message: $failure")
         }
+        return result.exitCode
     }
 
     private fun checkRejection(logFile: File, errorFile: File) {
@@ -170,6 +179,14 @@ class SpinVerificationContext @AssistedInject constructor(
             }
         } ?: return
         error("Spin rejected the model: $rejection")
+    }
+
+    private fun failure(logFile: File): String? {
+        return logFile.takeIf {
+            it.exists()
+        }?.useLines {
+            spinLogVerdictParser.failure(it)
+        }
     }
 
     private fun exceedsMergeLimit(file: File): Boolean {
@@ -206,7 +223,9 @@ class SpinVerificationContext @AssistedInject constructor(
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
-            throw WitnessFailedException("Spin's replay of its trail failed with exit code ${replayResult.exitCode}")
+            val failure = failure(artifactManager.replayLogFile)
+            val message = "Spin's trail replay exited with code ${replayResult.exitCode}"
+            throw WitnessFailedException(if (failure == null) message else "$message: $failure")
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }

@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
@@ -54,12 +55,13 @@ class SpinBackendReplayTest {
         transitionCallTraces: TransitionCallTraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
         executor: SpinExecutor = ReplayingSpinExecutor(case),
+        config: SpinConfig = SpinConfig.SafeDfs,
     ): BackendVerificationResult {
         val environment = ExecutionEnvironment.builder().put(SpinExecutorKey) {
             executor
         }.build()
         val request = BackendVerificationRequest(inlinedOxsts, artifactDirectory, transitionCallTraces = transitionCallTraces)
-        return SpinBackend().verify(injector, SpinConfig.SafeDfs, request, environment)
+        return SpinBackend().verify(injector, config, request, environment)
     }
 
     private suspend fun verifyFixture(file: String, className: String): BackendVerificationResult {
@@ -270,8 +272,8 @@ class SpinBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the Spin log errors the result with it`() {
         val executor = object : SpinExecutor {
-            override fun isAvailable(): Boolean {
-                return true
+            override fun availability(): AvailabilityReport {
+                return AvailabilityReport.Available
             }
 
             override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {
@@ -294,5 +296,15 @@ class SpinBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).isEqualTo("Spin rejected the model: spin: model.pml:3, Error: syntax error")
+    }
+
+    @Test
+    suspend fun `a search pan stops at its memory bound is Errored with pan's message`() {
+        val memoryBound = SpinConfig.SafeDfs.copy(extraArguments = SpinConfig.SafeDfs.extraArguments + "-DMEMLIM=1")
+
+        val result = verify("MemoryBound", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()), config = memoryBound)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).endsWith("Spin exited with code 0: pan: reached -DMEMLIM bound")
     }
 }

@@ -269,4 +269,57 @@ class SpinLogVerdictParserTest {
         assertThat(rejection).isNull()
     }
 
+    @Test
+    fun `a pan out of memory names pan's message, not its depth warning`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "error: max search depth too small",
+                "pan: out of memory",
+                "hint: to reduce memory, recompile with",
+                "  -DCOLLAPSE # good, fast compression, or",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("pan: out of memory")
+    }
+
+    @Test
+    fun `a replay without its trail names spin's message`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "ltl p: [] ((x<4))",
+                "spin: cannot find trail file",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("spin: cannot find trail file")
+    }
+
+    @Test
+    fun `a replay of a violation has no failure`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "spin: _spin_nvr.tmp:3, Error: assertion violated",
+                "spin: text of failed assertion: assert(!(!((!(semantifyr_stable)||(counter<2)))))",
+                "Never claim moves to line 3\t[assert(!(!((!(semantifyr_stable)||(counter<2)))))]",
+                "spin: trail ends after 10 steps",
+            ),
+        )
+
+        assertThat(failure).isNull()
+    }
+
+    @Test
+    fun `a search that found a violation has no failure`() {
+        val failure = parser.failure(
+            sequenceOf(
+                "pan:1: assertion violated  !( !(( !(semantifyr_stable)||(counter<2)))) (at depth 9)",
+                "pan: wrote model.pml.trail",
+                "pan: elapsed time 0 seconds",
+            ),
+        )
+
+        assertThat(failure).isNull()
+    }
+
 }

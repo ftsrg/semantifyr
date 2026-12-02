@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
@@ -192,8 +193,8 @@ class NuxmvBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the nuXmv log errors the result with it`() {
         val executor = object : NuxmvExecutor {
-            override fun isAvailable(): Boolean {
-                return true
+            override fun availability(): AvailabilityReport {
+                return AvailabilityReport.Available
             }
 
             override suspend fun execute(nuxmvExecutionSpecification: NuxmvExecutionSpecification): NuxmvExecutionResult {
@@ -212,5 +213,13 @@ class NuxmvBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).isEqualTo("nuXmv rejected the model: ERROR: unexpected token")
+    }
+
+    @Test
+    suspend fun `a run out of memory is Errored with nuXmv's message`() {
+        val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).matches(".*nuXmv exited with code 1: Out of memory allocating \\d+ bytes")
     }
 }

@@ -35,7 +35,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -150,7 +149,7 @@ class OxstsFlattener @Inject constructor(
         rewriteStaticExpressions(inlinedOxsts, instanceTree, variableInstanceDomain, flattenedEvaluationTransformer)
         compilationArtifactManager.commitStep(CompilationPass.StaticExpressionRewriting)
 
-        logger.info { "Running post-flattening optimizers" }
+        logger.debug { "Running post-flattening optimizers" }
         val optimization = flattenedPhaseOptimizer.optimize(inlinedCompilationContext)
 
         val instanceIdMapping = flattenedEvaluationTransformer.buildMapping()

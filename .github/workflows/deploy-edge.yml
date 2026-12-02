@@ -13,6 +13,7 @@ jobs:
   deploy:
     name: Deploy Edge
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     concurrency:
@@ -47,6 +48,7 @@ jobs:
     name: Health of ${{ matrix.url }}
     needs: deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions: {}
     strategy:
       fail-fast: false

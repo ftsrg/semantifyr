@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.utils.process
 
+import java.io.File
+import java.io.IOException
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
@@ -20,7 +22,7 @@ import kotlin.time.TimeSource
 // a Cygwin exec runs the new image in a process whose Windows parent has exited, which no walk of the process tree finds but the job holds
 internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
 
-    override val process: Process = ProcessBuilder(listOf("cmd", "/c") + command).apply(configure).start()
+    override val process: Process = start(command, configure)
 
     private val job = createJobObject.invokeWithArguments(MemorySegment.NULL, MemorySegment.NULL) as MemorySegment
 
@@ -78,6 +80,16 @@ internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilde
     }
 
     private companion object {
+        fun start(command: List<String>, configure: ProcessBuilder.() -> Unit): Process {
+            val builder = ProcessBuilder(listOf("cmd", "/c") + command).apply(configure)
+            val workingDirectory = builder.directory() ?: File("").absoluteFile
+            val program = command.first()
+            if (findCommand(program, workingDirectory, System.getenv("PATH").orEmpty(), System.getenv("PATHEXT").orEmpty()) == null) {
+                throw IOException("Cannot run program \"$program\": not found")
+            }
+            return builder.start()
+        }
+
         const val BASIC_ACCOUNTING_INFORMATION = 1
         const val BASIC_ACCOUNTING_INFORMATION_SIZE = 48L
         const val ACTIVE_PROCESSES_OFFSET = 40L
@@ -103,5 +115,32 @@ internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilde
         val assignProcessToJobObject = function("AssignProcessToJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS))
         val terminateJobObject = function("TerminateJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT))
         val closeHandle = function("CloseHandle", FunctionDescriptor.of(JAVA_INT, ADDRESS))
+    }
+}
+
+internal fun findCommand(
+    command: String,
+    workingDirectory: File,
+    path: String,
+    pathExtensions: String,
+): File? {
+    val extensions = listOf("") + pathExtensions.split(';').filter {
+        it.isNotBlank()
+    }
+    val directories = if (command.contains('/') || command.contains('\\')) {
+        listOf(workingDirectory)
+    } else {
+        listOf(workingDirectory) + path.split(';').filter {
+            it.isNotBlank()
+        }.map {
+            File(it)
+        }
+    }
+    return directories.flatMap { directory ->
+        extensions.map {
+            File(directory.resolve(command).path + it)
+        }
+    }.firstOrNull {
+        it.isFile
     }
 }

@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
@@ -29,22 +30,22 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-class FakeExecutor(private val available: Boolean) : BackendExecutor {
-    override fun isAvailable(): Boolean {
-        return available
+class FakeExecutor(private val availability: AvailabilityReport) : BackendExecutor {
+    override fun availability(): AvailabilityReport {
+        return availability
     }
 }
 
 val AvailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-available") {
-    FakeExecutor(true)
+    FakeExecutor(AvailabilityReport.Available)
 }
 
 val UnavailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-unavailable") {
-    FakeExecutor(false)
+    FakeExecutor(AvailabilityReport.Unavailable("fake is not on PATH"))
 }
 
 val OtherUnavailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-also-unavailable", listOf("Install the other fake.")) {
-    FakeExecutor(false)
+    FakeExecutor(AvailabilityReport.Unavailable("other-fake -V exited with code 1"))
 }
 
 class PassingBackend<T : BackendConfig>(

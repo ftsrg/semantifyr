@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.theta
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backends.theta.execution.ShellBasedThetaXstsExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -22,6 +23,6 @@ class ThetaExecutorProbeTest {
         }
         assumeTrue(onPath, "theta-xsts-cli is not on PATH")
 
-        assertThat(ShellBasedThetaXstsExecutor().isAvailable()).isTrue
+        assertThat(ShellBasedThetaXstsExecutor().availability()).isEqualTo(AvailabilityReport.Available)
     }
 }

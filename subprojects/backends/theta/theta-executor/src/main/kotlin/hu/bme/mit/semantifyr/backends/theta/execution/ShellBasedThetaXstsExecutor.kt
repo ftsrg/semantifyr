@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.theta.execution
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
 import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionResult
 import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionSpecification
@@ -17,7 +18,7 @@ class ShellBasedThetaXstsExecutor :
 
     override val binaryName: String = "theta-xsts-cli"
 
-    override fun isAvailable(): Boolean {
+    override fun availability(): AvailabilityReport {
         // The CLI is a JVM; a cold start on a loaded host exceeds the 2s default and AUTO falls back to Docker
         return probeAvailability(probeArgs = listOf("--version"), timeoutSeconds = 10)
     }

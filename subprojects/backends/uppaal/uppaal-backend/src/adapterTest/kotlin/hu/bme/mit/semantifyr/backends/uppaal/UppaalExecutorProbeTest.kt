@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backends.uppaal.execution.ShellBasedUppaalExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -22,6 +23,6 @@ class UppaalExecutorProbeTest {
         }
         assumeTrue(onPath, "verifyta is not on PATH")
 
-        assertThat(ShellBasedUppaalExecutor().isAvailable()).isTrue
+        assertThat(ShellBasedUppaalExecutor().availability()).isEqualTo(AvailabilityReport.Available)
     }
 }

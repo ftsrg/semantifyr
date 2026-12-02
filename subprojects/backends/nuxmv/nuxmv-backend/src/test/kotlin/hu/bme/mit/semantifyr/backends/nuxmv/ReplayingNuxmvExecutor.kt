@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backends.nuxmv
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 
 class ReplayingNuxmvExecutor(
     case: String,
@@ -16,8 +17,8 @@ class ReplayingNuxmvExecutor(
         NuxmvExecutor.shell()
     }
 
-    override fun isAvailable(): Boolean {
-        return true
+    override fun availability(): AvailabilityReport {
+        return AvailabilityReport.Available
     }
 
     override suspend fun execute(nuxmvExecutionSpecification: NuxmvExecutionSpecification): NuxmvExecutionResult {

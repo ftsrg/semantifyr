@@ -15,28 +15,36 @@ internal class PosixProcessTree(command: List<String>, configure: ProcessBuilder
     override val process: Process = ProcessBuilder(command).apply(configure).start()
 
     override fun destroy() {
-        val handle = process.toHandle()
-        val descendants = handle.descendants().toList()
-        handle.destroy()
-        descendants.forEach {
-            try {
-                it.destroy()
-            } catch (_: IllegalStateException) {
-                it.destroyForcibly()
-            }
+        val tree = withDescendants(listOf(process.toHandle()))
+        tree.forEach {
+            it.destroy()
         }
-        val tree = listOf(handle) + descendants
         if (!awaitExit(tree, treeExitTimeout)) {
-            tree.filter {
-                it.isAlive
-            }.forEach {
+            // a process that ignored the polite destroy may have spawned since the snapshot
+            val remaining = withDescendants(
+                tree.filter {
+                    it.isAlive
+                },
+            )
+            remaining.forEach {
                 it.destroyForcibly()
             }
-            awaitExit(tree, treeExitTimeout)
+            awaitExit(remaining, treeExitTimeout)
         }
     }
 
-    private fun awaitExit(processes: List<ProcessHandle>, timeout: Duration): Boolean {
+    private fun withDescendants(roots: List<ProcessHandle>): Set<ProcessHandle> {
+        val tree = linkedSetOf<ProcessHandle>()
+        for (root in roots) {
+            tree += root
+            if (root.isAlive) {
+                tree += root.descendants().toList()
+            }
+        }
+        return tree
+    }
+
+    private fun awaitExit(processes: Collection<ProcessHandle>, timeout: Duration): Boolean {
         val deadline = TimeSource.Monotonic.markNow() + timeout
         while (
             processes.any {

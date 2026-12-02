@@ -133,7 +133,13 @@ class ThetaVerificationContext @AssistedInject constructor(
         val result = executor.execute(spec)
 
         if (result.exitCode != 0) {
-            error("Theta execution failed with exit code ${result.exitCode}")
+            val failure = artifactManager.logFile.takeIf {
+                it.exists()
+            }?.useLines {
+                thetaLogVerdictParser.failure(it)
+            }
+            val message = "Theta exited with code ${result.exitCode}"
+            error(if (failure == null) message else "$message: $failure")
         }
 
         return spec.logFile?.takeIf { it.exists() }?.useLines {

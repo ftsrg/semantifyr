@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
@@ -220,8 +221,8 @@ class UppaalBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the verifyta log errors the result with it`() {
         val executor = object : UppaalExecutor {
-            override fun isAvailable(): Boolean {
-                return true
+            override fun availability(): AvailabilityReport {
+                return AvailabilityReport.Available
             }
 
             override suspend fun execute(uppaalExecutionSpecification: UppaalExecutionSpecification): UppaalExecutionResult {
@@ -240,5 +241,44 @@ class UppaalBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).isEqualTo("verifyta rejected the model: [error] unknown identifier")
+    }
+
+    @Test
+    suspend fun `a run out of memory is Errored with verifyta's message`() {
+        val result = verify(
+            "OutOfMemory",
+            models.parse(
+                """
+                    inlined oxsts of semantifyr::Anything
+                    var first : int := 0
+                    var second : int := 0
+                    var third : int := 0
+                    init {
+                    }
+                    tran {
+                        choice {
+                            if (first < 1000) {
+                                first := first + 1
+                            }
+                        } or {
+                            if (second < 1000) {
+                                second := second + 1
+                            }
+                        } or {
+                            if (third < 1000) {
+                                third := third + 1
+                            }
+                        }
+                    }
+                    prop {
+                        AG first >= 0
+                    }
+                """,
+            ),
+            TransitionCallTraceMap(emptyMap()),
+        )
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).endsWith("verifyta exited with code 1: Out of memory.")
     }
 }

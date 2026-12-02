@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 abstract class ShellBasedBackendExecutor : BackendExecutor {
@@ -26,7 +27,7 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
 
     protected abstract val binaryName: String
 
-    override fun isAvailable(): Boolean {
+    override fun availability(): AvailabilityReport {
         return probeAvailability(listOf("-V"))
     }
 
@@ -35,20 +36,39 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
         timeoutSeconds: Long = 2,
         expectedExitCode: Int = 0,
         binary: String = binaryName,
-    ): Boolean {
-        val available = runCatching {
-            val contained = ContainedProcess.start(listOf(binary) + probeArgs) {
+    ): AvailabilityReport {
+        val report = probe(binary, probeArgs, timeoutSeconds, expectedExitCode)
+        logger.debug { "$binary probe: $report" }
+        return report
+    }
+
+    private fun probe(
+        binary: String,
+        probeArgs: List<String>,
+        timeoutSeconds: Long,
+        expectedExitCode: Int,
+    ): AvailabilityReport {
+        val probeCommand = (listOf(binary) + probeArgs).joinToString(" ")
+        val contained = try {
+            ContainedProcess.start(listOf(binary) + probeArgs) {
                 redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 redirectError(ProcessBuilder.Redirect.DISCARD)
             }
-            try {
-                contained.process.waitFor(timeoutSeconds, TimeUnit.SECONDS) && contained.process.exitValue() == expectedExitCode
-            } finally {
-                contained.destroy()
+        } catch (_: IOException) {
+            return AvailabilityReport.Unavailable("$binary is not on PATH")
+        }
+        try {
+            if (!contained.process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                return AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
             }
-        }.getOrElse { false }
-        logger.debug { "$binary on PATH: $available" }
-        return available
+            val exitCode = contained.process.exitValue()
+            if (exitCode != expectedExitCode) {
+                return AvailabilityReport.Unavailable("$probeCommand exited with code $exitCode")
+            }
+            return AvailabilityReport.Available
+        } finally {
+            contained.destroy()
+        }
     }
 
     protected suspend fun runProcess(
@@ -89,6 +109,9 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (process.isAlive) {
+                        logger.info { "Destroying $binaryName (pid ${process.pid()}) on cancellation" }
+                    }
                     contained.destroy()
                 }
             }

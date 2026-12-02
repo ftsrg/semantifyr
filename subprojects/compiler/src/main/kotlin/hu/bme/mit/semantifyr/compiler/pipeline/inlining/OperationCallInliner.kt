@@ -15,7 +15,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationStats
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.optimizers.NestedOperationOptimizer
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
-import hu.bme.mit.semantifyr.logging.info
+import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OperationVisitor
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
@@ -60,7 +60,7 @@ class OperationCallInliner @AssistedInject constructor(
         processAll()
         val elapsed = mark.elapsedNow()
 
-        logger.info {
+        logger.debug {
             "OperationCallInliner.process: $elapsed total, ${nestedOptimization.passes.sumOf { it.runs }} nested-optimize call(s), ${nestedOptimization.duration} inside"
         }
         return nestedOptimization

@@ -41,7 +41,7 @@ class LiveVerificationExecutor : VerificationExecutor {
         ensureDocumentAvailable(sessionRequestManager, sessionDocumentManager, params)
         rejectSyntaxErrors(sessionRequestManager, sessionDocumentManager, params)
         val result = try {
-            sessionRequestManager.executeCommand(withServerWitnessUri(sessionDocumentManager, params)).await()
+            sessionRequestManager.executeVerification(withServerWitnessUri(sessionDocumentManager, params)).await()
         } catch (e: IllegalStateException) {
             throw IllegalStateException(sessionDocumentManager.withClientPaths(e.message.orEmpty()), e)
         }

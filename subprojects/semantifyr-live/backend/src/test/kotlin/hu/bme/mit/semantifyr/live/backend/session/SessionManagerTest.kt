@@ -13,11 +13,11 @@ import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.SessionManagerConfig
 import hu.bme.mit.semantifyr.live.backend.exceptions.SessionLimitReachedException
+import hu.bme.mit.semantifyr.live.backend.exceptions.SessionTerminatedException
 import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageServer
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionKind
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
@@ -27,17 +27,20 @@ import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionVerificationManager
 import hu.bme.mit.semantifyr.live.backend.lsp.session.seededKeyProvider
 import hu.bme.mit.semantifyr.live.backend.testing.testFlavor
 import io.ktor.server.websocket.WebSocketServerSession
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
+import io.ktor.websocket.readReason
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.lsp4j.jsonrpc.Endpoint
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.any
@@ -52,8 +55,6 @@ class SessionManagerTest {
 
     @TempDir
     lateinit var rootWorkDirectory: Path
-
-    private val sharedExecutorProvider = SharedExecutorProvider()
 
     private val meterRegistry = SimpleMeterRegistry()
 
@@ -72,7 +73,6 @@ class SessionManagerTest {
             override fun configure() {
                 bindScope(SessionScoped::class.java, SessionScope)
                 bind(SessionContext::class.java).toProvider(seededKeyProvider()).`in`(SessionScoped::class.java)
-                bind(SharedExecutorProvider::class.java).toInstance(sharedExecutorProvider)
                 bind(SessionDocumentManager::class.java).toInstance(mock())
                 bind(SessionLanguageServer::class.java).toInstance(sessionLanguageServer)
                 bind(SessionVerificationManager::class.java).toInstance(
@@ -94,16 +94,20 @@ class SessionManagerTest {
         }
     }
 
-    private class Client {
+    private class Client(answersClose: Boolean = true) {
         val incoming = Channel<Frame>()
+        val sent = Channel<Frame>(Channel.UNLIMITED)
         val session = mock<WebSocketServerSession> {
             on { incoming } doReturn incoming
+            onBlocking { send(any()) } doAnswer {
+                val frame = it.getArgument<Frame>(0)
+                sent.trySend(frame)
+                if (frame is Frame.Close && answersClose) {
+                    incoming.close()
+                }
+                Unit
+            }
         }
-    }
-
-    @AfterEach
-    fun closeExecutor() {
-        sharedExecutorProvider.close()
     }
 
     private fun sessionManager(maxSessionsGlobal: Int = 4): SessionManager {
@@ -172,17 +176,62 @@ class SessionManagerTest {
     }
 
     @Test
-    suspend fun `cancelling a session by its id ends it`() {
+    suspend fun `cancelling a session by its id ends it as terminated`() {
         val manager = sessionManager()
         withTimeout(10.seconds) {
             val session = start(manager, Client())
             connected.receive()
 
             assertThat(manager.cancelSession(manager.getSessionInfos().single().sessionId)).isTrue()
-            session.join()
+            val ending = try {
+                session.await()
+                null
+            } catch (e: SessionTerminatedException) {
+                e
+            }
 
-            assertThat(session.isCancelled).isTrue()
+            assertThat(ending).isNotNull
             assertThat(manager.activeSessionsCount).isEqualTo(0)
+        }
+    }
+
+    @Test
+    suspend fun `closing the manager tells an open session the server is going away and the session ends normally`() {
+        val manager = sessionManager()
+        val client = Client()
+        withTimeout(10.seconds) {
+            val session = start(manager, client)
+            connected.receive()
+
+            withContext(Dispatchers.IO) {
+                manager.close()
+            }
+            session.await()
+
+            val close = client.sent.receive() as Frame.Close
+            assertThat(close.readReason()?.code).isEqualTo(CloseReason.Codes.GOING_AWAY.code)
+            assertThat(manager.activeSessionsCount).isEqualTo(0)
+        }
+    }
+
+    @Test
+    suspend fun `closing the manager cancels a session that does not answer and does not terminate it`() {
+        val manager = sessionManager()
+        withTimeout(10.seconds) {
+            val session = start(manager, Client(answersClose = false))
+            connected.receive()
+
+            withContext(Dispatchers.IO) {
+                manager.close()
+            }
+            val ending = try {
+                session.await()
+                null
+            } catch (e: CancellationException) {
+                e
+            }
+
+            assertThat(ending).isNotNull.isNotInstanceOf(SessionTerminatedException::class.java)
         }
     }
 

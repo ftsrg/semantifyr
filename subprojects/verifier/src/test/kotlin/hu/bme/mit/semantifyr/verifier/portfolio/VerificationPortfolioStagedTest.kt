@@ -128,8 +128,8 @@ private class StagedPortfolio(
 
 private val UnavailableExecutorKey = ExecutorKey<BackendExecutor>(name = "unavailable") {
     object : BackendExecutor {
-        override fun isAvailable(): Boolean {
-            return false
+        override fun availability(): AvailabilityReport {
+            return AvailabilityReport.Unavailable("unavailable is absent")
         }
     }
 }
@@ -227,6 +227,32 @@ class VerificationPortfolioStagedTest {
         assertThat(outcome.orFail().metadata.backendId).isEqualTo("gamma")
         assertThat(currentTime).isEqualTo(15_000)
         assertThat(backend.cancellations).containsExactlyInAnyOrder("beta@10s", "alpha@15s")
+    }
+
+    @Test
+    fun `after a trusted answer no leg of any gate starts`() = runTest {
+        val backend = recording(
+            "alpha" to Answer(1.seconds, VerificationVerdict.Passed),
+        )
+        val (alpha, beta, gamma) = tasks(backend, "alpha", "beta", "gamma")
+        val portfolio = portfolio {
+            stage("first", within(10.seconds)) {
+                legs(alpha, gamma)
+            }
+            stage("last") {
+                legs(beta, gamma)
+            }
+        }
+
+        val outcome = portfolio.run(LimitedConcurrencyGate(1), 60.seconds)
+
+        assertThat(outcome.orFail().metadata.backendId).isEqualTo("alpha")
+        assertThat(backend.starts).containsExactly("alpha@0s")
+        assertThat(
+            outcome.runs.single {
+                it.legId == "fake:gamma"
+            }.end,
+        ).isEqualTo(LegEnd.NeverStarted)
     }
 
     @Test

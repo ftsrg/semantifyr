@@ -9,6 +9,8 @@ package hu.bme.mit.semantifyr.backends.spin.trace
 private const val MERGE_LIMIT = "merge requires more than 256 bups"
 private val SPIN_ERROR = Regex("^spin: .*Error: ")
 private val COMPILER_ERROR = Regex("^\\S+:\\d+(:\\d+)?: (fatal )?error: ")
+private val SPIN_FAILURE = Regex("^spin: (error|cannot |preprocessing failed|too many processes)")
+private val PAN_FAILURE = Regex("^pan(:\\d+)?: (error|out of memory|reached -DMEMLIM|aborting)")
 
 data class SpinLogSummary(
     val violationFound: Boolean,
@@ -47,6 +49,14 @@ class SpinLogVerdictParser {
             return null
         }
         return messages.joinToString("; ")
+    }
+
+    fun failure(lines: Sequence<String>): String? {
+        return lines.map {
+            it.trim()
+        }.firstOrNull {
+            SPIN_FAILURE.containsMatchIn(it) || PAN_FAILURE.containsMatchIn(it)
+        }
     }
 
     private fun isRejectionLine(line: String): Boolean {

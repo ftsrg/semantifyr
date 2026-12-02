@@ -30,9 +30,9 @@ class DockerBasedBackendExecutorTest {
                     error("unexpected call to ${method.name}")
                 } as DockerClient
             },
-            reachabilityProbe = {
+            availabilityProbe = {
                 probes.incrementAndGet()
-                false
+                AvailabilityReport.Unavailable("no Docker daemon is reachable")
             },
         )
         val executors = listOf(
@@ -42,7 +42,7 @@ class DockerBasedBackendExecutorTest {
 
         repeat(2) {
             executors.forEach {
-                assertThat(it.isAvailable()).isFalse()
+                assertThat(it.availability()).isEqualTo(AvailabilityReport.Unavailable("no Docker daemon is reachable"))
             }
         }
 
