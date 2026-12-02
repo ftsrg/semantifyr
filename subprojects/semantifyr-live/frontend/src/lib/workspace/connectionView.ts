@@ -71,7 +71,7 @@ export function connectionView(
       return {
         look: 'lost',
         reason: null,
-        title: 'Connection lost, reconnecting',
+        title: `${connection.reason ?? 'Connection lost'}, reconnecting`,
         heading: 'Connection lost',
         detail: `The page is reconnecting to ${host}; your model stays on screen.`,
         action: 'reconnect',

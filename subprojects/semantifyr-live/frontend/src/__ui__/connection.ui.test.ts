@@ -11,7 +11,7 @@ import { casesListed, results, test } from './harness'
 
 const TERMINATED = 4000
 const TOO_MANY_SESSIONS = 4429
-const SERVER_ERROR = 1011
+const SERVER_RESTARTING = 1001
 
 describe('a server that does not answer at page load', () => {
   for (const [address, text] of [
@@ -85,16 +85,23 @@ describe('a session the server terminates', () => {
   })
 })
 
-describe('a lost connection', () => {
-  test('is retried and starts a new session', async ({ ui }) => {
+describe('a server restart', () => {
+  test('is said at the status while the page reconnects, and a new session starts', async ({ ui }) => {
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
+    let restarting = true
+    ui.backend.connect = () => {
+      return restarting ? { code: SERVER_RESTARTING, reason: 'Server restarting' } : 'accept'
+    }
 
-    ui.backend.session().close(SERVER_ERROR, 'Internal error')
+    ui.backend.session().close(SERVER_RESTARTING, 'Server restarting')
 
     await expect.poll(async () => {
-      return ui.backend.sessions.length
-    }).toBe(2)
+      return results(page).status.innerText()
+    }).toContain('The server is restarting. Reconnecting')
+
+    restarting = false
+
     await expect.poll(async () => {
       return page.locator('.connection').getAttribute('class')
     }).toContain('is-connected')

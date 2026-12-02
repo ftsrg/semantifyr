@@ -281,7 +281,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     let timeOut = (): void => {}
     const startTimedOut = new Promise<never>((_resolve, reject) => {
       timeOut = () => {
-        reject(new SessionStartTimeout(`The server did not start the session within ${SESSION_START_TIMEOUT_MS / 1000} s.`))
+        reject(new SessionStartTimeout(`The server did not start the session within ${SESSION_START_TIMEOUT_MS / 1000} s`))
       }
     })
     const startTimer = setTimeout(timeOut, SESSION_START_TIMEOUT_MS)
