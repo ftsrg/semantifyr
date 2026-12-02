@@ -148,9 +148,9 @@ class SessionVerificationManager @Inject constructor(
                     recordWitness(entry, result)
                     recordFinished(entry, result)
                     result
-                } catch (e: TimeoutCancellationException) {
+                } catch (_: TimeoutCancellationException) {
                     val message = "Verification timed out after ${backendConfig.verification.timeout}"
-                    logger.warn(e) { message }
+                    logger.warn { message }
                     timedOutResult(kind, portfolioId, message).also {
                         recordFinished(entry, it)
                     }
