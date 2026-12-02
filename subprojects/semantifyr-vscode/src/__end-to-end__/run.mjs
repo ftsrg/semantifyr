@@ -10,9 +10,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, 
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
-import { runTests, runVSCodeCommand } from '@vscode/test-electron';
+import { downloadAndUnzipVSCode, resolveCliPathFromVSCodeExecutablePath } from '@vscode/test-electron';
 import packageJson from '../../package.json' with { type: 'json' };
 
 const vsix = process.env.SEMANTIFYR_VSIX;
@@ -57,6 +58,9 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 rmSync(extensionsDirectory, { recursive: true, force: true });
 
 const LAUNCHER_TIME_MS = 60 * 1000;
+const PROCESS_TREE_TIME_MS = 30 * 1000;
+const KILLED_TREE_TIME_MS = 5 * 1000;
+const windows = process.platform === 'win32';
 
 function firstJavaOnPath() {
     const found = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['java'], { encoding: 'utf8' });
@@ -75,7 +79,6 @@ async function describeLauncher() {
     const installed =existsSync(extensionsDirectory) ? readdirSync(extensionsDirectory).find((name) => {
         return name.startsWith('ftsrg.semantifyr-');
     }) : undefined;
-    const windows = process.platform === 'win32';
     const launcher = installed === undefined ? null : path.join(extensionsDirectory, installed, 'bin', 'oxsts.lang.ide', 'bin', `oxsts.lang.ide${windows ? '.bat' : ''}`);
     if (launcher === null || !existsSync(launcher)) {
         console.error(`no launcher at ${launcher ?? `an installed extension under ${extensionsDirectory}`}`);
@@ -132,32 +135,126 @@ async function describeLauncher() {
     console.error(`---- standard error ----\n${errors}`);
 }
 
+/**
+ * @param {number} root
+ * @returns {{ pid: string, name: string }[]}
+ */
+function processTreeOf(root) {
+    if (!windows) {
+        const listing = spawnSync('ps', ['-A', '-o', 'pid=,pgid=,args='], { encoding: 'utf8' });
+        return listing.stdout.split('\n').map((line) => {
+            return /^(\d+)\s+(\d+)\s+(.*)$/.exec(line.trim()) ?? [];
+        }).filter(([, , group, name]) => {
+            // the crashpad handler leaves the process group, but runs from the downloaded installation
+            return group === String(root) || name?.startsWith(testDirectory);
+        }).map(([, pid, , name]) => {
+            return { pid: String(pid), name: String(name) };
+        });
+    }
+    const listing = spawnSync('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.Name)" }'], { encoding: 'utf8' });
+    const processes = listing.stdout.split(/\r?\n/).map((line) => {
+        return line.trim().split(' ');
+    });
+    // Windows does not reparent: a child keeps its parent's pid after the parent exits
+    const tree = new Set([String(root)]);
+    for (let size = 0; size !== tree.size;) {
+        size = tree.size;
+        for (const [pid, parent] of processes) {
+            if (pid !== undefined && parent !== undefined && tree.has(parent)) {
+                tree.add(pid);
+            }
+        }
+    }
+    return processes.filter(([pid]) => {
+        return pid !== undefined && tree.has(pid);
+    }).map(([pid, , ...name]) => {
+        return { pid: String(pid), name: name.join(' ') };
+    });
+}
+
+/**
+ * @param {number} root
+ * @param {number} timeMs
+ */
+async function awaitProcessTree(root, timeMs) {
+    const deadline = Date.now() + timeMs;
+    let survivors = processTreeOf(root);
+    while (survivors.length > 0 && Date.now() < deadline) {
+        await delay(500);
+        survivors = processTreeOf(root);
+    }
+    return survivors;
+}
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ */
+async function runVSCode(command, args) {
+    const shell = windows && command.endsWith('.cmd');
+    const child = spawn(shell ? `"${command}"` : command, shell ? args.map((arg) => {
+        return `"${arg}"`;
+    }) : args, {
+        stdio: 'inherit',
+        shell,
+        detached: !windows,
+    });
+    /** @type {number | string | null} */
+    const outcome = await new Promise((resolve, reject) => {
+        child.on('error', reject);
+        child.on('exit', (code, signal) => {
+            resolve(code ?? signal);
+        });
+    });
+    const root = child.pid ?? 0;
+    // helpers such as the agent host can outlive the main process and hold files in the user data directory
+    const survivors = await awaitProcessTree(root, PROCESS_TREE_TIME_MS);
+    if (survivors.length > 0) {
+        console.error(`still running ${String(PROCESS_TREE_TIME_MS / 1000)} s after VS Code exited, killed: ${survivors.map(({ pid, name }) => {
+            return `${pid} ${name}`;
+        }).join(', ')}`);
+        const pids = survivors.map(({ pid }) => {
+            return pid;
+        });
+        if (windows) {
+            spawnSync('taskkill', ['/F', ...pids.flatMap((pid) => {
+                return ['/PID', pid];
+            })]);
+        } else {
+            spawnSync('kill', ['-KILL', ...pids]);
+        }
+        await awaitProcessTree(root, KILLED_TREE_TIME_MS);
+    }
+    if (outcome !== 0) {
+        throw new Error(`${command} exited with ${String(outcome)}`);
+    }
+}
+
 try {
-    await runVSCodeCommand([
+    const executable = await downloadAndUnzipVSCode({ version, cachePath: testDirectory });
+    await runVSCode(resolveCliPathFromVSCodeExecutablePath(executable), [
         '--install-extension', vsix,
         '--user-data-dir', userDataDirectory,
         '--extensions-dir', extensionsDirectory,
-    ], {
-        version,
-        cachePath: testDirectory,
-    });
+    ]);
     try {
-        await runTests({
-            version,
-            cachePath: testDirectory,
-            extensionDevelopmentPath: harness,
-            extensionTestsPath: suite,
-            launchArgs: [
-                workspace,
-                '--disable-workspace-trust',
-                '--disable-gpu',
-                '--no-sandbox',
-                '--ozone-platform=headless',
-                '--force-disable-user-env',
-                '--user-data-dir', userDataDirectory,
-                '--extensions-dir', extensionsDirectory,
-            ],
-        });
+        await runVSCode(executable, [
+            workspace,
+            '--disable-workspace-trust',
+            '--disable-gpu',
+            '--disable-gpu-sandbox',
+            '--no-sandbox',
+            '--ozone-platform=headless',
+            '--force-disable-user-env',
+            '--disable-updates',
+            '--skip-welcome',
+            '--skip-release-notes',
+            '--no-cached-data',
+            '--user-data-dir', userDataDirectory,
+            '--extensions-dir', extensionsDirectory,
+            `--extensionDevelopmentPath=${harness}`,
+            `--extensionTestsPath=${suite}`,
+        ]);
     } catch (error) {
         await describeLauncher();
         throw error;
