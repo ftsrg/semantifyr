@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "c0c6912208f4f9879f079d6e2154a95967f3fdc8" // feat: construct rows refuse portion part usages and the creation and destruction of parts
+val sysmlCommit = "eaf1e4498a8a506874cef50bcf9f6c4a2e85c343" // feat: compile, trace and validate take the workspace directory
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
