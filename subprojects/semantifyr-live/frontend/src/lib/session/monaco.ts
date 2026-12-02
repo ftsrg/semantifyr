@@ -31,7 +31,7 @@ import type { ModelDocuments } from './modelDocuments';
 import { DERIVED_SCHEME, fileUriOfLibrary, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
 import { OXSTS_EXTENSIONS } from '../workspace/files';
 
-// Synced from :semantifyr-vscode by the cloneVscodeLanguageAssets Gradle task.
+// Synced from :oxsts.lang, :gamma.lang and :sysml-wrapper by the cloneVscodeLanguageAssets Gradle task.
 import oxstsGrammar from '../../../build/imported/vscode/syntaxes/oxsts.tmLanguage.json';
 import gammaGrammar from '../../../build/imported/vscode/syntaxes/gamma.tmLanguage.json';
 import sysmlGrammar from '../../../build/imported/vscode/syntaxes/sysml.tmLanguage.json';
@@ -134,7 +134,6 @@ const NO_LIBRARY: LibraryReader = () => {
 let libraryReader = NO_LIBRARY;
 let editorOpener: OpenEditor | null = null;
 
-// Reads a library file a definition leads into, through the current language's session
 export function setLibraryReader(reader: LibraryReader): () => void {
   libraryReader = reader;
   return () => {
@@ -208,7 +207,6 @@ const TRACE_SERVER_PATH = '/workspace/.live-trace/';
 // the OXSTS of a model of another language goes to the session under an address no file of the session has
 const DERIVED_SERVER_PATH = '/workspace/.live-derived/';
 
-// how a client names the read-only documents of the page to its server, and back
 export interface ReadOnlyAddresses {
   // the session serves the OXSTS of the model and of its traces, for a language that is not OXSTS
   servesOxsts?: boolean;
