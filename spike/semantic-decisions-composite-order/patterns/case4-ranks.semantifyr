@@ -1,3 +1,4 @@
+// the rank of x is one and no action has rank two, so rankOne matches x alone
 package spike::order::case4
 
 import semantifyr::sysml::expressions
