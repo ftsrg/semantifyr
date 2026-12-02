@@ -33,7 +33,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "vscode": "npm:@codingame/monaco-vscode-extension-api@~37.6.1",
-    "vscode-jsonrpc": "^10.0.1",
+    "vscode-jsonrpc": "^10.0.2",
     "vscode-languageclient": "~10.1.2",
     "vscode-ws-jsonrpc": "~4.0.3",
     "workbox-window": "^7.4.1"
@@ -48,7 +48,7 @@
     "@vitest/browser-playwright": "^5.1.2",
     "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
