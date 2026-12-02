@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.lang.ide.server.wire;
 public record ServerSettingsPayload(
         String portfolio, Long timeoutSeconds, Theta theta, Artifacts artifacts, Optimization optimization) {
 
-    public record Theta(ThetaExecutor executor, String dockerImage) {}
+    public record Theta(String executor, String dockerImage) {}
 
     public record Artifacts(ArtifactsLocation location, ArtifactsPreset preset) {}
 

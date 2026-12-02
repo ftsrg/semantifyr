@@ -13,12 +13,14 @@ import com.github.ajalt.clikt.parameters.options.defaultLazy
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.long
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backends.theta.THETA_DEFAULT_IMAGE
+import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorChoice
 import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorKey
 import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor
 import hu.bme.mit.semantifyr.cli.common.CommandExit
@@ -132,12 +134,6 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
     }
 }
 
-enum class ThetaExecutor {
-    Auto,
-    Shell,
-    Docker,
-}
-
 class BackendOptionGroup(
     private val portfolios: () -> List<VerificationPortfolio>,
 ) : OptionGroup("Backend options") {
@@ -163,8 +159,12 @@ class BackendOptionGroup(
         .help("The portfolio, the strategy for the backend runs; the portfolios command lists them.")
 
     val thetaExecutor by option("--theta-executor")
-        .kebabCaseEnum<ThetaExecutor>()
-        .default(ThetaExecutor.Auto, defaultForHelp = kebabCase(ThetaExecutor.Auto))
+        .choice(
+            ThetaExecutorChoice.entries.associateBy {
+                it.wireName
+            },
+        )
+        .default(ThetaExecutorChoice.Auto, defaultForHelp = ThetaExecutorChoice.Auto.wireName)
         .help("How to run Theta: shell runs theta-xsts-cli from PATH, docker runs its image, auto tries PATH first.")
 
     val thetaDockerImage by option("--theta-docker-image")
@@ -181,13 +181,11 @@ class BackendOptionGroup(
         get() = timeoutSeconds.seconds
 
     val resolved by lazy {
-        val builder = ExecutionEnvironment.builder()
-        when (thetaExecutor) {
-            ThetaExecutor.Auto -> builder.put(ThetaExecutorKey) { ThetaXstsExecutor.autoDetect(thetaDockerImage) }
-            ThetaExecutor.Shell -> builder.put(ThetaExecutorKey) { ThetaXstsExecutor.shell() }
-            ThetaExecutor.Docker -> builder.put(ThetaExecutorKey) { ThetaXstsExecutor.docker(thetaDockerImage) }
-        }
-        builder.build()
+        ExecutionEnvironment.builder()
+            .put(ThetaExecutorKey) {
+                ThetaXstsExecutor.of(thetaExecutor, thetaDockerImage)
+            }
+            .build()
     }
 
     fun checkAvailable() {

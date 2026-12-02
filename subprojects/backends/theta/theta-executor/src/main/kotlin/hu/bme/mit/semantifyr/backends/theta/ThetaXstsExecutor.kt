@@ -15,8 +15,6 @@ import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import java.io.File
 
-const val THETA_DEFAULT_IMAGE = "ftsrg/theta-xsts-cli:8.6.0"
-
 const val THETA_BINARY = "theta-xsts-cli"
 
 @JvmField
@@ -57,6 +55,14 @@ interface ThetaXstsExecutor : BackendExecutor {
 
         fun autoDetect(image: String = THETA_DEFAULT_IMAGE): ThetaXstsExecutor {
             return autoDetect(shell(), docker(image))
+        }
+
+        fun of(choice: ThetaExecutorChoice, image: String): ThetaXstsExecutor {
+            return when (choice) {
+                ThetaExecutorChoice.Auto -> autoDetect(image)
+                ThetaExecutorChoice.Shell -> shell()
+                ThetaExecutorChoice.Docker -> docker(image)
+            }
         }
 
         internal fun autoDetect(shell: ThetaXstsExecutor, docker: ThetaXstsExecutor): ThetaXstsExecutor {

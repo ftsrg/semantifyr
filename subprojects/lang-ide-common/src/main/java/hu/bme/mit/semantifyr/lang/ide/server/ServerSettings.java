@@ -14,15 +14,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment;
+import hu.bme.mit.semantifyr.backends.theta.ThetaDefaultImageKt;
+import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorChoice;
 import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor;
-import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutorKt;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsPreset;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.OptimizationLevel;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.ThetaExecutor;
 import hu.bme.mit.semantifyr.portfolios.Portfolios;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
@@ -51,7 +51,8 @@ public class ServerSettings {
     private static final ServerSettingsPayload DEFAULTS = new ServerSettingsPayload(
             DEFAULT_PORTFOLIO_ID,
             300L,
-            new ServerSettingsPayload.Theta(ThetaExecutor.AUTO, ThetaXstsExecutorKt.THETA_DEFAULT_IMAGE),
+            new ServerSettingsPayload.Theta(
+                    ThetaExecutorChoice.Auto.getWireName(), ThetaDefaultImageKt.THETA_DEFAULT_IMAGE),
             new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactsPreset.ALL),
             new ServerSettingsPayload.Optimization(OptimizationLevel.ALL));
 
@@ -98,9 +99,11 @@ public class ServerSettings {
                         requireNonNullElse(
                                 theta != null ? theta.executor() : null,
                                 DEFAULTS.theta().executor()),
-                        requireNonNullElse(
-                                theta != null ? theta.dockerImage() : null,
-                                DEFAULTS.theta().dockerImage())),
+                        theta != null
+                                        && theta.dockerImage() != null
+                                        && !theta.dockerImage().isBlank()
+                                ? theta.dockerImage()
+                                : DEFAULTS.theta().dockerImage()),
                 new ServerSettingsPayload.Artifacts(
                         requireNonNullElse(
                                 artifacts != null ? artifacts.location() : null,
@@ -144,21 +147,11 @@ public class ServerSettings {
     }
 
     private static ExecutionEnvironment buildExecutionEnvironment(ServerSettingsPayload.Theta theta) {
-        String image = theta.dockerImage();
-        return switch (theta.executor()) {
-            case SHELL ->
-                ExecutionEnvironment.builder()
-                        .put(ThetaExecutorKey, ThetaXstsExecutor.Companion::shell)
-                        .build();
-            case DOCKER ->
-                ExecutionEnvironment.builder()
-                        .put(ThetaExecutorKey, () -> ThetaXstsExecutor.Companion.docker(image))
-                        .build();
-            case AUTO ->
-                ExecutionEnvironment.builder()
-                        .put(ThetaExecutorKey, () -> ThetaXstsExecutor.Companion.autoDetect(image))
-                        .build();
-        };
+        ThetaExecutorChoice choice = requireNonNullElse(
+                ThetaExecutorChoice.Companion.byWireNameOrNull(theta.executor()), ThetaExecutorChoice.Auto);
+        return ExecutionEnvironment.builder()
+                .put(ThetaExecutorKey, () -> ThetaXstsExecutor.Companion.of(choice, theta.dockerImage()))
+                .build();
     }
 
     public ArtifactConfig resolveArtifactConfig() {
