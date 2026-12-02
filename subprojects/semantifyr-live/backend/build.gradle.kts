@@ -17,7 +17,7 @@ plugins {
 }
 
 val frontendDistribution = artifactsOf("web-distribution", ":semantifyr-live-frontend")
-val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-frontend")
+val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-cli")
 val sysmlCompiledSmoke = artifactsOf("compiled-smoke", ":sysml-wrapper")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val gammaLibrary = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/libraries/default")
