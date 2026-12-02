@@ -79,15 +79,14 @@ class SessionDocumentManager @Inject constructor(
     }
 
     fun openByServer(serverUri: String, text: String): SessionDocument {
-        val diskPath = resolveWithinWorkspace(serverUri)
-        diskPath.toFile().parentFile.mkdirs()
+        resolveWithinWorkspace(serverUri)
         openDocuments.remove(serverUri)?.let {
             it.unload()
             resourceSet.resources.remove(it.resource)
         }
         val emfUri = EmfURI.createURI(serverUri)
         val resource = resourceSet.createResource(emfUri) as XtextResource
-        val document = SessionDocument(serverUri, emfUri, resource, diskPath, text)
+        val document = SessionDocument(serverUri, emfUri, resource, text)
         openDocuments[serverUri] = document
         return document
     }
@@ -130,12 +129,6 @@ class SessionDocumentManager @Inject constructor(
         document.unload()
         resourceSet.resources.remove(document.resource)
         return true
-    }
-
-    fun flushAllToDisk() {
-        for (document in openDocuments.values.toList()) {
-            document.flushToDisk()
-        }
     }
 
     fun validateAll(client: LanguageClient, cancelIndicator: CancelIndicator) {

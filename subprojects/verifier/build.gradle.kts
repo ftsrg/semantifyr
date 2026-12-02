@@ -15,7 +15,6 @@ dependencies {
 
     implementation(project(":logging"))
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.coroutines.slf4j)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(testFixtures(project(":backend")))

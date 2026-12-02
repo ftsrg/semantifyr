@@ -63,15 +63,6 @@ class SessionDocumentManagerTest {
     }
 
     @Test
-    fun `flushAllToDisk writes the in-memory text to disk`(@TempDir temporaryDirectory: Path) {
-        val manager = buildManager(temporaryDirectory)
-        manager.openByClient("file:///workspace/snippet.semantifyr", "package x")
-        manager.flushAllToDisk()
-        val onDisk = temporaryDirectory.resolve("snippet.semantifyr")
-        assertThat(Files.readString(onDisk)).isEqualTo("package x")
-    }
-
-    @Test
     fun `openByClient stores by server URI, findByClient and findByServer agree`(@TempDir temporaryDirectory: Path) {
         val manager = buildManager(temporaryDirectory)
         val opened = manager.openByClient("file:///workspace/a.semantifyr", "package x")
@@ -158,9 +149,6 @@ class SessionDocumentManagerTest {
 
         val document = manager.openExistingByServer(serverUri)
         assertThat(document.uri).isEqualTo(serverUri)
-        assertThat(Files.readString(target)).isEqualTo("package preexisting")
-
-        manager.flushAllToDisk()
         assertThat(Files.readString(target)).isEqualTo("package preexisting")
     }
 

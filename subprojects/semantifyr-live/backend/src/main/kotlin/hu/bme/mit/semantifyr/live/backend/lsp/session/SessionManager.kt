@@ -18,10 +18,10 @@ import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageServer
 import hu.bme.mit.semantifyr.live.backend.lsp.transport.WebSocketLspConnector
-import hu.bme.mit.semantifyr.live.backend.utils.MdcContext
-import hu.bme.mit.semantifyr.live.backend.utils.currentMdcContextBlocking
+import hu.bme.mit.semantifyr.live.backend.utils.withSessionIdMdc
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
 import io.ktor.server.websocket.WebSocketServerSession
 import io.ktor.websocket.CloseReason
@@ -115,7 +115,7 @@ class SessionManager @Inject constructor(
         val sessionContext = createSessionContext(webSocketSession, remoteIp, flavor, kind, languageId)
         val injector = languageServiceRegistry.injectorFor(flavor)
         withSessionScope(sessionContext) {
-            withContext(MdcContext("sessionId" to sessionContext.sessionId)) {
+            withContext(withSessionIdMdc(sessionContext.sessionId)) {
                 val sessionRunContext = injector.getInstance(SessionRunContext::class.java)
                 val sessionDocumentManager = injector.getInstance(SessionDocumentManager::class.java)
                 val sessionLanguageServer = injector.getInstance(SessionLanguageServer::class.java)
@@ -137,7 +137,7 @@ class SessionManager @Inject constructor(
                     loadLibraryFiles(sessionContext, sessionDocumentManager)
 
                     val connector = WebSocketLspConnector(sessionContext.webSocketSession, sessionLanguageServer, registry)
-                    val launchContext = currentMdcContextBlocking() + currentSessionScopeElement()
+                    val launchContext = mdcContextWith() + currentSessionScopeElement()
                     try {
                         sessionRunContext.coroutineScope.async(launchContext) {
                             logger.info { "Session ${sessionContext.sessionId} started flavor=${flavor.id}" }

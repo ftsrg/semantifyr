@@ -10,5 +10,6 @@ plugins {
 }
 
 dependencies {
+    api(libs.kotlinx.coroutines.slf4j)
     api(libs.slf4j.api)
 }

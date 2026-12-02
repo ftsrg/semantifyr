@@ -45,7 +45,7 @@ import kotlin.time.Duration.Companion.minutes
 class LiveVerificationTest {
 
     @Test
-    suspend fun `an oxsts witness validates twice as valid, leaves the witness as it was and keeps its report beside the case's artifacts`(@TempDir temporaryDirectory: Path) {
+    suspend fun `an oxsts witness validates twice as valid, leaves the witness as it was and keeps its report beside the case's artifacts, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
         StagedTestSupport.assumeStaged()
         val documentUri = "file:///workspace/snippet.semantifyr"
         val modelSource = StagedTestSupport.oxstsSmokeModel.readText()
@@ -119,12 +119,13 @@ class LiveVerificationTest {
                     "witness.semantifyr",
                     "validation/report.json",
                 )
+                assertThat(filesNamed(temporaryDirectory, "snippet.semantifyr")).isEmpty()
             }
         }
     }
 
     @Test
-    suspend fun `a gamma verification returns its gamma trace, which opens without errors, and a witness that re-verifies`(@TempDir temporaryDirectory: Path) {
+    suspend fun `a gamma verification returns its gamma trace, which opens without errors, and a witness that re-verifies, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
         StagedTestSupport.assumeStaged()
         val documentUri = "file:///workspace/snippet.gamma"
         val modelSource = StagedTestSupport.gammaSmokeDirectory.resolve("smoke.gamma").readText()
@@ -172,6 +173,7 @@ class LiveVerificationTest {
                     "trace.get",
                     "validation/report.json",
                 )
+                assertThat(filesNamed(temporaryDirectory, "snippet.gamma")).isEmpty()
             }
         }
     }
@@ -198,7 +200,6 @@ class LiveVerificationTest {
         )
     }
 
-    // the wire's status of a case's expected verdict, which the smoke model's manifest states
     private fun expectedStatus(
         directory: Path,
         file: String,
@@ -209,6 +210,14 @@ class LiveVerificationTest {
 
     private fun caseDirectoryName(modelStem: String, case: VerificationCaseSpecification): String {
         return "$modelStem.${case.id().replace("::", ".")}"
+    }
+
+    private fun filesNamed(root: Path, name: String): List<Path> {
+        return Files.walk(root).use {
+            it.filter {
+                it.fileName.toString() == name
+            }.toList()
+        }
     }
 
     private fun artifactsOnDisk(root: Path, caseDirectoryName: String): List<String> {
