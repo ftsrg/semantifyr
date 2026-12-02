@@ -7,13 +7,16 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
+import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.eclipse.xtext.resource.FileExtensionProvider
+import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -30,24 +33,21 @@ class SysMLLibraryRuleTests {
         private val artifactRoot = SysMLv2FrontendTestHelper.testArtifactRoot(SysMLLibraryRuleTests::class.java)
         private val fixture = Path("src", "semanticTest", "resources", "SysMLLibraryRuleTests", "library_rules.semantifyr")
 
-        private val CASES = listOf(
-            "ExhibitedStateActiveUntilDoneTestCase",
-            "ExhibitedStateInactiveAfterDoneTestCase",
-            "ExhibitedStateReachesDoneTestCase",
-            "ExhibitedStateEntryPrecedesDescentTestCase",
-            "ExhibitedStateExitActionRunsAtDoneTestCase",
-            "RegionEntryReachesTargetTestCase",
-            "RegionEntryEntersSiblingRegionTestCase",
-            "RegionEntryRunsEntriesInOrderTestCase",
-            "DerivedAttributeFollowsItsExpressionTestCase",
-            "DerivedAttributeChangesTestCase",
-        )
+        private fun contextOf(variant: SysMLv2Variant): SemantifyrModelContext {
+            val extractionDirectory = artifactRoot.resolve(variant.name.lowercase()).resolve("library").createDirectories()
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), SysMLLibraryRuleTests::class.java.classLoader, variant.name.lowercase(), extractionDirectory)
+            return loader.startContext()
+                .loadLibraryPaths(listOf(library.extractedLibraryPath))
+                .loadModelPaths(listOf(fixture))
+                .buildAndResolve()
+        }
 
         @JvmStatic
         fun `Library Rule Cases Should Pass`(): List<Arguments> {
             return SysMLv2Variant.entries.flatMap { variant ->
-                CASES.map {
-                    Arguments.of(variant, it)
+                val context = contextOf(variant)
+                discoverer.discover(context).map {
+                    Arguments.of(variant, Named.of(it.qualifiedName.substringAfterLast("::"), it), context)
                 }
             }
         }
@@ -57,23 +57,14 @@ class SysMLLibraryRuleTests {
     @MethodSource
     suspend fun `Library Rule Cases Should Pass`(
         variant: SysMLv2Variant,
-        caseName: String,
+        case: VerificationCase,
+        context: SemantifyrModelContext,
     ) {
-        val outputDirectory = artifactRoot.resolve(variant.name.lowercase())
-        val extractionDirectory = outputDirectory.resolve("library").createDirectories()
-        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant.name.lowercase(), extractionDirectory)
-        val context = loader.startContext()
-            .loadLibraryPaths(listOf(library.extractedLibraryPath))
-            .loadModelPaths(listOf(fixture))
-            .buildAndResolve()
-        val case = discoverer.discover(context).single {
-            it.qualifiedName.substringAfterLast("::") == caseName
-        }
         verifierTestHelper.checkTestModel(
             context = context,
             case = case,
             verificationPortfolio = Portfolios.SmartFull,
-            outputDirectory = outputDirectory,
+            outputDirectory = artifactRoot.resolve(variant.name.lowercase()),
         )
     }
 }

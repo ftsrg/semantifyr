@@ -10,10 +10,13 @@ import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
+import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.eclipse.xtext.resource.FileExtensionProvider
+import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 
@@ -25,34 +28,27 @@ class GammaQueueCapacityTests {
         private val verifierTestHelper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
         private val artifactRoot = GammaFrontendTestHelper.testArtifactRoot(GammaQueueCapacityTests::class.java)
         private val fixture = Path("src", "semanticTest", "resources", "GammaQueueCapacityTests", "queue_capacity.semantifyr")
+
+        private val context by lazy {
+            val extractionDirectory = artifactRoot.resolve("library").createDirectories()
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), GammaQueueCapacityTests::class.java.classLoader, "default", extractionDirectory)
+            loader.startContext()
+                .loadLibraryPaths(listOf(library.extractedLibraryPath))
+                .loadModelPaths(listOf(fixture))
+                .buildAndResolve()
+        }
+
+        @JvmStatic
+        fun `The Library Queue Keeps Its Meaning At Its Own Capacity`(): List<Arguments> {
+            return discoverer.discover(context).map {
+                Arguments.of(Named.of(it.qualifiedName.substringAfterLast("::"), it))
+            }
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(
-        strings = [
-            "QueueOfThreeDeliversInOrderTestCase",
-            "QueueOfThreeHoldsThreeTestCase",
-            "QueueOfThreeHoldingFourUnreachableTestCase",
-            "QueueOfOneDeliversInOrderTestCase",
-            "QueueOfOneDeliversEveryMessageTestCase",
-            "QueueOfOneHoldingTwoUnreachableTestCase",
-            "DroppingQueueOfThreeKeepsTheOrderTestCase",
-            "DroppingQueueOfThreeDropsTheOldestTestCase",
-            "DroppingQueueOfOneDropsTheOldestTestCase",
-            "DroppingQueueOfOneKeepingTheOldestUnreachableTestCase",
-            "QueueOfNoneHoldsNothingTestCase",
-        ],
-    )
-    suspend fun `The Library Queue Keeps Its Meaning At Its Own Capacity`(caseName: String) {
-        val extractionDirectory = artifactRoot.resolve("library").createDirectories()
-        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, "default", extractionDirectory)
-        val context = loader.startContext()
-            .loadLibraryPaths(listOf(library.extractedLibraryPath))
-            .loadModelPaths(listOf(fixture))
-            .buildAndResolve()
-        val case = discoverer.discover(context).single {
-            it.qualifiedName.substringAfterLast("::") == caseName
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    suspend fun `The Library Queue Keeps Its Meaning At Its Own Capacity`(case: VerificationCase) {
         verifierTestHelper.checkTestModel(
             context = context,
             case = case,
