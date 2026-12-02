@@ -12,7 +12,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
@@ -28,7 +27,6 @@ class InstanceTreeCreator @Inject constructor(
     private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
     private val oppositeHandler: OppositeHandler,
-    private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val subsetHandler: SubsetHandler,
     private val redefinitionHandler: RedefinitionHandler,
@@ -81,32 +79,13 @@ class InstanceTreeCreator @Inject constructor(
             tree = this,
         )
 
-        private val sharedInstances = mutableMapOf<FeatureDeclaration, Instance>()
-
         fun createAndPlaceInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            if (builtinAnnotationHandler.isSharedFeature(featureDeclaration)) {
-                createAndPlaceSharedInstance(holder, featureDeclaration)
-            } else {
-                createAndPlaceIndividualInstance(holder, featureDeclaration)
-            }
-        }
-
-        fun createAndPlaceIndividualInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
             val instance = createInstance(featureDeclaration, holder)
             placeInstance(holder, featureDeclaration, instance)
             val parent = checkedParent(featureDeclaration, instance) ?: return
             if (isWithin(featureDeclaration, builtinSymbolResolver.anythingChildren(featureDeclaration))) {
                 instance.placeInSlot(parent, holder)
             }
-        }
-
-        fun createAndPlaceSharedInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            val instance = sharedInstances.getOrPut(featureDeclaration) {
-                createInstance(featureDeclaration, holder).also {
-                    checkedParent(featureDeclaration, it)
-                }
-            }
-            placeInstance(holder, featureDeclaration, instance)
         }
 
         // a class redefining `parent` enters the tree only through the opposite of that container

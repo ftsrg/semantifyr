@@ -210,7 +210,7 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `an interface contains its events of their direction with a shared declaration each`() {
+    fun `an interface contains its events of their direction, each bound to a global declaration of its own`() {
         val lines = oxstsLines(
             """
                 package test
@@ -222,14 +222,16 @@ class GammaToOxstsSerializerTest {
         )
 
         assertThat(lines).containsSequence(
+            "global containment declaration__Control__start: EventDeclaration",
+            "global containment declaration__Control__done: EventDeclaration",
+        )
+        assertThat(lines).containsSequence(
             "class _Control : Interface {",
             "contains _start: Event subsets inputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__start",
             "}",
             "contains _done: Event subsets outputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
             "}",
             "}",
         )
@@ -927,27 +929,28 @@ class GammaToOxstsSerializerTest {
     private val parameterStatechart = model("Parameters.gamma")
 
     @Test
-    fun `an event contains one shared parameter per declared parameter of its type`() {
+    fun `an event contains one parameter per declared parameter of its type, each bound to a global declaration of its own`() {
         val lines = oxstsLines(parameterStatechart)
 
         assertThat(lines).containsSequence(
+            "global containment declaration__Measurements__sample: EventDeclaration",
+            "global containment declaration__Measurements__sample__value: ParameterDeclaration",
+            "global containment declaration__Measurements__sample__valid: ParameterDeclaration",
+        )
+        assertThat(lines).containsSequence(
             "contains _sample: Event subsets inputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__sample",
             "contains _value: IntegerParameter subsets parameters {",
-            "@Shared",
-            "redefine contains declaration: ParameterDeclaration",
+            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__value",
             "}",
             "contains _valid: BooleanParameter subsets parameters {",
-            "@Shared",
-            "redefine contains declaration: ParameterDeclaration",
+            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__valid",
             "}",
             "}",
         )
         assertThat(lines).containsSequence(
             "contains _moved: Event subsets inputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__moved",
             "contains _position: _test::parameter_Point subsets parameters {",
         )
     }
@@ -958,8 +961,7 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "contains _level: Event subsets inputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__level",
             "redefine refers persistent: bool = true",
             "contains _value: IntegerParameter subsets parameters {",
         )
@@ -1196,15 +1198,14 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "class _Reply : _test::_Greeting {",
             "contains _welcome: Event subsets outputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Reply__welcome",
             "}",
             "}",
         )
     }
 
     @Test
-    fun `an interface with several parents contains every ancestor's events before its own`() {
+    fun `an interface with several parents contains every ancestor's events before its own, bound to the ancestor's declarations`() {
         val lines = oxstsLines(
             """
                 package test
@@ -1223,26 +1224,27 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSubsequence(
             "class _Conversation : Interface {",
             "contains _hello: Event subsets inputEvents {",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Greeting__hello",
             "contains _bye: Event subsets inputEvents {",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Farewell__bye",
             "contains _welcome: Event subsets outputEvents {",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Conversation__welcome",
         )
     }
 
     private val inoutStatechart = model("InoutEvents.gamma")
 
     @Test
-    fun `an inout event is an input and an output event with a shared declaration each`() {
+    fun `an inout event is an input and an output event with a global declaration each`() {
         val lines = oxstsLines(inoutStatechart)
 
         assertThat(lines).containsSequence(
             "class _Duplex : Interface {",
             "contains input_ping: Event subsets inputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex_input_ping",
             "}",
             "contains output_ping: Event subsets outputEvents {",
-            "@Shared",
-            "redefine contains declaration: EventDeclaration",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex_output_ping",
             "}",
             "}",
         )

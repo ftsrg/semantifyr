@@ -6,13 +6,9 @@
 
 package test
 
-class Item {
-}
 @VerificationCase
 @Tag("slow")
 class Case {
-    @Shared
-    contains item: Item
     @Control
     @NonOptimizable
     var count: int := 0

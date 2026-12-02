@@ -375,6 +375,9 @@ class GammaToOxstsSerializer(
     }
 
     private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration) {
+        for (event in interfaceDeclaration.events) {
+            serializeDeclarations(event)
+        }
         val parents = interfaceDeclaration.parents
         if (parents.size == 1) {
             appendIndent("class ${markName(interfaceDeclaration.name)} : ${qualifiedClassName(parents.single())}") {
@@ -419,12 +422,36 @@ class GammaToOxstsSerializer(
         }
     }
 
+    // every port's instance of an event binds one global declaration, so a channel matches the event by its identity
+    private fun IndentingStringBuilder.serializeDeclarations(event: EventDeclaration) {
+        for (half in eventHalves(event)) {
+            appendLine("global containment ${declarationName(event, half)}: EventDeclaration")
+        }
+        for (parameter in event.parameters) {
+            appendLine("global containment ${declarationName(parameter)}: ParameterDeclaration")
+        }
+    }
+
+    private fun declarationName(event: EventDeclaration, half: EventHalf): String {
+        val interfaceDeclaration = event.eContainer() as InterfaceDeclaration
+        return nameMap.declareGenerated(gammaPackageOf(event), event, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${half.name}")
+    }
+
+    private fun declarationName(parameter: ParameterDeclaration): String {
+        val event = parameter.eContainer() as EventDeclaration
+        val interfaceDeclaration = event.eContainer() as InterfaceDeclaration
+        return nameMap.declareGenerated(gammaPackageOf(parameter), parameter, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${markName(event.name)}_${markName(parameter.name)}")
+    }
+
+    private fun qualifiedDeclarationName(element: EObject, name: String): String {
+        return "${markQualifiedName(gammaPackageOf(element).name)}::$name"
+    }
+
     private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration, event: EventDeclaration) {
         for (half in eventHalves(event)) {
             val name = nameMap.declare(interfaceDeclaration, event, half.name)
             appendIndent("contains $name: Event subsets ${half.subsets}") {
-                appendLine("@Shared")
-                appendLine("redefine contains declaration: EventDeclaration")
+                appendLine("redefine refers declaration: EventDeclaration = ${qualifiedDeclarationName(event, declarationName(event, half))}")
                 if (event.persistency == Persistency.PERSISTENT) {
                     appendLine("redefine refers persistent: bool = true")
                 }
@@ -438,8 +465,7 @@ class GammaToOxstsSerializer(
     private fun IndentingStringBuilder.serialize(event: EventDeclaration, parameter: ParameterDeclaration) {
         val name = nameMap.declare(event, parameter, markName(parameter.name))
         appendIndent("contains $name: ${parameterClassName(parameter.type)} subsets parameters") {
-            appendLine("@Shared")
-            appendLine("redefine contains declaration: ParameterDeclaration")
+            appendLine("redefine refers declaration: ParameterDeclaration = ${qualifiedDeclarationName(parameter, declarationName(parameter))}")
         }
     }
 
@@ -1533,5 +1559,6 @@ class GammaToOxstsSerializer(
         private const val TICK_MESSAGE = "tick_"
         private const val DISPATCH_FEATURE = "dispatch_"
         private const val ENVIRONMENTAL_FLAG = "environmental_"
+        private const val DECLARATION_GLOBAL = "declaration_"
     }
 }

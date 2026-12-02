@@ -9,9 +9,9 @@ package flattening::tests
 class Counter {
     var count: int := 0
 }
+global containment common: Counter
 class User {
-    @Shared
-    contains counter: Counter[1]
+    refers counter: Counter = common
     contains own: Counter[1]
 }
 @VerificationCase

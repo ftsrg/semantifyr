@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -26,9 +25,6 @@ public class SubsetHandler {
 
     @Inject
     private BuiltinSymbolResolver builtinSymbolResolver;
-
-    @Inject
-    private BuiltinAnnotationHandler builtinAnnotationHandler;
 
     public FeatureDeclaration getSubsetFeature(FeatureDeclaration feature) {
         return cache.get(Tuples.create(CACHE_KEY, feature), feature.eResource(), () -> computeSubsetFeature(feature));
@@ -51,12 +47,11 @@ public class SubsetHandler {
         return implicitSupersetOrNull(feature);
     }
 
-    // a class's containment that names no superset holds a child of its holder, a shared one an instance of none
+    // a global containment's instance has no holder
     public FeatureDeclaration implicitSupersetOrNull(FeatureDeclaration feature) {
         if (feature.getKind() != FeatureKind.CONTAINMENT
                 || !(feature.eContainer() instanceof ClassDeclaration
-                        || feature.eContainer() instanceof FeatureDeclaration)
-                || builtinAnnotationHandler.isSharedFeature(feature)) {
+                        || feature.eContainer() instanceof FeatureDeclaration)) {
             return null;
         }
         var children = builtinSymbolResolver.anythingChildren(feature);

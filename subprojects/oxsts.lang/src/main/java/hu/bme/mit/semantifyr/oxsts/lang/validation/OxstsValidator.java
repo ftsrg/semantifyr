@@ -1039,9 +1039,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
         } else if (BuiltinSymbolResolver.TRACE_ANNOTATION_NAME.equals(name)) {
             target = "transitions";
             targeted = annotated instanceof TransitionDeclaration;
-        } else if (BuiltinSymbolResolver.SHARED_ANNOTATION_NAME.equals(name)) {
-            target = "containment features";
-            targeted = annotated instanceof FeatureDeclaration feature && feature.getKind() == FeatureKind.CONTAINMENT;
         } else if (BuiltinSymbolResolver.CONTROL_ANNOTATION_NAME.equals(name)
                 || BuiltinSymbolResolver.NON_OPTIMIZABLE_ANNOTATION_NAME.equals(name)) {
             target = "variables";

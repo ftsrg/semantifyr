@@ -361,22 +361,22 @@ export function InstanceTree(): React.JSX.Element {
   const hall = { x: 170, y: 112, width: 120, height: 32 };
   const top = { x: 36, y: 186, width: 130, height: 32 };
   const bottom = { x: 294, y: 186, width: 130, height: 32 };
-  const fuse = { x: 170, y: 262, width: 120, height: 32 };
+  const fuse = { x: 155, y: 262, width: 150, height: 32 };
   return (
-    <Picture width={460} height={316} label="The instance tree of the room model inside the universe: the root, an instance of BothLampsCanBeOn, contains the hall, the hall contains the top lamp, a Lamp, and the bottom lamp, a Spot, and both lamps share one fuse">
+    <Picture width={460} height={316} label="The instance tree of the room model inside the universe: the root, an instance of BothLampsCanBeOn, contains the hall, the hall contains the top lamp, a Lamp, and the bottom lamp, a Spot, and both lamps refer to mainFuse, a global instance no other instance contains">
       <rect className={styles.state} x={6} y={6} width={448} height={304} rx={14} />
       <Text x={22} y={24} anchor="start" kind="caption" size={14}>universe</Text>
       <Line className={styles.line} x1={230} y1={root.y + root.height} x2={230} y2={hall.y} start="diamond" />
       <Line className={styles.line} x1={200} y1={hall.y + hall.height} x2={101} y2={top.y} start="diamond" />
       <Line className={styles.line} x1={260} y1={hall.y + hall.height} x2={359} y2={bottom.y} start="diamond" />
-      <Line className={styles.dashed} x1={101} y1={top.y + top.height} x2={200} y2={fuse.y} start="diamond" />
-      <Line className={styles.dashed} x1={359} y1={bottom.y + bottom.height} x2={260} y2={fuse.y} start="diamond" />
+      <Line className={styles.dashed} x1={101} y1={top.y + top.height} x2={200} y2={fuse.y} end="arrow" />
+      <Line className={styles.dashed} x1={359} y1={bottom.y + bottom.height} x2={260} y2={fuse.y} end="arrow" />
       <ObjectBox area={root} name="root: BothLampsCanBeOn" />
       <ObjectBox area={hall} name="hall: Hall" />
       <ObjectBox area={top} name="top: Lamp" />
       <ObjectBox area={bottom} name="bottom: Spot" />
-      <ObjectBox area={fuse} name="fuse: Fuse" />
-      <Text x={300} y={278} anchor="start" kind="caption" size={14}>shared</Text>
+      <ObjectBox area={fuse} name="mainFuse: Fuse" />
+      <Text x={314} y={278} anchor="start" kind="caption" size={14}>global</Text>
     </Picture>
   );
 }

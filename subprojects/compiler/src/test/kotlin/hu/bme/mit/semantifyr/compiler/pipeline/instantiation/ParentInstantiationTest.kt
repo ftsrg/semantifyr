@@ -16,7 +16,7 @@ import org.junit.jupiter.api.assertThrows
 class ParentInstantiationTest : InliningTestBase() {
 
     @Test
-    fun `an instance placed through a containment has its holder as parent and a shared or global instance has none`() {
+    fun `an instance placed through a containment has its holder as parent and a global instance has none`() {
         val model = """
             package test::tree
 
@@ -24,8 +24,6 @@ class ParentInstantiationTest : InliningTestBase() {
 
             class Branch {
                 contains left: Leaf
-                @Shared
-                contains common: Leaf
             }
 
             global containment spare: Leaf
@@ -49,7 +47,6 @@ class ParentInstantiationTest : InliningTestBase() {
                 "\$\$root" to emptyList(),
                 "\$\$root\$\$branch" to listOf("\$\$root"),
                 "\$\$root\$\$branch\$\$left" to listOf("\$\$root\$\$branch"),
-                "\$\$root\$\$branch\$\$common" to emptyList(),
                 "\$\$spare" to emptyList(),
             ),
         )

@@ -90,7 +90,7 @@ class File {
 }
 ```
 
-Every class inherits such a pair from `Anything`: `children` holds the instances this one contains, and `parent` the instance that contains it. Every `contains` of a class subsets `children`, except a `@Shared` one, so the root, a shared instance, and a global instance have no `parent`. A `container` that is its class's only way into the tree may redefine `parent`; placing an instance of the class through any other containment is then a compile error:
+Every class inherits such a pair from `Anything`: `children` holds the instances this one contains, and `parent` the instance that contains it. Every `contains` of a class subsets `children`, so only the root and a global instance have no `parent`. A `container` that is its class's only way into the tree may redefine `parent`; placing an instance of the class through any other containment is then a compile error:
 
 ```oxsts
 class Folder {

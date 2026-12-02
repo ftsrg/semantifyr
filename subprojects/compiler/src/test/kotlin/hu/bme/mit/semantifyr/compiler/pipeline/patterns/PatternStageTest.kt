@@ -801,9 +801,9 @@ class PatternStageTest : InliningTestBase() {
             class Branch {
                 contains left: Leaf
                 contains right: Leaf
-                @Shared
-                contains common: Leaf
             }
+
+            global containment spare: Leaf
 
             class Case {
                 contains branch: Branch
@@ -826,7 +826,7 @@ class PatternStageTest : InliningTestBase() {
 
         assertThat(matchesOf(case, tree.patternNamed("unheld"))).containsExactlyInAnyOrder(
             "(root)",
-            "(root.branch.common)",
+            "(spare)",
         )
         assertThat(matchesOf(case, tree.patternNamed("paired"))).containsExactlyInAnyOrder(
             "(root.branch.left, root.branch.right)",

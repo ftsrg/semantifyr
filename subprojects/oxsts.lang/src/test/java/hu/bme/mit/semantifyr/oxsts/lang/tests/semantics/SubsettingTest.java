@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.FeatureSubSettersFinder;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
@@ -48,6 +49,9 @@ public class SubsettingTest {
 
     @Inject
     private BuiltinSymbolResolver builtinSymbolResolver;
+
+    @Inject
+    private SubsetHandler subsetHandler;
 
     @Test
     void subsettersAreTheFeaturesThatNameTheSuperset() {
@@ -93,24 +97,25 @@ public class SubsettingTest {
     }
 
     @Test
-    void aContainmentThatNamesNoSupersetSubsetsChildrenUnlessItIsShared() {
+    void aContainmentOfAClassSubsetsChildrenAndAGlobalOneDoesNot() {
         var parsedPackage = parseHelper.parse("""
                 package test
                 class Item { }
+                global containment spare: Item
                 class Holder {
                     contains held: Item
-                    @Shared
-                    contains common: Item
-                    refers seen: Item
+                    refers seen: Item = spare
                 }
                 """, CheckMode.ALL);
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertNoValidationErrors();
         var holder = parsedPackage.classByName("Holder").eObject();
+        var spare = parsedPackage.globalFeatureByName("spare").eObject();
 
         assertThat(featureSubSettersFinder.getSubSetters(holder, builtinSymbolResolver.anythingChildren(holder)))
                 .extracting(NamedElement::getName)
                 .containsExactly("held");
+        assertThat(subsetHandler.getSubsetFeature(spare)).isNull();
     }
 
     @Test

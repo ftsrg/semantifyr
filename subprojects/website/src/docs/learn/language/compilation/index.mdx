@@ -25,9 +25,9 @@ Instantiation creates the instances of the model. It always starts from one clas
 
 The universe holds one instance of the root class, the root instance, as a feature named `root`. Beside it are the [global features](../reference/classes-and-behaviour/features.md#global-features), the ones declared outside any class, which every class can use by name.
 
-Next, the compiler inflates the root instance: it creates the parts of each instance, and the parts of those parts, until none is left. Each `contains` of [multiplicity](../reference/classes-and-behaviour/features.md#multiplicities) `[1]` creates one instance of its type. If a subclass redefines a containment with a more specific type, the instance has that type. A containment marked [`@Shared`](../reference/library-and-output/standard-library.md#shared) creates a single instance, shared by every instance that holds it.
+Next, the compiler inflates the root instance: it creates the parts of each instance, and the parts of those parts, until none is left. Each `contains` of [multiplicity](../reference/classes-and-behaviour/features.md#multiplicities) `[1]` creates one instance of its type. If a subclass redefines a containment with a more specific type, the instance has that type. An instance that many instances use is a global feature, which they refer to.
 
-In the room model, the root gets a `hall`, and the hall gets its `top` and `bottom` lamps. `root.hall.top` is a `Lamp`, and `root.hall.bottom` is a `Spot`, because `Hall` redefines `bottom`. Both lamps share one fuse:
+In the room model, the root gets a `hall`, and the hall gets its `top` and `bottom` lamps. `root.hall.top` is a `Lamp`, and `root.hall.bottom` is a `Spot`, because `Hall` redefines `bottom`. Both lamps refer to the global `mainFuse`:
 
 <InstanceTree />
 
@@ -63,9 +63,10 @@ class Fuse {
   var ok: bool := true
 }
 
+global containment mainFuse: Fuse
+
 class Lamp {
-  @Shared
-  contains fuse: Fuse
+  refers fuse: Fuse = mainFuse
 
   var on: bool := false
 
@@ -128,12 +129,12 @@ class InlinedBothLampsCanBeOn {
   redefine tran {
     choice {
       assume(hall.last != hall.top)
-      assume(hall.top.fuse.ok)
+      assume(mainFuse.ok)
       hall.top.on := !hall.top.on
       hall.last := hall.top
     } or {
       assume(hall.last != hall.bottom)
-      assume(hall.bottom.fuse.ok)
+      assume(mainFuse.ok)
       hall.bottom.on := true
       hall.last := hall.bottom
     }

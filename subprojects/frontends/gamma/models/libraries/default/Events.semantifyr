@@ -11,8 +11,8 @@ import semantifyr::gamma::expressions
 class EventDeclaration
 
 class Event {
-    // shared by every port's instance of the event, so a channel matches the instances of one event
-    contains declaration: EventDeclaration
+    // a global the generated event binds, so a channel matches the instances of one event
+    refers declaration: EventDeclaration
     contains parameters: Parameter[0..*]
 
     refers persistent: bool = false
@@ -56,8 +56,8 @@ class Event {
 class ParameterDeclaration
 
 abstract class Parameter {
-    // shared like the event's declaration, so a channel matches the instances of one parameter
-    contains declaration: ParameterDeclaration
+    // a global like the event's declaration, so a channel matches the instances of one parameter
+    refers declaration: ParameterDeclaration
 
     abstract prop evaluate(): any
 
