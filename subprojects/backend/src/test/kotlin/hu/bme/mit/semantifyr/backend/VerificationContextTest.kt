@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backend
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
@@ -45,8 +46,8 @@ class VerificationContextTest {
     ) : BackendExecutor {
         var preparations = 0
 
-        override fun isAvailable(): Boolean {
-            return true
+        override fun availability(): AvailabilityReport {
+            return AvailabilityReport.Available
         }
 
         override fun prepare() {

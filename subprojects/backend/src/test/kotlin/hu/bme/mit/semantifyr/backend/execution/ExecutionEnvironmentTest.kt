@@ -13,20 +13,20 @@ import java.util.concurrent.atomic.AtomicInteger
 class ExecutionEnvironmentTest {
 
     private class CountingExecutor(
-        private val available: Boolean,
+        private val availability: AvailabilityReport,
     ) : BackendExecutor {
         val probes = AtomicInteger()
 
-        override fun isAvailable(): Boolean {
+        override fun availability(): AvailabilityReport {
             probes.incrementAndGet()
-            return available
+            return availability
         }
     }
 
     @Test
     fun `an available executor is created and probed once`() {
         val created = AtomicInteger()
-        val executor = CountingExecutor(available = true)
+        val executor = CountingExecutor(AvailabilityReport.Available)
         val key = ExecutorKey("counting") {
             created.incrementAndGet()
             executor
@@ -43,15 +43,15 @@ class ExecutionEnvironmentTest {
     }
 
     @Test
-    fun `an unavailable executor is probed once`() {
-        val executor = CountingExecutor(available = false)
-        val key = ExecutorKey("counting") {
+    fun `an unavailable executor is probed once and its reason carries the key's hints`() {
+        val executor = CountingExecutor(AvailabilityReport.Unavailable("counting is not on PATH"))
+        val key = ExecutorKey("counting", listOf("Put counting on PATH.")) {
             executor
         }
         val environment = ExecutionEnvironment.builder().build()
 
         repeat(3) {
-            assertThat(environment.availability(key)).isInstanceOf(AvailabilityReport.Unavailable::class.java)
+            assertThat(environment.availability(key)).isEqualTo(AvailabilityReport.Unavailable("counting is not on PATH", listOf("Put counting on PATH.")))
         }
 
         assertThat(executor.probes.get()).isEqualTo(1)
@@ -78,7 +78,7 @@ class ExecutionEnvironmentTest {
         val created = AtomicInteger()
         val key = ExecutorKey("counting") {
             created.incrementAndGet()
-            CountingExecutor(available = true)
+            CountingExecutor(AvailabilityReport.Available)
         }
 
         ExecutionEnvironment.builder().build()[key]

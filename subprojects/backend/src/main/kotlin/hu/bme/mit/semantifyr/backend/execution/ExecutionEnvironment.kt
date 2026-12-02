@@ -56,22 +56,15 @@ class ExecutionEnvironment private constructor(
     }
 
     private fun probeExecutor(key: ExecutorKey<*>): AvailabilityReport {
-        val available = runCatching {
-            get(key).isAvailable()
-        }.getOrElse {
-            return AvailabilityReport.Unavailable(
-                reason = "${key.name} could not be started: ${it.message ?: it::class.simpleName}",
-                hints = key.unavailableHints,
-            )
+        val report = try {
+            get(key).availability()
+        } catch (exception: Exception) {
+            AvailabilityReport.Unavailable("${key.name} could not be started (${exception.message ?: exception::class.simpleName})")
         }
-        return if (available) {
-            AvailabilityReport.Available
-        } else {
-            AvailabilityReport.Unavailable(
-                reason = "${key.name} cannot be run on this machine",
-                hints = key.unavailableHints,
-            )
+        if (report is AvailabilityReport.Unavailable) {
+            return AvailabilityReport.Unavailable(report.reason, key.unavailableHints)
         }
+        return report
     }
 
     class Builder {

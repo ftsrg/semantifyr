@@ -30,8 +30,8 @@ abstract class DockerBasedBackendExecutor(
     protected val dockerClient: DockerClient
         get() = daemon.client
 
-    override fun isAvailable(): Boolean {
-        return daemon.isReachable
+    override fun availability(): AvailabilityReport {
+        return daemon.availability
     }
 
     override fun prepare() {

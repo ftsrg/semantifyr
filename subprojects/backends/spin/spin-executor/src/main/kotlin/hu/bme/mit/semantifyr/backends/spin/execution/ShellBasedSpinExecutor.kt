@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.spin.execution
 
+import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
 import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
@@ -13,14 +14,18 @@ import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 
 class ShellBasedSpinExecutor(
+    override val binaryName: String = "spin",
     private val compilerName: String = "gcc",
 ) : ShellBasedBackendExecutor(),
     SpinExecutor {
-    override val binaryName = "spin"
 
     // spin preprocesses the model and compiles every search with gcc, so spin alone answers -V yet cannot verify
-    override fun isAvailable(): Boolean {
-        return probeAvailability(listOf("-V")) && probeAvailability(listOf("--version"), binary = compilerName)
+    override fun availability(): AvailabilityReport {
+        val spin = probeAvailability(listOf("-V"))
+        if (spin is AvailabilityReport.Unavailable) {
+            return spin
+        }
+        return probeAvailability(listOf("--version"), binary = compilerName)
     }
 
     override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {

@@ -16,15 +16,15 @@ import java.time.Duration
 
 class DockerDaemon(
     clientFactory: () -> DockerClient,
-    private val reachabilityProbe: (DockerClient) -> Boolean,
+    private val availabilityProbe: (DockerClient) -> AvailabilityReport,
 ) {
 
     val client: DockerClient by lazy {
         clientFactory()
     }
 
-    val isReachable: Boolean by lazy {
-        reachabilityProbe(client)
+    val availability: AvailabilityReport by lazy {
+        availabilityProbe(client)
     }
 
     companion object {
@@ -32,7 +32,7 @@ class DockerDaemon(
 
         val Process = DockerDaemon(
             clientFactory = ::createClient,
-            reachabilityProbe = ::servesLinuxContainers,
+            availabilityProbe = ::linuxContainerAvailability,
         )
 
         private fun createClient(): DockerClient {
@@ -46,22 +46,20 @@ class DockerDaemon(
             return DockerClientImpl.getInstance(config, httpClient)
         }
 
-        private fun servesLinuxContainers(client: DockerClient): Boolean {
+        internal fun linuxContainerAvailability(client: DockerClient): AvailabilityReport {
             val osType = try {
                 client.infoCmd().exec().osType
             } catch (throwable: Throwable) {
                 logger.debug(throwable) { "Docker daemon is unreachable." }
-
-                return false
+                return AvailabilityReport.Unavailable("no Docker daemon is reachable")
             }
 
             if (osType != "linux") {
-                logger.debug { "Docker daemon runs $osType containers, the backend images need linux" }
-                return false
+                return AvailabilityReport.Unavailable("the Docker daemon runs $osType containers, the backend images need linux")
             }
 
             logger.debug { "Docker daemon reachable" }
-            return true
+            return AvailabilityReport.Available
         }
     }
 }

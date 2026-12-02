@@ -75,7 +75,7 @@ class AllAgreeFullPortfolioTest {
     }
 
     @Test
-    suspend fun `no available backends yields Inconclusive with an explanatory message`(
+    suspend fun `no available backends yields Inconclusive naming why each cannot run`(
         @TempDir output: Path,
     ) {
         val portfolio = AllAgreeFullPortfolio(
@@ -88,6 +88,6 @@ class AllAgreeFullPortfolioTest {
         val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("No backend is installed")
+        assertThat(result.message).contains("fake is not on PATH", "other-fake -V exited with code 1")
     }
 }
