@@ -6,7 +6,6 @@
 
 plugins {
     id("hu.bme.mit.semantifyr.xtext-ide")
-    id("hu.bme.mit.semantifyr.suites")
 }
 
 dependencies {
