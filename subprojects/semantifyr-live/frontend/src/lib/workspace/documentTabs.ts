@@ -14,8 +14,6 @@ export interface ReadOnlyDocument {
   label: string
   uri: string
   languageId: string
-  // the line under the tabs that says what the document is
-  banner?: string | undefined
   // the text the page owns, for a document under the derived scheme (derivedUriOf); absent, the editor reads the document by its URI
   text?: string | undefined
   // a trace text follows the case it shows
