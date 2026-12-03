@@ -23,6 +23,7 @@ import org.eclipse.xtext.testing.util.ParseHelper
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
+import java.math.BigInteger
 
 class PatternStageTest : InliningTestBase() {
 
@@ -735,6 +736,77 @@ class PatternStageTest : InliningTestBase() {
     }
 
     @Test
+    fun `a pattern with inputs called with two different inputs is matched from one store`() {
+        val model = """
+            package test::inputs
+
+            class Queue {
+                refers capacity: int = 2
+            }
+
+            pred above(queue: Queue, limit: int) {
+                capacity(queue) > limit
+            }
+
+            class Case {
+                contains small: Queue
+                contains large: Queue {
+                    redefine refers capacity: int = 5
+                }
+            }
+        """.trimIndent()
+        val inputs = parse(model, "inputs.semantifyr").single()
+        val above = inputs.patternNamed("above")
+
+        val matches = prepare(inputs.classNamed("Case"), OptimizationConfig.NONE) { prepared ->
+            val session = prepared.compilationInjector.getInstance(PatternMatcher::class.java).open(prepared.context.instanceTree, listOf(above))
+            listOf(BigInteger.ONE, BigInteger.valueOf(3)).map { limit ->
+                val request = PatternMatcher.Request(above, mapOf("limit" to limit))
+                session.matches(listOf(request)).getValue(request).map {
+                    it.toString()
+                }
+            }
+        }
+
+        assertThat(matches).containsExactly(
+            listOf("(root.small)", "(root.large)"),
+            listOf("(root.large)"),
+        )
+    }
+
+    @Test
+    fun `a division by an input given zero is a compile error located on the division`() {
+        val model = """
+            package test::inputs
+
+            class Queue {
+                refers capacity: int = 2
+            }
+
+            pred share(queue: Queue, parts: int) {
+                capacity(queue) / parts > 0
+            }
+
+            class Case {
+                contains queue: Queue
+                var shared: bool := false
+
+                redefine tran {
+                    inline if (share(queue, 0)) {
+                        shared := true
+                    }
+                }
+            }
+        """.trimIndent()
+
+        val exception = assertThrows<IllegalStateException> {
+            inlinedMain(model, "Case")
+        }
+
+        assertThat(exception.message).startsWith("model.semantifyr:${lineOf(model, "capacity(queue) / parts")}: ")
+    }
+
+    @Test
     fun `a data parameter one block binds and another does not is an input of both`() {
         val model = """
             package test::inputs
@@ -914,8 +986,8 @@ class PatternStageTest : InliningTestBase() {
     ): List<String> {
         return prepare(caseClass, OptimizationConfig.NONE) { prepared ->
             val request = PatternMatcher.Request(pattern, emptyMap())
-            val matches = prepared.compilationInjector.getInstance(PatternMatcher::class.java).evaluate(prepared.context.instanceTree, listOf(request))
-            matches.getValue(request).map {
+            val session = prepared.compilationInjector.getInstance(PatternMatcher::class.java).open(prepared.context.instanceTree, listOf(pattern))
+            session.matches(listOf(request)).getValue(request).map {
                 it.toString()
             }
         }

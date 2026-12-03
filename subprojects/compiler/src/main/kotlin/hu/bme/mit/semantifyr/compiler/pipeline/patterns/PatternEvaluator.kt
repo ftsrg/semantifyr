@@ -27,14 +27,22 @@ class PatternEvaluator @Inject constructor(
 
     private var instanceTree: InstanceTree? = null
 
+    private var definitions: Collection<PatternDefinition> = emptyList()
+
+    private var session: PatternMatcher.Session? = null
+
     private var matching = false
 
     private val matches = HashMap<PatternMatcher.Request, List<PatternMatch>>()
 
     private val derivedValues = HashMap<FeatureDeclaration, Map<Instance, Set<Instance>>>()
 
-    fun begin(instanceTree: InstanceTree) {
+    fun begin(
+        instanceTree: InstanceTree,
+        definitions: Collection<PatternDefinition>,
+    ) {
         this.instanceTree = instanceTree
+        this.definitions = definitions
     }
 
     fun evaluate(
@@ -111,7 +119,10 @@ class PatternEvaluator @Inject constructor(
         }
         matching = true
         try {
-            matches += patternMatcher.evaluate(tree, requests)
+            val opened = session ?: patternMatcher.open(tree, definitions).also {
+                session = it
+            }
+            matches += opened.matches(requests)
         } finally {
             matching = false
         }

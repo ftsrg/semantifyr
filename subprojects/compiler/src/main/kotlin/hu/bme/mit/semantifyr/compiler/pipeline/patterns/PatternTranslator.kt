@@ -59,6 +59,10 @@ import tools.refinery.logic.term.comparable.LessEqTerm
 import tools.refinery.logic.term.comparable.LessTerm
 import tools.refinery.logic.term.comparable.NotEqTerm
 import tools.refinery.logic.term.real.RealTerms
+import tools.refinery.store.query.view.FunctionView
+import tools.refinery.store.query.view.KeyOnlyView
+import tools.refinery.store.representation.AnySymbol
+import tools.refinery.store.representation.Symbol
 import java.math.BigInteger
 
 class PatternTranslator(
@@ -72,10 +76,17 @@ class PatternTranslator(
         val query: RelationalQuery,
     )
 
+    // a request is a node of its pattern's request symbol, each input a value of that node
+    class RequestSymbols(
+        val request: KeyOnlyView<Boolean>,
+        val inputs: Map<String, FunctionView<Any>>,
+    )
+
     class Enumeration(
         val parameters: List<PatternTypes.Parameter>,
         val nodeQuery: RelationalQuery?,
         val rowQuery: FunctionalQuery<PatternRows>?,
+        val request: RequestSymbols?,
     )
 
     private class TypedTerm(
@@ -94,12 +105,8 @@ class PatternTranslator(
     private val inProgress = mutableSetOf<PatternDefinition>()
     private val closures = LinkedHashMap<Constraint, RelationalQuery>()
     private val divisionClauses = LinkedHashMap<PatternArithmetic, MutableList<List<Literal>>>()
-    private data class EnumerationKey(
-        val definition: PatternDefinition,
-        val inputs: Map<String, Any>,
-    )
-
-    private val enumerations = LinkedHashMap<EnumerationKey, Enumeration>()
+    private val requests = LinkedHashMap<PatternDefinition, RequestSymbols>()
+    private val enumerations = LinkedHashMap<PatternDefinition, Enumeration>()
     private var helperIndex = 0
 
     // read once every definition is translated, so the queries registered are the queries read
@@ -120,62 +127,82 @@ class PatternTranslator(
             it.query
         }
 
-    fun enumerate(
-        definition: PatternDefinition,
-        inputs: Map<String, Any> = emptyMap(),
-    ): Enumeration {
-        return enumerations.getOrPut(EnumerationKey(definition, inputs)) {
+    val requestSymbols: List<AnySymbol>
+        get() = requests.values.flatMap { request ->
+            listOf(request.request.symbol) + request.inputs.values.map {
+                it.symbol
+            }
+        }
+
+    // a pattern with inputs reads them from its request nodes, so a new input is a change to the model
+    fun enumerate(definition: PatternDefinition): Enumeration {
+        return enumerations.getOrPut(definition) {
+            val inputs = patternClauses.inputsOf(definition)
             val parameters = patternTypes.parametersOf(definition).filter {
                 it.name() !in inputs
             }
-            val dnf = givenInputs(definition, inputs, parameters)
+            val variables = patternTypes.parametersOf(definition).associate {
+                it.name() to variableOfType(it.name(), it.type())
+            }
+            val outputs = parameters.map {
+                variables.getValue(it.name())
+            }
+            val request = if (inputs.isEmpty()) {
+                null
+            } else {
+                requestOf(definition)
+            }
+            val dnf = if (request == null) {
+                dnfOf(definition)
+            } else {
+                val requestVariable = Variable.of("request")
+                Dnf.builder("${nameOf(definition)}#requested")
+                    .parameters(listOf(requestVariable) + outputs)
+                    .clause(requestLiterals(request, requestVariable, variables) + dnfOf(definition).call(CallPolarity.POSITIVE, variables.values.toList()))
+                    .build()
+            }
             val nodesOnly = parameters.all {
                 it.type().isNode
             }
             if (nodesOnly) {
-                Enumeration(parameters, dnf.asRelation(), null)
+                Enumeration(parameters, dnf.asRelation(), null, request)
             } else {
-                Enumeration(parameters, null, rowsOf(definition, dnf, parameters))
+                Enumeration(parameters, null, rowsOf(definition, dnf), request)
             }
         }
     }
 
-    private fun givenInputs(
-        definition: PatternDefinition,
-        inputs: Map<String, Any>,
-        parameters: List<PatternTypes.Parameter>,
-    ): Dnf {
-        val dnf = dnfOf(definition)
-        if (inputs.isEmpty()) {
-            return dnf
+    private fun requestOf(definition: PatternDefinition): RequestSymbols {
+        return requests.getOrPut(definition) {
+            val inputs = patternClauses.inputsOf(definition)
+            val views = LinkedHashMap<String, FunctionView<Any>>()
+            for (parameter in patternTypes.parametersOf(definition)) {
+                if (parameter.name() in inputs) {
+                    @Suppress("UNCHECKED_CAST")
+                    val valueType = InstanceModelSymbols.valueClassOf(parameter.type().kind()) as Class<Any>
+                    views[parameter.name()] = FunctionView(Symbol.of("${nameOf(definition)}#request#${parameter.name()}", 1, valueType))
+                }
+            }
+            RequestSymbols(KeyOnlyView(Symbol.of("${nameOf(definition)}#request", 1)), views)
         }
-        val variables = patternTypes.parametersOf(definition).associate {
-            it.name() to variableOfType(it.name(), it.type())
+    }
+
+    private fun requestLiterals(
+        request: RequestSymbols,
+        requestVariable: Variable,
+        variables: Map<String, Variable>,
+    ): List<Literal> {
+        return listOf(request.request.call(requestVariable)) + request.inputs.map { (name, view) ->
+            view.call(CallPolarity.POSITIVE, listOf(requestVariable, variables.getValue(name)))
         }
-        val literals = mutableListOf<Literal>()
-        for ((name, value) in inputs) {
-            @Suppress("UNCHECKED_CAST")
-            val input = variables.getValue(name) as DataVariable<Any>
-            literals += input.assign(ConstantTerm(input.type, value))
-        }
-        literals += dnf.call(CallPolarity.POSITIVE, variables.values.toList())
-        return Dnf.builder("${nameOf(definition)}#given#${helperIndex++}")
-            .parameters(
-                parameters.map {
-                    variables.getValue(it.name())
-                },
-            )
-            .clause(literals)
-            .build()
     }
 
     private fun rowsOf(
         definition: PatternDefinition,
         dnf: Dnf,
-        parameters: List<PatternTypes.Parameter>,
     ): FunctionalQuery<PatternRows> {
-        val arguments = parameters.map {
-            variableOfType(it.name, it.type())
+        val arguments = dnf.symbolicParameters.map {
+            copyOf(it.variable)
         }
         val nodes = arguments.filterIsInstance<NodeVariable>()
         var row: Term<PatternRow>? = null
@@ -375,13 +402,18 @@ class PatternTranslator(
                 sites += groups.lastIndex to site
             }
         }
+        val requestLiterals = if (patternClauses.inputsOf(definition).isEmpty()) {
+            emptyList()
+        } else {
+            requestLiterals(requestOf(definition), Variable.of("request"), parameterVariables)
+        }
         for ((index, site) in sites) {
             val others = groups.filterIndexed { groupIndex, _ ->
                 groupIndex != index
             }.flatten()
             divisionClauses.getOrPut(site.division) {
                 mutableListOf()
-            } += typeLiterals + others + site.checkLiterals
+            } += requestLiterals + typeLiterals + others + site.checkLiterals
         }
         return typeLiterals + groups.flatten()
     }

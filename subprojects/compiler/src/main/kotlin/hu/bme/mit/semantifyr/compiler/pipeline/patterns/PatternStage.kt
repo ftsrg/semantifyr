@@ -28,11 +28,16 @@ class PatternStage @Inject constructor(
     private val logger by loggerFactory()
 
     fun run(context: InstantiatedCompilationContext) {
-        patternEvaluator.begin(context.instanceTree)
         val caseClass = context.inlinedOxsts.classDeclaration
         val instanceClasses = context.instanceTree.rootInstance.treeSequence().flatMap {
             inheritanceHandler.getTransitiveSuperDomains(it.domain)
         }.filterIsInstance<ClassDeclaration>().toSet()
+        val callable = errorPredicateVisibility.callablePackageFiles(caseClass, instanceClasses).flatMap {
+            EcoreUtil2.eAllOfType(it, PatternDefinition::class.java)
+        }.filter {
+            it is PatternDeclaration || (it is FeatureDeclaration && it.bodies.isNotEmpty())
+        }
+        patternEvaluator.begin(context.instanceTree, callable)
         val definitions = errorPredicateVisibility.visiblePackageFiles(caseClass, instanceClasses).flatMap {
             EcoreUtil2.eAllOfType(it, PatternDefinition::class.java)
         }
