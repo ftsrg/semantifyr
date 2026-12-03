@@ -43,7 +43,7 @@ class UppaalModelTransformerTest : UppaalTransformationTestBase() {
 
     private suspend fun ntaOf(model: String): UppaalNta {
         return withTransformer {
-            it.buildNta(parse(model, colors, paints))
+            it.buildNta(parse(model, colors, paints), UppaalEmissionContext())
         }
     }
 
