@@ -29,11 +29,14 @@ import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDisc
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 class GammaVerifyCommand(
     private val gammaInjector: Injector,
     private val oxstsInjector: Injector,
     private val verifierFactory: SemantifyrVerifierFactory,
+    portfolios: List<VerificationPortfolio>,
+    defaultPortfolio: VerificationPortfolio,
 ) : SuspendingCliktCommand("verify") {
     private val logger by loggerFactory()
 
@@ -51,7 +54,7 @@ class GammaVerifyCommand(
         .path(mustExist = true, canBeFile = false)
         .help("The directory whose Gamma files, in it and below it, the model's imports resolve in; by default the Gamma files of the model's own directory, and none below it.")
 
-    private val backendOptions by BackendOptionGroup()
+    private val backendOptions by BackendOptionGroup(portfolios, defaultPortfolio)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()

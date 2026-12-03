@@ -23,7 +23,6 @@ dependencies {
 
     testFixturesApi(testFixtures(project(":verifier")))
     testFixturesApi(libs.junit.api)
-    testFixturesImplementation(project(":portfolios"))
     testFixturesImplementation(project(":theta-executor"))
     testFixturesImplementation(libs.assertj.core)
 

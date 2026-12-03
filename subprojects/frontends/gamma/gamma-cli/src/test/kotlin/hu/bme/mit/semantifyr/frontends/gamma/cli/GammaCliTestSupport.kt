@@ -9,11 +9,11 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.cli.common.FakePortfolioVerifierFactory
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.frontends.gamma.lang.GammaStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.io.path.Path
 
@@ -32,7 +32,7 @@ suspend fun runGammaCli(
     vararg arguments: String,
     portfolio: VerificationPortfolio = fakePortfolio("fixed", VerificationVerdict.Passed),
 ): CliktCommandTestResult {
-    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector, FakePortfolioVerifierFactory(oxstsInjector, portfolio))
+    val command = SemantifyrGammaCommand(gammaInjector, oxstsInjector, oxstsInjector.getInstance(SemantifyrVerifierFactory::class.java), listOf(portfolio), portfolio)
     return command.test(arguments.toList()) {
         command.execute(it)
     }

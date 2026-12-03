@@ -10,13 +10,12 @@ import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.cli.common.ExitCode
-import hu.bme.mit.semantifyr.cli.common.FakePortfolioVerifierFactory
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.execute
-import hu.bme.mit.semantifyr.cli.common.assumeDefaultPortfolioAvailable
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.assertj.core.api.Assertions.assertThat
@@ -62,7 +61,9 @@ class SysMLVerifyCommandTest {
             oxstsInjector,
             oxstsInjector.getInstance(FileExtensionProvider::class.java),
             compiler,
-            FakePortfolioVerifierFactory(oxstsInjector, portfolio),
+            oxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
+            listOf(portfolio),
+            portfolio,
         )
         return command.test(arguments.toList()) {
             command.execute(it)
@@ -71,7 +72,6 @@ class SysMLVerifyCommandTest {
 
     @Test
     suspend fun `the verify command transforms the model and reports the verdicts of its cases`(@TempDir directory: Path) {
-        assumeDefaultPortfolioAvailable()
         val model = directory.resolve("room.sysml").createFile()
         val artifacts = directory.resolve("artifacts")
         whenever(compiler.compile(any(), any())).thenAnswer {
@@ -101,7 +101,6 @@ class SysMLVerifyCommandTest {
 
     @Test
     suspend fun `a failed transformation is a compilation error of the verify command`(@TempDir directory: Path) {
-        assumeDefaultPortfolioAvailable()
         val model = directory.resolve("room.sysml").createFile()
         whenever(compiler.compile(any(), any())).thenThrow(IllegalStateException("the model does not transform"))
         val portfolio = fakePortfolio("fixed")

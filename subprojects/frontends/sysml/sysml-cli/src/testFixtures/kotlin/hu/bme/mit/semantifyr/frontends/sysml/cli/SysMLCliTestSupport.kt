@@ -8,13 +8,11 @@ package hu.bme.mit.semantifyr.frontends.sysml.cli
 
 import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
-import com.google.inject.AbstractModule
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.cli.common.FakePortfolioVerifierFactory
+import hu.bme.mit.semantifyr.cli.common.PortfoliosModule
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
-import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.resource.FileExtensionProvider
 import kotlin.io.path.Path
@@ -33,13 +31,7 @@ suspend fun runSysMLCli(
     vararg arguments: String,
     portfolio: VerificationPortfolio = fakePortfolio("fixed", VerificationVerdict.Passed),
 ): CliktCommandTestResult {
-    val child = oxstsInjector.createChildInjector(
-        object : AbstractModule() {
-            override fun configure() {
-                bind(SemantifyrVerifierFactory::class.java).toInstance(FakePortfolioVerifierFactory(oxstsInjector, portfolio))
-            }
-        },
-    )
+    val child = oxstsInjector.createChildInjector(PortfoliosModule(listOf(portfolio), portfolio))
     val command = child.getInstance(SemantifyrSysMLCommand::class.java)
     return command.test(arguments.toList()) {
         command.execute(it)
