@@ -15,12 +15,12 @@ export type CloudLook =
   | 'lost'
   | 'failure'
 
-export type ConnectionAction =
+type ConnectionAction =
   | 'disconnect'
   | 'reconnect'
   | 'restart'
 
-export interface ConnectionView {
+interface ConnectionView {
   look: CloudLook
   // the word beside the cloud when the connection failed
   reason: string | null

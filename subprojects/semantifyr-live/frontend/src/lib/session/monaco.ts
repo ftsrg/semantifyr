@@ -561,7 +561,7 @@ class CloseObservingWebSocket extends LcWebSocket {
 }
 
 // the session tells the server its kind and the language of its editor, which the admin page lists
-export function socketAddress(wsBaseUrl: string, flavorId: string, sessionKind: string | undefined, sessionLanguage: string): string {
+function socketAddress(wsBaseUrl: string, flavorId: string, sessionKind: string | undefined, sessionLanguage: string): string {
   const query = new URLSearchParams();
   if (sessionKind !== undefined) {
     query.set('kind', sessionKind);

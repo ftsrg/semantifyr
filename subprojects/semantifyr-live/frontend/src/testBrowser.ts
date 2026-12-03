@@ -33,7 +33,7 @@ export function launchTestBrowser(): Promise<Browser> {
   return ENGINES[TEST_BROWSER].launch(LAUNCH_OPTIONS)
 }
 
-export interface EditorKeys {
+interface EditorKeys {
   command: 'Control' | 'Meta'
   endOfDocument: string
 }

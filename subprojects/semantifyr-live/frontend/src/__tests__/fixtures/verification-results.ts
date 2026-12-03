@@ -15,7 +15,6 @@ export const sampleReport = reportOf({
   soundness: 'UnderApproximating',
   message: 'property fails',
   trace: {
-    transitions: [],
     variables: [],
     initial: { state: 0, calls: [] },
     states: [{ values: {} }],
@@ -23,7 +22,7 @@ export const sampleReport = reportOf({
   },
 })
 
-export const sampleValidationReport: VerificationReport = { ...sampleReport, kind: 're-check', trace: null };
+export const sampleValidationReport: VerificationReport = { ...sampleReport, trace: null };
 
 export const passedResult: VerificationCaseResult = {
   status: null,

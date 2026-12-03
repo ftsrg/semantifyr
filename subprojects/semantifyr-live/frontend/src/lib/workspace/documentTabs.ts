@@ -31,7 +31,7 @@ export interface TraceOfTab {
   shown: ReportTrace
 }
 
-export interface TabSelection {
+interface TabSelection {
   id: string
   range: Range
   sequence: number

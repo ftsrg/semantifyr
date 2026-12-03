@@ -26,7 +26,7 @@ export interface ReadDocumentResult {
   text: string | null
 }
 
-export type NotificationListenerRegistrar = (
+type NotificationListenerRegistrar = (
   method: string,
   listener: (params: unknown) => void,
 ) => () => void

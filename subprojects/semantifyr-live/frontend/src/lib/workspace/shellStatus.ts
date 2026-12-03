@@ -27,14 +27,14 @@ export function stepTimeText(step: InitializationStep, now: number, failedWord: 
 // how long the line that closes a run stays before the status line returns to rest
 export const CLOSING_LINE_MS = 8000
 
-export type StatusKind =
+type StatusKind =
   | 'idle'
   | 'busy'
   | 'done'
   | 'warning'
   | 'problem'
 
-export type StatusAction =
+type StatusAction =
   | 'connect'
   | 'reconnect'
 
@@ -136,13 +136,13 @@ function queuedStatus(queued: QueuedVerification, verification: VerificationStat
   return { kind: 'busy', text: 'Verify ', caseName: caseRowOf(target).name, after: ` waits: ${reason}` }
 }
 
-export interface ServerWait {
+interface ServerWait {
   caseState: VerificationCaseState
   validation: boolean
 }
 
 // a case the server queues while it runs none of the session's: other sessions hold every permit
-export function serverWaitOf(cases: readonly VerificationCaseState[]): ServerWait | null {
+function serverWaitOf(cases: readonly VerificationCaseState[]): ServerWait | null {
   const running = cases.some((caseState) => {
     return caseState.serverState === 'Running' || caseState.validationServerState === 'Running'
   })

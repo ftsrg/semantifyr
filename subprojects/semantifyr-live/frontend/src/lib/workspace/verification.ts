@@ -37,7 +37,7 @@ export const NO_VERIFICATION: VerificationState = {
   cases: [],
 }
 
-export interface VerificationTarget {
+interface VerificationTarget {
   key: string
   uri: string
 }
@@ -48,7 +48,7 @@ interface VerificationSubject {
   flavor: LiveFlavor
 }
 
-export interface VerificationOptions {
+interface VerificationOptions {
   settings: ReadableStore<Settings>
   modelDocuments: ModelDocuments
   // the document, runtime and flavor verification acts on now
@@ -62,7 +62,7 @@ export interface VerificationOptions {
   discoveryTimeoutMs: number
 }
 
-export interface Verification {
+interface Verification {
   // the verification state of every document of the visit, by document key
   readonly states: ReadableStore<ReadonlyMap<string, VerificationState>>
   // the selected case of the current document

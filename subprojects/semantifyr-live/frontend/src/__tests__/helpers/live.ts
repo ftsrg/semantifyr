@@ -19,7 +19,7 @@ import type { LspClient } from '../../lib/verification/runs'
 import { createLive, type Live, type LiveOptions } from '../../lib/workspace/live'
 import { servedFlavors } from '../fixtures/flavors'
 
-export interface FakeModelDocuments extends ModelDocuments {
+interface FakeModelDocuments extends ModelDocuments {
   open: (uri: string, text: string) => void
   edit: (uri: string, text: string) => void
 }
@@ -80,7 +80,7 @@ export function fakeModelDocuments(): FakeModelDocuments {
   }
 }
 
-export interface FakeRuntime extends LanguageRuntime {
+interface FakeRuntime extends LanguageRuntime {
   connect: () => void
   // the model's first diagnostics arrived
   initialized: () => void

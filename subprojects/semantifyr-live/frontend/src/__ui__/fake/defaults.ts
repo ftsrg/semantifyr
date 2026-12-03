@@ -211,14 +211,7 @@ export interface StatedCase {
 }
 
 const LIT_TRACE: ReportTrace = {
-  transitions: [],
-  variables: [
-    {
-      variable: 'root.lit',
-      type: { kind: 'datatype', name: 'semantifyr::bool' },
-      slot: null,
-    },
-  ],
+  variables: [],
   initial: { state: 0, calls: [] },
   states: [
     { values: { 'root.lit': false } },
@@ -253,7 +246,7 @@ init {
 }
 
 // a run with a trace writes its witness, which validates
-export function statedCase(id: string, line: number, report: VerificationReport, validation = reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.4, kind: 're-check' })): StatedCase {
+export function statedCase(id: string, line: number, report: VerificationReport, validation = reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.4 })): StatedCase {
   const witnessUri = report.trace === null ? null : witnessUriOf(id)
   return {
     id,

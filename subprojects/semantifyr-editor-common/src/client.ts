@@ -43,7 +43,7 @@ export interface WitnessValidationLocation extends VerificationCaseLocation {
     witnessUri?: string;
 }
 
-export interface VerifyCaseOptions {
+interface VerifyCaseOptions {
     portfolio?: string;
     token?: CancellationToken;
 }

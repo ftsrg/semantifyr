@@ -8,7 +8,7 @@ import type { VerificationCaseResult } from '@semantifyr/editor-common'
 
 import type { CaseRequest } from './fake/session'
 
-export interface Gate {
+interface Gate {
   passed: Promise<void>
   open: () => void
 }

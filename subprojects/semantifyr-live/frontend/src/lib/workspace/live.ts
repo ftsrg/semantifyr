@@ -40,7 +40,7 @@ export type CatalogStatus =
   | 'waiting'
   | 'ready'
 
-export interface Catalog {
+interface Catalog {
   // waiting: the server does not answer, and the page retries
   status: CatalogStatus
   registry: LanguageRegistry | null
@@ -63,13 +63,13 @@ export interface DocumentRecord {
   file: DocumentFile | null
 }
 
-export interface Workspace {
+interface Workspace {
   flavor: LiveFlavor | null
   documentKey: string | null
   runtime: LanguageRuntime | null
 }
 
-export interface RevealRequest {
+interface RevealRequest {
   uri: string
   range: Range
   sequence: number
@@ -83,7 +83,7 @@ export interface AddressProblem {
   exampleId: string
 }
 
-export type SessionKind =
+type SessionKind =
   | 'full'
   | 'embed'
   | 'edit-only'
@@ -166,7 +166,7 @@ export function documentKey(flavorId: string, exampleId: string, shared: boolean
   return shared ? `${flavorId}#shared` : `${flavorId}#${exampleId}`
 }
 
-export function documentUri(flavor: LiveFlavor): string {
+function documentUri(flavor: LiveFlavor): string {
   return `file:///workspace/${flavor.fileName}`
 }
 

@@ -21,7 +21,7 @@ export const SLOW = 4 * 60 * 1000
 
 const FINISHED = /status-(passed|failed|inconclusive|error)\b/
 
-export interface Flow {
+interface Flow {
   open: (address: string, viewport?: { width: number, height: number }) => Promise<Page>
 }
 

@@ -31,7 +31,7 @@ export function titleOf(language: ExampleLanguage, id: string, shownIn: ExampleL
   return `${shown} - ${LANGUAGES[shownIn]?.name ?? shownIn} - ${PRODUCT_NAME}`
 }
 
-export interface OpenOptions {
+interface OpenOptions {
   width?: number
   height?: number
   touch?: boolean

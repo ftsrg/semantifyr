@@ -13,41 +13,16 @@ import {
     WitnessValidationStatus,
 } from "../wire.ts";
 
-const NO_OPTIMIZATION = { duration: "PT0S", passes: [], analyses: [] };
-
-const NO_SIZE = { variables: 0, operations: 0, expressions: 0 };
-
 function reportOf(verdict: ReportVerdict, message: string | null): VerificationReport {
     return {
-        kind: "run",
         verificationCase: "example::Case",
         portfolioId: "theta",
-        optimization: { enabled: [] },
-        timeout: "PT5M",
         result: {
-            metadata: { backendId: "theta", startedAt: "2026-11-16T10:00:00Z" },
+            metadata: { backendId: "theta" },
             verdict,
             soundness: "Exact",
-            isTrusted: true,
             metrics: {
                 totalDuration: "PT1S",
-                backend: null,
-                verifier: {
-                    compilationDuration: "PT0S",
-                    compilation: {
-                        createDuration: "PT0S",
-                        instantiationDuration: "PT0S",
-                        inliningDuration: "PT0S",
-                        flatteningDuration: "PT0S",
-                        inliningOptimization: NO_OPTIMIZATION,
-                        flatteningOptimization: NO_OPTIMIZATION,
-                        inputSize: NO_SIZE,
-                        inlinedSize: NO_SIZE,
-                        flattenedSize: NO_SIZE,
-                    },
-                    backAnnotationDuration: "PT0S",
-                    portfolioDuration: "PT1S",
-                },
             },
             message,
         },

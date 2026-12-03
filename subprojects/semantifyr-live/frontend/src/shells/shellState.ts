@@ -37,7 +37,7 @@ export function createShellState(): ShellState {
   }
 }
 
-export function errorCount(live: Live): number {
+function errorCount(live: Live): number {
   return live.problems.get().filter((problem) => {
     return problem.severity === 'error'
   }).length
