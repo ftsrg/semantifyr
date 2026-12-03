@@ -28,10 +28,10 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationStepsConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
-import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.io.IOException
 import java.nio.file.Files
 import kotlin.io.path.createDirectories
@@ -136,21 +136,24 @@ enum class ThetaExecutor {
     Docker,
 }
 
-class BackendOptionGroup : OptionGroup("Backend options") {
+class BackendOptionGroup(
+    private val portfolios: List<VerificationPortfolio>,
+    defaultPortfolio: VerificationPortfolio,
+) : OptionGroup("Backend options") {
     val portfolio by option("--portfolio")
         .convert("id") { id ->
-            Portfolios.all.firstOrNull {
+            portfolios.firstOrNull {
                 it.id == id
             } ?: fail(
                 context.localization.invalidChoice(
                     id,
-                    Portfolios.all.map {
+                    portfolios.map {
                         it.id
                     },
                 ),
             )
         }
-        .default(Portfolios.Default, defaultForHelp = Portfolios.Default.id)
+        .default(defaultPortfolio, defaultForHelp = defaultPortfolio.id)
         .help("The portfolio, the strategy for the backend runs; the portfolios command lists them.")
 
     val thetaExecutor by option("--theta-executor")

@@ -22,6 +22,7 @@ import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.resource.FileExtensionProvider
 import kotlin.time.toJavaDuration
 
@@ -30,12 +31,14 @@ class VerifyCommand @Inject constructor(
     fileExtensionProvider: FileExtensionProvider,
     verificationCaseDiscoverer: VerificationCaseDiscoverer,
     private val verifierFactory: SemantifyrVerifierFactory,
+    portfolios: List<@JvmSuppressWildcards VerificationPortfolio>,
+    defaultPortfolio: VerificationPortfolio,
 ) : BaseSemantifyrCommand("verify", semantifyrLoader, fileExtensionProvider) {
     private val logger by loggerFactory()
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
     private val tagOptions by TagOptionGroup()
-    private val backendOptions by BackendOptionGroup()
+    private val backendOptions by BackendOptionGroup(portfolios, defaultPortfolio)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()

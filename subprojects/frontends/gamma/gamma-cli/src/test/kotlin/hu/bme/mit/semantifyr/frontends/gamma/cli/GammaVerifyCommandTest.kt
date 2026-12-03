@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
-import hu.bme.mit.semantifyr.cli.common.assumeDefaultPortfolioAvailable
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.verifier.VerificationReport
@@ -25,7 +24,6 @@ class GammaVerifyCommandTest {
 
     @Test
     suspend fun `every case of the model is verified and the most serious exit code wins`(@TempDir artifacts: Path) {
-        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Timeout, VerificationVerdict.Failed)
 
         val result = runGammaCli("verify", "--json", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
@@ -68,7 +66,6 @@ class GammaVerifyCommandTest {
 
     @Test
     suspend fun `quiet mode prints only the verdict`(@TempDir artifacts: Path) {
-        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Failed)
 
         val result = runGammaCli("verify", "-q", "--case-name", SMOKE_CASE, "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
@@ -79,7 +76,6 @@ class GammaVerifyCommandTest {
 
     @Test
     suspend fun `a case name that names no case is an input error`() {
-        assumeDefaultPortfolioAvailable()
         val result = runGammaCli("verify", "--case-name", "smoke.Absent", smokeModel.toString())
 
         assertThat(result.statusCode).isEqualTo(3)
@@ -99,7 +95,6 @@ class GammaVerifyCommandTest {
 
     @Test
     suspend fun `a model with a syntax error is a compilation error`(@TempDir directory: Path) {
-        assumeDefaultPortfolioAvailable()
         val model = directory.resolve("Broken.gamma")
         model.writeText("package Broken\n\nstatechart {\n")
         val portfolio = fakePortfolio("fixed")
@@ -112,7 +107,6 @@ class GammaVerifyCommandTest {
 
     @Test
     suspend fun `a workspace resolves imports from another directory`(@TempDir artifacts: Path) {
-        assumeDefaultPortfolioAvailable()
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
         val workspace = Path("src/test/resources/hu/bme/mit/semantifyr/frontends/gamma/cli/GammaVerifyCommandTest/workspace")
         val model = workspace.resolve("models/Panel.gamma")
