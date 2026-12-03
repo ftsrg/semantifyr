@@ -98,7 +98,7 @@ pred overBound(queue: Queue) {
 }
 ```
 
-`count { call }` counts the matches of a call. `sum`, `min` and `max` aggregate the value after `->`, as in `max { messages(queue, message) -> priority(message) }`. Integers are mathematical, as in a binding, and a division by zero is a compile error located at the division.
+`count { call }` counts the matches of a call. `sum`, `min` and `max` aggregate the value after `->`, as in `max { messages(queue, message) -> priority(message) }`. Integers are mathematical, as in a binding. A division by zero has no value, so its literal does not match, as a term over an absent value does not.
 
 A feature that is unbound or bound to `nothing` has no value, and a term over it does not match. Absence is tested as `capacity(queue) == nothing` or `!capacity(queue, _)`, presence as `capacity(queue) != nothing` or `capacity(queue, _)`. A `bool` feature called with its holder alone holds where it is `true`. An `any`-typed feature is compared by the kind of value it holds, an `int` taken as a `real` where a `real` is compared.
 

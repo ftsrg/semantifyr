@@ -287,7 +287,7 @@ class PatternStageTest : InliningTestBase() {
     }
 
     @Test
-    fun `a division by zero is a compile error located on the division`() {
+    fun `a division by zero gives no value, so its literal does not match`() {
         val model = """
             package test::division
 
@@ -295,46 +295,31 @@ class PatternStageTest : InliningTestBase() {
                 refers capacity: int = 0
             }
 
-            error pred spread(queue: Queue) {
+            pred spread(queue: Queue) {
                 100 / capacity(queue) > 1
             }
 
-            class Case {
-                contains queue: Queue
-            }
-        """.trimIndent()
-        val division = parse(model, "division.semantifyr").single()
-
-        val exception = assertThrows<IllegalStateException> {
-            runStage(division.classNamed("Case"))
-        }
-
-        assertThat(exception.message).startsWith("division.semantifyr:${lineOf(model, "100 / capacity(queue)")}: ")
-    }
-
-    @Test
-    fun `a division the rest of its block rules out divides nothing`() {
-        val model = """
-            package test::division
-
-            class Queue {
-                refers capacity: int = 0
-            }
-
-            error pred spread(queue: Queue) {
-                capacity(queue) != 0
-                100 / capacity(queue) > 1
+            pred share(queue: Queue, parts: int) {
+                capacity(queue) / parts >= 0
             }
 
             class Case {
-                contains queue: Queue
+                contains empty: Queue
+                contains full: Queue {
+                    redefine refers capacity: int = 4
+                }
             }
         """.trimIndent()
         val division = parse(model, "division.semantifyr").single()
+        val case = division.classNamed("Case")
 
-        assertDoesNotThrow {
-            runStage(division.classNamed("Case"))
-        }
+        val shares = matchesFromOneStore(case, division.patternNamed("share"), "parts", listOf(BigInteger.ZERO, BigInteger.TWO))
+
+        assertThat(matchesOf(case, division.patternNamed("spread"))).containsExactly("(root.full)")
+        assertThat(shares).containsExactly(
+            emptyList(),
+            listOf("(root.empty)", "(root.full)"),
+        )
     }
 
     @Test
@@ -438,37 +423,6 @@ class PatternStageTest : InliningTestBase() {
             "(root.flag)",
             "(root.label)",
         )
-    }
-
-    @Test
-    fun `a division by zero inside an aggregation is a compile error located on the division`() {
-        val model = """
-            package test::division
-
-            class Transition {
-                refers weight: int = 0
-            }
-
-            class State {
-                contains outgoing: Transition
-            }
-
-            error pred spread(state: State) {
-                State(state)
-                sum { outgoing(state, transition) -> 100 / weight(transition) } > 1
-            }
-
-            class Case {
-                contains state: State
-            }
-        """.trimIndent()
-        val division = parse(model, "division.semantifyr").single()
-
-        val exception = assertThrows<IllegalStateException> {
-            runStage(division.classNamed("Case"))
-        }
-
-        assertThat(exception.message).startsWith("division.semantifyr:${lineOf(model, "100 / weight(transition)")}: ")
     }
 
     @Test
@@ -756,54 +710,13 @@ class PatternStageTest : InliningTestBase() {
             }
         """.trimIndent()
         val inputs = parse(model, "inputs.semantifyr").single()
-        val above = inputs.patternNamed("above")
 
-        val matches = prepare(inputs.classNamed("Case"), OptimizationConfig.NONE) { prepared ->
-            val session = prepared.compilationInjector.getInstance(PatternMatcher::class.java).open(prepared.context.instanceTree, listOf(above))
-            listOf(BigInteger.ONE, BigInteger.valueOf(3)).map { limit ->
-                val request = PatternMatcher.Request(above, mapOf("limit" to limit))
-                session.matches(listOf(request)).getValue(request).map {
-                    it.toString()
-                }
-            }
-        }
+        val matches = matchesFromOneStore(inputs.classNamed("Case"), inputs.patternNamed("above"), "limit", listOf(BigInteger.ONE, BigInteger.valueOf(3)))
 
         assertThat(matches).containsExactly(
             listOf("(root.small)", "(root.large)"),
             listOf("(root.large)"),
         )
-    }
-
-    @Test
-    fun `a division by an input given zero is a compile error located on the division`() {
-        val model = """
-            package test::inputs
-
-            class Queue {
-                refers capacity: int = 2
-            }
-
-            pred share(queue: Queue, parts: int) {
-                capacity(queue) / parts > 0
-            }
-
-            class Case {
-                contains queue: Queue
-                var shared: bool := false
-
-                redefine tran {
-                    inline if (share(queue, 0)) {
-                        shared := true
-                    }
-                }
-            }
-        """.trimIndent()
-
-        val exception = assertThrows<IllegalStateException> {
-            inlinedMain(model, "Case")
-        }
-
-        assertThat(exception.message).startsWith("model.semantifyr:${lineOf(model, "capacity(queue) / parts")}: ")
     }
 
     @Test
@@ -989,6 +902,23 @@ class PatternStageTest : InliningTestBase() {
             val session = prepared.compilationInjector.getInstance(PatternMatcher::class.java).open(prepared.context.instanceTree, listOf(pattern))
             session.matches(listOf(request)).getValue(request).map {
                 it.toString()
+            }
+        }
+    }
+
+    private fun matchesFromOneStore(
+        caseClass: ClassDeclaration,
+        pattern: PatternDeclaration,
+        input: String,
+        values: List<Any>,
+    ): List<List<String>> {
+        return prepare(caseClass, OptimizationConfig.NONE) { prepared ->
+            val session = prepared.compilationInjector.getInstance(PatternMatcher::class.java).open(prepared.context.instanceTree, listOf(pattern))
+            values.map { value ->
+                val request = PatternMatcher.Request(pattern, mapOf(input to value))
+                session.matches(listOf(request)).getValue(request).map {
+                    it.toString()
+                }
             }
         }
     }

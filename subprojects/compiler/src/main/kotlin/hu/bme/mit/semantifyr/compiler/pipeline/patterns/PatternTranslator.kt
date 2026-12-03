@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauses
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.Kind
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypes.PatternType
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction
@@ -71,11 +70,6 @@ class PatternTranslator(
     private val patternClauses: PatternClauses,
 ) {
 
-    class DivisionCheck(
-        val division: PatternArithmetic,
-        val query: RelationalQuery,
-    )
-
     // a request is a node of its pattern's request symbol, each input a value of that node
     class RequestSymbols(
         val request: KeyOnlyView<Boolean>,
@@ -94,38 +88,19 @@ class PatternTranslator(
         val kind: Kind,
     )
 
-    private class DivisionSite(
-        val division: PatternArithmetic,
-        val checkLiterals: List<Literal>,
-    )
-
     private class IllTypedVariant : RuntimeException()
 
     private val dnfs = LinkedHashMap<PatternDefinition, Dnf>()
     private val inProgress = mutableSetOf<PatternDefinition>()
     private val closures = LinkedHashMap<Constraint, RelationalQuery>()
-    private val divisionClauses = LinkedHashMap<PatternArithmetic, MutableList<List<Literal>>>()
     private val requests = LinkedHashMap<PatternDefinition, RequestSymbols>()
     private val enumerations = LinkedHashMap<PatternDefinition, Enumeration>()
     private var helperIndex = 0
 
-    // read once every definition is translated, so the queries registered are the queries read
-    val divisionChecks: List<DivisionCheck> by lazy {
-        divisionClauses.map { (division, clauses) ->
-            val builder = Query.builder("division#${helperIndex++}")
-            for (clause in clauses) {
-                builder.clause(clause)
-            }
-            DivisionCheck(division, builder.build())
-        }
-    }
-
     val queries: List<AnyQuery>
         get() = enumerations.values.flatMap {
             listOfNotNull(it.nodeQuery, it.rowQuery)
-        } + closures.values + divisionChecks.map {
-            it.query
-        }
+        } + closures.values
 
     val requestSymbols: List<AnySymbol>
         get() = requests.values.flatMap { request ->
@@ -259,7 +234,7 @@ class PatternTranslator(
         for (clause in definition.bodies) {
             for (variant in variantsOf(clause)) {
                 val literals = try {
-                    translateClause(definition, clause, variant, parameters, parameterVariables)
+                    translateClause(clause, variant, parameters, parameterVariables)
                 } catch (_: IllTypedVariant) {
                     continue
                 }
@@ -379,7 +354,6 @@ class PatternTranslator(
     }
 
     private fun translateClause(
-        definition: PatternDefinition,
         clause: Conjunction,
         variant: Map<PatternAtom, Kind>,
         parameters: List<PatternTypes.Parameter>,
@@ -393,39 +367,18 @@ class PatternTranslator(
                 typeLiterals += symbols.relationViewOf(domain).call(parameterVariables.getValue(parameter.name()))
             }
         }
-        val groups = mutableListOf<List<Literal>>()
-        val sites = mutableListOf<Pair<Int, DivisionSite>>()
-        for (literal in clause.literals) {
-            val literalSites = mutableListOf<DivisionSite>()
-            groups += translateLiteral(literal, context, literalSites)
-            for (site in literalSites) {
-                sites += groups.lastIndex to site
-            }
+        return typeLiterals + clause.literals.flatMap {
+            translateLiteral(it, context)
         }
-        val requestLiterals = if (patternClauses.inputsOf(definition).isEmpty()) {
-            emptyList()
-        } else {
-            requestLiterals(requestOf(definition), Variable.of("request"), parameterVariables)
-        }
-        for ((index, site) in sites) {
-            val others = groups.filterIndexed { groupIndex, _ ->
-                groupIndex != index
-            }.flatten()
-            divisionClauses.getOrPut(site.division) {
-                mutableListOf()
-            } += requestLiterals + typeLiterals + others + site.checkLiterals
-        }
-        return typeLiterals + groups.flatten()
     }
 
     private fun translateLiteral(
         literal: PatternExpression,
         context: ClauseContext,
-        sites: MutableList<DivisionSite>,
     ): List<Literal> {
         return when (literal) {
             is PatternAtom -> callsOf(literal, context)
-            is PatternComparison -> translateComparison(literal, context, sites)
+            is PatternComparison -> translateComparison(literal, context)
             else -> error("A pattern literal is a call or a comparison, not ${literal.eClass().name}")
         }
     }
@@ -511,7 +464,6 @@ class PatternTranslator(
     private fun translateComparison(
         comparison: PatternComparison,
         context: ClauseContext,
-        sites: MutableList<DivisionSite>,
     ): List<Literal> {
         val absence = PatternClauses.absenceTestOrNull(comparison)
         if (absence != null) {
@@ -536,7 +488,7 @@ class PatternTranslator(
             } else {
                 left
             }
-            val term = translateTerm(value, context, literals, sites)
+            val term = translateTerm(value, context, literals)
             val kind = context.kindOf(assigned.variable, PatternType(term.kind, null))
 
             @Suppress("UNCHECKED_CAST")
@@ -545,8 +497,8 @@ class PatternTranslator(
             literals += variable.assign(coerce(term, kind) as Term<Any>)
             return literals
         }
-        val leftTerm = translateTerm(left, context, literals, sites)
-        val rightTerm = translateTerm(right, context, literals, sites)
+        val leftTerm = translateTerm(left, context, literals)
+        val rightTerm = translateTerm(right, context, literals)
         literals += Literals.check(compare(comparison.op, leftTerm, rightTerm))
         return literals
     }
@@ -580,7 +532,6 @@ class PatternTranslator(
         expression: PatternExpression,
         context: ClauseContext,
         literals: MutableList<Literal>,
-        sites: MutableList<DivisionSite>,
     ): TypedTerm {
         return when (expression) {
             is PatternConstant -> constantOf(expression)
@@ -593,15 +544,15 @@ class PatternTranslator(
             }
             is PatternAtom -> readValue(expression, context, literals)
             is PatternUnary -> {
-                val body = translateTerm(expression.body, context, literals, sites)
+                val body = translateTerm(expression.body, context, literals)
                 if (expression.op == UnaryOp.PLUS) {
                     body
                 } else {
                     negate(body)
                 }
             }
-            is PatternArithmetic -> translateArithmetic(expression, context, literals, sites)
-            is PatternAggregation -> translateAggregation(expression, context, literals, sites)
+            is PatternArithmetic -> translateArithmetic(expression, context, literals)
+            is PatternAggregation -> translateAggregation(expression, context, literals)
             else -> error("A pattern term is a value, a data feature, arithmetic or an aggregation, not ${expression.eClass().name}")
         }
     }
@@ -646,36 +597,22 @@ class PatternTranslator(
         arithmetic: PatternArithmetic,
         context: ClauseContext,
         literals: MutableList<Literal>,
-        sites: MutableList<DivisionSite>,
     ): TypedTerm {
-        val left = translateTerm(arithmetic.left, context, literals, sites)
-        val divisorLiterals = mutableListOf<Literal>()
-        val right = translateTerm(arithmetic.right, context, divisorLiterals, sites)
-        literals += divisorLiterals
+        val left = translateTerm(arithmetic.left, context, literals)
+        val right = translateTerm(arithmetic.right, context, literals)
         if (!isNumeric(left.kind) || !isNumeric(right.kind)) {
             throw IllTypedVariant()
         }
-        val result = if (left.kind == Kind.INT && right.kind == Kind.INT) {
-            TypedTerm(IntegerArithmeticTerm(arithmetic.op, left.term as Term<BigInteger>, right.term as Term<BigInteger>), Kind.INT)
-        } else {
-            TypedTerm(RealArithmeticTerm(arithmetic.op, asReal(left), asReal(right)), Kind.REAL)
+        if (left.kind == Kind.INT && right.kind == Kind.INT) {
+            return TypedTerm(IntegerArithmeticTerm(arithmetic.op, left.term as Term<BigInteger>, right.term as Term<BigInteger>), Kind.INT)
         }
-        if (arithmetic.op == ArithmeticOp.DIV) {
-            val zero = if (right.kind == Kind.INT) {
-                TypedTerm(ConstantTerm(BigInteger::class.java, BigInteger.ZERO), Kind.INT)
-            } else {
-                TypedTerm(ConstantTerm(Double::class.javaObjectType, 0.0), Kind.REAL)
-            }
-            sites += DivisionSite(arithmetic, divisorLiterals + Literals.check(compare(ComparisonOp.EQ, right, zero)))
-        }
-        return result
+        return TypedTerm(RealArithmeticTerm(arithmetic.op, asReal(left), asReal(right)), Kind.REAL)
     }
 
     private fun translateAggregation(
         aggregation: PatternAggregation,
         context: ClauseContext,
         literals: MutableList<Literal>,
-        sites: MutableList<DivisionSite>,
     ): TypedTerm {
         val atom = aggregation.atom
         val shared = sharedNamesOf(aggregation)
@@ -698,8 +635,7 @@ class PatternTranslator(
             return TypedTerm(CountToIntegerTerm(counted.count(innerArguments.map(outerOf))), Kind.INT)
         }
         val innerLiterals = mutableListOf<Literal>(counted.call(CallPolarity.POSITIVE, innerArguments))
-        val innerSites = mutableListOf<DivisionSite>()
-        val value = translateTerm(aggregation.value, inner, innerLiterals, innerSites)
+        val value = translateTerm(aggregation.value, inner, innerLiterals)
         if (!isNumeric(value.kind)) {
             throw IllTypedVariant()
         }
@@ -714,13 +650,6 @@ class PatternTranslator(
             .parameters(innerParameters + output)
             .clause(innerLiterals + output.assign(value.term as Term<Any>))
             .build()
-        for (site in innerSites) {
-            val check = Dnf.builder("division#${helperIndex++}")
-                .parameters(innerParameters)
-                .clause(innerLiterals + site.checkLiterals)
-                .build()
-            sites += DivisionSite(site.division, listOf(check.call(CallPolarity.POSITIVE, outerParameters)))
-        }
         // the least or greatest of no value is no value: Refinery's sentinel for it is never matched
         if (aggregation.aggregator != PatternAggregator.SUM) {
             val witnesses = innerParameters.mapIndexed { index, variable ->

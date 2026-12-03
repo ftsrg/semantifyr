@@ -23,7 +23,7 @@ class IntegerArithmeticTerm(
     right: Term<BigInteger>,
 ) : BinaryTerm<BigInteger, BigInteger, BigInteger>(BigInteger::class.java, BigInteger::class.java, BigInteger::class.java, left, right) {
 
-    // a division by zero has no value, and the division check reports it
+    // a division by zero has no value, so the literal reading it does not match, as Refinery's own terms do
     override fun doEvaluate(
         left: BigInteger,
         right: BigInteger,

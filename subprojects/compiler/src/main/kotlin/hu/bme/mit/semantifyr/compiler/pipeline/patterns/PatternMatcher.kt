@@ -25,9 +25,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
-import org.eclipse.xtext.EcoreUtil2
 import tools.refinery.store.map.Cursor
 import tools.refinery.store.model.Model
 import tools.refinery.store.model.ModelStore
@@ -92,7 +90,6 @@ class PatternMatcher @Inject constructor(
     // one store and one model answer every request of a compilation: a new input tuple is a change the engine absorbs
     inner class Session internal constructor(
         private val nodes: Nodes,
-        private val translator: PatternTranslator,
         private val enumerations: Map<PatternDefinition, PatternTranslator.Enumeration>,
         private val model: Model,
     ) {
@@ -106,18 +103,6 @@ class PatternMatcher @Inject constructor(
                 place(it)
             }
             queryEngine.flushChanges()
-            val reachable = reachableFrom(
-                requests.map {
-                    it.definition
-                },
-            )
-            val division = translator.divisionChecks.firstOrNull {
-                PatternClauses.definitionOf(it.division) in reachable && queryEngine.getResultSet(it.query).all.move()
-            }?.division
-            if (division != null) {
-                val divider = PatternClauses.definitionOf(division) as NamedElement
-                sourceError(division, "Pattern '${divider.name}' divides by zero")
-            }
             return placed.mapValues { (request, requestNode) ->
                 matchesOf(queryEngine, enumerationOf(request.definition), nodes, requestNode)
             }
@@ -164,25 +149,7 @@ class PatternMatcher @Inject constructor(
             export(model, symbols, nodes)
         }
         logger.info { "Built the pattern store of ${definitions.size} pattern(s) over ${nodes.instances.size} instance(s) and ${symbols.symbols.size} symbol(s): translation ${translationTime.inWholeMilliseconds} ms, store ${storeTime.inWholeMilliseconds} ms, export ${exportTime.inWholeMilliseconds} ms" }
-        return Session(nodes, translator, enumerations, model)
-    }
-
-    private fun reachableFrom(definitions: Collection<PatternDefinition>): Set<PatternDefinition> {
-        val reached = LinkedHashSet<PatternDefinition>()
-        val queue = ArrayDeque(definitions)
-        while (queue.any()) {
-            val definition = queue.removeFirst()
-            if (!reached.add(definition)) {
-                continue
-            }
-            for (atom in EcoreUtil2.getAllContentsOfType(definition, PatternAtom::class.java)) {
-                val called = atom.symbol
-                if (called is PatternDefinition) {
-                    queue += called
-                }
-            }
-        }
-        return reached
+        return Session(nodes, enumerations, model)
     }
 
     private fun export(
