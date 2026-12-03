@@ -22,15 +22,6 @@ const CONFIG: AdminConfigResponse = {
     timeout: 'PT5M',
     maxPendingPerSession: 32,
   },
-  portfolios: [
-    {
-      id: 'smart',
-      backends: [
-        'theta',
-        'spin',
-      ],
-    },
-  ],
 }
 
 const RUNNING = 'verification-3'

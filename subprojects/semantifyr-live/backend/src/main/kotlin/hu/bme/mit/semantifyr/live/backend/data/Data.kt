@@ -155,7 +155,6 @@ data class AdminWhoamiResponse(
 data class AdminConfigResponse(
     val sessionManager: AdminSessionManagerConfigResponse,
     val verification: AdminVerificationConfigResponse,
-    val portfolios: List<AdminPortfolioResponse>,
 )
 
 @Serializable
@@ -168,10 +167,4 @@ data class AdminVerificationConfigResponse(
     val concurrency: Int,
     val timeout: Duration,
     val maxPendingPerSession: Int,
-)
-
-@Serializable
-data class AdminPortfolioResponse(
-    val id: String,
-    val backends: List<String>,
 )

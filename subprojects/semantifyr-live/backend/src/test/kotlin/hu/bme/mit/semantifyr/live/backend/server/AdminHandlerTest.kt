@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.live.backend.server
 
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
-import hu.bme.mit.semantifyr.live.backend.PortfolioRegistry
 import hu.bme.mit.semantifyr.live.backend.ServerConfig
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.data.AdminConfigResponse
@@ -19,7 +18,6 @@ import hu.bme.mit.semantifyr.live.backend.testing.handler
 import hu.bme.mit.semantifyr.live.backend.testing.installSemantifyrApp
 import hu.bme.mit.semantifyr.live.backend.testing.jsonClient
 import hu.bme.mit.semantifyr.live.backend.testing.testInjector
-import hu.bme.mit.semantifyr.portfolios.Portfolios
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -162,19 +160,6 @@ class AdminHandlerTest {
         assertThat(config.sessionManager.maxSessionsGlobal).isEqualTo(256)
         assertThat(config.verification.concurrency).isEqualTo(4)
         assertThat(config.verification.timeout.isPositive()).isTrue
-        val thetaPortfolio = config.portfolios.single {
-            it.id == Portfolios.ThetaFull.id
-        }
-        assertThat(thetaPortfolio.backends).isNotEmpty
-        assertThat(
-            config.portfolios.map {
-                it.id
-            },
-        ).containsExactlyElementsOf(
-            PortfolioRegistry.portfolios.map {
-                it.id
-            },
-        )
     }
 
     @Test
