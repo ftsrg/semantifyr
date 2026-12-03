@@ -9,9 +9,9 @@ export type {
   AdminConfigResponse,
   AdminLoadResponse,
   AdminPortfolioResponse,
-  AdminServerConfigResponse,
   AdminSessionManagerConfigResponse,
   AdminStatusResponse,
+  AdminWhoamiResponse,
   AdminVerificationConfigResponse,
   FlavorInfo,
   InfoResponse,
@@ -26,7 +26,6 @@ export { ApiError, createApi, type LiveServerApi } from './rest'
 export {
   SemantifyrLiveApi,
   SemantifyrLiveMethods,
-  type CancelVerificationParams,
   type NotificationListenerRegistrar,
   type VerificationsChangedParams,
 } from './lspExtensions'

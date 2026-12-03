@@ -35,7 +35,7 @@ export function SettingsPopover(): React.JSX.Element {
   const { portfolios } = useStore(live.catalog)
   const settings = useStore(live.settings)
   const verificationId = live.verificationPortfolioId() ?? null
-  const validationId = settings.validationPortfolioId
+  const validationId = live.validationPortfolioId() ?? null
   const current = kind === 'verification' ? verificationId : validationId
   const choices = portfolioChoices(portfolios)
 
@@ -54,7 +54,7 @@ export function SettingsPopover(): React.JSX.Element {
         }}
       >
         <span className="settings-kind-label">{label}</span>
-        <span className="settings-kind-value">{portfolioName(portfolios, id)}</span>
+        <span className="settings-kind-value">{portfolioName(portfolios, id ?? undefined)}</span>
       </button>
     )
   }

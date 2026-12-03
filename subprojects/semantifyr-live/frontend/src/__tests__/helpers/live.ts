@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { FlavorInfo } from '@semantifyr/editor-common'
+import type { FlavorInfo } from '../../lib/api/types'
 import { liveFlavors, type LiveFlavor } from '../../examples'
 import { SemantifyrLiveApi, SemantifyrLiveMethods } from '../../lib/api/lspExtensions'
 import type { ActiveVerificationInfo } from '../../lib/api/types'
@@ -229,8 +229,8 @@ export function createTestLive(client: LspClient, served: readonly FlavorInfo[] 
       fetchPortfolios: async () => {
         return {
           portfolios: [
-            { id: 'smart', displayName: 'Smart full', description: '', available: true },
-            { id: 'theta', displayName: 'Theta', description: '', available: true },
+            { id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] },
+            { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
           ],
           defaultPortfolio: 'smart',
         }

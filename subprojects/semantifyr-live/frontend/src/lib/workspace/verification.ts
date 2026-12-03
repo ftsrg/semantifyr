@@ -54,6 +54,7 @@ export interface VerificationOptions {
   // the document, runtime and flavor verification acts on now
   current: () => VerificationSubject | null
   portfolioId: () => string | undefined
+  validationPortfolioId: () => string | undefined
   discoveryDelayMs: number
   // the waits before asking a session again whose discovery failed; once they are spent, initialization fails with the reason
   discoveryRetryMs: readonly number[]
@@ -190,14 +191,14 @@ export function createVerification(options: VerificationOptions): Verification {
   }
 
   const autoValidateRequest = (flavor: LiveFlavor): AutoValidateRequest | null => {
-    const { autoValidate, validationPortfolioId } = options.settings.get()
+    const { autoValidate } = options.settings.get()
     if (!autoValidate || !flavor.validateWitnessCommand) {
       return null
     }
     return {
       command: flavor.validateWitnessCommand,
       byCase: flavor.validateWitnessByCase,
-      portfolioId: validationPortfolioId,
+      portfolioId: options.validationPortfolioId(),
     }
   }
 
@@ -482,7 +483,7 @@ export function createVerification(options: VerificationOptions): Verification {
       }
       const location = witnessValidationLocation(target.caseInfo.location, witnessUri, connection.flavor.validateWitnessByCase)
       dispatchAutoValidation(connection.client, command, caseId, location, updaterFor(key), {
-        validationPortfolioId: options.settings.get().validationPortfolioId,
+        validationPortfolioId: options.validationPortfolioId(),
       })
     },
     select,

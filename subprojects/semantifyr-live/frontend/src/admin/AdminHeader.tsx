@@ -14,7 +14,6 @@ import { Icon, type IconName } from '../ui/icons'
 import { Logo } from '../ui/marks'
 import { AdminIcon } from './adminIcons'
 import type { AdminStore } from './adminStore'
-import type { DeploymentLinks } from './adminView'
 
 const THEME_CHOICES: readonly { value: ColorModePreference, icon: IconName, label: string }[] = [
   { value: 'system', icon: 'monitor', label: 'System' },
@@ -52,18 +51,17 @@ function ThemeSwitch({ settings }: { settings: Store<Settings> }): React.JSX.Ele
 interface AdminHeaderProps {
   store: AdminStore
   settings: Store<Settings>
-  links: DeploymentLinks
 }
 
-export function AdminHeader({ store, settings, links }: AdminHeaderProps): React.JSX.Element {
+export function AdminHeader({ store, settings }: AdminHeaderProps): React.JSX.Element {
   const paused = useStore(store.state, (state) => {
     return state.paused
   })
   const refreshedAt = useStore(store.state, (state) => {
     return state.refreshedAt
   })
-  const user = useStore(store.state, (state) => {
-    return state.user
+  const whoami = useStore(store.state, (state) => {
+    return state.whoami
   })
   const pauseLabel = paused ? 'Resume auto-refresh' : 'Pause auto-refresh'
   return (
@@ -91,16 +89,16 @@ export function AdminHeader({ store, settings, links }: AdminHeaderProps): React
               {paused ? <Icon name="play" size="small" /> : <AdminIcon name="pause" />}
             </button>
           )}
-        {links.grafana === null
+        {!whoami?.grafana
           ? null
           : (
-            <a className="button button-quiet" href={links.grafana} target="_blank" rel="noreferrer">
+            <a className="button button-quiet" href={whoami.grafana} target="_blank" rel="noreferrer">
               Grafana
               <Icon name="external" size="small" />
             </a>
           )}
         <ThemeSwitch settings={settings} />
-        {user === null
+        {!whoami?.user
           ? null
           : (
             <>
@@ -108,12 +106,12 @@ export function AdminHeader({ store, settings, links }: AdminHeaderProps): React
               <span className="admin-user">
                 Signed in as
                 {' '}
-                <strong>{user}</strong>
+                <strong>{whoami.user}</strong>
               </span>
-              {links.signOut === null
+              {whoami.signOut === null
                 ? null
                 : (
-                  <a className="button button-quiet" href={links.signOut}>
+                  <a className="button button-quiet" href={whoami.signOut}>
                     <AdminIcon name="sign-out" />
                     Sign out
                   </a>

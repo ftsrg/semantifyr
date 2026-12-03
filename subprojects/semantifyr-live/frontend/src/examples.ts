@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { FlavorInfo } from '@semantifyr/editor-common';
-import { presentationOf } from './lib/language/presentation';
+import type { FlavorInfo } from './lib/api/types';
+import { libraryOf, presentationOf } from './lib/language/presentation';
 import { OXSTS_EXTENSION } from './lib/workspace/files';
 import { SYSML_FLAVOR_INFO } from './lib/session/sysmlBridge';
 import { servedExamples, type ExampleLanguage, type ServedExample } from './servedExamples';
@@ -19,7 +19,6 @@ const importedExamples = import.meta.glob('/build/imported/snippets/{sysml,gamma
 
 export interface LiveExample {
   id: string;
-  flavor: string;
   label: string;
   description: string | null;
   code: string;
@@ -36,53 +35,43 @@ function importedText(files: Record<string, unknown>, path: string): string | nu
   return typeof text === 'string' ? text : null;
 }
 
-function sourceExamples(language: ExampleLanguage, flavor: string): LiveExample[] {
+function isExampleLanguage(languageId: string): languageId is ExampleLanguage {
+  return languageId in servedExamples;
+}
+
+function sourceExamples(language: ExampleLanguage): LiveExample[] {
   return servedExamples[language].flatMap((served) => {
     const code = importedText(importedExamples, `/build/imported/snippets/${language}/${served.file}`);
-    return code === null ? [] : [{ id: served.id, flavor, label: served.label, description: served.description ?? null, code, served }];
+    return code === null ? [] : [{ id: served.id, label: served.label, description: served.description ?? null, code, served }];
   });
 }
 
-// the library flavors show the compiled OXSTS of the examples live's menu lists for the library's language
-function compiledExamples(language: ExampleLanguage, flavor: string): LiveExample[] {
+// a library's examples are the compiled OXSTS of the examples live's menu lists for the library's language
+function compiledExamples(language: ExampleLanguage): LiveExample[] {
   return servedExamples[language].filter((served) => {
     return served.hidden !== true;
   }).flatMap((served) => {
     const name = served.file;
     const code = importedText(importedExamples, `/build/imported/snippets/${language}/${name.slice(0, name.lastIndexOf('.'))}${OXSTS_EXTENSION}`);
-    return code === null ? [] : [{ id: served.id, flavor, label: compiledLabel(served.label, presentationOf(language).name), description: compiledDescription(presentationOf(language).name), code, served }];
+    return code === null ? [] : [{ id: served.id, label: compiledLabel(served.label, presentationOf(language).name), description: compiledDescription(presentationOf(language).name), code, served }];
   });
 }
 
-function blank(flavor: string, code = ''): LiveExample {
-  return { id: 'blank', flavor, label: BLANK_MODEL, description: null, code, served: null };
+function blank(code = ''): LiveExample {
+  return { id: 'blank', label: BLANK_MODEL, description: null, code, served: null };
 }
 
-const BUNDLED_EXAMPLES: Readonly<Record<string, LiveExample[]>> = {
-  'oxsts': [
-    ...sourceExamples('oxsts', 'oxsts'),
-    blank('oxsts'),
-  ],
-  'oxsts-with-gamma-library': [
-    ...compiledExamples('gamma', 'oxsts-with-gamma-library'),
-    blank('oxsts-with-gamma-library'),
-  ],
-  'oxsts-with-sysml-library': [
-    ...compiledExamples('sysml', 'oxsts-with-sysml-library'),
-    blank('oxsts-with-sysml-library'),
-  ],
-  'gamma': [
-    ...sourceExamples('gamma', 'gamma'),
-    blank('gamma', 'package model\n'),
-  ],
-  [SYSML_FLAVOR_INFO.id]: [
-    ...sourceExamples('sysml', SYSML_FLAVOR_INFO.id),
-    blank(SYSML_FLAVOR_INFO.id),
-  ],
-};
-
-export function bundledExamplesOf(flavorId: string): LiveExample[] {
-  return BUNDLED_EXAMPLES[flavorId] ?? [blank(flavorId)];
+export function bundledExamplesOf(languageId: string, library: string | null): LiveExample[] {
+  if (library !== null) {
+    return [
+      ...isExampleLanguage(library) ? compiledExamples(library) : [],
+      blank(),
+    ];
+  }
+  return [
+    ...isExampleLanguage(languageId) ? sourceExamples(languageId) : [],
+    blank(languageId === 'gamma' ? 'package model\n' : ''),
+  ];
 }
 
 // the examples live's menu lists: a hidden example is opened by its address alone, and the blank model has a place of its own
@@ -97,7 +86,7 @@ export function defaultExampleOf(flavor: { examples: readonly LiveExample[] }): 
 }
 
 function withExamples(info: FlavorInfo): LiveFlavor {
-  return { ...info, examples: bundledExamplesOf(info.id) };
+  return { ...info, examples: bundledExamplesOf(info.languageId, libraryOf(info)) };
 }
 
 // The served flavors keep the server's order; the client-only SysML flavor comes last.

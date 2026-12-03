@@ -256,7 +256,7 @@ describe('Live', () => {
             refusals--
             throw new Error('the server is not answering')
           }
-          return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', available: true }], defaultPortfolio: 'smart' }
+          return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] }], defaultPortfolio: 'smart' }
         },
       },
     })

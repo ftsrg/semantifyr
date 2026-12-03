@@ -18,15 +18,13 @@ const STATUS: AdminStatusResponse = {
 }
 
 const CONFIG: AdminConfigResponse = {
-  server: { port: 8080, pingPeriod: 'PT10S', pingTimeout: 'PT30S', webRootDirectory: null, wsHandshakesPerPeriod: 10, wsHandshakeRatePeriod: 'PT1M', maxWsFrameSize: 1024 },
-  sessionManager: { maxSessionsGlobal: 64, semanticLibrariesDirectory: null, rootWorkDirectory: '/work' },
+  sessionManager: { maxSessionsGlobal: 64 },
   verification: { concurrency: 4, timeout: 'PT1M', maxPendingPerSession: 32 },
   portfolios: [],
 }
 
 const INFO: InfoResponse = {
   uptime: 'PT1H',
-  startedAt: '2026-01-01T00:00:00Z',
   version: '1.0',
   commit: 'abc',
   activeSessions: 1,
@@ -48,8 +46,8 @@ function fakeApi(overrides: Partial<LiveServerApi> = {}): LiveServerApi {
     fetchInfo: vi.fn(() => {
       return Promise.resolve(INFO)
     }),
-    fetchAdminUser: vi.fn(() => {
-      return Promise.resolve('octocat')
+    fetchAdminWhoami: vi.fn(() => {
+      return Promise.resolve({ user: 'octocat', grafana: null, signIn: null, signOut: null })
     }),
     fetchAdminConfig: vi.fn(() => {
       return Promise.resolve(CONFIG)
@@ -81,7 +79,7 @@ describe('the admin store', () => {
     const stop = store.start()
     await vi.advanceTimersByTimeAsync(0)
     expect(store.state.get().data?.status.sessions).toHaveLength(1)
-    expect(store.state.get().user).toBe('octocat')
+    expect(store.state.get().whoami?.user).toBe('octocat')
     expect(store.state.get().error).toBeNull()
     stop()
   })
@@ -116,12 +114,12 @@ describe('the admin store', () => {
 
   it('records a refusal and keeps the last data when a later refresh fails', async () => {
     const fetchAdminStatus = vi.fn<LiveServerApi['fetchAdminStatus']>()
-    fetchAdminStatus.mockRejectedValueOnce(new ApiError(403, 'Not signed in through the proxy'))
+    fetchAdminStatus.mockRejectedValueOnce(new ApiError(403, 'Not signed in'))
     const store = createAdminStore(fakeApi({ fetchAdminStatus }))
     const stop = store.start()
     await vi.advanceTimersByTimeAsync(0)
     expect(store.state.get().data).toBeNull()
-    expect(store.state.get().error).toEqual({ status: 403, message: 'Not signed in through the proxy' })
+    expect(store.state.get().error).toEqual({ status: 403, message: 'Not signed in' })
 
     fetchAdminStatus.mockResolvedValueOnce(STATUS)
     await store.refresh()

@@ -239,7 +239,6 @@
 .examples-menu { width: 420px; padding: var(--space-3); }
 .examples-menu .language-intro { display: grid; grid-template-columns: 18px 1fr; column-gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-5); }
 .examples-menu .language-intro-name { font-weight: var(--weight-semibold); }
-.examples-menu .language-intro-detail { grid-column: 2; color: var(--text-tertiary); font-size: var(--text-small); }
 .examples-menu .menu-item { padding: var(--space-4); }
 .check { color: var(--text-primary); }
 

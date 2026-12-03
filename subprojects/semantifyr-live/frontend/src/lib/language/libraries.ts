@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { normalizeBaseUrl, type LibrariesResponse } from '@semantifyr/editor-common'
+import { normalizeBaseUrl } from '@semantifyr/editor-common'
 
+import type { LibrariesResponse } from '../api/types'
+import { SYSML_FLAVOR_ID, SYSML_OXSTS_FLAVOR_ID } from '../session/sysmlBridge'
 import { createStore, type ReadableStore } from '../stores/store'
 import type { LibraryDocument, LibraryKind } from './types'
 
@@ -14,14 +16,6 @@ const SEMANTIC_PREFIX = 'file:///workspace/Library/'
 
 // The SysML standard library is the worker's, served beside it; the page reads it by this prefix
 export const SYSML_LIBRARY_PREFIX = 'file:///sysml-library/'
-
-// the served flavor whose session a language's semantic library is copied into
-const SEMANTIC_LIBRARY_OF: Readonly<Record<string, string>> = {
-  'oxsts-with-gamma-library': 'oxsts-with-gamma-library',
-  'oxsts-with-sysml-library': 'oxsts-with-sysml-library',
-  'gamma': 'gamma',
-  'sysml': 'oxsts-with-sysml-library',
-}
 
 // the file each library is known by while the server's listing is not there
 const ENTRY_FILES: Readonly<Record<string, readonly { kind: LibraryKind, file: string }[]>> = {
@@ -79,9 +73,8 @@ export function libraryDocumentsOf(flavorId: string, listing: LibrariesResponse 
       return documentOf(kind, file)
     })
   }
-  const semanticFlavor = SEMANTIC_LIBRARY_OF[flavorId]
-  const semantic = semanticFlavor === undefined ? [] : listing.semantic[semanticFlavor] ?? []
-  const standard = flavorId === 'sysml'
+  const semantic = listing.semantic[flavorId === SYSML_FLAVOR_ID ? SYSML_OXSTS_FLAVOR_ID : flavorId] ?? []
+  const standard = flavorId === SYSML_FLAVOR_ID
     ? [...listing.sysml].sort((first, second) => {
       return standardRankOf(first) - standardRankOf(second)
     })

@@ -8,7 +8,6 @@ import {
   VerificationStatus,
   WitnessValidationStatus,
   type CompiledOxstsResult,
-  type FlavorInfo,
   type Range,
   type VerificationCaseRequest,
   type VerificationCaseResult,
@@ -30,7 +29,7 @@ import type {
 } from 'vscode-languageclient'
 
 import { SemantifyrLiveMethods, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../../lib/api/lspExtensions'
-import type { ActiveVerificationInfo, VerificationKind } from '../../lib/api/types'
+import type { ActiveVerificationInfo, FlavorInfo, VerificationKind } from '../../lib/api/types'
 import type { FakeBackend } from './backend'
 import type { StatedCase } from './defaults'
 import {

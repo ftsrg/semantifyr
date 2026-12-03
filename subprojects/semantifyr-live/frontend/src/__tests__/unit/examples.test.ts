@@ -37,7 +37,7 @@ describe('liveFlavors', () => {
 
   it('gives a served flavor without bundled examples a blank one', () => {
     const flavors = liveFlavors([
-      { ...servedFlavors[0]!, id: 'oxsts-with-another-library' },
+      { ...servedFlavors[0]!, id: 'oxsts-with-another-library', library: 'another' },
     ]);
 
     expect(flavors[0].examples.map((example) => {
@@ -45,7 +45,6 @@ describe('liveFlavors', () => {
     })).toEqual([
       'blank',
     ]);
-    expect(flavors[0].examples[0]!.flavor).toBe('oxsts-with-another-library');
   });
 
   it('lists only the SysML flavor when the server serves none', () => {
@@ -74,14 +73,6 @@ describe('liveFlavors', () => {
   it('the blank Gamma model names its package, which a Gamma model must', () => {
     const gamma = findFlavor(servedLiveFlavors, 'gamma')!;
     expect(findExample(gamma, 'blank')?.code).toMatch(/^package \w+\n$/);
-  });
-
-  it('every example references its parent flavor id', () => {
-    for (const flavor of servedLiveFlavors) {
-      for (const example of flavor.examples) {
-        expect(example.flavor).toBe(flavor.id);
-      }
-    }
   });
 });
 
@@ -128,8 +119,8 @@ describe('findFlavor', () => {
 describe('findExample', () => {
   it('returns an example by id within the supplied flavor', () => {
     const examples = [
-      { id: 'first', flavor: 'oxsts', label: 'First', description: null, code: '', served: null },
-      { id: 'second', flavor: 'oxsts', label: 'Second', description: null, code: '', served: null },
+      { id: 'first', label: 'First', description: null, code: '', served: null },
+      { id: 'second', label: 'Second', description: null, code: '', served: null },
     ];
 
     expect(findExample({ examples }, 'second')).toBe(examples[1]);

@@ -100,7 +100,7 @@ describe('settings', () => {
     expect(createSettingsStore().get()).toMatchObject({
       theme: 'system',
       verificationPortfolioId: null,
-      validationPortfolioId: 'smart',
+      validationPortfolioId: null,
       autoValidate: true,
     })
   })

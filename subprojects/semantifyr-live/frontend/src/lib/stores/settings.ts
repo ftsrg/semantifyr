@@ -13,13 +13,12 @@ import {
   readPersistedString,
 } from '../util/persistence'
 import type { ColorModePreference, ResolvedColorMode } from '../util/colorMode'
-import { DEFAULT_VALIDATION_PORTFOLIO_ID } from '../verification/runs'
 import { createStore, type ReadableStore, type Store } from './store'
 
 export interface Settings {
   theme: ColorModePreference
   verificationPortfolioId: string | null
-  validationPortfolioId: string
+  validationPortfolioId: string | null
   autoValidate: boolean
   // the results column of the desktop shell; a size of 0 is the layout's default
   resultsColumnWidth: number
@@ -52,10 +51,11 @@ function readTheme(): ColorModePreference {
 
 function readSettings(): Settings {
   const verificationPortfolioId = readPersistedString(SettingsKeys.verificationPortfolioId, '')
+  const validationPortfolioId = readPersistedString(SettingsKeys.validationPortfolioId, '')
   return {
     theme: readTheme(),
     verificationPortfolioId: verificationPortfolioId === '' ? null : verificationPortfolioId,
-    validationPortfolioId: readPersistedString(SettingsKeys.validationPortfolioId, DEFAULT_VALIDATION_PORTFOLIO_ID),
+    validationPortfolioId: validationPortfolioId === '' ? null : validationPortfolioId,
     autoValidate: readPersistedBool(SettingsKeys.autoValidate, true),
     resultsColumnWidth: readPersistedSize(SettingsKeys.resultsColumnWidth, 0),
     caseListHeight: readPersistedSize(SettingsKeys.caseListHeight, 0),
@@ -66,7 +66,7 @@ function readSettings(): Settings {
 function writeSettings(settings: Settings): void {
   persistString(SettingsKeys.theme, settings.theme)
   persistString(SettingsKeys.verificationPortfolioId, settings.verificationPortfolioId ?? '')
-  persistString(SettingsKeys.validationPortfolioId, settings.validationPortfolioId)
+  persistString(SettingsKeys.validationPortfolioId, settings.validationPortfolioId ?? '')
   persistBool(SettingsKeys.autoValidate, settings.autoValidate)
   persistSize(SettingsKeys.resultsColumnWidth, settings.resultsColumnWidth)
   persistSize(SettingsKeys.caseListHeight, settings.caseListHeight)

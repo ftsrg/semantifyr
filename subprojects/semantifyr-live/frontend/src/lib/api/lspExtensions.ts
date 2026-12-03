@@ -11,15 +11,8 @@ import type { LspClient } from '../verification/runs'
 export const SemantifyrLiveMethods = {
   SESSION_INFO: 'semantifyr/live/session/info',
   READ_DOCUMENT: 'semantifyr/live/session/document/read',
-  LIST_VERIFICATIONS: 'semantifyr/live/session/verification/list',
-  CANCEL_VERIFICATION: 'semantifyr/live/session/verification/cancel',
-  CANCEL_ALL_VERIFICATIONS: 'semantifyr/live/session/verification/cancel/all',
   VERIFICATIONS_CHANGED: 'semantifyr/live/session/verification/changed',
 } as const
-
-export interface CancelVerificationParams {
-  verificationId: string
-}
 
 export interface VerificationsChangedParams {
   active?: ActiveVerificationInfo[]
@@ -66,32 +59,6 @@ export class SemantifyrLiveApi {
     const params: ReadDocumentParams = { uri }
     const result = (await client.sendRequest(SemantifyrLiveMethods.READ_DOCUMENT, params)) as ReadDocumentResult | null
     return result?.text ?? null
-  }
-
-  async listVerifications(): Promise<VerificationsChangedParams> {
-    const client = this.getClient()
-    if (!client) {
-      return { active: [] }
-    }
-    const result = (await client.sendRequest(SemantifyrLiveMethods.LIST_VERIFICATIONS)) as VerificationsChangedParams | null
-    return result ?? { active: [] }
-  }
-
-  async cancelVerification(verificationId: string): Promise<boolean> {
-    const client = this.getClient()
-    if (!client) {
-      return false
-    }
-    const params: CancelVerificationParams = { verificationId }
-    return (await client.sendRequest(SemantifyrLiveMethods.CANCEL_VERIFICATION, params)) as boolean
-  }
-
-  async cancelAllVerifications(): Promise<number> {
-    const client = this.getClient()
-    if (!client) {
-      return 0
-    }
-    return (await client.sendRequest(SemantifyrLiveMethods.CANCEL_ALL_VERIFICATIONS)) as number
   }
 
   onVerificationsChanged(handler: (params: VerificationsChangedParams) => void): () => void {

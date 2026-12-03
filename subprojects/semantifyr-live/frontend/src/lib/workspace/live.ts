@@ -153,6 +153,7 @@ export interface Live {
   validateWitness: (caseId: string) => void
   selectCase: (caseId: string | null) => void
   verificationPortfolioId: () => string | undefined
+  validationPortfolioId: () => string | undefined
 }
 
 function initializeStepOf(state: InitializationState): InitializationStep | undefined {
@@ -196,13 +197,21 @@ export function createLive(options: LiveOptions): Live {
     return key === null ? undefined : documents.get().get(key)
   }
 
-  const verificationPortfolioId = (): string | undefined => {
+  // a chosen portfolio the server does not have falls back to the server's default
+  const portfolioIdOf = (chosen: string | null): string | undefined => {
     const { portfolios, defaultPortfolioId } = catalog.get()
-    const chosen = settings.get().verificationPortfolioId
     const available = portfolios.some((portfolio) => {
       return portfolio.id === chosen && portfolio.available
     })
     return (available ? chosen : defaultPortfolioId) ?? undefined
+  }
+
+  const verificationPortfolioId = (): string | undefined => {
+    return portfolioIdOf(settings.get().verificationPortfolioId)
+  }
+
+  const validationPortfolioId = (): string | undefined => {
+    return portfolioIdOf(settings.get().validationPortfolioId)
   }
 
   const verification = createVerification({
@@ -212,6 +221,7 @@ export function createLive(options: LiveOptions): Live {
     discoveryRetryMs: options.discoveryRetryMs ?? DISCOVERY_RETRY_MS,
     discoveryTimeoutMs: options.discoveryTimeoutMs ?? DISCOVERY_TIMEOUT_MS,
     portfolioId: verificationPortfolioId,
+    validationPortfolioId,
     current: () => {
       const { flavor, runtime } = workspace.get()
       const record = currentDocument()
@@ -562,5 +572,6 @@ export function createLive(options: LiveOptions): Live {
     validateWitness: verification.validate,
     selectCase: verification.select,
     verificationPortfolioId,
+    validationPortfolioId,
   }
 }

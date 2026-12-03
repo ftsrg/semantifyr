@@ -20,7 +20,7 @@ import { caseRowOf, countsOf, countsPhrase } from '../../lib/workspace/caseRows'
 import { connectionView } from '../../lib/workspace/connectionView'
 import { createDocumentTabs } from '../../lib/workspace/documentTabs'
 import { libraryTabOf } from '../../lib/workspace/libraryTabs'
-import { portfolioChoices, portfolioName } from '../../lib/workspace/portfolioChoices'
+import { portfolioChoices } from '../../lib/workspace/portfolioChoices'
 import { CLOSING_LINE_MS, runningTimeOf, shellStatus, stepTimeText, type ShellStatusInput } from '../../lib/workspace/shellStatus'
 
 vi.mock('vscode', () => {
@@ -268,12 +268,12 @@ describe('the connection indicator', () => {
 })
 
 describe('the portfolios', () => {
-  it('offers Smart and All agree with the names and descriptions of the server, then the single-backend portfolios the server has', () => {
+  it('offers the combined portfolios with the names and descriptions of the server, then the single-backend portfolios the server has', () => {
     const choices = portfolioChoices([
-      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', available: true },
-      { id: 'all-agree', displayName: 'All agree', description: '', available: true },
-      { id: 'theta', displayName: 'Theta', description: '', available: true },
-      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', available: false },
+      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', available: true, combined: true, backends: [] },
+      { id: 'all-agree', displayName: 'All agree', description: '', available: true, combined: true, backends: [] },
+      { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', available: false, combined: false, backends: [] },
     ])
     expect(choices.combined).toEqual([
       { id: 'smart', name: 'Smart', detail: 'Runs the installed backends side by side.' },
@@ -282,7 +282,6 @@ describe('the portfolios', () => {
     expect(choices.singleBackend.map((choice) => {
       return choice.name
     })).toEqual(['Theta'])
-    expect(portfolioName([], null)).toBe('Smart')
   })
 })
 

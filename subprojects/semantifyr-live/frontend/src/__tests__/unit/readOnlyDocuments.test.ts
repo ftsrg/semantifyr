@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import type { LibrariesResponse } from '@semantifyr/editor-common'
+import type { LibrariesResponse } from '../../lib/api/types'
 import { libraryDocumentsOf } from '../../lib/language/libraries'
 
 // Goal: the read-only documents offered are every file of the libraries of the language
