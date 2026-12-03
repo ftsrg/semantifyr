@@ -28,7 +28,7 @@ val languageConfiguration = artifactsOf("language-configuration", ":oxsts.lang")
 
 val importedDirectory = layout.buildDirectory.dir("imported").get()
 val importedSnippetsDirectory = importedDirectory.dir("snippets")
-val importedVscodeDirectory = importedDirectory.dir("vscode")
+val importedLanguageDirectory = importedDirectory.dir("language")
 val publicDirectory = importedDirectory.dir("public")
 
 val gammaExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")) {
@@ -133,7 +133,7 @@ val cloneOxstsExamples = tasks.register<Sync>("cloneOxstsExamples") {
     into(importedSnippetsDirectory.dir("oxsts"))
 }
 
-val cloneVscodeLanguageAssets = tasks.register<Sync>("cloneVscodeLanguageAssets") {
+val cloneLanguageAssets = tasks.register<Sync>("cloneLanguageAssets") {
     from(languageConfiguration)
     from(grammars) {
         into("syntaxes")
@@ -142,7 +142,7 @@ val cloneVscodeLanguageAssets = tasks.register<Sync>("cloneVscodeLanguageAssets"
         include("sysml.tmLanguage.json")
         into("syntaxes")
     }
-    into(importedVscodeDirectory)
+    into(importedLanguageDirectory)
 }
 
 val cloneSysmlWorker = tasks.register<Sync>("cloneSysmlWorker") {
@@ -160,7 +160,7 @@ fun PnpmTask.configureSharedInputs() {
     inputs.files(cloneGammaExamples).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneSysmlExamples).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneOxstsExamples).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(cloneVscodeLanguageAssets).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(cloneLanguageAssets).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneBrandingAssets).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
