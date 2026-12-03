@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.readsPackage
 import hu.bme.mit.semantifyr.gradle.readsWorkspace
 import hu.bme.mit.semantifyr.gradle.registerPnpmCheck
-import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 
 plugins {
     id("hu.bme.mit.semantifyr.theta")
@@ -24,8 +23,6 @@ val editorCommon = artifactsOf("npm-package", ":semantifyr-editor-common")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
 val webBranding = artifactsOf("web-branding", ":branding")
-
-val tutorialDirectory = layout.projectDirectory.dir("models/tutorial")
 
 dependencies {
     testImplementation(project(":compiler"))
@@ -178,12 +175,7 @@ testing {
 
 tasks.named("integrationTest") {
     inputs.dir(layout.projectDirectory.dir("models/examples")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(tutorialDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-configurations.consumable("oxstsTutorialElements") {
-    attributes(semantifyrArtifact("oxsts-tutorial"))
-    outgoing.artifact(tutorialDirectory)
+    inputs.dir(layout.projectDirectory.dir("models/tutorial")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register("pack") {
