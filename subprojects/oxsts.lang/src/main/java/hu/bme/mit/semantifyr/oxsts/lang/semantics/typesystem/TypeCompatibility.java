@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -24,6 +25,9 @@ public class TypeCompatibility {
 
     @Inject
     private SubsetHandler subsetHandler;
+
+    @Inject
+    private InheritanceHandler inheritanceHandler;
 
     public boolean isEnumType(TypeEvaluation typeEvaluation) {
         return typeEvaluation != null && typeEvaluation.getDomain() instanceof EnumDeclaration;
@@ -223,13 +227,12 @@ public class TypeCompatibility {
         if (assignee == assigned) {
             return true;
         }
-        if (assignee instanceof ClassDeclaration assigneeClass && assigned instanceof ClassDeclaration assignedClass) {
-            return assigneeClass == builtinSymbolResolver.anythingClass(context)
-                    || isSubclassOf(assignedClass, assigneeClass);
+        if (assignee instanceof ClassDeclaration && assigned instanceof ClassDeclaration) {
+            return inheritanceHandler.getTransitiveSuperDomains(assigned).contains(assignee);
         }
         if (assignee instanceof FeatureDeclaration assigneeFeat
                 && assigned instanceof FeatureDeclaration assignedFeat) {
-            return isFeatureSubsetOf(assignedFeat, assigneeFeat);
+            return subsetHandler.isSubsetOf(assignedFeat, assigneeFeat);
         }
         // Mixed class / feature: unwrap one level and retry. A data-typed
         // feature (refers x: int = 3) is interchangeable with its int.
@@ -279,29 +282,6 @@ public class TypeCompatibility {
 
     private static boolean isArray(RangeEvaluation range) {
         return range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
-    }
-
-    private boolean isSubclassOf(ClassDeclaration candidate, ClassDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        for (var superType : candidate.getSuperTypes()) {
-            if (isSubclassOf(superType, target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isFeatureSubsetOf(FeatureDeclaration candidate, FeatureDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        var superset = subsetHandler.getSubsetFeature(candidate);
-        if (superset == null) {
-            return false;
-        }
-        return isFeatureSubsetOf(superset, target);
     }
 
     private boolean isAnyDomain(DomainDeclaration domain, EObject context) {

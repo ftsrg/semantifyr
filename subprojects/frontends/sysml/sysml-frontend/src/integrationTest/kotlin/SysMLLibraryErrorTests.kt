@@ -34,7 +34,10 @@ class SysMLLibraryErrorTests {
             frontend.verify(case)
         }
 
-        assertThat(exception.message).isEqualTo("two_exhibited_states.sysml: TwoExhibitedStatesCase::system: Error predicate 'severalExhibitedStates' matches (root.system)")
+        val violation = exception.violations.single()
+        assertThat(violation.source.name).isEqualTo("severalExhibitedStates")
+        assertThat(violation.match.toString()).isEqualTo("(root.system)")
+        assertThat(violation.locationText).isEqualTo("two_exhibited_states.sysml: TwoExhibitedStatesCase::system")
     }
 
 }

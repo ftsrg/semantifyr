@@ -15,7 +15,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ElementValueEvaluator
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
@@ -91,11 +90,7 @@ class CompileTimeExpressionEvaluator @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression): ExpressionEvaluation {
-        val callee = try {
-            evaluate(expression.primary)
-        } catch (_: EvaluationFailureException) {
-            evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
-        }
+        val callee = evaluate(expression.primary)
         if (callee !is CallableEvaluation) {
             evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
         }

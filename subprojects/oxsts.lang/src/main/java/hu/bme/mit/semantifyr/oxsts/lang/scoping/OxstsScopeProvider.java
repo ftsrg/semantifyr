@@ -161,7 +161,7 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         });
     }
 
-    // the features and variables of the classes the package names by simple name; a variable resolves to be refused
+    // a variable resolves so that the validator can refuse it
     protected Map<String, List<Declaration>> computeVisibleFeatures(
             OxstsModelPackage modelPackage, EReference reference) {
         var packageScope = ((OxstsLocalScopeProvider) getDelegate()).getUnrecordedPackageScope(modelPackage, reference);

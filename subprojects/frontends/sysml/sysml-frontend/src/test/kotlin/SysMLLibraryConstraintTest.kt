@@ -47,8 +47,10 @@ class SysMLLibraryConstraintTest {
         val systemLine = exhibitedStatesFixture.readLines().indexOfFirst {
             "contains system: TwoStateMachine" in it
         } + 1
-        assertThat(exception.violations).hasSize(1)
-        assertThat(exception.message).isEqualTo("exhibited_states.semantifyr:$systemLine: Error predicate 'severalExhibitedStates' matches (root.system)")
+        val violation = exception.violations.single()
+        assertThat(violation.source.name).isEqualTo("severalExhibitedStates")
+        assertThat(violation.match.toString()).isEqualTo("(root.system)")
+        assertThat(violation.locationText).isEqualTo("exhibited_states.semantifyr:$systemLine")
     }
 
     @Test
@@ -61,7 +63,10 @@ class SysMLLibraryConstraintTest {
         val inputLine = portCapacityFixture.readLines().indexOfFirst {
             "class BrokenReceiver" in it
         } + 2
-        assertThat(exception.message).isEqualTo("port_capacity.semantifyr:$inputLine: Error predicate 'negativeCapacity' matches (root.system.input)")
+        val violation = exception.violations.single()
+        assertThat(violation.source.name).isEqualTo("negativeCapacity")
+        assertThat(violation.match.toString()).isEqualTo("(root.system.input)")
+        assertThat(violation.locationText).isEqualTo("port_capacity.semantifyr:$inputLine")
     }
 
     private fun compile(

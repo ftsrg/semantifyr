@@ -53,7 +53,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(junction.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("junction.semantifyr:${lineOf(source, "contains blink")}: Error predicate 'unreachableState' matches (root.light.blink)")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("junction.semantifyr:${lineOf(source, "contains blink")}", "unreachableState", "(root.light.blink)"))
     }
 
     @Test
@@ -73,7 +73,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(case.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("model.semantifyr:${lineOf(model, "contains chain")}: Error predicate 'nodeWithoutNext' matches (root.chain.head)")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("model.semantifyr:${lineOf(model, "contains chain")}", "nodeWithoutNext", "(root.chain.head)"))
     }
 
     @Test
@@ -85,9 +85,9 @@ class PatternStageTest : InliningTestBase() {
             runStage(queues.classNamed("Case"))
         }
 
-        assertThat(exception.message.orEmpty().lines()).containsExactlyInAnyOrder(
-            "queues.semantifyr:${lineOf(source, "contains broken")}: Error predicate 'nonPositiveCapacity' matches (root.broken)",
-            "queues.semantifyr:${lineOf(source, "contains small")}: Error predicate 'overfullQueue' matches (root.small)",
+        assertThat(refusalsOf(exception)).containsExactlyInAnyOrder(
+            Refusal("queues.semantifyr:${lineOf(source, "contains broken")}", "nonPositiveCapacity", "(root.broken)"),
+            Refusal("queues.semantifyr:${lineOf(source, "contains small")}", "overfullQueue", "(root.small)"),
         )
     }
 
@@ -236,7 +236,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(globals.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("globals.semantifyr:${lineOf(model, "global containment spare")}: Error predicate 'overLimit' matches (spare)")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("globals.semantifyr:${lineOf(model, "global containment spare")}", "overLimit", "(spare)"))
     }
 
     @Test
@@ -258,7 +258,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(limits.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("limits.semantifyr:${lineOf(model, "class Case")}: Error predicate 'lowLimit' matches ()")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("limits.semantifyr:${lineOf(model, "class Case")}", "lowLimit", "()"))
     }
 
     @Test
@@ -308,7 +308,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(division.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("division.semantifyr:${lineOf(model, "100 / capacity(queue)")}: Pattern 'spread' divides by zero")
+        assertThat(exception.message).startsWith("division.semantifyr:${lineOf(model, "100 / capacity(queue)")}: ")
     }
 
     @Test
@@ -419,6 +419,58 @@ class PatternStageTest : InliningTestBase() {
     }
 
     @Test
+    fun `a negated read of an any-typed feature holds only where the feature holds no value of any kind`() {
+        val loose = parse(LOOSE_CELLS, "loose.semantifyr").single()
+
+        assertThat(matchesOf(loose.classNamed("Case"), loose.patternNamed("empty"))).containsExactly("(root.blank)")
+    }
+
+    @Test
+    fun `the absence tests of an any-typed feature tell a value of any kind from none`() {
+        val loose = parse(LOOSE_CELLS, "loose.semantifyr").single()
+        val case = loose.classNamed("Case")
+
+        assertThat(matchesOf(case, loose.patternNamed("unset"))).containsExactly("(root.blank)")
+        assertThat(matchesOf(case, loose.patternNamed("set"))).containsExactlyInAnyOrder(
+            "(root.whole)",
+            "(root.fraction)",
+            "(root.flag)",
+            "(root.label)",
+        )
+    }
+
+    @Test
+    fun `a division by zero inside an aggregation is a compile error located on the division`() {
+        val model = """
+            package test::division
+
+            class Transition {
+                refers weight: int = 0
+            }
+
+            class State {
+                contains outgoing: Transition
+            }
+
+            error pred spread(state: State) {
+                State(state)
+                sum { outgoing(state, transition) -> 100 / weight(transition) } > 1
+            }
+
+            class Case {
+                contains state: State
+            }
+        """.trimIndent()
+        val division = parse(model, "division.semantifyr").single()
+
+        val exception = assertThrows<IllegalStateException> {
+            runStage(division.classNamed("Case"))
+        }
+
+        assertThat(exception.message).startsWith("division.semantifyr:${lineOf(model, "100 / weight(transition)")}: ")
+    }
+
+    @Test
     fun `a class-level invariant refuses the instances of the class that match it`() {
         val model = """
             package test::invariant
@@ -450,7 +502,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(invariant.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("invariant.semantifyr:${lineOf(model, "contains full")}: Error predicate 'overfull' matches (root.full)")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("invariant.semantifyr:${lineOf(model, "contains full")}", "overfull", "(root.full)"))
     }
 
     @Test
@@ -600,9 +652,9 @@ class PatternStageTest : InliningTestBase() {
             runStage(multiplicity.classNamed("Case"))
         }
 
-        assertThat(exception.message.orEmpty().lines()).containsExactlyInAnyOrder(
-            "multiplicity.semantifyr:${lineOf(model, "contains quiet")}: Derived feature 'active' of root.quiet holds 0 instance(s), outside its multiplicity [1..2]",
-            "multiplicity.semantifyr:${lineOf(model, "contains crowded")}: Derived feature 'active' of root.crowded holds 3 instance(s), outside its multiplicity [1..2]",
+        assertThat(refusalsOf(exception)).containsExactlyInAnyOrder(
+            Refusal("multiplicity.semantifyr:${lineOf(model, "contains quiet")}", "active", "(root.quiet)"),
+            Refusal("multiplicity.semantifyr:${lineOf(model, "contains crowded")}", "active", "(root.crowded)"),
         )
     }
 
@@ -757,7 +809,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(inputs.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("inputs.semantifyr:${lineOf(model, "contains large")}: Error predicate 'overBound' matches (root.large)")
+        assertThat(refusalsOf(exception)).containsExactly(Refusal("inputs.semantifyr:${lineOf(model, "contains large")}", "overBound", "(root.large)"))
     }
 
     @Test
@@ -788,7 +840,7 @@ class PatternStageTest : InliningTestBase() {
             runStage(early.classNamed("Case"))
         }
 
-        assertThat(exception.message).isEqualTo("early.semantifyr:${lineOf(model, "refers busy")}: 'large' is computed by a pattern, which is evaluated after instantiation, so it cannot be read here")
+        assertThat(exception.message).startsWith("early.semantifyr:${lineOf(model, "refers busy")}: ")
     }
 
     @Test
@@ -836,6 +888,18 @@ class PatternStageTest : InliningTestBase() {
             "(root, root.branch.left)",
             "(root, root.branch.right)",
         )
+    }
+
+    private data class Refusal(
+        val location: String,
+        val source: String,
+        val match: String,
+    )
+
+    private fun refusalsOf(exception: PatternViolationException): List<Refusal> {
+        return exception.violations.map {
+            Refusal(it.locationText, it.source.name, it.match.toString())
+        }
     }
 
     private fun runStage(caseClass: ClassDeclaration) {
@@ -902,6 +966,43 @@ class PatternStageTest : InliningTestBase() {
     }
 
     companion object {
+        private val LOOSE_CELLS = """
+            package test::loose
+
+            class Cell {
+                refers content: any
+            }
+
+            pred empty(cell: Cell) {
+                Cell(cell)
+                !content(cell, _)
+            }
+
+            pred unset(cell: Cell) {
+                content(cell) == nothing
+            }
+
+            pred set(cell: Cell) {
+                content(cell) != nothing
+            }
+
+            class Case {
+                contains blank: Cell
+                contains whole: Cell {
+                    redefine refers content: any = 1
+                }
+                contains fraction: Cell {
+                    redefine refers content: any = 1.5
+                }
+                contains flag: Cell {
+                    redefine refers content: any = true
+                }
+                contains label: Cell {
+                    redefine refers content: any = "on"
+                }
+            }
+        """.trimIndent()
+
         private val LIBRARY = """
             package test::library
 

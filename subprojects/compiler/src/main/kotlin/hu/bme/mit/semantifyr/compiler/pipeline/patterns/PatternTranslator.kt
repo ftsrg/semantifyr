@@ -129,7 +129,10 @@ class PatternTranslator(
                 it.name() !in inputs
             }
             val dnf = givenInputs(definition, inputs, parameters)
-            if (parameters.all { it.type().isNode }) {
+            val nodesOnly = parameters.all {
+                it.type().isNode
+            }
+            if (nodesOnly) {
                 Enumeration(parameters, dnf.asRelation(), null)
             } else {
                 Enumeration(parameters, null, rowsOf(definition, dnf, parameters))
@@ -729,7 +732,11 @@ class PatternTranslator(
         kind: Kind,
     ): Aggregator<Any, Any> {
         val typed: Aggregator<*, *> = when (aggregator) {
-            PatternAggregator.SUM -> if (kind == Kind.INT) IntegerSumAggregator else RealTerms.REAL_SUM
+            PatternAggregator.SUM -> if (kind == Kind.INT) {
+                IntegerSumAggregator
+            } else {
+                RealTerms.REAL_SUM
+            }
             PatternAggregator.MIN -> extremeOf(kind, greatest = false)
             PatternAggregator.MAX -> extremeOf(kind, greatest = true)
             PatternAggregator.COUNT -> error("A count aggregates no value")
@@ -772,21 +779,21 @@ class PatternTranslator(
 
     @Suppress("UNCHECKED_CAST")
     private fun compare(
-        op: ComparisonOp,
+        operator: ComparisonOp,
         left: TypedTerm,
         right: TypedTerm,
     ): Term<Boolean> {
         if (left.kind == Kind.INT && right.kind == Kind.INT) {
-            return compareOrdered(op, BigInteger::class.java, left.term as Term<BigInteger>, right.term as Term<BigInteger>)
+            return compareOrdered(operator, BigInteger::class.java, left.term as Term<BigInteger>, right.term as Term<BigInteger>)
         }
         if (isNumeric(left.kind) && isNumeric(right.kind)) {
-            return compareOrdered(op, Double::class.javaObjectType, asReal(left), asReal(right))
+            return compareOrdered(operator, Double::class.javaObjectType, asReal(left), asReal(right))
         }
         if (left.kind != right.kind) {
             throw IllTypedVariant()
         }
         val valueClass = InstanceModelSymbols.valueClassOf(left.kind) as Class<Any>
-        return when (op) {
+        return when (operator) {
             ComparisonOp.EQ -> EqTerm(valueClass, left.term as Term<Any>, right.term as Term<Any>)
             ComparisonOp.NOT_EQ -> NotEqTerm(valueClass, left.term as Term<Any>, right.term as Term<Any>)
             else -> error("Only numbers are ordered")
@@ -794,12 +801,12 @@ class PatternTranslator(
     }
 
     private fun <T : Comparable<T>> compareOrdered(
-        op: ComparisonOp,
+        operator: ComparisonOp,
         type: Class<T>,
         left: Term<T>,
         right: Term<T>,
     ): Term<Boolean> {
-        return when (op) {
+        return when (operator) {
             ComparisonOp.LESS -> LessTerm(type, left, right)
             ComparisonOp.LESS_EQ -> LessEqTerm(type, left, right)
             ComparisonOp.GREATER -> GreaterTerm(type, left, right)

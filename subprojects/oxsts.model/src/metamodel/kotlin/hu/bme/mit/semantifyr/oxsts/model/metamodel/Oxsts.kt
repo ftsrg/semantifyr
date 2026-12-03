@@ -214,15 +214,6 @@ object Oxsts : MetaPackage(
         val variable by attribute(EString, ONE)
     }
 
-    enum class TransitiveClosureKind {
-        None,
-        WithoutSelf,
-        IncludeSelf,
-        ;
-
-        companion object : MetaEnum<TransitiveClosureKind>(entries)
-    }
-
     object ParameterDeclaration : MetaClass(NamedElement) {
         val typeSpecification by contains { TypeSpecification }
     }

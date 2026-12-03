@@ -52,13 +52,13 @@ class SysMLElementLocations(
             if (element == null) {
                 violation
             } else {
-                violation.locatedAt("${sourcePath.fileName}: $element: ")
+                violation.locatedAt("${sourcePath.fileName}: $element")
             }
         }
         return PatternViolationException(violations)
     }
 
-    // the path the mapper writes in the name map
+    // must equal the key the mapper writes in the name map
     private fun oxstsPathOf(location: EObject): String? {
         val names = ArrayDeque<String>()
         var current: EObject? = location

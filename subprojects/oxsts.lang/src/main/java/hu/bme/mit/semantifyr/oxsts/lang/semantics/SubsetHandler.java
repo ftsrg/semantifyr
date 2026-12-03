@@ -47,6 +47,19 @@ public class SubsetHandler {
         return implicitSupersetOrNull(feature);
     }
 
+    // a redefinition holds the instances of the feature it redefines
+    public boolean isSubsetOf(FeatureDeclaration feature, FeatureDeclaration superset) {
+        if (feature == superset) {
+            return true;
+        }
+        if (redefinitionHandler.getRedefinedDeclaration(feature) instanceof FeatureDeclaration redefined
+                && isSubsetOf(redefined, superset)) {
+            return true;
+        }
+        var next = getSubsetFeature(feature);
+        return next != null && isSubsetOf(next, superset);
+    }
+
     // a global containment's instance has no holder
     public FeatureDeclaration implicitSupersetOrNull(FeatureDeclaration feature) {
         if (feature.getKind() != FeatureKind.CONTAINMENT

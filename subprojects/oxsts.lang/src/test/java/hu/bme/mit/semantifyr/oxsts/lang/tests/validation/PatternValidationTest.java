@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.PatternValidator;
+import org.eclipse.xtext.diagnostics.Diagnostic;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -363,6 +364,26 @@ public class PatternValidationTest {
                 """);
 
         assertOnlyErrorsAre(parsedPackage, OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH + "@" + line(12));
+    }
+
+    @Test
+    void anUnresolvedArgumentOfAPatternCallIsLeftToTheLinker() {
+        var parsedPackage = parseHelper.parse(GRAPH + "\n" + """
+                pred heavier(node: Node, limit: int) {
+                    weight(node, limit)
+                    limit > 1
+                }
+
+                class Walker {
+                    contains node: Node
+
+                    redefine tran {
+                        assume(heavier(node, missing))
+                    }
+                }
+                """, CheckMode.ALL);
+
+        assertOnlyErrorsAre(parsedPackage, Diagnostic.LINKING_DIAGNOSTIC + "@" + line(10));
     }
 
     @Test

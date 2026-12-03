@@ -10,9 +10,9 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.PackageFiles
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.PackageFiles
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import org.eclipse.emf.ecore.EObject
@@ -49,7 +50,7 @@ class PatternViolationReporter @Inject constructor(
         for (predicate in errorPredicates) {
             for (match in patternEvaluator.matchesOf(predicate, predicate)) {
                 val location = locationOf(match.firstInstance, casePackageResources) ?: caseClass
-                violations += PatternViolation(location, "Error predicate '${predicate.name}' matches $match")
+                violations += PatternViolation(location, predicate, match, "Error predicate '${predicate.name}' matches $match")
             }
         }
         val instances = context.instanceTree.rootInstance.treeSequence().toList()
@@ -63,7 +64,7 @@ class PatternViolationReporter @Inject constructor(
                 val range = multiplicityOf(feature, holder)
                 if (count < range.lowerBound || count > range.upperBound) {
                     val location = locationOf(holder, casePackageResources) ?: caseClass
-                    violations += PatternViolation(location, "Derived feature '${feature.name}' of ${instancePath(holder)} holds $count instance(s), outside its multiplicity ${textOf(range)}")
+                    violations += PatternViolation(location, feature, PatternMatch(listOf(holder)), "Derived feature '${feature.name}' of ${instancePath(holder)} holds $count instance(s), outside its multiplicity ${textOf(range)}")
                 }
             }
         }
@@ -113,15 +114,21 @@ class PatternViolationReporter @Inject constructor(
 
 class PatternViolation(
     val location: EObject,
-    val description: String,
-    private val locationText: String = SourceLocation.prefixFor(location),
+    val source: NamedElement,
+    val match: PatternMatch,
+    private val description: String,
+    val locationText: String = SourceLocation.prefixFor(location).removeSuffix(": "),
 ) {
 
     val message: String
-        get() = "$locationText$description"
+        get() = if (locationText.isEmpty()) {
+            description
+        } else {
+            "$locationText: $description"
+        }
 
     fun locatedAt(text: String): PatternViolation {
-        return PatternViolation(location, description, text)
+        return PatternViolation(location, source, match, description, text)
     }
 
 }

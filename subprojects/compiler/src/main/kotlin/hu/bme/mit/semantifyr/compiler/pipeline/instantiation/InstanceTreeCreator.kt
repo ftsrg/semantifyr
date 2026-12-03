@@ -15,7 +15,6 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
@@ -29,7 +28,6 @@ class InstanceTreeCreator @Inject constructor(
     private val oppositeHandler: OppositeHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val subsetHandler: SubsetHandler,
-    private val redefinitionHandler: RedefinitionHandler,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) {
 
@@ -83,7 +81,7 @@ class InstanceTreeCreator @Inject constructor(
             val instance = createInstance(featureDeclaration, holder)
             placeInstance(holder, featureDeclaration, instance)
             val parent = checkedParent(featureDeclaration, instance) ?: return
-            if (isWithin(featureDeclaration, builtinSymbolResolver.anythingChildren(featureDeclaration))) {
+            if (subsetHandler.isSubsetOf(featureDeclaration, builtinSymbolResolver.anythingChildren(featureDeclaration))) {
                 instance.placeInSlot(parent, holder)
             }
         }
@@ -93,25 +91,10 @@ class InstanceTreeCreator @Inject constructor(
             val parent = builtinSymbolResolver.anythingParent(featureDeclaration) ?: return null
             val resolved = redefinitionAwareReferenceResolver.resolve(held.domain, parent) as FeatureDeclaration
             val entry = oppositeHandler.getOppositeFeature(resolved)
-            if (resolved != parent && entry != null && !isWithin(featureDeclaration, entry)) {
+            if (resolved != parent && entry != null && !subsetHandler.isSubsetOf(featureDeclaration, entry)) {
                 sourceError(featureDeclaration, "'${featureDeclaration.name}' cannot contain this instance, whose class redefines 'parent' as its container through '${entry.name}'")
             }
             return resolved
-        }
-
-        private fun isWithin(
-            feature: FeatureDeclaration,
-            superset: FeatureDeclaration,
-        ): Boolean {
-            if (feature == superset) {
-                return true
-            }
-            val redefined = redefinitionHandler.getRedefinedDeclaration(feature) as? FeatureDeclaration
-            if (redefined != null && isWithin(redefined, superset)) {
-                return true
-            }
-            val next = subsetHandler.getSubsetFeature(feature) ?: return false
-            return isWithin(next, superset)
         }
 
         private fun createInstance(domainDeclaration: DomainDeclaration, parent: Instance): Instance {

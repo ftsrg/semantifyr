@@ -116,7 +116,7 @@ error pred negativeCapacity(port: Port) {
 }
 ```
 
-A compilation evaluates the error predicates of its case's package, of the packages it imports, transitively, and of the packages declaring the class of an instance. Each match is a compile error, located on the nearest declaration of the case's package above the instance of the match's first argument, and naming that instance. An editor checks the patterns themselves, and reports a match after a compile or verify command.
+A compilation evaluates the error predicates of its case's package, of the packages it imports, transitively, and of the packages declaring the class of an instance. Each match is a compile error naming the match, located on the nearest declaration of the case's package above the match's first instance argument, or on the case's class when it has none. An editor checks the patterns themselves, and reports a match after a compile or verify command.
 
 ## Class Invariants
 

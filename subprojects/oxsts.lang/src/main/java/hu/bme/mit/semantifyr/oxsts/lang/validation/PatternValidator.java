@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
@@ -726,12 +727,11 @@ public class PatternValidator extends AbstractDeclarativeValidator {
             return;
         }
         for (var argument : call.getArguments()) {
-            Modality modality;
-            try {
-                modality = modalityEvaluatorProvider.evaluate(argument.getExpression());
-            } catch (RuntimeException _) {
+            var expression = argument.getExpression();
+            if (expression == null || hasUnresolvedReference(expression)) {
                 continue;
             }
+            var modality = modalityEvaluatorProvider.evaluate(expression);
             if (!modality.isAtMost(Modality.COMPILE_TIME)) {
                 error(
                         "The argument of a pattern call must be evaluable at compile time (got modality %s)."
@@ -741,6 +741,21 @@ public class PatternValidator extends AbstractDeclarativeValidator {
                         OxstsValidator.EXPRESSION_MODALITY_TOO_HIGH);
             }
         }
+    }
+
+    // the linker reports an unresolved reference, which the modality evaluator reads as runtime
+    private static boolean hasUnresolvedReference(Expression expression) {
+        for (var content : EcoreUtil2.eAllOfType(expression, EObject.class)) {
+            if (content instanceof ElementReference reference
+                    && (reference.getElement() == null || reference.getElement().eIsProxy())) {
+                return true;
+            }
+            if (content instanceof NavigationSuffixExpression navigation
+                    && (navigation.getMember() == null || navigation.getMember().eIsProxy())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static NamedElement calledOrNull(CallSuffixExpression call) {

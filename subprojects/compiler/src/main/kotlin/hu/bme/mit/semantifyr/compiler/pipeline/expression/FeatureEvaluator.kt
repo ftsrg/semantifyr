@@ -115,10 +115,9 @@ class FeatureEvaluator(
         instance: Instance,
         featureDeclaration: FeatureDeclaration,
     ): ExpressionEvaluation {
-        val opposite = oppositeHandler.getOppositeFeature(featureDeclaration)
-
-        if (opposite == null) {
-            sourceError(featureDeclaration, "Only opposite derived features are supported")
+        // the validator refuses a derived feature with neither, and the element evaluator answers a pattern body
+        val opposite = checkNotNull(oppositeHandler.getOppositeFeature(featureDeclaration)) {
+            "Derived feature '${featureDeclaration.name}' has neither an opposite nor a pattern body"
         }
 
         return evaluateOppositeDerivedFeature(instance, opposite)

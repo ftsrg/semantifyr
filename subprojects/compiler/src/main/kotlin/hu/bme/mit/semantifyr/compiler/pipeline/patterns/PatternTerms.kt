@@ -18,7 +18,7 @@ import java.math.BigInteger
 // a pattern's integers are mathematical: Refinery's own integer terms wrap at 32 bits
 
 class IntegerArithmeticTerm(
-    private val op: ArithmeticOp,
+    private val operator: ArithmeticOp,
     left: Term<BigInteger>,
     right: Term<BigInteger>,
 ) : BinaryTerm<BigInteger, BigInteger, BigInteger>(BigInteger::class.java, BigInteger::class.java, BigInteger::class.java, left, right) {
@@ -28,7 +28,7 @@ class IntegerArithmeticTerm(
         left: BigInteger,
         right: BigInteger,
     ): BigInteger? {
-        return when (op) {
+        return when (operator) {
             ArithmeticOp.ADD -> left + right
             ArithmeticOp.SUB -> left - right
             ArithmeticOp.MUL -> left * right
@@ -46,17 +46,17 @@ class IntegerArithmeticTerm(
         newLeft: Term<BigInteger>,
         newRight: Term<BigInteger>,
     ): Term<BigInteger> {
-        return IntegerArithmeticTerm(op, newLeft, newRight)
+        return IntegerArithmeticTerm(operator, newLeft, newRight)
     }
 
     override fun toString(): String {
-        return "($left $op $right)"
+        return "($left $operator $right)"
     }
 
 }
 
 class RealArithmeticTerm(
-    private val op: ArithmeticOp,
+    private val operator: ArithmeticOp,
     left: Term<Double>,
     right: Term<Double>,
 ) : BinaryTerm<Double, Double, Double>(Double::class.javaObjectType, Double::class.javaObjectType, Double::class.javaObjectType, left, right) {
@@ -65,7 +65,7 @@ class RealArithmeticTerm(
         left: Double,
         right: Double,
     ): Double? {
-        return when (op) {
+        return when (operator) {
             ArithmeticOp.ADD -> left + right
             ArithmeticOp.SUB -> left - right
             ArithmeticOp.MUL -> left * right
@@ -83,11 +83,11 @@ class RealArithmeticTerm(
         newLeft: Term<Double>,
         newRight: Term<Double>,
     ): Term<Double> {
-        return RealArithmeticTerm(op, newLeft, newRight)
+        return RealArithmeticTerm(operator, newLeft, newRight)
     }
 
     override fun toString(): String {
-        return "($left $op $right)"
+        return "($left $operator $right)"
     }
 
 }

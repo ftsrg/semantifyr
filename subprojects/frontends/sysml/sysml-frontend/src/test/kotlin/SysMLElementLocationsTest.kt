@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.frontends.sysml
 
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternMatch
 import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternViolation
 import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternViolationException
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
@@ -53,28 +54,28 @@ class SysMLElementLocationsTest {
     fun `a declaration the name map traces is shown on its SysML element`() {
         val relocated = relocate(nameMap, featureNamed("system"))
 
-        assertThat(relocated.message).isEqualTo("model.sysml: Case::system: Error predicate 'broken' matches (root.system)")
+        assertThat(relocated.violations.single().locationText).isEqualTo("model.sysml: Case::system")
     }
 
     @Test
     fun `a declaration without an entry keeps its location`() {
         val relocated = relocate(nameMap, featureNamed("spare"))
 
-        assertThat(relocated.message).startsWith("model.semantifyr:")
+        assertThat(relocated.violations.single().locationText).startsWith("model.semantifyr:")
     }
 
     @Test
     fun `a declaration outside a class keeps its location`() {
         val relocated = relocate(nameMap, featureNamed("shared"))
 
-        assertThat(relocated.message).startsWith("model.semantifyr:")
+        assertThat(relocated.violations.single().locationText).startsWith("model.semantifyr:")
     }
 
     @Test
     fun `without a name map every location is kept`() {
         val relocated = relocate(null, featureNamed("system"))
 
-        assertThat(relocated.message).startsWith("model.semantifyr:")
+        assertThat(relocated.violations.single().locationText).startsWith("model.semantifyr:")
     }
 
     private fun relocate(
@@ -85,7 +86,7 @@ class SysMLElementLocationsTest {
         if (nameMapText != null) {
             nameMapPath.writeText(nameMapText)
         }
-        val violation = PatternViolation(location, "Error predicate 'broken' matches (root.system)")
+        val violation = PatternViolation(location, location, PatternMatch(emptyList()), "broken")
         return SysMLElementLocations(Path.of("model.sysml"), nameMapPath).relocate(PatternViolationException(listOf(violation)))
     }
 

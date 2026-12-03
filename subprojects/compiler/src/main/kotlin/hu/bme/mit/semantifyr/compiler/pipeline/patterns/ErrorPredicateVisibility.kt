@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.PackageFiles
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.PackageFiles
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.ImportCollector
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage

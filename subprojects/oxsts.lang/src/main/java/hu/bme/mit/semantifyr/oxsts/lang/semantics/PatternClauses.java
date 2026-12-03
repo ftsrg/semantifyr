@@ -313,7 +313,7 @@ public class PatternClauses {
         return true;
     }
 
-    // the value type of a term, null where it has none or another check says why
+    // null leaves the report to the check that knows why the term has no type
     public PatternType typeOf(PatternExpression expression, Map<String, PatternType> types) {
         return switch (expression) {
             case PatternConstant constant -> typeOf(constant);
