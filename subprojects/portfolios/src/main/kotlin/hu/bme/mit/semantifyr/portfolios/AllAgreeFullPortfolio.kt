@@ -63,9 +63,7 @@ class AllAgreeFullPortfolio(
             logger.info { "$id: no available backends on this host" }
             return PortfolioOutcome.NoDecision(availability.reason, emptyList()).toBackendVerificationResult(startedAt)
         }
-        val available = tasks.filter {
-            it.leg.isAvailable(environment)
-        }
+        val available = availableTasks(tasks, environment)
         logger.info {
             val subPaths = available.joinToString {
                 it.subPath

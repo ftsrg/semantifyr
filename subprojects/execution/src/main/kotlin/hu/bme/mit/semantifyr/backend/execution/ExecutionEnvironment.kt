@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.backend.execution
 
-import hu.bme.mit.semantifyr.logging.info
+import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
@@ -50,7 +50,7 @@ class ExecutionEnvironment private constructor(
     private fun probe(key: ExecutorKey<*>): AvailabilityReport {
         val report = probeExecutor(key)
         if (report is AvailabilityReport.Unavailable) {
-            logger.info { "${report.reason}, so ${key.name} is skipped." }
+            logger.debug { "${key.name} is unavailable: ${report.reason}" }
         }
         return report
     }
@@ -58,7 +58,7 @@ class ExecutionEnvironment private constructor(
     private fun probeExecutor(key: ExecutorKey<*>): AvailabilityReport {
         val report = try {
             get(key).availability()
-        } catch (exception: Exception) {
+        } catch (exception: IllegalStateException) {
             AvailabilityReport.Unavailable("${key.name} could not be started (${exception.message ?: exception::class.simpleName})")
         }
         if (report is AvailabilityReport.Unavailable) {
