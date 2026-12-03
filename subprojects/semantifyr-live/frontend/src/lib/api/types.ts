@@ -117,13 +117,7 @@ export interface AdminWhoamiResponse {
   signOut: string | null
 }
 
-export interface AdminPortfolioResponse {
-  id: string
-  backends: string[]
-}
-
 export interface AdminConfigResponse {
   sessionManager: AdminSessionManagerConfigResponse
   verification: AdminVerificationConfigResponse
-  portfolios: AdminPortfolioResponse[]
 }

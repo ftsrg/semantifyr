@@ -8,7 +8,6 @@ export type {
   ActiveVerificationInfo,
   AdminConfigResponse,
   AdminLoadResponse,
-  AdminPortfolioResponse,
   AdminSessionManagerConfigResponse,
   AdminStatusResponse,
   AdminWhoamiResponse,

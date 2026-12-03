@@ -20,7 +20,6 @@ const STATUS: AdminStatusResponse = {
 const CONFIG: AdminConfigResponse = {
   sessionManager: { maxSessionsGlobal: 64 },
   verification: { concurrency: 4, timeout: 'PT1M', maxPendingPerSession: 32 },
-  portfolios: [],
 }
 
 const INFO: InfoResponse = {

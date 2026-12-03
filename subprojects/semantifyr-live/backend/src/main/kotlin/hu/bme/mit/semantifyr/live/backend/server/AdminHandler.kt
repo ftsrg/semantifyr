@@ -9,11 +9,9 @@ package hu.bme.mit.semantifyr.live.backend.server
 import com.google.inject.Inject
 import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
-import hu.bme.mit.semantifyr.live.backend.PortfolioRegistry
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.data.AdminConfigResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminLoadResponse
-import hu.bme.mit.semantifyr.live.backend.data.AdminPortfolioResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminSessionManagerConfigResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminStatusResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminVerificationConfigResponse
@@ -128,14 +126,6 @@ class AdminHandler @Inject constructor(
                 timeout = config.verification.timeout,
                 maxPendingPerSession = config.verification.maxPendingPerSession,
             ),
-            portfolios = PortfolioRegistry.portfolios.map {
-                AdminPortfolioResponse(
-                    id = it.id,
-                    backends = it.executorKeys.map { key ->
-                        key.name
-                    }.sorted(),
-                )
-            },
         )
     }
 }
