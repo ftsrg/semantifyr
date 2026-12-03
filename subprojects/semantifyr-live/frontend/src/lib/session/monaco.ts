@@ -31,11 +31,11 @@ import type { ModelDocuments } from './modelDocuments';
 import { DERIVED_SCHEME, fileUriOfLibrary, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
 import { OXSTS_EXTENSIONS } from '../workspace/files';
 
-// Synced from :oxsts.lang, :gamma.lang and :sysml-wrapper by the cloneVscodeLanguageAssets Gradle task.
-import oxstsGrammar from '../../../build/imported/vscode/syntaxes/oxsts.tmLanguage.json';
-import gammaGrammar from '../../../build/imported/vscode/syntaxes/gamma.tmLanguage.json';
-import sysmlGrammar from '../../../build/imported/vscode/syntaxes/sysml.tmLanguage.json';
-import languageConfiguration from '../../../build/imported/vscode/language-configuration.json';
+// Synced from :oxsts.lang, :gamma.lang and :sysml-wrapper by the cloneLanguageAssets Gradle task.
+import oxstsGrammar from '../../../build/imported/language/syntaxes/oxsts.tmLanguage.json';
+import gammaGrammar from '../../../build/imported/language/syntaxes/gamma.tmLanguage.json';
+import sysmlGrammar from '../../../build/imported/language/syntaxes/sysml.tmLanguage.json';
+import languageConfiguration from '../../../build/imported/language/language-configuration.json';
 
 const EDITOR_USER_CONFIG = {
   'editor.guides.bracketPairsHorizontal': 'active',
