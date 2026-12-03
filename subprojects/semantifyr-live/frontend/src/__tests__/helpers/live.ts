@@ -211,7 +211,7 @@ export interface TestLive {
 }
 
 // A Live over fake runtimes that answer through the given client; the editor's models are plain text
-export function createTestLive(client: LspClient, served: readonly FlavorInfo[] = servedFlavors, { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'server' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
+export function createTestLive(client: LspClient, served: readonly FlavorInfo[], { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'server' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
   const models = fakeModelDocuments()
   const runtimes: FakeRuntime[] = []
   const live = createLive({
