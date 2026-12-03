@@ -165,7 +165,10 @@ class SpinVerificationContext @AssistedInject constructor(
             checkRejection(logFile, errorFile)
             val failure = failure(logFile)
             val message = "Spin exited with code ${result.exitCode}"
-            error(if (failure == null) message else "$message: $failure")
+            if (failure == null) {
+                error(message)
+            }
+            error("$message: $failure")
         }
         return result.exitCode
     }
@@ -225,7 +228,10 @@ class SpinVerificationContext @AssistedInject constructor(
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
             val failure = failure(artifactManager.replayLogFile)
             val message = "Spin's trail replay exited with code ${replayResult.exitCode}"
-            throw WitnessFailedException(if (failure == null) message else "$message: $failure")
+            if (failure == null) {
+                throw WitnessFailedException(message)
+            }
+            throw WitnessFailedException("$message: $failure")
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }

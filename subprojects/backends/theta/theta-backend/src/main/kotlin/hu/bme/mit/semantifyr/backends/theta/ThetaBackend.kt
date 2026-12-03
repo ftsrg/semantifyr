@@ -139,10 +139,15 @@ class ThetaVerificationContext @AssistedInject constructor(
                 thetaLogVerdictParser.failure(it)
             }
             val message = "Theta exited with code ${result.exitCode}"
-            error(if (failure == null) message else "$message: $failure")
+            if (failure == null) {
+                error(message)
+            }
+            error("$message: $failure")
         }
 
-        return spec.logFile?.takeIf { it.exists() }?.useLines {
+        return spec.logFile?.takeIf {
+            it.exists()
+        }?.useLines {
             thetaLogVerdictParser.parse(it)
         }
     }
