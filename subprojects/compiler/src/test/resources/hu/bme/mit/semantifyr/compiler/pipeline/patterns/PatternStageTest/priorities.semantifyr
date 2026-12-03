@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package test::priorities
+
+class Transition {
+    refers priority: int = 0
+    refers enabled: bool = true
+}
+
+class State {
+    contains outgoing: Transition[0..*]
+}
+
+pred enabledOutgoing(state: State, transition: Transition) {
+    outgoing(state, transition)
+    enabled(transition)
+}
+
+pred highestPriority(state: State, transition: Transition) {
+    enabledOutgoing(state, transition)
+    priority(transition) == max { enabledOutgoing(state, other) -> priority(other) }
+}
+
+error pred ambiguousPriority(state: State) {
+    highestPriority(state, first)
+    highestPriority(state, second)
+    first != second
+}
+
+class Case {
+    contains decided: State {
+        contains low: Transition subsets outgoing {
+            redefine refers priority: int = 1
+        }
+        contains high: Transition subsets outgoing {
+            redefine refers priority: int = 3
+        }
+        contains disabledHigher: Transition subsets outgoing {
+            redefine refers priority: int = 5
+            redefine refers enabled: bool = false
+        }
+    }
+    contains tied: State {
+        contains left: Transition subsets outgoing {
+            redefine refers priority: int = 2
+        }
+        contains right: Transition subsets outgoing {
+            redefine refers priority: int = 2
+        }
+    }
+}

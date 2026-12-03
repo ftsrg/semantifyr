@@ -31,7 +31,7 @@ testing {
     }
 }
 
-val sysmlCommit = "569fe43143fe23f96eb668dc9e87af2d5b9cf8c7" // feat: a transition whose first names the entry action of its state is initial
+val sysmlCommit = "021cdeba1fa15266e94d46f17d69d1b043000331" // chore: a subtype class reserves children and parent
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 

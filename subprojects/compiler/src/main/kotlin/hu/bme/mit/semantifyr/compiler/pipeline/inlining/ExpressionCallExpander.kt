@@ -17,6 +17,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
@@ -44,6 +46,7 @@ class ExpressionCallExpander @Inject constructor(
     private val staticEvaluationTransformer: CompileTimeExpressionEvaluationTransformer,
     private val callTargetResolver: CallTargetResolver,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
+    private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
 ) {
 
     fun expandCall(callExpression: CallSuffixExpression, instance: Instance): ExpandedExpression {
@@ -164,6 +167,14 @@ class ExpressionCallExpander @Inject constructor(
             null
         }
         return ExpandedExpression(result, Dispatch(holderPresence, candidates.size))
+    }
+
+    fun foldCompileTimeCallOrNull(callExpression: CallSuffixExpression, instance: Instance): Expression? {
+        if (expressionModalityEvaluatorProvider.evaluate(callExpression) == Modality.RUNTIME) {
+            return null
+        }
+        val evaluation = compileTimeExpressionEvaluatorProvider.getEvaluator(instance).evaluate(callExpression)
+        return staticEvaluationTransformer.transformEvaluation(evaluation)
     }
 
     fun expandFeatureReferenceOrNull(expression: Expression, instance: Instance): Expression? {

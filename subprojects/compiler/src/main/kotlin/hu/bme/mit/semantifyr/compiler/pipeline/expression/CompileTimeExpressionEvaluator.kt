@@ -90,7 +90,15 @@ class CompileTimeExpressionEvaluator @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression): ExpressionEvaluation {
-        evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
+        val callee = evaluate(expression.primary)
+        if (callee !is CallableEvaluation) {
+            evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
+        }
+        val arguments = callee.parameters.mapIndexed { index, parameter ->
+            val argument = OxstsUtils.getArgumentFor(expression.arguments, parameter, index) ?: sourceError(expression, "'${parameter.name}' is given no argument")
+            evaluate(argument.expression)
+        }
+        return callee.apply(arguments, expression)
     }
 
     override fun visit(expression: IndexingSuffixExpression): ExpressionEvaluation {

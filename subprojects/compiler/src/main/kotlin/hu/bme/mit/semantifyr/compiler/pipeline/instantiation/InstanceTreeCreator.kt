@@ -8,12 +8,14 @@ package hu.bme.mit.semantifyr.compiler.pipeline.instantiation
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.RedefinitionAwareReferenceResolver
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
@@ -24,8 +26,9 @@ class InstanceTreeCreator @Inject constructor(
     private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
     private val oppositeHandler: OppositeHandler,
-    private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
+    private val subsetHandler: SubsetHandler,
+    private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) {
 
     private val logger by loggerFactory()
@@ -74,26 +77,24 @@ class InstanceTreeCreator @Inject constructor(
             tree = this,
         )
 
-        private val sharedInstances = mutableMapOf<FeatureDeclaration, Instance>()
-
         fun createAndPlaceInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            if (builtinAnnotationHandler.isSharedFeature(featureDeclaration)) {
-                createAndPlaceSharedInstance(holder, featureDeclaration)
-            } else {
-                createAndPlaceIndividualInstance(holder, featureDeclaration)
-            }
-        }
-
-        fun createAndPlaceIndividualInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
             val instance = createInstance(featureDeclaration, holder)
             placeInstance(holder, featureDeclaration, instance)
+            val parent = checkedParent(featureDeclaration, instance) ?: return
+            if (subsetHandler.isSubsetOf(featureDeclaration, builtinSymbolResolver.anythingChildren(featureDeclaration))) {
+                instance.placeInSlot(parent, holder)
+            }
         }
 
-        fun createAndPlaceSharedInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            val instance = sharedInstances.getOrPut(featureDeclaration) {
-                createInstance(featureDeclaration, holder)
+        // a class redefining `parent` enters the tree only through the opposite of that container
+        private fun checkedParent(featureDeclaration: FeatureDeclaration, held: Instance): FeatureDeclaration? {
+            val parent = builtinSymbolResolver.anythingParent(featureDeclaration) ?: return null
+            val resolved = redefinitionAwareReferenceResolver.resolve(held.domain, parent) as FeatureDeclaration
+            val entry = oppositeHandler.getOppositeFeature(resolved)
+            if (resolved != parent && entry != null && !subsetHandler.isSubsetOf(featureDeclaration, entry)) {
+                sourceError(featureDeclaration, "'${featureDeclaration.name}' cannot contain this instance, whose class redefines 'parent' as its container through '${entry.name}'")
             }
-            placeInstance(holder, featureDeclaration, instance)
+            return resolved
         }
 
         private fun createInstance(domainDeclaration: DomainDeclaration, parent: Instance): Instance {

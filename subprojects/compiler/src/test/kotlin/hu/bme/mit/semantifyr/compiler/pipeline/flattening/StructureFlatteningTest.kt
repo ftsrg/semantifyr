@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test
 
 class StructureFlatteningTest : FlatteningTestBase() {
     @Test
-    fun `a shared containment is one instance in every holder`() {
+    fun `a global instance the holders refer to is one instance for all of them`() {
         val flattened = flatten(
             "Host",
-            testModel(javaClass, "shared_containment.semantifyr"),
+            testModel(javaClass, "global_instance.semantifyr"),
         )
 
         assertThat(
@@ -40,12 +40,12 @@ class StructureFlatteningTest : FlatteningTestBase() {
                 }
 
                 tran {
-                    assume('$$root$$parent$$generation' < 3)
-                    '$$root$$parent$$generation' := '$$root$$parent$$generation' + 1
+                    assume('$$root$$family$$generation' < 3)
+                    '$$root$$family$$generation' := '$$root$$family$$generation' + 1
                 }
 
                 prop {
-                    EF '$$root$$parent$$generation' == 3
+                    EF '$$root$$family$$generation' == 3
                 }
             """,
         )

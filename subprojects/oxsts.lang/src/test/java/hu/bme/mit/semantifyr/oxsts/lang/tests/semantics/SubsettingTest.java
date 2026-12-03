@@ -10,7 +10,9 @@ import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.FeatureSubSettersFinder;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
@@ -44,6 +46,12 @@ public class SubsettingTest {
 
     @Inject
     private FeatureSubSettersFinder featureSubSettersFinder;
+
+    @Inject
+    private BuiltinSymbolResolver builtinSymbolResolver;
+
+    @Inject
+    private SubsetHandler subsetHandler;
 
     @Test
     void subsettersAreTheFeaturesThatNameTheSuperset() {
@@ -86,6 +94,49 @@ public class SubsettingTest {
                                 .classByName("Holder")
                                 .featureByName("second")
                                 .eObject());
+    }
+
+    @Test
+    void aContainmentOfAClassSubsetsChildrenAndAGlobalOneDoesNot() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+                class Item { }
+                global containment spare: Item
+                class Holder {
+                    contains held: Item
+                    refers seen: Item = spare
+                }
+                """, CheckMode.ALL);
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationErrors();
+        var holder = parsedPackage.classByName("Holder").eObject();
+        var spare = parsedPackage.globalFeatureByName("spare").eObject();
+
+        assertThat(featureSubSettersFinder.getSubSetters(holder, builtinSymbolResolver.anythingChildren(holder)))
+                .extracting(NamedElement::getName)
+                .containsExactly("held");
+        assertThat(subsetHandler.getSubsetFeature(spare)).isNull();
+    }
+
+    @Test
+    void aRedefinitionOfChildrenHoldsTheContainmentsOfItsClassButNotItself() {
+        var parsedPackage = parseHelper.parse("""
+                package test
+                class Item { }
+                class Holder {
+                    redefine contains children: Item[0..*]
+                    contains first: Item subsets children
+                    contains second: Item
+                }
+                """, CheckMode.ALL);
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationErrors();
+        var holder = parsedPackage.classByName("Holder");
+
+        assertThat(featureSubSettersFinder.getSubSetters(
+                        holder.eObject(), holder.featureByName("children").eObject()))
+                .extracting(NamedElement::getName)
+                .containsExactly("first", "second");
     }
 
     private static final String REDEFINED_SUPERSETS = testModel(SubsettingTest.class, "redefined_supersets.semantifyr");

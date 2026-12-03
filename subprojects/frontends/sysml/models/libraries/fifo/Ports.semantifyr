@@ -3,7 +3,6 @@ package semantifyr::sysml::ports
 import semantifyr::sysml::items
 
 abstract class Port {
-    // a port queues its arrived items, oldest first, up to capacity, and drops an item arriving at a full queue
     refers capacity: int = 2
 
     var incomingItems: Item[0..capacity] := [nothing, ...]
@@ -89,6 +88,10 @@ abstract class Port {
     tran havocOutgoingItem() {
         havoc(outgoingItem)
     }
+}
+
+error pred negativeCapacity(port: Port) {
+    capacity(port) < 0
 }
 
 class NormalPort : Port

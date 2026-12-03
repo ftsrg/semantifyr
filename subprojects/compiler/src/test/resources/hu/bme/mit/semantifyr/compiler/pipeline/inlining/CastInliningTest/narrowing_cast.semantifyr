@@ -12,7 +12,7 @@ class Child : Base {
 }
 @VerificationCase
 class Case {
-    contains children: Base[0..*]
+    redefine contains children: Base[0..*]
     contains child: Child[1] subsets children
     var reference: children[0..1] := nothing
     redefine init {

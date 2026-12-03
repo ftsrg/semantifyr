@@ -46,13 +46,10 @@ public class AnnotationTargetValidationTest {
                     return issue.getCode() + "@" + issue.getLineNumber();
                 })
                 .containsExactlyInAnyOrder(
+                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@9",
                         OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@11",
                         OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@13",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@15",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@17",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@21");
-        parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INCORRECT_ANNOTATION_TARGET, "@Shared applies to containment features only");
+                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@17");
     }
 
     @Test

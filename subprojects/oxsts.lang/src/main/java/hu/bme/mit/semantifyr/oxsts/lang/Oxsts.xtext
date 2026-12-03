@@ -126,8 +126,106 @@ TopLevelDeclaration returns Declaration:
         // '{'
         //     expression=Expression
         // '}'
-    // | PatternDeclaration
+    |
+        {PatternDeclaration.annotation=current}
+        error?='error'? 'pred' name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
+        bodies += Conjunction ('or' bodies += Conjunction)*
     )
+;
+
+PatternParameter returns ParameterDeclaration:
+    name=Identifier ':' typeSpecification=PatternParameterType
+;
+
+PatternParameterType returns TypeSpecification:
+    domain=[DomainDeclaration|QualifiedIdentifier]
+;
+
+Conjunction:
+    '{' literals += PatternLiteral+ '}'
+;
+
+// a sign after a term continues it, so a literal does not start with one
+PatternLiteral returns PatternExpression:
+    PatternUnsignedAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
+;
+
+PatternUnsignedAdditive returns PatternExpression:
+    PatternUnsignedMultiplicative (=>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative)*
+;
+
+PatternUnsignedMultiplicative returns PatternExpression:
+    PatternPrimary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary)*
+;
+
+PatternExpression returns PatternExpression:
+    PatternAdditive ({PatternComparison.left=current} op=ComparisonOp right=PatternAdditive)?
+;
+
+PatternAdditive returns PatternExpression:
+    PatternMultiplicative (=>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative)*
+;
+
+PatternMultiplicative returns PatternExpression:
+    PatternUnary ({PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary)*
+;
+
+PatternUnary returns PatternExpression:
+    {PatternUnary} op=UnaryOp body=PatternUnary
+    | PatternPrimary
+;
+
+PatternPrimary returns PatternExpression:
+    PatternAggregation
+    | PatternAtom
+    | =>PatternEnumConstant
+    | PatternVariable
+    | PatternConstant
+    | '(' PatternExpression ')'
+;
+
+// `count {` aggregates and `count(` calls a symbol named count
+PatternAggregation:
+    =>(aggregator=PatternAggregator '{') atom=PatternAtom ('->' value=PatternAdditive)? '}'
+;
+
+// the token source turns `+` into a closure where a name, `(`, a name and a comma follow, as Refinery's does
+PatternAtom:
+    =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?=TRANSITIVE_CLOSURE? '(')
+    (arguments += PatternVariable (',' arguments += PatternVariable)*)? ')'
+;
+
+PatternVariable:
+    variable=PatternVariableName
+;
+
+PatternVariableName:
+    Identifier | 'self'
+;
+
+PatternConstant:
+    value=(LiteralReal | LiteralInteger | LiteralBoolean | LiteralString | LiteralNothing)
+;
+
+PatternEnumConstant returns PatternConstant:
+    value=PatternEnumLiteral
+;
+
+// an enumeration literal is always qualified, a simple name being a variable
+PatternEnumLiteral returns ElementReference:
+    element=[NamedElement|PatternQualifiedIdentifier]
+;
+
+PatternQualifiedIdentifier:
+    Identifier ('::' Identifier)+
+;
+
+enum PatternAggregator:
+    COUNT='count'
+    | SUM='sum'
+    | MIN='min'
+    | MAX='max'
 ;
 
 enum TopLevelFeatureKind returns FeatureKind:
@@ -233,7 +331,13 @@ ClassMember returns Declaration:
             | '{'
                 innerFeatures += InnerFeature*
             '}'
+            | bodies += Conjunction ('or' bodies += Conjunction)*
         )
+    |
+        {PatternDeclaration.annotation=current}
+        error?='error' 'pred' name=Identifier
+        '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
+        bodies += Conjunction ('or' bodies += Conjunction)*
     )
 ;
 
@@ -386,13 +490,9 @@ Argument:
     (parameter=[ParameterDeclaration|Identifier] '=')? expression=Expression
 ;
 
-// Expressions
-
 Expression:
     OperatorExpression
 ;
-
-// Operator expressions
 
 OperatorExpression returns Expression:
     BooleanOperator
@@ -531,8 +631,6 @@ PrimaryExpression returns Expression:
     | -> '(' Expression ')'
 ;
 
-// Literal expressions
-
 LiteralExpression:
     LiteralBoolean
     | LiteralInteger
@@ -589,8 +687,6 @@ FieldAssignment:
     field=[VariableDeclaration|Identifier] '=' expression=Expression
 ;
 
-// Reference expressions
-
 DirectReferenceExpression:
     SelfReference
     | ElementReference
@@ -621,6 +717,12 @@ KEYWORD:
     | 'reference'
     | 'containment'
     | 'derived'
+    | 'pred'
+    | 'error'
+    | 'count'
+    | 'sum'
+    | 'min'
+    | 'max'
 ;
 
 @Override
@@ -635,6 +737,10 @@ terminal EXPONENTIAL:
 @Override
 terminal STRING:
 	'"' ( !('"' | '\r' | '\n') )* '"'
+;
+
+terminal TRANSITIVE_CLOSURE:
+    "synthetic:TRANSITIVE_CLOSURE"
 ;
 
 terminal QUOTED_ID:

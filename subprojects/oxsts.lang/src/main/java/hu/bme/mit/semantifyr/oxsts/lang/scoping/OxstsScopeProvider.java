@@ -13,9 +13,15 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpress
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.ISelectable;
@@ -23,12 +29,16 @@ import org.eclipse.xtext.scoping.ICaseInsensitivityHelper;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
 import org.eclipse.xtext.scoping.impl.SelectableBasedScope;
+import org.eclipse.xtext.util.Tuples;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(OxstsScopeProvider.class);
+
+    private static final String VISIBLE_FEATURES_KEY =
+            "hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsScopeProvider.VISIBLE_FEATURES";
 
     @Inject
     private ExpressionTypeEvaluatorProvider expressionTypeEvaluatorProvider;
@@ -41,6 +51,9 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
     @Inject
     private ICaseInsensitivityHelper caseInsensitivityHelper;
+
+    @Inject
+    private OnResourceSetChangeEvictingCache cache;
 
     @Override
     public IScope getScope(EObject context, EReference reference) {
@@ -62,6 +75,10 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
         if (reference == OxstsPackage.Literals.FEATURE_DECLARATION__OPPOSITE) {
             return calculateOppositeScope(context, reference);
+        }
+
+        if (reference == OxstsPackage.Literals.PATTERN_ATOM__SYMBOL) {
+            return calculatePatternSymbolScope(context, reference);
         }
 
         if (reference == OxstsPackage.Literals.TYPE_SPECIFICATION__DOMAIN) {
@@ -126,6 +143,49 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
         }
 
         return super.getScope(context, reference);
+    }
+
+    protected IScope calculatePatternSymbolScope(EObject context, EReference reference) {
+        var definition = EcoreUtil2.getContainerOfType(context, PatternDefinition.class);
+        if (definition == null) {
+            return IScope.NULLSCOPE;
+        }
+        // a pattern's parameters are variables, not symbols; a derived feature's body sees its class, not its type
+        var outerScope = super.getScope(definition.eContainer(), reference);
+        var modelPackage = EcoreUtil2.getContainerOfType(definition, OxstsModelPackage.class);
+        return new PatternSymbolScope(outerScope, context, domainMemberCollectionProvider, () -> {
+            return cache.get(
+                    Tuples.create(VISIBLE_FEATURES_KEY, modelPackage),
+                    modelPackage.eResource(),
+                    () -> computeVisibleFeatures(modelPackage, reference));
+        });
+    }
+
+    // a variable resolves so that the validator can refuse it
+    protected Map<String, List<Declaration>> computeVisibleFeatures(
+            OxstsModelPackage modelPackage, EReference reference) {
+        var packageScope = ((OxstsLocalScopeProvider) getDelegate()).getUnrecordedPackageScope(modelPackage, reference);
+        var features = new LinkedHashMap<String, List<Declaration>>();
+        for (var description : packageScope.getAllElements()) {
+            if (description.getName().getSegmentCount() != 1
+                    || !OxstsPackage.Literals.CLASS_DECLARATION.isSuperTypeOf(description.getEClass())) {
+                continue;
+            }
+            var classDeclaration = (ClassDeclaration) EcoreUtil.resolve(description.getEObjectOrProxy(), modelPackage);
+            if (classDeclaration.eIsProxy()) {
+                continue;
+            }
+            for (var member : classDeclaration.getMembers()) {
+                var unredefined = member instanceof FeatureDeclaration feature && !feature.isRedefine();
+                if (unredefined || member instanceof VariableDeclaration) {
+                    var candidates = features.computeIfAbsent(NamingUtil.getName(member), name -> new ArrayList<>());
+                    if (!candidates.contains(member)) {
+                        candidates.add(member);
+                    }
+                }
+            }
+        }
+        return features;
     }
 
     protected IScope calculateOppositeScope(EObject context, EReference reference) {

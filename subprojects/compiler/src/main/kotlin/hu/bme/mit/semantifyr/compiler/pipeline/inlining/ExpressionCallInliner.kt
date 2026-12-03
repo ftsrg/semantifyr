@@ -66,7 +66,6 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val processorQueue = ArrayDeque<Expression>()
     private val dispatches = mutableMapOf<EObject, MutableList<Dispatch>>()
 
-    // returns the condition under which every holder the expression reads through is present, null when it needs none
     fun process(expression: Expression): Expression? {
         val container = expression.eContainer()
         val containingFeature = expression.eContainingFeature()
@@ -273,6 +272,12 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression) {
+        val folded = expressionCallExpander.foldCompileTimeCallOrNull(expression, instance)
+        if (folded != null) {
+            replace(expression, folded)
+            compilationArtifactManager.commitStep(CompilationPass.ExpressionCallInlining)
+            return
+        }
         val expanded = expressionCallExpander.expandCall(expression, instance)
         replace(expression, expanded.expression)
         recordDispatch(expanded)

@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package test::queues
+
+class Message
+
+class Queue {
+    refers capacity: int = 2
+    contains messages: Message[0..*]
+}
+
+error pred nonPositiveCapacity(queue: Queue) {
+    capacity(queue) <= 0
+}
+
+error pred overfullQueue(queue: Queue) {
+    count { messages(queue, _) } > capacity(queue)
+}
+
+class Case {
+    contains small: Queue {
+        redefine refers capacity: int = 1
+        contains first: Message subsets messages
+        contains second: Message subsets messages
+    }
+    contains broken: Queue {
+        redefine refers capacity: int = 0
+    }
+    contains fine: Queue {
+        contains only: Message subsets messages
+    }
+}

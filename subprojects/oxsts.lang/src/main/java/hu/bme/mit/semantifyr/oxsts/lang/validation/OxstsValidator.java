@@ -63,15 +63,12 @@ import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.impl.ScopeBasedSelectable;
 import org.eclipse.xtext.util.Strings;
 import org.eclipse.xtext.validation.Check;
+import org.eclipse.xtext.validation.ComposedChecks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * This class contains custom validation rules.
- *
- * <p>See https://www.eclipse.org/Xtext/documentation/303_runtime_concepts.html#validation
- */
 @SuppressWarnings("unused") // check functions are used by reflection
+@ComposedChecks(validators = PatternValidator.class)
 public class OxstsValidator extends AbstractOxstsValidator {
 
     private static final Logger logger = LoggerFactory.getLogger(OxstsValidator.class);
@@ -191,7 +188,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
 
     @Override
     protected void handleExceptionDuringValidation(Throwable targetException) throws RuntimeException {
-        // Swallow all exceptions!
         logger.error("Exception during validation", targetException);
     }
 
@@ -513,12 +509,13 @@ public class OxstsValidator extends AbstractOxstsValidator {
     @Check
     public void checkDerivedFeatureHasOpposite(FeatureDeclaration featureDeclaration) {
         if (featureDeclaration.getKind() == FeatureKind.DERIVED
+                && featureDeclaration.getBodies().isEmpty()
                 && featureDeclaration.getOpposite() == null
                 && oppositeHandler.getOppositeFeature(featureDeclaration) == null) {
             acceptError(
-                    "A `derived refers` is computed from its opposite, and '"
+                    "A `derived refers` is computed from its opposite or its pattern, and '"
                             + featureDeclaration.getName()
-                            + "' has none; other derivations are not yet supported by the compiler.",
+                            + "' has neither.",
                     featureDeclaration,
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
@@ -534,7 +531,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
         String reason;
         if (superset.getKind() == FeatureKind.DERIVED) {
-            reason = "a `derived refers` holds the instances its opposite gives it";
+            reason = "a `derived refers` holds the instances its opposite or its pattern gives it";
         } else if (superset.getExpression() != null) {
             reason = "a bound feature holds the instances its expression gives it";
         } else {
@@ -949,11 +946,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
     }
 
-    /**
-     * A parameter is optional iff its declared multiplicity's lower bound is 0 (i.e. {@code
-     * [0..1]}, {@code [0..*]}, or {@code []}). Parameters with no explicit multiplicity default to
-     * ONE and are therefore required.
-     */
     private boolean isParameterOptional(ParameterDeclaration parameter) {
         var typeSpec = parameter.getTypeSpecification();
         if (typeSpec == null) {
@@ -1036,9 +1028,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
         } else if (BuiltinSymbolResolver.TRACE_ANNOTATION_NAME.equals(name)) {
             target = "transitions";
             targeted = annotated instanceof TransitionDeclaration;
-        } else if (BuiltinSymbolResolver.SHARED_ANNOTATION_NAME.equals(name)) {
-            target = "containment features";
-            targeted = annotated instanceof FeatureDeclaration feature && feature.getKind() == FeatureKind.CONTAINMENT;
         } else if (BuiltinSymbolResolver.CONTROL_ANNOTATION_NAME.equals(name)
                 || BuiltinSymbolResolver.NON_OPTIMIZABLE_ANNOTATION_NAME.equals(name)) {
             target = "variables";
@@ -2711,7 +2700,7 @@ public class OxstsValidator extends AbstractOxstsValidator {
     }
 
     // FIXME: this should be removed along with solving the problem in
-    // semantics#OxstsInflator#pullDownVariables()
+    // OxstsFlattener#pullDownVariables()
     @Check
     public void checkNoImplicitlyTypeVariables(VariableDeclaration variableDeclaration) {
         // a nameless variable is half-parsed, and its syntax error is the diagnostic

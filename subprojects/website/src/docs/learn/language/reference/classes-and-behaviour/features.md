@@ -60,16 +60,19 @@ class Shelf {
 }
 ```
 
-A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding or the opposite.
+A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding, the opposite or the pattern.
 
 ## `opposite`
 
 `opposite` links two features that point at each other, so a link can be followed both ways. Each of the two must name the other:
 
 ```oxsts issue=OXSTS.INCORRECT_OPPOSITE
-class Tree {
-  contains children: Tree[0..*] opposite parent
-  container parent: Tree[0..1] // an error
+class Folder {
+  contains files: File[0..*] opposite folder
+}
+
+class File {
+  container folder: Folder[0..1] // an error
 }
 ```
 
@@ -78,15 +81,30 @@ class Tree {
 A `container` feature points from a child back to the instance that contains it. Pair it with that instance's `contains` through `opposite`:
 
 ```oxsts
-class Tree {
-  contains children: Tree[0..*] opposite parent
-  container parent: Tree[0..1] opposite children
+class Folder {
+  contains files: File[0..*] opposite folder
+}
+
+class File {
+  container folder: Folder[0..1] opposite files
+}
+```
+
+Every class inherits such a pair from `Anything`: `children` holds the instances this one contains, and `parent` the instance that contains it. Every `contains` of a class subsets `children`, so only the root and a global instance have no `parent`. A `container` that is its class's only way into the tree may redefine `parent`; placing an instance of the class through any other containment is then a compile error:
+
+```oxsts
+class Folder {
+  contains files: File[0..*] opposite parent
+}
+
+class File {
+  redefine container parent: Folder opposite files
 }
 ```
 
 ## `derived refers`
 
-A `derived refers` feature collects the instances that refer to this one through its `opposite`. Here, `incoming` holds every edge whose `target` is this node:
+A `derived refers` feature is computed from exactly one of an `opposite` or a pattern body. With an `opposite`, it collects the instances that refer to this one through it. Here, `incoming` holds every edge whose `target` is this node:
 
 ```oxsts
 class Node {
@@ -97,6 +115,8 @@ class Edge {
   refers target: Node opposite incoming
 }
 ```
+
+With a pattern body, it holds the instances its pattern matches ([Derived Features](patterns.md#derived-features)).
 
 ## `features`
 

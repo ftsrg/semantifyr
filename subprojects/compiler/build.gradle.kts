@@ -19,6 +19,12 @@ dependencies {
 
     implementation(project(":logging"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.refinery.store.query.interpreter) {
+        // reload4j already provides the log4j 1 API that Xtext configures
+        exclude(group = "org.slf4j", module = "log4j-over-slf4j")
+        // its platform raises the EMF versions, which come from the Xtext BOM
+        exclude(group = "tools.refinery", module = "refinery-bom-dependencies")
+    }
 
     testImplementation(testFixtures(project(":oxsts.lang")))
 }

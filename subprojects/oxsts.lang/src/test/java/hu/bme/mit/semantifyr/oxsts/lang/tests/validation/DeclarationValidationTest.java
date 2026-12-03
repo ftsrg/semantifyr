@@ -419,10 +419,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
             }
             class Child {
-                container parent: Parent[1] opposite kid
+                container owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 
@@ -436,7 +436,7 @@ public class DeclarationValidationTest {
             package test
             class Parent { }
             class Child {
-                container parent: Parent[1]
+                container owner: Parent[1]
             }
             """, CheckMode.ALL);
 
@@ -449,11 +449,11 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
                 contains other: Child[1]
             }
             class Child {
-                container parent: Parent[1] opposite other
+                container owner: Parent[1] opposite other
             }
             """, CheckMode.ALL);
 
@@ -466,10 +466,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
             }
             class Child {
-                refers parent: Parent[1] opposite kid
+                refers owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 
@@ -483,10 +483,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                refers kid: Child[1] opposite parent
+                refers kid: Child[1] opposite owner
             }
             class Child {
-                container parent: Parent[1] opposite kid
+                container owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 

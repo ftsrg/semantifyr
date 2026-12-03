@@ -9,7 +9,7 @@ import { Fragment } from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
-type Kind = 'package' | 'datatype' | 'class' | 'annotation';
+type Kind = 'package' | 'datatype' | 'class' | 'pattern' | 'annotation';
 
 interface TocItem {
   value: string;
@@ -28,6 +28,7 @@ const DECLARATION: [Kind, RegExp][] = [
   ['package', /^package\s+(\w+)/],
   ['datatype', /^extern\s+datatype\s+(\w+)/],
   ['class', /^(?:abstract\s+)?class\s+(\w+)/],
+  ['pattern', /^pred\s+(\w+)/],
   ['annotation', /^annotation\s+(\w+)/],
 ];
 
@@ -35,6 +36,13 @@ const SECTIONS: { kind: Kind; title: string; heading: (name: string) => string }
   {
     kind: 'class',
     title: 'Classes',
+    heading: (name) => {
+      return name;
+    },
+  },
+  {
+    kind: 'pattern',
+    title: 'Patterns',
     heading: (name) => {
       return name;
     },

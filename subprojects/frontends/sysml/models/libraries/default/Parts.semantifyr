@@ -42,7 +42,6 @@ class Part {
         choice {
             inline exhibitState?.fireTransitions()
         } or {
-            // do nothing, if no transition is enabled
             inline exhibitState?.assumeNoTransitionEnabled()
         }
 
@@ -91,6 +90,10 @@ class Part {
 
         inline executeFlows()
     }
+}
+
+error pred severalExhibitedStates(part: Part) {
+    count { exhibitState(part, _) } > 1
 }
 
 class Flow {
