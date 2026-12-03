@@ -44,7 +44,6 @@ class ApiRoutesHandler @Inject constructor(
                 call.respond(
                     InfoResponse(
                         uptime = serverStatus.uptime,
-                        startedAt = serverStatus.startedAt,
                         version = BuildInfo.version,
                         commit = BuildInfo.commit,
                         activeSessions = sessionManager.activeSessionsCount,

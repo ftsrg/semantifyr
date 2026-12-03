@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.live.backend.server
 
+import hu.bme.mit.semantifyr.portfolios.Backends
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.binder.MeterBinder
@@ -15,23 +16,11 @@ import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.jvm.optionals.getOrDefault
 
-private val backendCommands = mapOf(
-    "spin" to "spin",
-    "nuXmv" to "nuxmv",
-    "verifyta" to "uppaal",
-)
-
-private const val THETA_COMMAND = "theta-xsts-cli"
-
 private const val OTHER = "other"
 
-private val backends = listOf(
-    "theta",
-    "spin",
-    "nuxmv",
-    "uppaal",
-    OTHER,
-)
+private val backends = Backends.all.map {
+    it.id
+} + OTHER
 
 class BackendProcessMetrics : MeterBinder {
 
@@ -58,15 +47,18 @@ class BackendProcessMetrics : MeterBinder {
 
     private fun backendOf(process: ProcessHandle): String {
         val info = process.info()
-        if (THETA_COMMAND in info.commandLine().getOrDefault("")) {
-            return "theta"
+        // Theta's launcher execs a JVM, whose command line names the launcher
+        if (Backends.Theta.binary in info.commandLine().getOrDefault("")) {
+            return Backends.Theta.id
         }
         val command = info.command().getOrDefault("")
         val arguments = info.arguments().getOrDefault(emptyArray())
-        val names = listOf(command) + arguments.take(1)
-        return names.firstNotNullOfOrNull {
-            backendCommands[Path.of(it).name]
-        } ?: OTHER
+        val names = (listOf(command) + arguments.take(1)).map {
+            Path.of(it).name
+        }
+        return Backends.all.firstOrNull {
+            it.binary in names
+        }?.id ?: OTHER
     }
 
     private fun residentBytes(process: ProcessHandle): Long {

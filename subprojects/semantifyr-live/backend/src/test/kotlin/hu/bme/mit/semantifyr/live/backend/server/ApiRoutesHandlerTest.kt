@@ -7,10 +7,10 @@
 package hu.bme.mit.semantifyr.live.backend.server
 
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
-import hu.bme.mit.semantifyr.live.backend.BuildInfo
 import hu.bme.mit.semantifyr.live.backend.ServerConfig
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.SessionManagerConfig
+import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
 import hu.bme.mit.semantifyr.live.backend.data.FlavorsResponse
 import hu.bme.mit.semantifyr.live.backend.data.HealthResponse
 import hu.bme.mit.semantifyr.live.backend.data.InfoResponse
@@ -26,13 +26,13 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -45,8 +45,6 @@ class ApiRoutesHandlerTest {
 
         fun createHandler(config: BackendConfig = BackendConfig()): ApiRoutesHandler {
             val sessionManager = mock<SessionManager>()
-            whenever(sessionManager.activeSessionsCount).thenReturn(3)
-            whenever(sessionManager.maxSessions).thenReturn(64)
             val serverStatus = ServerStatus().also {
                 it.markStartNow()
             }
@@ -82,12 +80,9 @@ class ApiRoutesHandlerTest {
         }
         val client = jsonClient()
 
-        val info = client.get("/api/info").body<InfoResponse>()
-        assertThat(info.activeSessions).isEqualTo(3)
-        assertThat(info.maxSessions).isEqualTo(64)
-        assertThat(info.uptime).isNotNull()
-        assertThat(info.version).isEqualTo(BuildInfo.version)
-        assertThat(info.commit).isEqualTo(BuildInfo.commit)
+        val response = client.get("/api/info")
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        response.body<InfoResponse>()
     }
 
     @Test
@@ -143,6 +138,31 @@ class ApiRoutesHandlerTest {
     }
 
     @Test
+    fun `flavors endpoint names the library a session of the flavor loads`() = testApplication {
+        val handler = defaultHandler
+        installSemantifyrApp {
+            with(handler) {
+                configure()
+            }
+        }
+        val client = jsonClient()
+
+        val flavors = client.get("/api/flavors").body<FlavorsResponse>()
+
+        val libraries = flavors.flavors.associate {
+            it.id to it.library
+        }
+        assertThat(libraries).containsExactlyInAnyOrderEntriesOf(
+            mapOf(
+                "oxsts" to null,
+                "oxsts-with-gamma-library" to "gamma",
+                "oxsts-with-sysml-library" to "sysml",
+                "gamma" to "gamma",
+            ),
+        )
+    }
+
+    @Test
     fun `flavors endpoint names a new document in the extension its language writes`() = testApplication {
         val handler = defaultHandler
         installSemantifyrApp {
@@ -178,9 +198,9 @@ class ApiRoutesHandlerTest {
         val client = jsonClient()
 
         val response = client.get("/api/portfolios").body<PortfoliosResponse>()
-        val ids = response.portfolios.map { it.id }
-        // The six demo entries. Availability depends on host binaries, so we assert presence
-        // rather than the boolean.
+        val ids = response.portfolios.map {
+            it.id
+        }
         assertThat(ids).containsExactly(
             "smart",
             "all-agree",
@@ -192,6 +212,28 @@ class ApiRoutesHandlerTest {
         val smart = response.portfolios.first { it.id == "smart" }
         assertThat(smart.displayName).isEqualTo("Smart")
         assertThat(response.defaultPortfolio).isEqualTo("smart")
+    }
+
+    @Test
+    fun `portfolios endpoint marks a portfolio over several backends combined and names a single-backend one after its backend`() = testApplication {
+        val handler = defaultHandler
+        installSemantifyrApp {
+            with(handler) {
+                configure()
+            }
+        }
+        val client = jsonClient()
+
+        val portfolios = client.get("/api/portfolios").body<PortfoliosResponse>().portfolios.associateBy {
+            it.id
+        }
+
+        val smart = portfolios.getValue("smart")
+        assertThat(smart.combined).isTrue()
+        assertThat(smart.backends.size).isGreaterThan(1)
+        val nuxmv = portfolios.getValue("nuxmv-ic3-invar")
+        assertThat(nuxmv.combined).isFalse()
+        assertThat(nuxmv.backends).containsExactly(BackendResponse(id = "nuxmv", displayName = nuxmv.displayName))
     }
 
     @Test

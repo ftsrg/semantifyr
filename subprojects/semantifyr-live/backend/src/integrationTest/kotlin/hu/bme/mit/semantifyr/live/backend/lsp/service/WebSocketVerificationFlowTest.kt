@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.live.backend.lsp.service
 
+import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult
@@ -18,6 +19,7 @@ import hu.bme.mit.semantifyr.live.backend.SessionManagerConfig
 import hu.bme.mit.semantifyr.live.backend.VerificationConfig
 import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
 import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
+import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.live.backend.lsp.session.VerificationExecutor
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
 import hu.bme.mit.semantifyr.live.backend.testing.awaitResponseCollectingNotifications
@@ -229,12 +231,11 @@ class WebSocketVerificationFlowTest {
             running.complete(Unit)
             awaitCancellation()
         }
+        val injector = testInjector(config(temporaryDirectory)) {
+            bind(VerificationExecutor::class.java).toInstance(executor)
+        }
         installSemantifyrApp(webSockets = true) {
-            installSemantifyrLiveBackend(
-                testInjector(config(temporaryDirectory)) {
-                    bind(VerificationExecutor::class.java).toInstance(executor)
-                },
-            )
+            installSemantifyrLiveBackend(injector)
         }
 
         jsonClient(webSockets = true).webSocket("/ws/lsp/oxsts") {
@@ -242,7 +243,7 @@ class WebSocketVerificationFlowTest {
             awaitResponseFor(id = 1)
             send(Frame.Text(verifyCommand(id = 2, command = command)))
             running.await()
-            send(Frame.Text(LspWire.request(id = 3, method = SemantifyrLiveMethods.CANCEL_ALL_VERIFICATIONS)))
+            cancelTheRunningVerification(injector)
             val response = awaitResponseFor(id = 2)
             if (command == "oxsts.case.verify") {
                 val result = response.resultAs(VerificationCaseResult::class.java)
@@ -343,7 +344,7 @@ class WebSocketVerificationFlowTest {
             awaitResponseFor(id = 1)
             send(Frame.Text(verifyCommand(id = 2)))
             running.await()
-            send(Frame.Text(LspWire.request(id = 3, method = SemantifyrLiveMethods.CANCEL_ALL_VERIFICATIONS)))
+            cancelTheRunningVerification(injector)
             awaitResponseFor(id = 2)
         }
 
@@ -354,6 +355,12 @@ class WebSocketVerificationFlowTest {
             .counter()
         assertThat(cancellations.count()).isEqualTo(1.0)
         assertThat(registry.find("semantifyr.live.verification").timer()).isNull()
+    }
+
+    private fun cancelTheRunningVerification(injector: Injector) {
+        val sessionManager = injector.getInstance(SessionManager::class.java)
+        val verification = sessionManager.getSessionInfos().single().activeVerifications.single()
+        assertThat(sessionManager.cancelVerification(verification.verificationId)).isTrue()
     }
 
     private fun verificationCount(

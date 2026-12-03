@@ -33,7 +33,7 @@ data class Flavor(
     val discoveryCommand: String,
     val compiledOxstsCommand: String? = null,
     val navigationCommands: List<String> = emptyList(),
-    // the editor languages a session of this flavor serves; the SysML v2 library flavor serves the OXSTS a SysML model maps to
+    // the SysML v2 library flavor serves the OXSTS a SysML model maps to
     val editorLanguageIds: List<String> = listOf(language.id),
 ) {
     fun sessionLanguageOf(requested: String?): String {
@@ -41,6 +41,11 @@ data class Flavor(
             it == requested
         } ?: language.id
     }
+
+    val library: String?
+        get() {
+            return (workspaceLayout as? WorkspaceLayout.WithLibrary)?.libraryRelativePath?.toString()
+        }
 
     val commands: List<String>
         get() {

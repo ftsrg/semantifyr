@@ -222,21 +222,6 @@ class SessionVerificationManager @Inject constructor(
         return true
     }
 
-    fun cancelAll(): Int {
-        val snapshot = synchronized(lock) {
-            val snapshot = verifications.values.toList()
-            verifications.clear()
-            for (entry in snapshot) {
-                entry.cancelled = true
-            }
-            snapshot
-        }
-        for (entry in snapshot) {
-            cancelEntry(entry)
-        }
-        return snapshot.size
-    }
-
     private fun register(
         location: Location,
         kind: VerificationKind,

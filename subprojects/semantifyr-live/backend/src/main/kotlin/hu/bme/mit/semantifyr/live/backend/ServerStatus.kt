@@ -14,15 +14,12 @@ import kotlin.time.Instant
 @Singleton
 class ServerStatus {
 
-    private lateinit var startedAtInstant: Instant
+    private lateinit var startedAt: Instant
 
     fun markStartNow() {
-        startedAtInstant = Clock.System.now()
+        startedAt = Clock.System.now()
     }
 
-    val startedAt: Instant
-        get() = startedAtInstant
-
     val uptime: Duration
-        get() = Clock.System.now() - startedAtInstant
+        get() = Clock.System.now() - startedAt
 }
