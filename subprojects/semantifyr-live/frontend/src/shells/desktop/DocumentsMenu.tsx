@@ -23,7 +23,7 @@ import { DOCUMENTS } from '../../texts'
 import { Icon } from '../../ui/icons'
 
 const LIBRARY_HEADINGS: Readonly<Record<LibraryKind, string>> = {
-  'standard-library': 'SysML v2 standard library',
+  'standard-library': 'SysML library',
   'library': 'Semantifyr standard library',
   'semantic-library': 'Semantic library, in Semantifyr',
 }

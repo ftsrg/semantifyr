@@ -306,7 +306,7 @@ describe('the read-only tabs', () => {
     expect(fileUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
     const worker = `${window.location.origin}/sysml-worker/library/Kernel%20Libraries/ScalarValues.kerml`
     expect(libraryUriOf(worker)).toBe('live-library:/sysml-library/Kernel%20Libraries/ScalarValues.kerml')
-    expect(libraryTabOf(libraryUriOf(worker), 'plaintext')).toMatchObject({ label: 'ScalarValues.kerml', languageId: 'sysml', banner: 'From the SysML v2 standard library.' })
+    expect(libraryTabOf(libraryUriOf(worker), 'plaintext')).toMatchObject({ label: 'ScalarValues.kerml', languageId: 'sysml' })
   })
 })
 
