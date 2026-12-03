@@ -95,6 +95,9 @@ class Server @Inject constructor(
 }
 
 fun EmbeddedServer<*, *>.stopAfterSessions(sessionManager: SessionManager) {
-    sessionManager.close()
-    stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
+    try {
+        sessionManager.close()
+    } finally {
+        stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
+    }
 }
