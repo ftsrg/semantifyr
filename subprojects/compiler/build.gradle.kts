@@ -5,7 +5,7 @@
  */
 
 plugins {
-    id("hu.bme.mit.semantifyr.suites")
+    id("hu.bme.mit.semantifyr.jvm")
     kotlin("jvm")
     kotlin("plugin.serialization")
 }
