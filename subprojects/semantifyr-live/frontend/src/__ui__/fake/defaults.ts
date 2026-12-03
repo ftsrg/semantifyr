@@ -11,7 +11,7 @@ import type {
   WitnessValidationResult,
 } from '@semantifyr/editor-common'
 
-import type { BackendInfo, FlavorInfo, FlavorsResponse, InfoResponse, LibrariesResponse, PortfoliosResponse } from '../../lib/api/types'
+import type { BackendInfo, FlavorInfo, FlavorsResponse, InfoResponse, PortfoliosResponse } from '../../lib/api/types'
 import { reportOf, type ReportSeed } from '../../__tests__/fixtures/reports'
 
 export const INFO: InfoResponse = {
@@ -109,49 +109,6 @@ export const PORTFOLIOS: PortfoliosResponse = {
     },
   ],
   defaultPortfolio: 'smart',
-}
-
-// long enough that the documents menu scrolls and offers its filter
-export const LIBRARIES: LibrariesResponse = {
-  builtin: [
-    'standard.semantifyr',
-  ],
-  semantic: {
-    'oxsts-with-gamma-library': [
-      'Actions.semantifyr',
-      'Statecharts.semantifyr',
-    ],
-    'oxsts-with-sysml-library': [
-      'Actions.semantifyr',
-      'States.semantifyr',
-    ],
-    'gamma': [
-      'Actions.semantifyr',
-      'Statecharts.semantifyr',
-    ],
-  },
-  sysml: [
-    'Kernel Libraries/Kernel Data Type Library/Collections.kerml',
-    'Kernel Libraries/Kernel Data Type Library/ScalarValues.kerml',
-    'Kernel Libraries/Kernel Data Type Library/VectorValues.kerml',
-    'Kernel Libraries/Kernel Function Library/BaseFunctions.kerml',
-    'Kernel Libraries/Kernel Function Library/BooleanFunctions.kerml',
-    'Kernel Libraries/Kernel Function Library/ScalarFunctions.kerml',
-    'Kernel Libraries/Kernel Semantic Library/Base.kerml',
-    'Kernel Libraries/Kernel Semantic Library/Occurrences.kerml',
-    'Kernel Libraries/Kernel Semantic Library/Performances.kerml',
-    'Systems Library/Actions.sysml',
-    'Systems Library/Attributes.sysml',
-    'Systems Library/Items.sysml',
-    'Systems Library/Parts.sysml',
-    'Systems Library/Ports.sysml',
-    'Systems Library/Requirements.sysml',
-    'Systems Library/States.sysml',
-    'Systems Library/VerificationCases.sysml',
-    'Domain Libraries/Quantities and Units/ISQ.sysml',
-    'Domain Libraries/Quantities and Units/SI.sysml',
-    'Domain Libraries/Quantities and Units/Time.sysml',
-  ],
 }
 
 export const BUILTIN_LIBRARY_URI = 'file:///workspace/.semantifyr/builtin/standard.semantifyr'

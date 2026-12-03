@@ -34,7 +34,6 @@ function languageOf(fileName: string, languageId: string): string {
   return fileName.endsWith('.kerml') || fileName.endsWith('.sysml') ? 'sysml' : languageId
 }
 
-// A library file as a read-only tab; the editor reads it by its URI, under a scheme no language client syncs
 export function libraryTabOf(uri: string, languageId: string): ReadOnlyDocument {
   const fileUri = uri.startsWith(`${LIBRARY_SCHEME}:`) ? fileUriOfLibrary(uri) : uri
   const libraryUri = libraryUriOf(fileUri)
@@ -47,7 +46,7 @@ export function libraryTabOf(uri: string, languageId: string): ReadOnlyDocument 
   }
 }
 
-export function modelOxstsTabOf(modelLabel: string, text: string): ReadOnlyDocument {
+function modelOxstsTabOf(modelLabel: string, text: string): ReadOnlyDocument {
   const label = modelLabel.replace(/\.[^.]*$/, OXSTS_EXTENSION)
   return {
     id: MODEL_OXSTS_TAB_ID,

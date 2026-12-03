@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.document
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
+import hu.bme.mit.semantifyr.live.backend.lsp.service.LibraryDocuments
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.logging.error
@@ -148,6 +149,23 @@ class SessionDocumentManager @Inject constructor(
                 loadLibraryFile(it)
             }
         }
+    }
+
+    fun loadBuiltinLibrary() {
+        languageServices.builtinLibrary.loadLibrary(resourceSet)
+    }
+
+    fun libraryDocuments(): LibraryDocuments {
+        val (builtin, semantic) = resourceSet.resources.map {
+            it.uri.toString()
+        }.filter {
+            !openDocuments.containsKey(it)
+        }.map {
+            toClientUri(it)
+        }.sorted().partition {
+            it.startsWith(BUILTIN_CLIENT_PREFIX)
+        }
+        return LibraryDocuments(builtin, semantic)
     }
 
     fun referenceResourceAccess(): IReferenceFinder.IResourceAccess {

@@ -264,4 +264,23 @@ class SessionDocumentManagerTest {
 
         assertThat(rewritten).isEqualTo("/workspace/snippet.oxsts does not validate, see file:///workspace/snippet.oxsts")
     }
+
+    @Test
+    fun `the library documents are the loaded libraries of the workspace, not its open documents`(@TempDir temporaryDirectory: Path) {
+        val library = Files.createDirectories(temporaryDirectory.resolve("Library/Nested"))
+        Files.writeString(library.resolve("Ports.semantifyr"), "package ports")
+        Files.writeString(temporaryDirectory.resolve("Library/Statecharts.semantifyr"), "package statecharts")
+        val manager = buildManager(temporaryDirectory)
+        manager.loadBuiltinLibrary()
+        manager.loadLibraryDirectory(temporaryDirectory.resolve("Library"))
+        manager.openByClient("file:///workspace/snippet.semantifyr", "package snippet")
+
+        val documents = manager.libraryDocuments()
+
+        assertThat(documents.builtin).contains("file:///workspace/.semantifyr/builtin/standard.semantifyr")
+        assertThat(documents.semantic).containsExactly(
+            "file:///workspace/Library/Nested/Ports.semantifyr",
+            "file:///workspace/Library/Statecharts.semantifyr",
+        )
+    }
 }

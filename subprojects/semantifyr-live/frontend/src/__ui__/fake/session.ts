@@ -28,10 +28,10 @@ import type {
   WorkDoneProgressEnd,
 } from 'vscode-languageclient'
 
-import { SemantifyrLiveMethods, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../../lib/api/lspExtensions'
+import { SemantifyrLiveMethods, type LibraryDocuments, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../../lib/api/lspExtensions'
 import type { ActiveVerificationInfo, FlavorInfo, VerificationKind } from '../../lib/api/types'
 import type { FakeBackend } from './backend'
-import type { StatedCase } from './defaults'
+import { BUILTIN_LIBRARY_URI, type StatedCase } from './defaults'
 import {
   encodeMessage,
   errorResponse,
@@ -87,6 +87,7 @@ export interface Answers {
   queue: Answer<CaseRequest, void>
   compiled: Answer<DocumentRequest, CompiledOxstsResult>
   read: Answer<ReadRequest, string | null>
+  libraries: Answer<FakeSession, LibraryDocuments>
   // a language feature of the editor, as textDocument/definition, which by default finds nothing
   feature: Answer<FeatureRequest, unknown>
 }
@@ -313,6 +314,8 @@ export class FakeSession {
         return null
       case SemantifyrLiveMethods.READ_DOCUMENT:
         return this.read((params as ReadDocumentParams).uri)
+      case SemantifyrLiveMethods.LIBRARY_DOCUMENTS:
+        return this.libraries()
       case 'workspace/executeCommand':
         return this.command(message.id, params as ExecuteCommandParams)
       default:
@@ -337,6 +340,13 @@ export class FakeSession {
         },
       },
     }
+  }
+
+  private async libraries(): Promise<LibraryDocuments> {
+    const stated = (): LibraryDocuments => {
+      return { builtin: [BUILTIN_LIBRARY_URI], semantic: [] }
+    }
+    return (this.answer('libraries') ?? stated)(this, stated)
   }
 
   private async read(uri: string): Promise<ReadDocumentResult> {

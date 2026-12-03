@@ -31,7 +31,6 @@ import org.eclipse.xtext.resource.FileExtensionProvider
 class ApiRoutesHandler @Inject constructor(
     private val sessionManager: SessionManager,
     private val serverStatus: ServerStatus,
-    private val libraryListing: LibraryListing,
     private val languageServiceRegistry: LanguageServiceRegistry,
 ) {
 
@@ -59,9 +58,6 @@ class ApiRoutesHandler @Inject constructor(
                         },
                     ),
                 )
-            }
-            get("/api/libraries") {
-                call.respond(libraryListing.libraries)
             }
             crossOriginGet("/api/portfolios") {
                 call.respond(

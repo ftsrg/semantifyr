@@ -8,7 +8,7 @@ import type { ReportCall, ReportTrace } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
+import { BUILTIN_LIBRARY_URI, CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 import { expectFits, THEMES, type Bounds, type Theme } from './layout'
 
@@ -232,16 +232,35 @@ describe('a trace text over a scrolled model', () => {
 })
 
 describe('the documents control', () => {
-  test('filters the long list of the SysML library files', async ({ ui }) => {
+  test('filters the long list of the SysML library files the worker holds, Semantifyr\'s among them', async ({ ui }) => {
     const page = await ui.open('/sysml/level-crossing')
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
+    const filter = page.getByRole('searchbox', { name: 'Filter the library files' })
+    const standard = page.getByRole('group', { name: 'SysML v2 standard library' }).getByRole('button')
 
-    await page.locator('.documents-filter').fill('scalarvalues')
+    await filter.fill('scalarvalues')
+    await expect.poll(async () => {
+      return standard.allInnerTexts()
+    }).toEqual([expect.stringMatching(/^ScalarValues\.kerml/)])
+
+    await filter.fill('verification.sysml')
+    await expect.poll(async () => {
+      return standard.allInnerTexts()
+    }).toEqual([expect.stringMatching(/^Verification\.sysml/)])
+  })
+
+  test('lists the library documents the session holds', async ({ ui }) => {
+    ui.backend.answer('libraries', () => {
+      return { builtin: [BUILTIN_LIBRARY_URI], semantic: ['file:///workspace/Library/Ports.semantifyr'] }
+    })
+    const page = await ui.open('/gamma/level-crossing')
+    await casesListed(page)
+    await page.getByRole('button', { name: 'Read-only documents' }).click()
 
     await expect.poll(async () => {
-      return page.locator('.documents-group[aria-label$="library"] .menu-item-label').allInnerTexts()
-    }).toEqual(['ScalarValues.kerml'])
+      return page.getByRole('group', { name: 'Semantic library, in Semantifyr' }).getByRole('button').allInnerTexts()
+    }).toEqual(['Ports.semantifyr'])
   })
 
 

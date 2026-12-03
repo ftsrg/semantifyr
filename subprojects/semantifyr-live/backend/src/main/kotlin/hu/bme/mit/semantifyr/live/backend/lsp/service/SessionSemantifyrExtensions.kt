@@ -31,4 +31,9 @@ class SessionSemantifyrExtensions @Inject constructor(
             ReadDocumentResult(sessionDocumentManager.readDocumentText(params.uri)),
         )
     }
+
+    @JsonRequest(value = SemantifyrLiveMethods.LIBRARY_DOCUMENTS, useSegment = false)
+    fun libraryDocuments(): CompletableFuture<LibraryDocuments> {
+        return CompletableFuture.completedFuture(sessionDocumentManager.libraryDocuments())
+    }
 }

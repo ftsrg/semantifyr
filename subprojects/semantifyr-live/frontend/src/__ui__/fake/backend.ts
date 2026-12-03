@@ -7,7 +7,7 @@
 import type { CompiledOxstsResult } from '@semantifyr/editor-common'
 import type { BrowserContext, Request, Route, WebSocketRoute } from 'playwright'
 
-import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, LIBRARIES, PORTFOLIOS, type StatedCase } from './defaults'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, PORTFOLIOS, type StatedCase } from './defaults'
 import { FakeSession, type Answers } from './session'
 
 export type RestAnswer =
@@ -74,12 +74,6 @@ export class FakeBackend {
       'GET /api/portfolios',
       () => {
         return { status: 200, body: PORTFOLIOS }
-      },
-    ],
-    [
-      'GET /api/libraries',
-      () => {
-        return { status: 200, body: LIBRARIES }
       },
     ],
   ])

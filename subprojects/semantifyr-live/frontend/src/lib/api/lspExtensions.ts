@@ -11,6 +11,7 @@ import type { LspClient } from '../verification/runs'
 export const SemantifyrLiveMethods = {
   SESSION_INFO: 'semantifyr/live/session/info',
   READ_DOCUMENT: 'semantifyr/live/session/document/read',
+  LIBRARY_DOCUMENTS: 'semantifyr/live/session/library/documents',
   VERIFICATIONS_CHANGED: 'semantifyr/live/session/verification/changed',
 } as const
 
@@ -24,6 +25,11 @@ export interface ReadDocumentParams {
 
 export interface ReadDocumentResult {
   text: string | null
+}
+
+export interface LibraryDocuments {
+  builtin: string[]
+  semantic: string[]
 }
 
 type NotificationListenerRegistrar = (
@@ -59,6 +65,14 @@ export class SemantifyrLiveApi {
     const params: ReadDocumentParams = { uri }
     const result = (await client.sendRequest(SemantifyrLiveMethods.READ_DOCUMENT, params)) as ReadDocumentResult | null
     return result?.text ?? null
+  }
+
+  async libraryDocuments(): Promise<LibraryDocuments | null> {
+    const client = this.getClient()
+    if (!client) {
+      return null
+    }
+    return (await client.sendRequest(SemantifyrLiveMethods.LIBRARY_DOCUMENTS)) as LibraryDocuments
   }
 
   onVerificationsChanged(handler: (params: VerificationsChangedParams) => void): () => void {

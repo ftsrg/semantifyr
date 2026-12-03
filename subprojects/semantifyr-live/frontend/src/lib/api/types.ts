@@ -43,12 +43,6 @@ export interface FlavorsResponse {
   flavors: FlavorInfo[]
 }
 
-export interface LibrariesResponse {
-  builtin: string[]
-  semantic: Record<string, string[]>
-  sysml: string[]
-}
-
 export interface InfoResponse {
   uptime: string
   version: string

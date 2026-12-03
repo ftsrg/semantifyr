@@ -5,10 +5,9 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import type { LibrariesResponse } from '../../lib/api/types'
 import { libraryDocumentsOf } from '../../lib/language/libraries'
 
-// Goal: the read-only documents offered are every file of the libraries of the language
+// Goal: the read-only documents offered are the library documents the servers list, the worker's named as the page reads them
 
 vi.mock('vscode', () => {
   return {}
@@ -22,62 +21,30 @@ vi.mock('monaco-editor', () => {
   return {}
 })
 
-const LISTING: LibrariesResponse = {
-  builtin: [
-    'standard.semantifyr',
-  ],
-  semantic: {
-    'oxsts-with-gamma-library': [
-      'Ports.semantifyr',
-      'Statecharts.semantifyr',
-    ],
-    'oxsts-with-sysml-library': [
-      'States.semantifyr',
-    ],
-    'gamma': [
-      'Ports.semantifyr',
-      'Statecharts.semantifyr',
-    ],
-  },
-  sysml: [
-    'Kernel Libraries/Kernel Data Type Library/ScalarValues.kerml',
-    'Systems Library/States.sysml',
-  ],
-}
-
 describe('the library documents of a language', () => {
-  it('lists every file of the standard, the builtin and the semantic library of SysML', () => {
-    expect(libraryDocumentsOf('sysml', LISTING).map((library) => {
+  it('names the worker\'s standard library as the page reads it, the kernel first, before the session\'s libraries', () => {
+    const listed = {
+      builtin: [
+        'file:///workspace/.semantifyr/builtin/standard.semantifyr',
+      ],
+      semantic: [
+        'file:///workspace/Library/States.semantifyr',
+      ],
+    }
+    const worker = [
+      `${window.location.origin}/sysml-worker/library/Verification.sysml`,
+      `${window.location.origin}/sysml-worker/library/Systems%20Library/States.sysml`,
+      `${window.location.origin}/sysml-worker/library/Kernel%20Libraries/Kernel%20Data%20Type%20Library/ScalarValues.kerml`,
+    ]
+
+    expect(libraryDocumentsOf(listed, worker).map((library) => {
       return `${library.kind} ${library.uri} ${library.languageId}`
     })).toEqual([
       'standard-library file:///sysml-library/Kernel%20Libraries/Kernel%20Data%20Type%20Library/ScalarValues.kerml sysml',
       'standard-library file:///sysml-library/Systems%20Library/States.sysml sysml',
+      'standard-library file:///sysml-library/Verification.sysml sysml',
       'library file:///workspace/.semantifyr/builtin/standard.semantifyr oxsts',
       'semantic-library file:///workspace/Library/States.semantifyr oxsts',
-    ])
-  })
-
-  it('lists the builtin and the Gamma library for Gamma, and the builtin library alone for plain OXSTS', () => {
-    expect(libraryDocumentsOf('gamma', LISTING).map((library) => {
-      return library.uri
-    })).toEqual([
-      'file:///workspace/.semantifyr/builtin/standard.semantifyr',
-      'file:///workspace/Library/Ports.semantifyr',
-      'file:///workspace/Library/Statecharts.semantifyr',
-    ])
-    expect(libraryDocumentsOf('oxsts', LISTING).map((library) => {
-      return library.uri
-    })).toEqual([
-      'file:///workspace/.semantifyr/builtin/standard.semantifyr',
-    ])
-  })
-
-  it('offers each library by its entry file while the server lists none', () => {
-    expect(libraryDocumentsOf('oxsts-with-gamma-library', null).map((library) => {
-      return library.uri
-    })).toEqual([
-      'file:///workspace/.semantifyr/builtin/standard.semantifyr',
-      'file:///workspace/Library/Statecharts.semantifyr',
     ])
   })
 })

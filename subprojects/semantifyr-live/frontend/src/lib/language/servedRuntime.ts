@@ -29,6 +29,7 @@ import {
 import { constantStore, createStore, type ReadableStore } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
+import { libraryDocumentsOf } from './libraries'
 import type { DerivedDocument, LanguageRuntime, LibraryDocument } from './types'
 
 const RECONNECT_BACKOFF_MS = [
@@ -45,7 +46,6 @@ const SESSION_START_TIMEOUT_MS = 30000
 
 const NO_DERIVED_DOCUMENTS = constantStore<readonly DerivedDocument[]>([])
 const NO_MODEL_OXSTS = constantStore<DerivedDocument | null>(null)
-const NO_LIBRARY_DOCUMENTS = constantStore<readonly LibraryDocument[]>([])
 
 interface ServedRuntimeOptions {
   backendUrl: string
@@ -60,7 +60,7 @@ interface ServedRuntimeOptions {
   steps: readonly InitializationStepDefinition[]
   derivedDocuments?: ReadableStore<readonly DerivedDocument[]>
   modelOxsts?: ReadableStore<DerivedDocument | null>
-  libraryDocuments?: ReadableStore<readonly LibraryDocument[]>
+  standardLibraryDocuments?: () => Promise<readonly string[]>
   // reads the library files the session does not serve, the rest through the session
   readOtherLibrary?: (uri: string) => Promise<string | null> | undefined
   readOnlyAddresses?: ReadOnlyAddresses
@@ -301,6 +301,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     languageClient = connected
     attachNotificationHandlers(connected)
     await options.afterConnect?.()
+    void listLibraryDocuments()
   }
 
   const start = async (): Promise<void> => {
@@ -427,9 +428,24 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     options.onDispose?.()
   }
 
-  void start()
-
   const api = new SemantifyrLiveApi(client, addNotificationListener)
+
+  const libraryDocuments = createStore<readonly LibraryDocument[]>([])
+  const listLibraryDocuments = async (): Promise<void> => {
+    try {
+      const [listed, standard] = await Promise.all([
+        api.libraryDocuments(),
+        options.standardLibraryDocuments?.() ?? [],
+      ])
+      if (listed) {
+        libraryDocuments.set(libraryDocumentsOf(listed, standard))
+      }
+    } catch (error) {
+      console.warn('semantifyr-live: listing the library documents failed', error)
+    }
+  }
+
+  void start()
 
   return {
     flavor: options.flavor,
@@ -437,7 +453,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     initialization,
     derivedDocuments: options.derivedDocuments ?? NO_DERIVED_DOCUMENTS,
     modelOxsts: options.modelOxsts ?? NO_MODEL_OXSTS,
-    libraryDocuments: options.libraryDocuments ?? NO_LIBRARY_DOCUMENTS,
+    libraryDocuments,
     api,
     readLibrary: (uri) => {
       return options.readOtherLibrary?.(uri) ?? api.readDocument(uri)

@@ -19,12 +19,14 @@ import {
   type SysmlMapping,
 } from '../session/sysmlBridge'
 import { createStore } from '../stores/store'
-import { libraryDocumentsStore, readSysmlLibrary, SYSML_LIBRARY_PREFIX } from './libraries'
+import { readSysmlLibrary, SYSML_LIBRARY_PREFIX } from './libraries'
 import { initializationStepsOf } from './presentation'
 import { createServedRuntime, type ServedRuntime } from './servedRuntime'
 import type { DerivedDocument, LanguageUnit } from './types'
 
 const MAPPING_DELAY_MS = 300
+
+const WORKER_LIBRARY_DOCUMENTS = 'semantifyr/libraryDocuments'
 
 function mappedOxsts(text: string | null): readonly DerivedDocument[] {
   return [
@@ -32,7 +34,6 @@ function mappedOxsts(text: string | null): readonly DerivedDocument[] {
   ]
 }
 
-// SysML's language server is the fork's worker in the page; the backend sees only the OXSTS the worker maps the model to
 export function createSysmlLanguage(id: string, flavors: readonly LiveFlavor[]): LanguageUnit {
   // the worker holds the libraries, so it lives for the visit, across runtimes
   let worker: LanguageClientWrapper | null = null
@@ -137,7 +138,9 @@ export function createSysmlLanguage(id: string, flavors: readonly LiveFlavor[]):
         steps: initializationStepsOf(id, context.backendUrl),
         derivedDocuments,
         modelOxsts,
-        libraryDocuments: libraryDocumentsStore(flavor.id, context.backendUrl),
+        standardLibraryDocuments: async () => {
+          return (await worker?.getLanguageClient()?.sendRequest<string[]>(WORKER_LIBRARY_DOCUMENTS)) ?? []
+        },
         // the OXSTS of the model is the document the bridge keeps open in the session
         readOnlyAddresses: {
           servesOxsts: true,
