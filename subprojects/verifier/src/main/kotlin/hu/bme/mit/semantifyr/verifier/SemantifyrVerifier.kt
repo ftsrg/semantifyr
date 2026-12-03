@@ -21,9 +21,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toKotlinDuration
 
-/**
- * The main Verifier entrypoint that exposes verification cases and their verification.
- */
 interface SemantifyrVerifier {
 
     suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
@@ -35,9 +32,9 @@ interface SemantifyrVerifier {
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
         private var environment = ExecutionEnvironment.Empty
-        private var timeout = 5.minutes
+        private var timeout = DEFAULT_TIMEOUT
         private var maxConcurrency = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        private var optimization = OptimizationConfig.ALL
+        private var optimization = DEFAULT_OPTIMIZATION
 
         fun injector(injector: Injector): Builder {
             this.injector = injector
@@ -119,6 +116,9 @@ interface SemantifyrVerifier {
     }
 
     companion object {
+        val DEFAULT_TIMEOUT = 5.minutes
+        val DEFAULT_OPTIMIZATION = OptimizationConfig.ALL
+
         @JvmStatic
         fun builder(): Builder {
             return Builder()

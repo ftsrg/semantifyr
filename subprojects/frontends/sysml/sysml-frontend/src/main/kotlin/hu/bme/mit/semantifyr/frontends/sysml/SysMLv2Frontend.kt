@@ -31,7 +31,6 @@ import org.eclipse.xtext.resource.FileExtensionProvider
 import java.nio.file.Path
 import kotlin.io.path.nameWithoutExtension
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.measureTimedValue
 import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
@@ -151,8 +150,8 @@ class SysMLv2Frontend private constructor(
         private var portfolio: VerificationPortfolio? = null
         private var environment = ExecutionEnvironment.Empty
         private var verifierFactory: SemantifyrVerifierFactory? = null
-        private var timeout = 5.minutes
-        private var optimization = OptimizationConfig.ALL
+        private var timeout = SemantifyrVerifier.DEFAULT_TIMEOUT
+        private var optimization = SemantifyrVerifier.DEFAULT_OPTIMIZATION
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
         private var compiledOxstsOverride: Path? = null
