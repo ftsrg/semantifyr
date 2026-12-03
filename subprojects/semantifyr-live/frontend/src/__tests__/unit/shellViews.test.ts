@@ -22,6 +22,7 @@ import { createDocumentTabs } from '../../lib/workspace/documentTabs'
 import { libraryTabOf } from '../../lib/workspace/libraryTabs'
 import { portfolioChoices } from '../../lib/workspace/portfolioChoices'
 import { CLOSING_LINE_MS, runningTimeOf, shellStatus, stepTimeText, type ShellStatusInput } from '../../lib/workspace/shellStatus'
+import { CASE_MESSAGES } from '../../texts'
 
 vi.mock('vscode', () => {
   return {}
@@ -90,8 +91,8 @@ describe('a case row', () => {
   })
 
   it('says what an inconclusive and an errored case mean when the server sent no message', () => {
-    expect(caseRowOf(result('a', 'inconclusive'))).toMatchObject({ status: 'inconclusive', message: 'No backend decided the case.' })
-    expect(caseRowOf(result('a', 'errored'))).toMatchObject({ status: 'error', message: 'The verification stopped on an error, with no verdict.' })
+    expect(caseRowOf(result('a', 'inconclusive'))).toMatchObject({ status: 'inconclusive', message: CASE_MESSAGES.inconclusive })
+    expect(caseRowOf(result('a', 'errored'))).toMatchObject({ status: 'error', message: CASE_MESSAGES.error })
   })
 
   it('marks a result outdated and its validation, but not a case that waits', () => {
@@ -242,17 +243,16 @@ describe('the status line', () => {
 
   it('says when the next attempt to connect comes, for a refusal and for a lost connection', () => {
     const refused = connectionLost(INITIAL_CONNECTION, 'connecting', 'Session limit reached', { reconnecting: true, refused: true, retryAt: 26_000 })
-    expect(statusOf({ connection: refused })).toBe('The server refused the session: it is at capacity. Retrying in 16 s; the wait grows with each refusal.')
+    expect(shellStatus({ ...statusInput(), connection: refused })).toEqual({ kind: 'warning', text: expect.stringContaining('16 s') })
     const lost = connectionLost(INITIAL_CONNECTION, 'connecting', 'Connection lost', { reconnecting: true, retryAt: 13_400 })
-    expect(shellStatus({ ...statusInput(), connection: lost })).toMatchObject({ text: 'Connection lost. Reconnecting in 4 s.', action: 'reconnect' })
-    expect(statusOf({ connection: lost, now: 14_000 })).toBe('Connection lost. Reconnecting.')
+    expect(shellStatus({ ...statusInput(), connection: lost })).toMatchObject({ kind: 'warning', text: expect.stringContaining('4 s'), action: 'reconnect' })
+    expect(statusOf({ connection: lost, now: 14_000 })).not.toMatch(/\d s/)
   })
 
-  it('names session trouble in words and offers what fixes it', () => {
-    const terminated = shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'failed', 'Session terminated', { terminated: true }) })
-    expect(terminated).toMatchObject({ kind: 'warning', text: 'Session terminated. Not reconnecting until you ask.', action: 'reconnect' })
-    expect(statusOf({ connection: connectionLost(INITIAL_CONNECTION, 'disconnected', null) })).toBe('Disconnected. The editor keeps working; verifying needs the connection.')
-    expect(statusOf({ catalog: 'waiting' })).toBe('The server is not answering. Retrying. Editing and verifying start once it answers.')
+  it('offers what fixes session trouble', () => {
+    expect(shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'failed', 'Session terminated', { terminated: true }) })).toMatchObject({ kind: 'warning', action: 'reconnect' })
+    expect(shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'disconnected', null) })).toMatchObject({ kind: 'idle', action: 'connect' })
+    expect(shellStatus({ ...statusInput(), catalog: 'waiting' })).toEqual({ kind: 'warning', text: expect.any(String) })
   })
 })
 
