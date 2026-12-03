@@ -147,11 +147,19 @@ public class ServerSettings {
     }
 
     private static ExecutionEnvironment buildExecutionEnvironment(ServerSettingsPayload.Theta theta) {
-        ThetaExecutorChoice choice = requireNonNullElse(
-                ThetaExecutorChoice.Companion.byWireNameOrNull(theta.executor()), ThetaExecutorChoice.Auto);
+        ThetaExecutorChoice choice = thetaExecutorChoice(theta.executor());
         return ExecutionEnvironment.builder()
                 .put(ThetaExecutorKey, () -> ThetaXstsExecutor.Companion.of(choice, theta.dockerImage()))
                 .build();
+    }
+
+    private static ThetaExecutorChoice thetaExecutorChoice(String wireName) {
+        ThetaExecutorChoice choice = ThetaExecutorChoice.Companion.byWireNameOrNull(wireName);
+        if (choice == null) {
+            LOGGER.warn("Unknown Theta executor '{}', using auto", wireName);
+            return ThetaExecutorChoice.Auto;
+        }
+        return choice;
     }
 
     public ArtifactConfig resolveArtifactConfig() {
