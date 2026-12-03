@@ -228,7 +228,7 @@ describe('the documents control', () => {
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
     const filter = page.getByRole('searchbox', { name: 'Filter the library files' })
-    const standard = page.getByRole('group', { name: 'SysML v2 standard library' }).getByRole('button')
+    const standard = page.getByRole('group', { name: 'SysML library' }).getByRole('button')
 
     await filter.fill('scalarvalues')
     await expect.poll(async () => {

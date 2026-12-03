@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { SYSML_LIBRARY_PREFIX } from '../language/libraries'
 import type { LanguageRuntime } from '../language/types'
 import { derivedUriOf, fileNameOf, fileUriOfLibrary, LIBRARY_SCHEME, libraryUriOf } from '../session/readOnlyDocuments'
 import { OXSTS_EXTENSION } from './files'
@@ -12,22 +11,6 @@ import type { ReadOnlyDocument } from './documentTabs'
 import type { Live } from './live'
 
 export const MODEL_OXSTS_TAB_ID = 'model-oxsts'
-
-const SEMANTIC_LIBRARY_BANNERS: Readonly<Record<string, string>> = {
-  'States.semantifyr': 'How Semantifyr reads SysML v2 state machines: part of its semantic library, in the Semantifyr Language.',
-  'Statecharts.semantifyr': 'How Semantifyr reads Gamma statecharts: part of its semantic library, in the Semantifyr Language.',
-}
-
-function bannerOf(fileUri: string): string {
-  const fileName = fileNameOf(fileUri)
-  if (fileUri.startsWith(SYSML_LIBRARY_PREFIX)) {
-    return 'From the SysML v2 standard library.'
-  }
-  if (fileUri.startsWith('file:///workspace/.semantifyr/')) {
-    return 'The standard library every Semantifyr model builds on: the builtin class Anything, the datatypes and the annotations.'
-  }
-  return SEMANTIC_LIBRARY_BANNERS[fileName] ?? 'Part of Semantifyr\'s semantic library, in the Semantifyr Language.'
-}
 
 // KerML files of the SysML library read as SysML, which the editor knows
 function languageOf(fileName: string, languageId: string): string {
@@ -42,7 +25,6 @@ export function libraryTabOf(uri: string, languageId: string): ReadOnlyDocument 
     label: decodeURIComponent(fileNameOf(fileUri)),
     uri: libraryUri,
     languageId: languageOf(fileNameOf(fileUri), languageId),
-    banner: bannerOf(fileUri),
   }
 }
 
