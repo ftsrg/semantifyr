@@ -9,7 +9,7 @@ import { expect, inject, test as base } from 'vitest'
 
 import { servedExamples, type ExampleLanguage, type ServedExample } from '../servedExamples'
 import { compiledLabel, LANGUAGES, PRODUCT_NAME } from '../texts'
-import { launchTestBrowser } from '../testBrowser'
+import { launchTestBrowser } from '../__browser__/testBrowser'
 import { keepEvidence, recordEvidence } from './evidence'
 import { FakeBackend } from './fake/backend'
 

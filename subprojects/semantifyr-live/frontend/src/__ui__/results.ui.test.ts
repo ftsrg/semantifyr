@@ -8,7 +8,7 @@ import type { VerificationCaseSpecification } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf } from '../testBrowser'
+import { editorKeysOf } from '../__browser__/testBrowser'
 import { CAN_LIGHT, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
 import { gate, Held } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'

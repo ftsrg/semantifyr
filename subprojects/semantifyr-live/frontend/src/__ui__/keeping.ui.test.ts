@@ -7,7 +7,7 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf, TEST_BROWSER } from '../testBrowser'
+import { editorKeysOf, TEST_BROWSER } from '../__browser__/testBrowser'
 import { lineOf, passing } from './fake/defaults'
 import { casesListed, editor, editorWorkerLoaded, results, statesOf, test } from './harness'
 
