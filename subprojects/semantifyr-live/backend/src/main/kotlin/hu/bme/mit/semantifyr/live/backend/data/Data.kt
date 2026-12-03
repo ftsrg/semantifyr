@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.live.backend.data
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
-import kotlin.time.Instant
 
 @Serializable
 data class HealthResponse(
@@ -19,7 +18,6 @@ data class HealthResponse(
 @Serializable
 data class InfoResponse(
     val uptime: Duration,
-    val startedAt: Instant,
     val version: String,
     val commit: String,
     val activeSessions: Int,
@@ -32,6 +30,7 @@ data class FlavorResponse(
     val displayName: String,
     val description: String,
     val languageId: String,
+    val library: String?,
     val fileName: String,
     val verificationCommand: String,
     val discoveryCommand: String,
@@ -45,6 +44,7 @@ data class FlavorResponse(
             displayName = flavor.displayName,
             description = flavor.description,
             languageId = flavor.language.id,
+            library = flavor.library,
             fileName = fileName,
             verificationCommand = flavor.verificationCommand,
             discoveryCommand = flavor.discoveryCommand,
@@ -56,11 +56,19 @@ data class FlavorResponse(
 }
 
 @Serializable
+data class BackendResponse(
+    val id: String,
+    val displayName: String,
+)
+
+@Serializable
 data class PortfolioResponse(
     val id: String,
     val displayName: String,
     val description: String,
     val available: Boolean,
+    val combined: Boolean,
+    val backends: List<BackendResponse>,
 )
 
 @Serializable
@@ -137,33 +145,22 @@ data class SessionInfo(
 
 @Serializable
 data class AdminWhoamiResponse(
-    val user: String,
+    val user: String?,
+    val grafana: String?,
+    val signIn: String?,
+    val signOut: String?,
 )
 
 @Serializable
 data class AdminConfigResponse(
-    val server: AdminServerConfigResponse,
     val sessionManager: AdminSessionManagerConfigResponse,
     val verification: AdminVerificationConfigResponse,
     val portfolios: List<AdminPortfolioResponse>,
 )
 
 @Serializable
-data class AdminServerConfigResponse(
-    val port: Int,
-    val pingPeriod: Duration,
-    val pingTimeout: Duration,
-    val webRootDirectory: String?,
-    val wsHandshakesPerPeriod: Int,
-    val wsHandshakeRatePeriod: Duration,
-    val maxWsFrameSize: Long,
-)
-
-@Serializable
 data class AdminSessionManagerConfigResponse(
     val maxSessionsGlobal: Int,
-    val semanticLibrariesDirectory: String?,
-    val rootWorkDirectory: String,
 )
 
 @Serializable

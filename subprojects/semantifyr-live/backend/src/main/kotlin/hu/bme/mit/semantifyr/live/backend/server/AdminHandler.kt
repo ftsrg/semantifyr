@@ -14,7 +14,6 @@ import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.data.AdminConfigResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminLoadResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminPortfolioResponse
-import hu.bme.mit.semantifyr.live.backend.data.AdminServerConfigResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminSessionManagerConfigResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminStatusResponse
 import hu.bme.mit.semantifyr.live.backend.data.AdminVerificationConfigResponse
@@ -30,7 +29,6 @@ import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.AuthenticationFailedCause
 import io.ktor.server.auth.UserIdPrincipal
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -71,10 +69,17 @@ class AdminHandler @Inject constructor(
         }
 
         routing {
+            get("/api/admin/whoami") {
+                call.respond(
+                    AdminWhoamiResponse(
+                        user = proxyUserResolver.resolve(call.request.local.remoteAddress, call.request.headers),
+                        grafana = config.server.grafanaUrl,
+                        signIn = config.server.signInUrl,
+                        signOut = config.server.signOutUrl,
+                    ),
+                )
+            }
             authenticate(PROXY_USER) {
-                get("/api/admin/whoami") {
-                    call.respond(AdminWhoamiResponse(user = checkNotNull(call.principal<UserIdPrincipal>()).name))
-                }
                 get("/api/admin/status") {
                     call.respond(
                         AdminStatusResponse(
@@ -115,29 +120,18 @@ class AdminHandler @Inject constructor(
 
     private fun buildAdminConfigResponse(): AdminConfigResponse {
         return AdminConfigResponse(
-            server = AdminServerConfigResponse(
-                port = config.server.port,
-                pingPeriod = config.server.pingPeriod,
-                pingTimeout = config.server.pingTimeout,
-                webRootDirectory = config.server.webRootDirectory,
-                wsHandshakesPerPeriod = config.server.wsHandshakesPerPeriod,
-                wsHandshakeRatePeriod = config.server.wsHandshakeRatePeriod,
-                maxWsFrameSize = config.server.maxWsFrameSize,
-            ),
             sessionManager = AdminSessionManagerConfigResponse(
                 maxSessionsGlobal = config.sessionManager.maxSessionsGlobal,
-                semanticLibrariesDirectory = config.sessionManager.semanticLibrariesDirectory,
-                rootWorkDirectory = config.sessionManager.rootWorkDirectory,
             ),
             verification = AdminVerificationConfigResponse(
                 concurrency = config.verification.concurrency,
                 timeout = config.verification.timeout,
                 maxPendingPerSession = config.verification.maxPendingPerSession,
             ),
-            portfolios = PortfolioRegistry.entries.map {
+            portfolios = PortfolioRegistry.portfolios.map {
                 AdminPortfolioResponse(
-                    id = it.portfolio.id,
-                    backends = it.portfolio.executorKeys.map { key ->
+                    id = it.id,
+                    backends = it.executorKeys.map { key ->
                         key.name
                     }.sorted(),
                 )
