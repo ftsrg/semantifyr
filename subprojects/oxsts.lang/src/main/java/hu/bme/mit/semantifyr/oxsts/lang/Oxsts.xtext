@@ -118,14 +118,6 @@ TopLevelDeclaration returns Declaration:
                 innerFeatures += InnerFeature*
             '}'
         )
-    // |
-        // {FunctionDeclaration}
-        // 'fun' name=Identifier
-        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
-        // ':' returnType=TypeSpecification
-        // '{'
-        //     expression=Expression
-        // '}'
     |
         {PatternDeclaration.annotation=current}
         error?='error'? 'pred' name=Identifier
@@ -248,14 +240,6 @@ RecordMember returns Declaration:
             | ':' typeSpecification=TypeSpecification (':=' expression=Expression)?
         )
         ';'?
-    // |
-        // {FunctionDeclaration}
-        // redefine?='redefine'? 'fun' name=Identifier
-        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
-        // ':' returnType=TypeSpecification
-        // '{'
-        //     expression=Expression
-        // '}'
     )
 ;
 
@@ -270,14 +254,6 @@ ClassMember returns Declaration:
             | ':' typeSpecification=TypeSpecification (':=' expression=Expression)?
         )
         ';'?
-    // |
-        // {FunctionDeclaration}
-        // -> redefine?='redefine'? 'fun' name=Identifier
-        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
-        // ':' returnType=TypeSpecification
-        // '{'
-        //     expression=Expression
-        // '}'
     |
         {PropertyDeclaration.annotation=current}
         (
@@ -490,13 +466,9 @@ Argument:
     (parameter=[ParameterDeclaration|Identifier] '=')? expression=Expression
 ;
 
-// Expressions
-
 Expression:
     OperatorExpression
 ;
-
-// Operator expressions
 
 OperatorExpression returns Expression:
     BooleanOperator
@@ -517,7 +489,7 @@ EF:
 ;
 
 enum OrOp returns BooleanOp:
-    OR='||' // | IFF='<->' | imply='->'
+    OR='||'
 ;
 
 enum XorOp returns BooleanOp:
@@ -573,7 +545,7 @@ AdditiveOperator returns Expression:
 ;
 
 enum MultiplicativeOp returns ArithmeticOp:
-    MUL='*' | DIV='/' // | MOD='%' | REM='rem'
+    MUL='*' | DIV='/'
 ;
 
 MultiplicativeOperator returns Expression:
@@ -635,8 +607,6 @@ PrimaryExpression returns Expression:
     | -> '(' Expression ')'
 ;
 
-// Literal expressions
-
 LiteralExpression:
     LiteralBoolean
     | LiteralInteger
@@ -692,8 +662,6 @@ RecordLiteral:
 FieldAssignment:
     field=[VariableDeclaration|Identifier] '=' expression=Expression
 ;
-
-// Reference expressions
 
 DirectReferenceExpression:
     SelfReference

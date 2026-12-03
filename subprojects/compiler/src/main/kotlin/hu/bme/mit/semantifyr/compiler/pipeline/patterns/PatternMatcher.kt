@@ -87,7 +87,6 @@ class PatternMatcher @Inject constructor(
 
     private val logger by loggerFactory()
 
-    // one store and one model answer every request of a compilation: a new input tuple is a change the engine absorbs
     inner class Session internal constructor(
         private val nodes: Nodes,
         private val enumerations: Map<PatternDefinition, PatternTranslator.Enumeration>,

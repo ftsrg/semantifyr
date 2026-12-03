@@ -455,7 +455,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void format(SequenceOperation sequenceOperation, IFormattableDocument document) {
-        // do not add new line before sequences
         formatSemicolonedLine(sequenceOperation, document);
         formatCurlyBrackets(sequenceOperation, document);
 
@@ -675,7 +674,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         recordLiteral.getFields().forEach(document::format);
     }
 
-    // a literal written over several lines keeps one field per line and its closing brace on a line of its own
     protected boolean spansLines(RecordLiteral recordLiteral) {
         var region = getTextRegionAccess().regionForEObject(recordLiteral);
         return region != null && region.getText().contains("\n");

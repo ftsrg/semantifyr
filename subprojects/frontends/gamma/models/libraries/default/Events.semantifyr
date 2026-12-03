@@ -120,7 +120,6 @@ class Timeout {
     refers value: int = 0
 
     var clock: clock := 0
-    // a timeout is expired until it is first set
     var expired: bool := true
 
     tran set() {

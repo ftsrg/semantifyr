@@ -42,7 +42,6 @@ class Part {
         choice {
             inline exhibitState?.fireTransitions()
         } or {
-            // do nothing, if no transition is enabled
             inline exhibitState?.assumeNoTransitionEnabled()
         }
 
@@ -93,7 +92,6 @@ class Part {
     }
 }
 
-// the initialization and the step perform exhibitState as one state
 error pred severalExhibitedStates(part: Part) {
     count { exhibitState(part, _) } > 1
 }

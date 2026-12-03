@@ -80,7 +80,6 @@ class State : AbstractState {
 
     redefine tran fireTransitions() {
         choice {
-            // inline assumeNoInnerTransitionEnabled()
             inline fireLocalTransitions()
         } or {
             // specifies top-down transition priority
@@ -232,7 +231,7 @@ class Transition {
 
     contains action: Action
     contains acceptAction: AcceptAction
-    contains guard: Guard[1] { // default guard is true
+    contains guard: Guard[1] {
         redefine contains expression: LiteralBooleanExpression {
             redefine refers value: bool = true
         }
@@ -330,7 +329,6 @@ class ParallelState : AbstractState {
         }
     }
 
-    // entering one region enters the whole parallel state
     redefine tran enterRecursive(commonState: StateNode, child: AbstractState[0..1]) {
         inline if (commonState != enclosingState) {
             inline enclosingState?.enterRecursive(commonState, self)
@@ -353,7 +351,6 @@ class ParallelState : AbstractState {
         inline activateRecursive()
     }
 
-    // leaving one region leaves the whole parallel state
     redefine tran exitRecursive(commonState: StateNode, child: AbstractState[0..1]) {
         inline for (state in states) {
             inline if (state != child) {

@@ -67,11 +67,6 @@ import org.eclipse.xtext.validation.ComposedChecks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * This class contains custom validation rules.
- *
- * <p>See https://www.eclipse.org/Xtext/documentation/303_runtime_concepts.html#validation
- */
 @SuppressWarnings("unused") // check functions are used by reflection
 @ComposedChecks(validators = PatternValidator.class)
 public class OxstsValidator extends AbstractOxstsValidator {
@@ -156,9 +151,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
     public static final String INCORRECT_SUBSETS = ISSUE_PREFIX + "INCORRECT_SUBSETS";
     public static final String ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED =
             ISSUE_PREFIX + "ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED";
-    // only the commented-out check of a feature's abstract members raises it
-    public static final String ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED =
-            ISSUE_PREFIX + "ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED";
 
     public static final String ABSTRACT_FEATURE_NOT_REALIZED = ISSUE_PREFIX + "ABSTRACT_FEATURE_NOT_REALIZED";
     public static final String INCORRECT_ASSIGNMENT = ISSUE_PREFIX + "INCORRECT_ASSIGNMENT";
@@ -193,31 +185,8 @@ public class OxstsValidator extends AbstractOxstsValidator {
 
     @Override
     protected void handleExceptionDuringValidation(Throwable targetException) throws RuntimeException {
-        // Swallow all exceptions!
         logger.error("Exception during validation", targetException);
     }
-
-    //    @Check
-    //    public void featuresMustBeInAbstractClass(FeatureDeclaration featureDeclaration) {
-    //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
-    // featureDeclaration.eContainer() instanceof ClassDeclaration containerClass && !
-    // containerClass.isAbstract()) {
-    //            acceptError("Abstract features can only be declared in abstract classes.",
-    // featureDeclaration, OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
-    // MEMBER_NOT_IN_ABSTRACT_CLASS);
-    //        }
-    //    }
-    //
-    //    @Check
-    //    public void featuresMustBeInAbstractFeatures(FeatureDeclaration featureDeclaration) {
-    //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
-    // featureDeclaration.eContainer() instanceof FeatureDeclaration containerFeature &&
-    // featureDeclaration.getKind() != FeatureKind.FEATURE) {
-    //            acceptError("Abstract features can only be declared in abstract features.",
-    // featureDeclaration, OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
-    // MEMBER_NOT_IN_ABSTRACT_CLASS);
-    //        }
-    //    }
 
     @Check
     public void abstractTransitionMustBeInAbstractClass(TransitionDeclaration transitionDeclaration) {
@@ -331,31 +300,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
                     ABSTRACT_VERIFICATION_CASE);
         }
     }
-
-    //    @Check
-    //    public void
-    // allInheritedAbstractMembersMustBeRealizedInNonAbstractFeature(FeatureDeclaration
-    // featureDeclaration) {
-    //        if (featureDeclaration.getKind() != FeatureKind.FEATURE) {
-    //            var memberCollection =
-    // domainMemberCollectionProvider.getMemberCollection(featureDeclaration);
-    //            var abstractInheritedMembers = memberCollection.getDeclarations().stream()
-    //                    .filter(OxstsUtils::isDeclarationAbstract)
-    //                    .filter(m -> m.eContainer() != featureDeclaration)
-    //                    .toList();
-    //
-    //            if (! abstractInheritedMembers.isEmpty()) {
-    //                var message = "Feature '" + NamingUtil.getName(featureDeclaration) +
-    //                        "' must either be declared abstract or redefine abstract members: " +
-    //                        abstractInheritedMembers.stream().map(m -> "'" + NamingUtil.getName(m)
-    // + "'").collect(Collectors.joining(", "));
-    //
-    //                acceptError(message, featureDeclaration,
-    // OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
-    // ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED);
-    //            }
-    //        }
-    //    }
 
     @Check
     public void checkNoRedefinedDeclarations(RedefinableDeclaration redefinableDeclaration) {
@@ -952,11 +896,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
     }
 
-    /**
-     * A parameter is optional iff its declared multiplicity's lower bound is 0 (i.e. {@code
-     * [0..1]}, {@code [0..*]}, or {@code []}). Parameters with no explicit multiplicity default to
-     * ONE and are therefore required.
-     */
     private boolean isParameterOptional(ParameterDeclaration parameter) {
         var typeSpec = parameter.getTypeSpecification();
         if (typeSpec == null) {
@@ -2710,8 +2649,6 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
     }
 
-    // FIXME: this should be removed along with solving the problem in
-    // semantics#OxstsInflator#pullDownVariables()
     @Check
     public void checkNoImplicitlyTypeVariables(VariableDeclaration variableDeclaration) {
         // a nameless variable is half-parsed, and its syntax error is the diagnostic

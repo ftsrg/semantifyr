@@ -131,8 +131,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
 
     @Override
     protected TypeEvaluation visit(ArrayLiteral expression) {
-        // Element type is the (approximate) common type of the values.
-        // For an empty literal, fall back to any.
         var values = expression.getValues();
         if (values.isEmpty()) {
             return new ImmutableTypeEvaluation(builtinSymbolResolver.anyDatatype(expression), RangeEvaluation.of(0));

@@ -70,7 +70,6 @@ class PatternTranslator(
     private val patternClauses: PatternClauses,
 ) {
 
-    // a request is a node of its pattern's request symbol, each input a value of that node
     class RequestSymbols(
         val request: KeyOnlyView<Boolean>,
         val inputs: Map<String, FunctionView<Any>>,
