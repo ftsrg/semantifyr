@@ -61,7 +61,7 @@ class InstanceTreeCreator @Inject constructor(
             it.kind == FeatureKind.CONTAINMENT
         }.filter {
             val multiplicityRange = expressionTypeEvaluatorProvider.getEvaluator(it).fromTypeSpecification(it.typeSpecification).range
-            multiplicityRange == RangeEvaluation.ONE
+            multiplicityRange == RangeEvaluation.ONE // TODO: relax instantiation rules
         }.distinct()
 
         for (containment in allContainments) {

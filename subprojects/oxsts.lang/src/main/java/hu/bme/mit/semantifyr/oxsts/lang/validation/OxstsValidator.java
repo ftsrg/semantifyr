@@ -151,6 +151,9 @@ public class OxstsValidator extends AbstractOxstsValidator {
     public static final String INCORRECT_SUBSETS = ISSUE_PREFIX + "INCORRECT_SUBSETS";
     public static final String ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED =
             ISSUE_PREFIX + "ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED";
+    // only the commented-out check of a feature's abstract members raises it
+    public static final String ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED =
+            ISSUE_PREFIX + "ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED";
 
     public static final String ABSTRACT_FEATURE_NOT_REALIZED = ISSUE_PREFIX + "ABSTRACT_FEATURE_NOT_REALIZED";
     public static final String INCORRECT_ASSIGNMENT = ISSUE_PREFIX + "INCORRECT_ASSIGNMENT";
@@ -187,6 +190,28 @@ public class OxstsValidator extends AbstractOxstsValidator {
     protected void handleExceptionDuringValidation(Throwable targetException) throws RuntimeException {
         logger.error("Exception during validation", targetException);
     }
+
+    //    @Check
+    //    public void featuresMustBeInAbstractClass(FeatureDeclaration featureDeclaration) {
+    //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
+    // featureDeclaration.eContainer() instanceof ClassDeclaration containerClass && !
+    // containerClass.isAbstract()) {
+    //            acceptError("Abstract features can only be declared in abstract classes.",
+    // featureDeclaration, OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
+    // MEMBER_NOT_IN_ABSTRACT_CLASS);
+    //        }
+    //    }
+    //
+    //    @Check
+    //    public void featuresMustBeInAbstractFeatures(FeatureDeclaration featureDeclaration) {
+    //        if (featureDeclaration.getKind() == FeatureKind.FEATURE &&
+    // featureDeclaration.eContainer() instanceof FeatureDeclaration containerFeature &&
+    // featureDeclaration.getKind() != FeatureKind.FEATURE) {
+    //            acceptError("Abstract features can only be declared in abstract features.",
+    // featureDeclaration, OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
+    // MEMBER_NOT_IN_ABSTRACT_CLASS);
+    //        }
+    //    }
 
     @Check
     public void abstractTransitionMustBeInAbstractClass(TransitionDeclaration transitionDeclaration) {
@@ -300,6 +325,31 @@ public class OxstsValidator extends AbstractOxstsValidator {
                     ABSTRACT_VERIFICATION_CASE);
         }
     }
+
+    //    @Check
+    //    public void
+    // allInheritedAbstractMembersMustBeRealizedInNonAbstractFeature(FeatureDeclaration
+    // featureDeclaration) {
+    //        if (featureDeclaration.getKind() != FeatureKind.FEATURE) {
+    //            var memberCollection =
+    // domainMemberCollectionProvider.getMemberCollection(featureDeclaration);
+    //            var abstractInheritedMembers = memberCollection.getDeclarations().stream()
+    //                    .filter(OxstsUtils::isDeclarationAbstract)
+    //                    .filter(m -> m.eContainer() != featureDeclaration)
+    //                    .toList();
+    //
+    //            if (! abstractInheritedMembers.isEmpty()) {
+    //                var message = "Feature '" + NamingUtil.getName(featureDeclaration) +
+    //                        "' must either be declared abstract or redefine abstract members: " +
+    //                        abstractInheritedMembers.stream().map(m -> "'" + NamingUtil.getName(m)
+    // + "'").collect(Collectors.joining(", "));
+    //
+    //                acceptError(message, featureDeclaration,
+    // OxstsPackage.Literals.NAMED_ELEMENT__NAME, 0,
+    // ABSTRACT_FEATURE_INHERITED_MEMBERS_NOT_REDEFINED);
+    //            }
+    //        }
+    //    }
 
     @Check
     public void checkNoRedefinedDeclarations(RedefinableDeclaration redefinableDeclaration) {
@@ -2649,6 +2699,8 @@ public class OxstsValidator extends AbstractOxstsValidator {
         }
     }
 
+    // FIXME: this should be removed along with solving the problem in
+    // OxstsFlattener#pullDownVariables()
     @Check
     public void checkNoImplicitlyTypeVariables(VariableDeclaration variableDeclaration) {
         // a nameless variable is half-parsed, and its syntax error is the diagnostic

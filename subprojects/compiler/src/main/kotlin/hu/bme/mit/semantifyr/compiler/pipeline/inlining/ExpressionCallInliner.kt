@@ -229,21 +229,27 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: LiteralInfinity) {
+        // NO-OP
     }
 
     override fun visit(expression: LiteralReal) {
+        // NO-OP
     }
 
     override fun visit(expression: LiteralInteger) {
+        // NO-OP
     }
 
     override fun visit(expression: LiteralString) {
+        // NO-OP
     }
 
     override fun visit(expression: LiteralBoolean) {
+        // NO-OP
     }
 
     override fun visit(expression: LiteralNothing) {
+        // NO-OP
     }
 
     override fun visit(expression: ElementReference) {
@@ -251,6 +257,7 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: SelfReference) {
+        // NO-OP
     }
 
     override fun visit(expression: NavigationSuffixExpression) {

@@ -226,6 +226,9 @@ public class OxstsUtils {
     }
 
     public static boolean isMemberAbstract(Declaration declaration) {
+        //        if (declaration instanceof FeatureDeclaration featureDeclaration) {
+        //            return featureDeclaration.getKind() == FeatureKind.FEATURE;
+        //        }
         if (declaration instanceof PropertyDeclaration propertyDeclaration) {
             return propertyDeclaration.isAbstract();
         }

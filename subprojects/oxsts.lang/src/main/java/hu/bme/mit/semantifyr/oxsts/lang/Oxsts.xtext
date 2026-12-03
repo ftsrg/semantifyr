@@ -118,6 +118,14 @@ TopLevelDeclaration returns Declaration:
                 innerFeatures += InnerFeature*
             '}'
         )
+    // |
+        // {FunctionDeclaration}
+        // 'fun' name=Identifier
+        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
+        // ':' returnType=TypeSpecification
+        // '{'
+        //     expression=Expression
+        // '}'
     |
         {PatternDeclaration.annotation=current}
         error?='error'? 'pred' name=Identifier
@@ -240,6 +248,14 @@ RecordMember returns Declaration:
             | ':' typeSpecification=TypeSpecification (':=' expression=Expression)?
         )
         ';'?
+    // |
+        // {FunctionDeclaration}
+        // redefine?='redefine'? 'fun' name=Identifier
+        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
+        // ':' returnType=TypeSpecification
+        // '{'
+        //     expression=Expression
+        // '}'
     )
 ;
 
@@ -254,6 +270,14 @@ ClassMember returns Declaration:
             | ':' typeSpecification=TypeSpecification (':=' expression=Expression)?
         )
         ';'?
+    // |
+        // {FunctionDeclaration}
+        // -> redefine?='redefine'? 'fun' name=Identifier
+        // '(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')'
+        // ':' returnType=TypeSpecification
+        // '{'
+        //     expression=Expression
+        // '}'
     |
         {PropertyDeclaration.annotation=current}
         (
@@ -489,7 +513,7 @@ EF:
 ;
 
 enum OrOp returns BooleanOp:
-    OR='||'
+    OR='||' // | IFF='<->' | imply='->'
 ;
 
 enum XorOp returns BooleanOp:
@@ -545,7 +569,7 @@ AdditiveOperator returns Expression:
 ;
 
 enum MultiplicativeOp returns ArithmeticOp:
-    MUL='*' | DIV='/'
+    MUL='*' | DIV='/' // | MOD='%' | REM='rem'
 ;
 
 MultiplicativeOperator returns Expression:

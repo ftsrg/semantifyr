@@ -80,6 +80,7 @@ class State : AbstractState {
 
     redefine tran fireTransitions() {
         choice {
+            // inline assumeNoInnerTransitionEnabled()
             inline fireLocalTransitions()
         } or {
             // specifies top-down transition priority
