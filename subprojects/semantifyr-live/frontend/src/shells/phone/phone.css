@@ -120,7 +120,7 @@
 .phone .step-item { font-size: 14px; line-height: 21px; padding-top: 4px; padding-bottom: 4px; }
 .phone .step-item > .icon { margin-top: 4px; }
 .phone .reference, .phone .step-from { font-size: 13px; }
-.phone .step-start, .phone .step-end { font-size: 14px; }
+.phone .step-start { font-size: 14px; }
 .phone .trace-text { font-size: 11.5px; }
 .phone .trace-text .code-line { grid-template-columns: 30px 6px 1fr; }
 .phone .step-toggle { opacity: 1; width: 32px; height: 32px; }

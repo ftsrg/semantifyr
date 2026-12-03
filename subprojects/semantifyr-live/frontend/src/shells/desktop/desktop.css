@@ -150,7 +150,6 @@
 
 .results-notice { display: flex; align-items: center; gap: var(--space-4); flex: none; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-faint); color: var(--text-secondary); font-size: var(--text-small); }
 .results-notice .icon { width: 14px; height: 14px; flex: none; }
-.results-notice.is-problem .icon { color: var(--problem); }
 .results-notice.is-shared { align-items: flex-start; background: var(--surface-inset); }
 .results-notice.is-shared .icon { margin-top: 2px; color: var(--text-tertiary); }
 .results-notice.is-filter { padding-top: var(--space-3); padding-bottom: var(--space-3); color: var(--text-tertiary); }
@@ -184,20 +183,7 @@
 .trace-title { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .trace-title .section-label { flex: none; }
 .trace-title .case-name { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
-.trace-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--space-5) var(--space-7) var(--space-3); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-.trace.is-calls .trace-scroll { overflow: hidden; padding: 0 var(--space-3) var(--space-3) var(--space-3); }
 .trace-views { justify-self: start; max-width: 100%; }
-.outdated-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-4) var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-medium);
-  background: var(--attention-soft);
-  color: var(--attention);
-  font-size: var(--text-small);
-}
 .empty-hint { padding: var(--space-6); color: var(--text-tertiary); line-height: 1.55; }
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; background: var(--surface-panel); }
@@ -232,8 +218,6 @@
 .status-language { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--text-secondary); }
 .status-language .language-mark { width: 12px; height: 12px; }
 
-.overlay-layer { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
-.overlay-layer > * { pointer-events: auto; }
 .scrim { position: absolute; inset: 0; background: var(--scrim); }
 
 .examples-menu { width: 420px; padding: var(--space-3); }
@@ -300,7 +284,6 @@
 .connection-detail { color: var(--text-tertiary); font-size: var(--text-small); line-height: 1.45; }
 .connection-popover .button { justify-self: start; }
 
-.trace-menu { width: 230px; }
 
 .dialog {
   position: absolute;
