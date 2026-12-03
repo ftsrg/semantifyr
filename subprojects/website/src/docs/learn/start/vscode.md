@@ -17,4 +17,4 @@ Usage:
 2. Run a case from the *Testing* view. Its verdict is the test's result.
 3. If a case has a witness, run **Show Witness** on its result to open the witness and the trace beside the model.
 
-Its settings are under Semantifyr in VS Code's settings; **Select Optimization Level** and **Select Artifact Preset** pick those two from what the language server offers.
+Its settings are under Semantifyr in VS Code's settings.

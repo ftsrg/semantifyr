@@ -69,9 +69,7 @@ describe('activate', () => {
         ]);
         expect(state.controllers.map((controller) => controller.profiles.map((profile) => [profile.label, profile.isDefault]))).toEqual([[['Run', true]], [['Run', true]]]);
         expect([...state.commands.keys()].sort()).toEqual([
-            'semantifyr.artifacts.selectPreset',
             'semantifyr.gamma.compile',
-            'semantifyr.optimization.selectLevel',
             'semantifyr.witness.show',
             'semantifyr.witness.validate',
         ]);

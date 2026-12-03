@@ -9,7 +9,6 @@ import path from "path";
 import type { LanguageClient } from "vscode-languageclient/node";
 import type { NavigateToParams } from "@semantifyr/editor-common";
 import { createRemoteLspClient, createLspClient, registerSemantifyrSettingsSync } from "./client-utils.js";
-import { registerSettingPickers } from "./settings.js";
 import { executablePostfix } from "../runner-utils.js";
 import { VerificationTestController } from "./verification-test-controller.js";
 import type { WitnessView } from "../witness.js";
@@ -34,7 +33,6 @@ export async function startOxstsClient(context: ExtensionContext, witnesses: Wit
 
     const settingsSubscription = registerSemantifyrSettingsSync(client);
     context.subscriptions.push(settingsSubscription);
-    registerSettingPickers(context, client);
 
     const oxstsTestController = new VerificationTestController(client, {
         languageId: 'oxsts',

@@ -6,8 +6,8 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLspClient, registerSemantifyrSettingsSync } from '../clients/client-utils.js';
-import { readSemantifyrSettings, readVerificationSettings, registerSettingPickers } from '../clients/settings.js';
-import { createExtensionContext, resetVscode, state, window } from './stubs/vscode.js';
+import { readSemantifyrSettings, readVerificationSettings } from '../clients/settings.js';
+import { resetVscode, state } from './stubs/vscode.js';
 import { LanguageClient } from './stubs/vscode-languageclient-node.js';
 
 function configureEverySetting() {
@@ -97,36 +97,5 @@ describe('settings reaching the server', () => {
         await client.sendNotification('test/marker');
         await marked;
         expect(received).toEqual(['smart', 'theta']);
-    });
-});
-
-describe('setting pickers', () => {
-    it.each([
-        ['semantifyr.optimization.selectLevel', 'semantifyr.optimization.level', ['none', 'all']],
-        ['semantifyr.artifacts.selectPreset', 'semantifyr.artifacts.preset', ['none', 'all', 'debug']],
-    ])('%s offers what the server answers and writes the pick into %s', async (command, setting, offered) => {
-        const client = new LanguageClient('oxstsLSP', 'Semantifyr Language Server', undefined, {});
-        LanguageClient.respond = (_client, method) => {
-            return method === 'semantifyr/settings/options' ? { optimizationLevels: ['none', 'all'], artifactPresets: ['none', 'all', 'debug'] } : null;
-        };
-        registerSettingPickers(createExtensionContext('/extension') as never, client as never);
-        window.showQuickPick.mockResolvedValueOnce('none');
-
-        await state.commands.get(command)!();
-
-        expect(window.showQuickPick.mock.calls[0]![0]).toEqual(offered);
-        expect(state.configuration.get(setting)).toBe('none');
-    });
-
-    it('leaves the setting as it is when nothing is picked', async () => {
-        const client = new LanguageClient('oxstsLSP', 'Semantifyr Language Server', undefined, {});
-        LanguageClient.respond = () => {
-            return { optimizationLevels: ['none', 'all'], artifactPresets: [] };
-        };
-        registerSettingPickers(createExtensionContext('/extension') as never, client as never);
-
-        await state.commands.get('semantifyr.optimization.selectLevel')!();
-
-        expect(state.configuration.has('semantifyr.optimization.level')).toBe(false);
     });
 });
