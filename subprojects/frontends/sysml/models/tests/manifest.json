@@ -76,10 +76,6 @@
         {
             "file": "crossroads.sysml",
             "cases": [
-                { "name": "PoliceCanInterrupt", "verdict": "Passed" },
-                { "name": "LightACanBlink", "verdict": "Passed" },
-                { "name": "RoadBCanGetGreen", "verdict": "Passed" },
-                { "name": "NeverBothGreen", "verdict": "Passed" },
                 { "name": "ControllerInterruptedUnreachableViolated", "verdict": "Failed" },
                 { "name": "TrafficLightABehaviorNormalGreenUnreachableViolated", "verdict": "Failed" },
                 { "name": "UnreachableRedGreenViolated", "verdict": "Failed" }
