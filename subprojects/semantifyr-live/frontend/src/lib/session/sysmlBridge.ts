@@ -125,13 +125,13 @@ function executeCommand(
     : client.sendRequest('workspace/executeCommand', params, token)
 }
 
-export interface SysmlBridgeOptions {
+interface SysmlBridgeOptions {
   fileUri: string
   getWorkerClient: () => LspClient | undefined
   getOxstsClient: () => LspClient | undefined
 }
 
-export interface SysmlBridge {
+interface SysmlBridge {
   client: LspClient
   readMapping: () => Promise<SysmlMapping>
   showOxsts: (text: string) => void

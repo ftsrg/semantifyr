@@ -47,7 +47,7 @@ const NO_DERIVED_DOCUMENTS = constantStore<readonly DerivedDocument[]>([])
 const NO_MODEL_OXSTS = constantStore<DerivedDocument | null>(null)
 const NO_LIBRARY_DOCUMENTS = constantStore<readonly LibraryDocument[]>([])
 
-export interface ServedRuntimeOptions {
+interface ServedRuntimeOptions {
   backendUrl: string
   // the model's document, whose first diagnostics end the initialization of the language server
   documentUri: string

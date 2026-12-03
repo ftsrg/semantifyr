@@ -9,7 +9,7 @@ import { addressNameOf } from '@semantifyr/editor-common'
 import { servedExamples } from './servedExamples'
 import { exampleDescription, exampleTitle, LANGUAGES } from './texts'
 
-export interface ExamplePage {
+interface ExamplePage {
   fileName: string
   source: string
 }

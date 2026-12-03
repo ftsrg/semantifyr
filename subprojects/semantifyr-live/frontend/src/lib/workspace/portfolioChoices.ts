@@ -12,7 +12,7 @@ export interface PortfolioChoice {
   detail: string | null
 }
 
-export interface PortfolioChoices {
+interface PortfolioChoices {
   // the portfolios over every backend, before the single-backend ones
   combined: PortfolioChoice[]
   singleBackend: PortfolioChoice[]

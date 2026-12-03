@@ -28,11 +28,11 @@ const TERMINAL_CLOSE_CODES: ReadonlySet<number> = new Set([
   CloseCode.UnknownFlavor,
 ])
 
-export function isTerminalClose(close: SocketClose | null): close is SocketClose {
+function isTerminalClose(close: SocketClose | null): close is SocketClose {
   return close !== null && TERMINAL_CLOSE_CODES.has(close.code)
 }
 
-export function sessionLimitReason(close: SocketClose | null): string | null {
+function sessionLimitReason(close: SocketClose | null): string | null {
   if (close?.code !== CloseCode.TooManySessions) {
     return null
   }
@@ -77,7 +77,7 @@ export interface ReconnectInfo {
   retryAt: number | null
 }
 
-export interface ReconnectController {
+interface ReconnectController {
   schedule(error?: unknown): void
   cancel(): void
   resetAttempts(): void

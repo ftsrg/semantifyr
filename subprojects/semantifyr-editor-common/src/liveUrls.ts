@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-export interface LiveServerUrls {
+interface LiveServerUrls {
     ws: string;
     http: string;
 }
@@ -35,7 +35,7 @@ const VIEWS: readonly LiveEditorView[] = [
     "edit-only",
 ];
 
-export type LiveEditorTheme =
+type LiveEditorTheme =
     | "light"
     | "dark";
 
@@ -45,7 +45,7 @@ const THEMES: readonly LiveEditorTheme[] = [
 ];
 
 // a fixed frame keeps the size its page gives it; without one the embed grows with its content
-export type LiveEditorFrame =
+type LiveEditorFrame =
     | "fixed";
 
 const FRAMES: readonly LiveEditorFrame[] = [
@@ -72,7 +72,7 @@ function linesOf(value: string | null): LiveEditorLines | null {
 }
 
 // The path names the model, the query how it is shown, the fragment what the visitor made, which a browser never sends to the server
-export interface LiveEditorLink {
+interface LiveEditorLink {
     language: string;
     example?: string | undefined;
     library?: string | undefined;
@@ -99,13 +99,12 @@ export interface LiveEditorAddress {
     compressedVerdicts: string | null;
 }
 
-export interface LiveEditorLocation {
+interface LiveEditorLocation {
     pathname: string;
     search: string;
     hash: string;
 }
 
-// Keeps the query parameters of the base URL that are not part of the link
 function pathOf(segments: (string | undefined)[]): string {
     return segments.filter((segment) => {
         return segment !== undefined;
@@ -143,7 +142,7 @@ export function liveExampleUrl(base: string, language: string, example: string):
     return url.toString();
 }
 
-export interface CompressedLiveEditorLink extends Omit<LiveEditorLink, "model" | "verdicts"> {
+interface CompressedLiveEditorLink extends Omit<LiveEditorLink, "model" | "verdicts"> {
     compressedModel?: string | undefined;
     compressedVerdicts?: string | undefined;
 }

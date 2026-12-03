@@ -100,11 +100,11 @@ export interface AdminStatusResponse {
   load: AdminLoadResponse
 }
 
-export interface AdminSessionManagerConfigResponse {
+interface AdminSessionManagerConfigResponse {
   maxSessionsGlobal: number
 }
 
-export interface AdminVerificationConfigResponse {
+interface AdminVerificationConfigResponse {
   concurrency: number
   timeout: string
   maxPendingPerSession: number

@@ -6,7 +6,7 @@
 
 import vscode, {type ExtensionContext} from "vscode";
 
-export let outputChannel: vscode.OutputChannel;
+let outputChannel: vscode.OutputChannel;
 
 export function writeToOutputChannel(message: string, reveal = true) {
     outputChannel.append(message);

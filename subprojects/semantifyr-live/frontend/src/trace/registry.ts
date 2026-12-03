@@ -31,7 +31,7 @@ export interface TraceViewProps {
   wrapping: boolean
 }
 
-export type TraceLayout =
+type TraceLayout =
   | 'list'
   | 'calls'
   | 'text'
@@ -47,7 +47,7 @@ export interface TraceView {
   source?: (context: TraceSourceContext) => TraceTextSource | null
 }
 
-export interface TraceLanguage {
+interface TraceLanguage {
   // the first is the view a selected case opens on
   views: readonly [TraceView, ...TraceView[]]
 }

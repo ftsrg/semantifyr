@@ -14,7 +14,7 @@ import { Icon } from '../ui/icons'
 import { useLanguage, useNow } from './hooks'
 import { useShell } from './shellContext'
 
-export interface StatusLine {
+interface StatusLine {
   status: ShellStatus
   act: () => void
 }

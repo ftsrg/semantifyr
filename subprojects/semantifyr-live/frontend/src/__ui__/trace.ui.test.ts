@@ -295,14 +295,7 @@ const ELAPSED = [
 
 // a switch that lights its lamp, which then breaks, every call recorded and every step timed
 const RECORDED: ReportTrace = {
-  transitions: [],
-  variables: [
-    'root.lamp.lit',
-    'root.lamp.broken',
-    'root.switch.on',
-  ].map((variable) => {
-    return { variable, type: { kind: 'datatype', name: 'semantifyr::bool' }, slot: null }
-  }),
+  variables: [],
   initial: { state: 0, calls: [] },
   states: [
     values(false, false, false),

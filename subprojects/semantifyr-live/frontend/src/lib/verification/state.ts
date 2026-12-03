@@ -67,9 +67,9 @@ export interface RunningInterval {
   end: number
 }
 
-export type VerificationPhase = 'idle' | 'running' | 'done' | 'error' | 'cancelled'
+type VerificationPhase = 'idle' | 'running' | 'done' | 'error' | 'cancelled'
 
-export type DiscoveryPhase = 'idle' | 'discovering' | 'discovered'
+type DiscoveryPhase = 'idle' | 'discovering' | 'discovered'
 
 export interface VerificationState {
   phase: VerificationPhase

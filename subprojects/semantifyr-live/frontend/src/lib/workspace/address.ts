@@ -34,7 +34,7 @@ export function addressedModel(address: LiveEditorAddress, defaultLanguageId: st
   return { languageId, library: address.library, examples, example, compressedModel }
 }
 
-export type HistoryChange =
+type HistoryChange =
   | 'push'
   | 'replace'
 

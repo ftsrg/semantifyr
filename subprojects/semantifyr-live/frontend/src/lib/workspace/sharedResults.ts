@@ -10,7 +10,7 @@ import type { VerificationCaseState, VerificationState } from '../verification/s
 import { VERDICT_WORDS } from '../../texts'
 import type { CaseRow } from './caseRows'
 
-export type SharedVerdict =
+type SharedVerdict =
   | 'passed'
   | 'failed'
   | 'inconclusive'
@@ -96,7 +96,7 @@ export function rowsWithSharedVerdicts(rows: readonly CaseRow[], results: Shared
   })
 }
 
-export interface SharedComparison {
+interface SharedComparison {
   compared: number
   differing: number
 }

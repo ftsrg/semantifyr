@@ -12,7 +12,7 @@ import { initializeMonaco, themeIdFor } from './monaco'
 
 type TokenReader = (name: string) => string
 
-export interface EditorColors {
+interface EditorColors {
   workbench: Record<string, string>
   textMateRules: { scope: string[], settings: { foreground: string, fontStyle?: string } }[]
   semanticRules: Record<string, string>

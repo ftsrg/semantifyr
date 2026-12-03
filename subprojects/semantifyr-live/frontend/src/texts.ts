@@ -46,7 +46,7 @@ export const ABOUT = {
   sourceCode: 'Source code',
 }
 
-export interface LanguageTexts {
+interface LanguageTexts {
   name: string
   // its language server, as a status names it
   server: string

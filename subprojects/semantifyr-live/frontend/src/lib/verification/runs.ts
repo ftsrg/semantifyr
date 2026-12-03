@@ -33,7 +33,7 @@ import {
 
 // Reuse vscode-jsonrpc's tokens so the language client dispatches $/cancelRequest properly.
 export type CancellationToken = VscodeCancellationToken
-export type CancellationTokenSource = VscodeCancellationTokenSource
+type CancellationTokenSource = VscodeCancellationTokenSource
 
 export function createCancellationTokenSource(): CancellationTokenSource {
   return new VscodeCancellationTokenSource()

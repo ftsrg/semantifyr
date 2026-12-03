@@ -14,7 +14,7 @@ import type { ReadableStore, Store } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
 
-export interface RuntimeContext {
+interface RuntimeContext {
   backendUrl: string
   // the model's document; a runtime never follows what the editor shows
   documentUri: string

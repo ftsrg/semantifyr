@@ -25,7 +25,7 @@ export interface CursorPosition {
   column: number
 }
 
-export interface TabbedEditorOptions {
+interface TabbedEditorOptions {
   host: HTMLElement
   live: Live
   document: { uri: string, languageId: string, text: string }
@@ -47,7 +47,7 @@ export interface TabbedEditorOptions {
   onShown?: () => void
 }
 
-export interface TabbedEditor {
+interface TabbedEditor {
   dispose: () => Promise<void>
 }
 
@@ -69,7 +69,7 @@ interface Place {
 }
 
 // the key of the editor's Toggle Tab Key Moves Focus
-export function tabFocusKey(): string {
+function tabFocusKey(): string {
   return navigator.userAgent.includes('Macintosh') ? 'Control+Shift+M' : 'Control+M'
 }
 
