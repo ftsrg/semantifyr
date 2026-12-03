@@ -137,7 +137,7 @@ class Queue {
 
 ## Derived Features
 
-A `derived refers` without an `opposite` takes a pattern body, in which `self` is the holder and the feature's name is the value. The feature holds the instances its pattern matches, which its multiplicity bounds:
+A `derived refers` takes a pattern body in place of an `opposite`, never both. In the body, `self` is the holder and the feature's name is the value. The feature holds the instances its pattern matches, which its multiplicity bounds:
 
 ```oxsts
 class Message {

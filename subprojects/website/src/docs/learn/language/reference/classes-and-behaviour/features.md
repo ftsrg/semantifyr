@@ -104,7 +104,7 @@ class File {
 
 ## `derived refers`
 
-A `derived refers` feature collects the instances that refer to this one through its `opposite`. Here, `incoming` holds every edge whose `target` is this node:
+A `derived refers` feature is computed from exactly one of an `opposite` or a pattern body. With an `opposite`, it collects the instances that refer to this one through it. Here, `incoming` holds every edge whose `target` is this node:
 
 ```oxsts
 class Node {
@@ -116,7 +116,7 @@ class Edge {
 }
 ```
 
-A `derived refers` without an `opposite` holds the instances its pattern matches ([Derived Features](patterns.md#derived-features)).
+With a pattern body, it holds the instances its pattern matches ([Derived Features](patterns.md#derived-features)).
 
 ## `features`
 
