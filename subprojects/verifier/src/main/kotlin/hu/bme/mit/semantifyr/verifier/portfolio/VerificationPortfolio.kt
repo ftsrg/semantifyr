@@ -120,10 +120,6 @@ class PortfolioLeg<T : BackendConfig>(
 ) {
     val id = "${backend.id}:${config.id}"
 
-    fun isAvailable(environment: ExecutionEnvironment): Boolean {
-        return environment.availability(backend.executorKey).isUsable
-    }
-
     // a run whose witness cannot be read back fails, so the portfolio carries on with its other runs
     suspend fun run(
         parentInjector: Injector,
@@ -502,9 +498,7 @@ abstract class VerificationPortfolio(
             logger.info { "$id: no available backends on this host" }
             return PortfolioOutcome.NoDecision(availability.reason, emptyList())
         }
-        val available = stages.tasks.filter {
-            it.leg.isAvailable(case.environment)
-        }
+        val available = availableTasks(stages.tasks, case.environment)
         if (available.size <= case.slots) {
             logger.info { "$id: racing ${available.size} configurations on ${case.slots} slots (timeout ${case.time})" }
             case.progress.reportProgress("racing ${available.size} backend configurations")
@@ -513,6 +507,16 @@ abstract class VerificationPortfolio(
             }
         }
         return runStages(case, stages.stages, available)
+    }
+
+    protected fun availableTasks(tasks: List<PortfolioTask<*>>, environment: ExecutionEnvironment): List<PortfolioTask<*>> {
+        return tasks.filter {
+            val availability = environment.availability(it.leg.backend.executorKey)
+            if (availability is AvailabilityReport.Unavailable) {
+                logger.info { "$id: skipping ${it.leg.id}: ${availability.reason}" }
+            }
+            availability.isUsable
+        }
     }
 
     protected fun undecided(runs: List<LegRun>): PortfolioOutcome {
