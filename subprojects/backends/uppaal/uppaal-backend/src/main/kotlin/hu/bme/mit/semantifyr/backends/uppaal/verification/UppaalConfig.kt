@@ -12,8 +12,13 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 data class UppaalConfig(
     override val id: String,
     val parameters: String,
-    override val soundness: SoundnessDirection = SoundnessDirection.UnderApproximating,
 ) : BackendConfig {
+    override val soundness = if ("-A" in parameters.split(" ")) {
+        SoundnessDirection.OverApproximating
+    } else {
+        SoundnessDirection.UnderApproximating
+    }
+
     companion object {
         private const val TRACE_FLAG = "-t 1"
 
@@ -41,7 +46,6 @@ data class UppaalConfig(
         val OverApproximation = UppaalConfig(
             id = "over-approximation",
             parameters = withTraceFlag("-A"),
-            soundness = SoundnessDirection.OverApproximating,
         )
         val UnderApproximation = UppaalConfig(
             id = "under-approximation",
