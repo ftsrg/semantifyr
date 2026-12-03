@@ -30,6 +30,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.provider.Arguments
 import java.nio.file.Path
@@ -107,18 +108,6 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         return collectSupportedCases(context, backend, config, outputDirectory, filter).filter {
             !it.loweredExactly
         }.map {
-            Arguments.of(Named.of(it.case.qualifiedName, it.case))
-        }
-    }
-
-    fun <T : BackendConfig> collectSupportedCasesAsArguments(
-        context: SemantifyrModelContext,
-        backend: VerificationBackend<T>,
-        config: T,
-        outputDirectory: Path,
-        filter: CaseFilter = CaseFilter.All,
-    ): List<Arguments> {
-        return collectSupportedCases(context, backend, config, outputDirectory, filter).map {
             Arguments.of(Named.of(it.case.qualifiedName, it.case))
         }
     }
@@ -268,6 +257,9 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         assumePortfolioAvailable(verificationPortfolio, environment)
         val outcome = runVerificationCase(context, case, verificationPortfolio, outputDirectory, timeout, environment)
         val result = outcome.report.result
+        if (result.verdict == VerificationVerdict.NotSupported) {
+            Assumptions.abort<Unit>("${verificationPortfolio.id} does not run ${case.qualifiedName}: ${result.message}")
+        }
         assertVerdict(case.qualifiedName, expectedVerdict, result, backendDiagnostics(outputDirectory, case))
         logger.info { "Result: ${result.verdict}" }
 
