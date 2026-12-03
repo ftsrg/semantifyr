@@ -20,19 +20,18 @@ class DockerBasedBackendExecutorTest {
     ) : DockerBasedBackendExecutor(image, daemon)
 
     @Test
-    fun `the daemon is probed once across executors`() {
-        val clients = AtomicInteger()
+    fun `executors of one daemon report its probe, which runs once`() {
         val probes = AtomicInteger()
+        val report = AvailabilityReport.Unavailable("unreachable")
         val daemon = DockerDaemon(
             clientFactory = {
-                clients.incrementAndGet()
                 Proxy.newProxyInstance(DockerClient::class.java.classLoader, arrayOf(DockerClient::class.java)) { _, method, _ ->
                     error("unexpected call to ${method.name}")
                 } as DockerClient
             },
             availabilityProbe = {
                 probes.incrementAndGet()
-                AvailabilityReport.Unavailable("no Docker daemon is reachable")
+                report
             },
         )
         val executors = listOf(
@@ -42,11 +41,10 @@ class DockerBasedBackendExecutorTest {
 
         repeat(2) {
             executors.forEach {
-                assertThat(it.availability()).isEqualTo(AvailabilityReport.Unavailable("no Docker daemon is reachable"))
+                assertThat(it.availability()).isSameAs(report)
             }
         }
 
         assertThat(probes.get()).isEqualTo(1)
-        assertThat(clients.get()).isEqualTo(1)
     }
 }

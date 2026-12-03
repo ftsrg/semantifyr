@@ -11,6 +11,7 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
@@ -23,6 +24,7 @@ import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
 import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.ReplayingNuxmvExecutor
+import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -220,6 +222,8 @@ class NuxmvBackendReplayTest {
         val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        assertThat(result.message).matches(".*nuXmv exited with code 1: Out of memory allocating \\d+ bytes")
+        val failure = NuxmvLogVerdictParser().failure(CapturedToolOutput("nuxmv", "OutOfMemory").lines("nuxmv.err"))
+        assertThat(failure).isNotNull()
+        assertThat(result.message).contains(failure)
     }
 }
