@@ -26,7 +26,7 @@ class GammaTestModelVerdictTests {
     @ParameterizedTest(name = "{0}")
     @MethodSource
     suspend fun `Test Model Cases Reach Their Expected Verdict`(entry: GammaCorpusEntry) {
-        val gammaVerificationCase = helper.discoverInWorkspace(entry.directory, entry.model.file, GammaCorpus.examples).single {
+        val gammaVerificationCase = helper.discoverInWorkspace(entry.directory, entry.model.file).single {
             it.declaration.name == entry.case.name
         }
         val frontend = helper.buildFrontend(Portfolios.SmartFull, artifactRoot)

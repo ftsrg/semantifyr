@@ -47,15 +47,15 @@ class GammaFrontendTestHelper {
         return gammaDiscoverer.discover(gammaModel)
     }
 
-    fun discoverInWorkspace(
-        workspace: Path,
-        file: String,
-        servedModels: Path? = null,
-    ): List<GammaVerificationCase> {
-        val roots = workspaces.getOrPut(workspace.toAbsolutePath().normalize()) {
-            val files = gammaReader.workspaceFiles(workspace) + servedModels?.let {
-                gammaReader.workspaceFiles(it)
-            }.orEmpty()
+    fun discoverInWorkspace(workspace: Path, file: String): List<GammaVerificationCase> {
+        val workspaceRoot = workspace.toAbsolutePath().normalize()
+        val roots = workspaces.getOrPut(workspaceRoot) {
+            val examplesRoot = GammaCorpus.examples.toAbsolutePath().normalize()
+            val files = if (workspaceRoot == examplesRoot) {
+                gammaReader.workspaceFiles(workspace)
+            } else {
+                gammaReader.workspaceFiles(workspace) + gammaReader.workspaceFiles(GammaCorpus.examples)
+            }
             files.zip(gammaReader.readGammaFiles(files)).associate { (workspaceFile, root) ->
                 workspaceFile.toPath().toAbsolutePath().normalize() to root
             }
