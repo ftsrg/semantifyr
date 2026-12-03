@@ -25,7 +25,6 @@ export interface TraceTextSource {
   fileUri: string
   label: string
   languageId: string
-  banner: string
 }
 
 type TextModel = monacoEditor.ITextModel
@@ -90,7 +89,6 @@ export function traceTabOf(source: TraceTextSource, text: string, trace?: TraceO
     label: source.label,
     uri: traceUriOf(source.fileUri),
     languageId: source.languageId,
-    banner: source.banner,
     text,
     trace,
   }

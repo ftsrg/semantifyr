@@ -35,7 +35,6 @@ function modelOxstsTabOf(modelLabel: string, text: string): ReadOnlyDocument {
     label,
     uri: derivedUriOf(MODEL_OXSTS_TAB_ID, label),
     languageId: 'oxsts',
-    banner: `The Semantifyr model that ${modelLabel} compiles to. It follows your edits.`,
     text,
   }
 }

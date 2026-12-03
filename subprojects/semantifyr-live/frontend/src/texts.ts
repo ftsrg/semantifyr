@@ -161,15 +161,6 @@ export function tabHint(key: string): string {
   return `${key} switches Tab to leave the editor`
 }
 
-export const TRACE_BANNERS = {
-  witness: (caseName: string): string => {
-    return `The witness of ${caseName}, a Semantifyr model.`
-  },
-  own: (caseName: string, languageName: string): string => {
-    return `The trace of ${caseName}, in ${languageName}.`
-  },
-}
-
 export const DOCUMENTS = {
   trace: 'Trace of the selected case',
   witness: 'Witness of the selected case',

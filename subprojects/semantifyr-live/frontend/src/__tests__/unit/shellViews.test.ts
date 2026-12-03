@@ -288,7 +288,7 @@ describe('the portfolios', () => {
 describe('the read-only tabs', () => {
   it('opens a document once, shows it and updates its text, and returns to the model when it closes', () => {
     const tabs = createDocumentTabs()
-    const document = { id: 'oxsts', label: 'a.semantifyr', uri: 'live-derived:/oxsts/a.semantifyr', languageId: 'oxsts', banner: '', text: 'one' }
+    const document = { id: 'oxsts', label: 'a.semantifyr', uri: 'live-derived:/oxsts/a.semantifyr', languageId: 'oxsts', text: 'one' }
     tabs.open(document)
     tabs.open(document, { start: { line: 1, character: 0 }, end: { line: 1, character: 2 } })
     expect(tabs.state.get()).toMatchObject({ active: 'oxsts', selection: { id: 'oxsts', sequence: 1 } })
