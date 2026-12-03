@@ -8,6 +8,7 @@ import type React from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { LanguageMark, VerdictMark } from '@semantifyr/editor-common/marks'
 
+import { libraryNameOf } from '../../lib/language/presentation'
 import { useStore } from '../../lib/stores/useStore'
 import { CLOSING_LINE_MS, shellStatus, type ShellStatus } from '../../lib/workspace/shellStatus'
 import { useCurrentVerification, useLive } from '../../lib/workspace/liveContext'
@@ -159,7 +160,7 @@ export function StatusBar(): React.JSX.Element {
           ? (
             <span className="status-language" data-language={flavor.languageId}>
               <LanguageMark languageId={flavor.languageId} />
-              {languageWithLibrary(language.presentation.name, flavor.id)}
+              {languageWithLibrary(language.presentation.name, libraryNameOf(flavor))}
             </span>
           )
           : null}

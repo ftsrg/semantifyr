@@ -10,7 +10,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { LanguageMark } from '@semantifyr/editor-common/marks'
 
 import { listedExamples, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER, presentationOf } from '../../lib/language/presentation'
+import { LANGUAGE_ORDER, libraryNameOf, libraryOf, presentationOf } from '../../lib/language/presentation'
 import type { LanguageUnit } from '../../lib/language/types'
 import { changeSettings } from '../../lib/stores/settings'
 import { useStore } from '../../lib/stores/useStore'
@@ -19,7 +19,7 @@ import type { Live } from '../../lib/workspace/live'
 import { useCurrentVerification, useLive } from '../../lib/workspace/liveContext'
 import { portfolioChoices, portfolioName, type PortfolioChoice } from '../../lib/workspace/portfolioChoices'
 import { sharedResultsOf } from '../../lib/workspace/sharedResults'
-import { BLANK_MODEL, DOCUMENTATION, LIBRARY, libraryOf, NO_PROBLEMS, ONE_BACKEND, PROBLEMS, THEMES, VALIDATION } from '../../texts'
+import { BLANK_MODEL, DOCUMENTATION, LIBRARY, NO_PROBLEMS, ONE_BACKEND, PROBLEMS, THEMES, VALIDATION } from '../../texts'
 import { Icon, type IconName } from '../../ui/icons'
 import { AboutDialog, DeveloperDialog, DocumentationLink } from '../desktop/Dialogs'
 import { pickFile } from '../desktop/keeping'
@@ -87,7 +87,7 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
     return null
   }
   const unit = registry.unitOf(chosen.id)
-  const libraryDetail = libraryOf(chosen.id).detail
+  const libraryDetail = libraryOf(chosen) === null ? null : chosen.description
   const presentation = presentationOf(chosen.languageId)
   const examples = listedExamples(chosen)
   const blank = chosen.examples.find((example) => {
@@ -144,7 +144,7 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
                       setChosen(flavor)
                     }}
                   >
-                    {libraryOf(flavor.id).label}
+                    {libraryNameOf(flavor) ?? LIBRARY.none}
                   </button>
                 )
               })}
@@ -154,7 +154,7 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
         )
         : null}
       <p className="chooser-intro">
-        {presentation.detail}
+        {unit?.flavors[0]?.description}
       </p>
       <div className="chooser-list" data-language={chosen.languageId}>
         <div className="section-label">{`${presentation.name} examples`}</div>
@@ -301,7 +301,7 @@ export function MenuSheet({ open, onClose, onPortfolios, colorMode }: SheetProps
       <MenuEntry
         icon="shield-check"
         label="Validation"
-        detail={portfolioName(portfolios, settings.validationPortfolioId)}
+        detail={portfolioName(portfolios, live.validationPortfolioId())}
         onClick={() => {
           onPortfolios('validation')
         }}
@@ -361,11 +361,11 @@ export function MenuSheet({ open, onClose, onPortfolios, colorMode }: SheetProps
 
 export function PortfolioSheet({ kind, onClose }: { kind: 'verification' | 'validation' | null, onClose: () => void }): React.JSX.Element {
   const live = useLive()
-  const settings = useStore(live.settings)
+  useStore(live.settings)
   const portfolios = useStore(live.catalog, (catalog) => {
     return catalog.portfolios
   })
-  const current = kind === 'verification' ? live.verificationPortfolioId() ?? null : settings.validationPortfolioId
+  const current = (kind === 'verification' ? live.verificationPortfolioId() : live.validationPortfolioId()) ?? null
   const choices = portfolioChoices(portfolios)
   const item = (choice: PortfolioChoice): React.JSX.Element => {
     const checked = choice.id === current

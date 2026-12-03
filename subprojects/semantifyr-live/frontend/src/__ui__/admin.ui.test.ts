@@ -7,26 +7,15 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import type { AdminConfigResponse, AdminStatusResponse } from '../lib/api/types'
+import type { AdminConfigResponse, AdminStatusResponse, AdminWhoamiResponse } from '../lib/api/types'
 import { fakeSession } from '../__tests__/fixtures/sessions'
 import type { RestAnswer } from './fake/backend'
 import { test, type Ui } from './harness'
 import { expectFits, THEMES, type Bounds } from './layout'
 
 const CONFIG: AdminConfigResponse = {
-  server: {
-    port: 8080,
-    pingPeriod: 'PT15S',
-    pingTimeout: 'PT15S',
-    webRootDirectory: '/srv/web',
-    wsHandshakesPerPeriod: 30,
-    wsHandshakeRatePeriod: 'PT1M',
-    maxWsFrameSize: 10485760,
-  },
   sessionManager: {
     maxSessionsGlobal: 256,
-    semanticLibrariesDirectory: '/srv/libraries',
-    rootWorkDirectory: '/srv/work',
   },
   verification: {
     concurrency: 4,
@@ -45,6 +34,8 @@ const CONFIG: AdminConfigResponse = {
 }
 
 const RUNNING = 'verification-3'
+
+const SIGN_IN = 'https://auth.example/sign-in'
 
 function status(): AdminStatusResponse {
   return {
@@ -69,7 +60,8 @@ function serveAdmin(ui: Ui, refused?: () => boolean): void {
     return refused?.() === true ? { status: 403 } : { status: 200, body }
   }
   ui.backend.rest('GET /api/admin/whoami', () => {
-    return answer({ user: 'admin' })
+    const whoami: AdminWhoamiResponse = { user: refused?.() === true ? null : 'admin', grafana: null, signIn: SIGN_IN, signOut: null }
+    return { status: 200, body: whoami }
   })
   ui.backend.rest('GET /api/admin/config', () => {
     return answer(CONFIG)
@@ -139,7 +131,7 @@ describe('the admin page', () => {
     }).toEqual([`/api/admin/verifications/${RUNNING}`])
   })
 
-  test('says a refusal of the admin API in words, and tries again when asked', async ({ ui }) => {
+  test('says a refusal of the admin API in words, links to sign-in, and tries again when asked', async ({ ui }) => {
     let refused = true
     serveAdmin(ui, () => {
       return refused
@@ -149,6 +141,9 @@ describe('the admin page', () => {
     await expect.poll(async () => {
       return page.getByTestId('admin-refused').innerText()
     }).toContain('Not signed in')
+    await expect.poll(async () => {
+      return page.getByRole('link', { name: 'Sign in' }).getAttribute('href')
+    }).toBe(SIGN_IN)
     refused = false
     await page.getByRole('button', { name: 'Try again' }).click()
 

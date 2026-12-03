@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { normalizeBaseUrl, type FlavorsResponse } from '@semantifyr/editor-common'
+import { normalizeBaseUrl } from '@semantifyr/editor-common'
+
 import type {
   AdminConfigResponse,
   AdminStatusResponse,
   AdminWhoamiResponse,
   FlavorInfo,
+  FlavorsResponse,
   InfoResponse,
   PortfoliosResponse,
 } from './types'
@@ -21,7 +23,7 @@ export interface LiveServerApi {
   fetchFlavors(): Promise<FlavorInfo[]>
   fetchFlavor(id: string): Promise<FlavorInfo | null>
   fetchInfo(): Promise<InfoResponse>
-  fetchAdminUser(): Promise<string>
+  fetchAdminWhoami(): Promise<AdminWhoamiResponse>
   fetchAdminConfig(): Promise<AdminConfigResponse>
   fetchAdminStatus(): Promise<AdminStatusResponse>
   cancelSession(sessionId: string): Promise<boolean>
@@ -42,11 +44,8 @@ export class ApiError extends Error {
 }
 
 async function expectOk<T>(response: Response): Promise<T> {
-  if (response.status === 401) {
-    throw new ApiError(401, 'Signed out, reload to sign in')
-  }
   if (response.status === 403) {
-    throw new ApiError(403, 'Not signed in through the proxy')
+    throw new ApiError(403, 'Not signed in')
   }
   if (!response.ok) {
     throw new ApiError(response.status, `HTTP ${response.status}`)
@@ -82,9 +81,9 @@ export function createApi(rawBackendUrl: string): LiveServerApi {
       return expectOk<InfoResponse>(response)
     },
 
-    async fetchAdminUser() {
+    async fetchAdminWhoami() {
       const response = await get('/api/admin/whoami')
-      return (await expectOk<AdminWhoamiResponse>(response)).user
+      return expectOk<AdminWhoamiResponse>(response)
     },
 
     async fetchAdminConfig() {

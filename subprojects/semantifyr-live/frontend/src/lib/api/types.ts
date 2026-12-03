@@ -6,13 +6,51 @@
 
 import type { Location } from '@semantifyr/editor-common'
 
-export type { FlavorInfo, PortfolioInfo, PortfoliosResponse } from '@semantifyr/editor-common'
+export interface BackendInfo {
+  id: string
+  displayName: string
+}
+
+export interface PortfolioInfo {
+  id: string
+  displayName: string
+  description: string
+  available: boolean
+  combined: boolean
+  backends: BackendInfo[]
+}
+
+export interface PortfoliosResponse {
+  portfolios: PortfolioInfo[]
+  defaultPortfolio: string
+}
+
+export interface FlavorInfo {
+  id: string
+  displayName: string
+  description: string
+  languageId: string
+  library: string | null
+  fileName: string
+  verificationCommand: string
+  discoveryCommand: string
+  validateWitnessCommand: string | null
+  validateWitnessByCase: boolean
+  compiledOxstsCommand?: string | null
+}
+
+export interface FlavorsResponse {
+  flavors: FlavorInfo[]
+}
+
+export interface LibrariesResponse {
+  builtin: string[]
+  semantic: Record<string, string[]>
+  sysml: string[]
+}
 
 export interface InfoResponse {
   uptime: string
-  // ISO-8601 instant (e.g. "2026-05-13T14:22:01.123Z"), wall-clock moment the
-  // backend marked itself started.
-  startedAt: string
   version: string
   commit: string
   activeSessions: number
@@ -62,20 +100,8 @@ export interface AdminStatusResponse {
   load: AdminLoadResponse
 }
 
-export interface AdminServerConfigResponse {
-  port: number
-  pingPeriod: string
-  pingTimeout: string
-  webRootDirectory: string | null
-  wsHandshakesPerPeriod: number
-  wsHandshakeRatePeriod: string
-  maxWsFrameSize: number
-}
-
 export interface AdminSessionManagerConfigResponse {
   maxSessionsGlobal: number
-  semanticLibrariesDirectory: string | null
-  rootWorkDirectory: string
 }
 
 export interface AdminVerificationConfigResponse {
@@ -85,7 +111,10 @@ export interface AdminVerificationConfigResponse {
 }
 
 export interface AdminWhoamiResponse {
-  user: string
+  user: string | null
+  grafana: string | null
+  signIn: string | null
+  signOut: string | null
 }
 
 export interface AdminPortfolioResponse {
@@ -94,7 +123,6 @@ export interface AdminPortfolioResponse {
 }
 
 export interface AdminConfigResponse {
-  server: AdminServerConfigResponse
   sessionManager: AdminSessionManagerConfigResponse
   verification: AdminVerificationConfigResponse
   portfolios: AdminPortfolioResponse[]

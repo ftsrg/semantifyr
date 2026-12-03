@@ -5,34 +5,30 @@
  */
 
 import type {
-  FlavorInfo,
-  FlavorsResponse,
-  LibrariesResponse,
-  PortfoliosResponse,
   ReportTrace,
   VerificationCaseResult,
   VerificationReport,
   WitnessValidationResult,
 } from '@semantifyr/editor-common'
 
-import type { InfoResponse } from '../../lib/api/types'
+import type { BackendInfo, FlavorInfo, FlavorsResponse, InfoResponse, LibrariesResponse, PortfoliosResponse } from '../../lib/api/types'
 import { reportOf, type ReportSeed } from '../../__tests__/fixtures/reports'
 
 export const INFO: InfoResponse = {
   uptime: 'PT10M',
-  startedAt: '2026-11-27T12:00:00Z',
   version: '0.1.0',
   commit: '0123456789',
   activeSessions: 0,
   maxSessions: 256,
 }
 
-function oxstsFlavor(id: string, displayName: string, description: string): FlavorInfo {
+function oxstsFlavor(id: string, displayName: string, description: string, library: string | null): FlavorInfo {
   return {
     id,
     displayName,
     description,
     languageId: 'oxsts',
+    library,
     fileName: 'snippet.semantifyr',
     verificationCommand: 'oxsts.case.verify',
     discoveryCommand: 'oxsts.case.discover',
@@ -44,14 +40,15 @@ function oxstsFlavor(id: string, displayName: string, description: string): Flav
 
 export const FLAVORS: FlavorsResponse = {
   flavors: [
-    oxstsFlavor('oxsts', 'Semantifyr', 'Semantifyr\'s language for semantics'),
-    oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'Gamma\'s semantics'),
-    oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'SysML v2\'s semantics'),
+    oxstsFlavor('oxsts', 'Semantifyr', 'Semantifyr\'s language for semantics', null),
+    oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'Gamma\'s semantics', 'gamma'),
+    oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'SysML v2\'s semantics', 'sysml'),
     {
       id: 'gamma',
       displayName: 'Gamma',
       description: 'The Gamma Statechart Composition Framework',
       languageId: 'gamma',
+      library: 'gamma',
       fileName: 'snippet.gamma',
       verificationCommand: 'gamma.case.verify',
       discoveryCommand: 'gamma.case.discover',
@@ -62,6 +59,10 @@ export const FLAVORS: FlavorsResponse = {
   ],
 }
 
+const THETA: BackendInfo = { id: 'theta', displayName: 'Theta' }
+
+const SPIN: BackendInfo = { id: 'spin', displayName: 'Spin' }
+
 export const PORTFOLIOS: PortfoliosResponse = {
   portfolios: [
     {
@@ -69,24 +70,42 @@ export const PORTFOLIOS: PortfoliosResponse = {
       displayName: 'Smart',
       description: 'Runs the installed backends in stages and takes the first trusted answer.',
       available: true,
+      combined: true,
+      backends: [
+        THETA,
+        SPIN,
+      ],
     },
     {
       id: 'all-agree',
       displayName: 'All agree',
       description: 'Runs every installed backend and requires their trusted answers to agree.',
       available: true,
+      combined: true,
+      backends: [
+        THETA,
+        SPIN,
+      ],
     },
     {
       id: 'theta',
       displayName: 'Theta',
       description: 'Runs Theta\'s configurations side by side and takes the first answer.',
       available: true,
+      combined: false,
+      backends: [
+        THETA,
+      ],
     },
     {
       id: 'spin-safe-dfs',
       displayName: 'Spin',
       description: 'Runs the safe-dfs configuration of spin alone.',
       available: true,
+      combined: false,
+      backends: [
+        SPIN,
+      ],
     },
   ],
   defaultPortfolio: 'smart',

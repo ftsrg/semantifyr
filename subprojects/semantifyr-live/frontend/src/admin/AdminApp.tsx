@@ -11,7 +11,6 @@ import { createApi } from '../lib/api'
 import { createSettingsStore, createSystemColorModeStore, resolveColorMode } from '../lib/stores/settings'
 import { useStore } from '../lib/stores/useStore'
 import { createAdminStore } from './adminStore'
-import { deploymentLinks } from './adminView'
 import { AdminPage } from './AdminPage'
 
 export default function AdminApp(): React.JSX.Element {
@@ -29,7 +28,6 @@ export default function AdminApp(): React.JSX.Element {
       store={store}
       settings={settings}
       colorMode={resolveColorMode(theme, systemMode)}
-      links={deploymentLinks(window.location)}
     />
   )
 }

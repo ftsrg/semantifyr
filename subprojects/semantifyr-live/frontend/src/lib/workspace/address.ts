@@ -7,27 +7,16 @@
 import { decodeCompressedBase64Url, decodeLiveVerdicts, languageOfAddressName, parseLiveEditorUrl, type LiveEditorAddress } from '@semantifyr/editor-common'
 
 import { bundledExamplesOf, defaultExampleOf, findExample, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER } from '../language/presentation'
+import { LANGUAGE_ORDER, libraryOf } from '../language/presentation'
 import type { LanguageRegistry } from '../language/registry'
 import type { DocumentFile } from './files'
 import type { AddressProblem } from './live'
 import { verdictsOf, type SharedResults } from './sharedResults'
 
-// the flavours of a language that add a library, by the library's name in the address
-const LIBRARIES: Readonly<Record<string, string>> = {
-  'oxsts-with-gamma-library': 'gamma',
-  'oxsts-with-sysml-library': 'sysml',
-}
-
-export function libraryOf(flavorId: string): string | undefined {
-  return LIBRARIES[flavorId]
-}
-
-// what an address names, from what the page knows before the server answers: a language's plain flavor carries its id
+// what an address names, from what the page knows before the server answers
 export interface AddressedModel {
   languageId: string
-  flavorId: string
-  library: string | undefined
+  library: string | null
   examples: readonly LiveExample[]
   // null for a model the address carries, or for an example the build does not ship
   example: LiveExample | null
@@ -39,14 +28,10 @@ export function addressedModel(address: LiveEditorAddress, defaultLanguageId: st
   const languageId = LANGUAGE_ORDER.find((language) => {
     return language === addressed
   }) ?? defaultLanguageId
-  const withLibrary = Object.entries(LIBRARIES).find(([flavorId, library]) => {
-    return library === address.library && flavorId.startsWith(`${languageId}-`)
-  })
-  const flavorId = withLibrary?.[0] ?? languageId
-  const examples = bundledExamplesOf(flavorId)
+  const examples = bundledExamplesOf(languageId, address.library)
   const compressedModel = address.compressedModel
   const example = compressedModel !== null && address.example === null ? null : findExample({ examples }, address.example) ?? defaultExampleOf({ examples }) ?? null
-  return { languageId, flavorId, library: withLibrary?.[1], examples, example, compressedModel }
+  return { languageId, library: address.library, examples, example, compressedModel }
 }
 
 export type HistoryChange =
@@ -93,7 +78,7 @@ export function fixedFrame(address: LiveEditorAddress): boolean {
 
 function flavorOfLanguage(registry: LanguageRegistry, language: string, library: string | null): LiveFlavor | undefined {
   return registry.flavors.find((flavor) => {
-    return flavor.languageId === language && libraryOf(flavor.id) === (library ?? undefined)
+    return flavor.languageId === language && libraryOf(flavor) === library
   })
 }
 

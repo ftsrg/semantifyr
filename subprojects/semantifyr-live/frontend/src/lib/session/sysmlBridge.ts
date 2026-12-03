@@ -8,7 +8,6 @@ import {
   caseOutcomeOf,
   discoverVerificationCases,
   VerificationStatus,
-  type FlavorInfo,
   type Location,
   type Range,
   type VerificationCaseResult,
@@ -16,6 +15,7 @@ import {
   type WitnessValidationResult,
 } from '@semantifyr/editor-common'
 
+import type { FlavorInfo } from '../api/types'
 import { SemantifyrLiveMethods, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../api/lspExtensions'
 import type { CancellationToken, LspClient } from '../verification/runs'
 import type { ProblemEntry } from './problems'
@@ -35,6 +35,7 @@ export const SYSML_FLAVOR_INFO: FlavorInfo = {
   displayName: 'SysML v2',
   description: 'OMG\'s Systems Modeling Language',
   languageId: 'sysml',
+  library: 'sysml',
   fileName: 'snippet.sysml',
   verificationCommand: VERIFY_COMMAND,
   discoveryCommand: DISCOVER_COMMAND,
@@ -309,8 +310,6 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
         return executeWorkspaceCommand(params as { command: string; arguments?: unknown[] }, token)
       case SemantifyrLiveMethods.READ_DOCUMENT:
         return readDocument(params as ReadDocumentParams)
-      case SemantifyrLiveMethods.LIST_VERIFICATIONS:
-        return translateActive((await oxstsClient().sendRequest(method, params)) as VerificationsChangedParams | null)
       default:
         return oxstsClient().sendRequest(method, params)
     }
