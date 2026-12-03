@@ -70,6 +70,11 @@ class CapturedToolOutput(
         return exitCode
     }
 
+    fun lines(name: String): Sequence<String> {
+        val text = readResource(name) ?: error("No captured $name for $case")
+        return text.lineSequence()
+    }
+
     private fun readResource(name: String): String? {
         return javaClass.getResource("/$resourceDirectory/$name")?.readText()
     }

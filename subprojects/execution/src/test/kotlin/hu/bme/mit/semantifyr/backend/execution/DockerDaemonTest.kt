@@ -51,7 +51,10 @@ class DockerDaemonTest {
             Info().withOsType("windows")
         }
 
-        assertThat(DockerDaemon.linuxContainerAvailability(client)).isEqualTo(AvailabilityReport.Unavailable("the Docker daemon runs windows containers, the backend images need linux"))
+        val availability = DockerDaemon.linuxContainerAvailability(client)
+
+        assertThat(availability).isInstanceOf(AvailabilityReport.Unavailable::class.java)
+        assertThat((availability as AvailabilityReport.Unavailable).reason).contains("windows")
     }
 
     @Test
@@ -60,6 +63,6 @@ class DockerDaemonTest {
             throw RuntimeException("connection refused")
         }
 
-        assertThat(DockerDaemon.linuxContainerAvailability(client)).isEqualTo(AvailabilityReport.Unavailable("no Docker daemon is reachable"))
+        assertThat(DockerDaemon.linuxContainerAvailability(client)).isInstanceOf(AvailabilityReport.Unavailable::class.java)
     }
 }

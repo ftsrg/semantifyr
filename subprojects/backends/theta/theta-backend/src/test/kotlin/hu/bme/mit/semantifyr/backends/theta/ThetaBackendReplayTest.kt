@@ -11,12 +11,14 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.enumeration
 import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
+import hu.bme.mit.semantifyr.backends.theta.trace.ThetaLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
@@ -158,7 +160,9 @@ class ThetaBackendReplayTest {
         val result = verify("BoundedInitialViolation", initialViolation, TransitionCallTraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        assertThat(result.message).endsWith(": IllegalArgumentException occurred, message: Infeasible trace.")
+        val failure = ThetaLogVerdictParser().failure(CapturedToolOutput("theta", "BoundedInitialViolation").lines("theta.out"))
+        assertThat(failure).isNotNull()
+        assertThat(result.message).contains(failure)
     }
 
     @Test
