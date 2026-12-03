@@ -69,13 +69,11 @@ internal object DockerContainerTracker {
                     client.stopContainerCmd(id).exec()
                 } catch (throwable: Throwable) {
                     logger.warn(throwable) { "Error stopping container." }
-                    // Container may have already exited.
                 }
                 try {
                     client.removeContainerCmd(id).withForce(true).exec()
                 } catch (throwable: Throwable) {
                     logger.warn(throwable) { "Error removing container." }
-                    // Best-effort.
                 }
             }
         }

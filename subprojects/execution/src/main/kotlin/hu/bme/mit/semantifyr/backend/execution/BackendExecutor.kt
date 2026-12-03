@@ -10,7 +10,6 @@ interface BackendExecutor {
 
     fun availability(): AvailabilityReport
     fun prepare() {
-        // no-op
     }
 
 }
