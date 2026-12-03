@@ -167,7 +167,10 @@ class NuxmvVerificationContext @AssistedInject constructor(
             return null
         }
         val message = "nuXmv exited with code ${result.exitCode}"
-        error(if (failure == null) message else "$message: $failure")
+        if (failure == null) {
+            error(message)
+        }
+        error("$message: $failure")
     }
 
     private fun checkRejection() {

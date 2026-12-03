@@ -121,8 +121,10 @@ class UppaalVerificationContext @AssistedInject constructor(
 
     override suspend fun run(artifacts: UppaalArtifacts): UppaalVerdict? {
         val workingDir = artifactManager.modelFile.parentFile
-        val params = config.parameters.takeIf { it.isNotBlank() }?.split(" ") ?: emptyList()
-        val command = params + symbolicTraceFlag() + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
+        val arguments = config.parameters.takeIf {
+            it.isNotBlank()
+        }?.split(" ") ?: emptyList()
+        val command = arguments + symbolicTraceFlag() + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
 
         val spec = UppaalExecutionSpecification(
             workingDirectory = workingDir,
@@ -159,7 +161,10 @@ class UppaalVerificationContext @AssistedInject constructor(
             return null
         }
         val message = "verifyta exited with code ${result.exitCode}"
-        error(if (failure == null) message else "$message: $failure")
+        if (failure == null) {
+            error(message)
+        }
+        error("$message: $failure")
     }
 
     // Uppaal's concrete trace rounds its delays and fails on long runs of small ones
