@@ -30,9 +30,12 @@ export interface LiveFlavor extends FlavorInfo {
   examples: LiveExample[];
 }
 
-function importedText(files: Record<string, unknown>, path: string): string | null {
-  const text = files[path];
-  return typeof text === 'string' ? text : null;
+function importedText(path: string): string {
+  const text = importedExamples[path];
+  if (typeof text !== 'string') {
+    throw new Error(`the served example ${path} was not imported`);
+  }
+  return text;
 }
 
 function isExampleLanguage(languageId: string): languageId is ExampleLanguage {
@@ -40,9 +43,8 @@ function isExampleLanguage(languageId: string): languageId is ExampleLanguage {
 }
 
 function sourceExamples(language: ExampleLanguage): LiveExample[] {
-  return servedExamples[language].flatMap((served) => {
-    const code = importedText(importedExamples, `/build/imported/snippets/${language}/${served.file}`);
-    return code === null ? [] : [{ id: served.id, label: served.label, description: served.description ?? null, code, served }];
+  return servedExamples[language].map((served) => {
+    return { id: served.id, label: served.label, description: served.description ?? null, code: importedText(`/build/imported/snippets/${language}/${served.file}`), served };
   });
 }
 
@@ -50,10 +52,10 @@ function sourceExamples(language: ExampleLanguage): LiveExample[] {
 function compiledExamples(language: ExampleLanguage): LiveExample[] {
   return servedExamples[language].filter((served) => {
     return served.hidden !== true;
-  }).flatMap((served) => {
+  }).map((served) => {
     const name = served.file;
-    const code = importedText(importedExamples, `/build/imported/snippets/${language}/${name.slice(0, name.lastIndexOf('.'))}${OXSTS_EXTENSION}`);
-    return code === null ? [] : [{ id: served.id, label: compiledLabel(served.label, presentationOf(language).name), description: compiledDescription(presentationOf(language).name), code, served }];
+    const code = importedText(`/build/imported/snippets/${language}/${name.slice(0, name.lastIndexOf('.'))}${OXSTS_EXTENSION}`);
+    return { id: served.id, label: compiledLabel(served.label, presentationOf(language).name), description: compiledDescription(presentationOf(language).name), code, served };
   });
 }
 
@@ -97,12 +99,6 @@ export function liveFlavors(served: readonly FlavorInfo[]): [LiveFlavor, ...Live
     return [sysml];
   }
   return [first, ...rest, sysml];
-}
-
-export function findFlavor(flavors: readonly LiveFlavor[], id: string | null | undefined): LiveFlavor | undefined {
-  return flavors.find((flavor) => {
-    return flavor.id === id;
-  });
 }
 
 export function findExample(flavor: Pick<LiveFlavor, 'examples'>, id: string | null | undefined): LiveExample | undefined {
