@@ -204,6 +204,18 @@ describe('reconnectController', () => {
     await vi.advanceTimersByTimeAsync(BACKOFF[0])
     expect(harness.statuses.at(-1)?.status).toBe('connected')
   })
+
+  it('retries a server restart under a reason of its own, not as a lost connection', () => {
+    const reasonAfter = (code: number): string | undefined => {
+      const harness = createHarness()
+      harness.close.value = { code, reason: '' }
+      harness.controller.schedule()
+      expect(harness.statuses[0]).toMatchObject({ status: 'reconnecting', info: { refused: false } })
+      return harness.statuses[0]?.info?.reason
+    }
+
+    expect(reasonAfter(CloseCode.ServerRestarting)).not.toBe(reasonAfter(1006))
+  })
 })
 
 describe('observeSocketClose', () => {
