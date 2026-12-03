@@ -7,7 +7,7 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf } from '../testBrowser'
+import { editorKeysOf } from '../__browser__/testBrowser'
 import { clickToken, LIVE_URL, SLOW, test, verifyAll } from './browser'
 
 function results(page: Page) {

@@ -7,7 +7,7 @@
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
 import { expect, test as base } from 'vitest'
 
-import { launchTestBrowser } from '../testBrowser'
+import { launchTestBrowser } from '../__browser__/testBrowser'
 import { keepEvidence, recordEvidence } from '../__ui__/evidence'
 
 const url = process.env.SEMANTIFYR_LIVE_URL
