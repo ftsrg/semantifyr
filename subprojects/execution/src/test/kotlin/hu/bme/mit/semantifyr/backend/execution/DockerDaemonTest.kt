@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.backend.execution
 
 import com.github.dockerjava.api.DockerClient
 import com.github.dockerjava.api.command.InfoCmd
+import com.github.dockerjava.api.exception.DockerClientException
 import com.github.dockerjava.api.model.Info
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -64,5 +65,19 @@ class DockerDaemonTest {
         }
 
         assertThat(DockerDaemon.linuxContainerAvailability(client)).isInstanceOf(AvailabilityReport.Unavailable::class.java)
+    }
+
+    @Test
+    fun `a Docker configuration the client cannot be built from is unavailable`() {
+        val daemon = DockerDaemon(
+            clientFactory = {
+                throw DockerClientException("malformed")
+            },
+            availabilityProbe = {
+                error("probed without a client")
+            },
+        )
+
+        assertThat(daemon.availability).isInstanceOf(AvailabilityReport.Unavailable::class.java)
     }
 }

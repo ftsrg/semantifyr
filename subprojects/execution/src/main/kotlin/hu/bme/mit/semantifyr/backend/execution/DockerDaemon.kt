@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backend.execution
 
 import com.github.dockerjava.api.DockerClient
+import com.github.dockerjava.api.exception.DockerClientException
 import com.github.dockerjava.core.DefaultDockerClientConfig
 import com.github.dockerjava.core.DockerClientImpl
 import com.github.dockerjava.httpclient5.ApacheDockerHttpClient
@@ -24,7 +25,19 @@ class DockerDaemon(
     }
 
     val availability: AvailabilityReport by lazy {
-        availabilityProbe(client)
+        val constructed = try {
+            client
+        } catch (exception: DockerClientException) {
+            return@lazy invalidConfiguration(exception)
+        } catch (exception: IllegalArgumentException) {
+            return@lazy invalidConfiguration(exception)
+        }
+        availabilityProbe(constructed)
+    }
+
+    private fun invalidConfiguration(exception: RuntimeException): AvailabilityReport {
+        logger.debug(exception) { "Docker client cannot be constructed." }
+        return AvailabilityReport.Unavailable("the Docker configuration is invalid: ${exception.message}")
     }
 
     companion object {
