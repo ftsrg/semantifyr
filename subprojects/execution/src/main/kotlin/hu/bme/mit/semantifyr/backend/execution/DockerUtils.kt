@@ -62,7 +62,7 @@ class StreamLoggerCallback(
         when (item.streamType) {
             StreamType.STDOUT -> logStream.write(item.payload)
             StreamType.STDERR -> errorStream.write(item.payload)
-            else -> { /* ignore raw/stdin frames */ }
+            else -> {}
         }
     }
 

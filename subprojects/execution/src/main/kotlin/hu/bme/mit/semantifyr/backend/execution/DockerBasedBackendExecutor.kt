@@ -118,7 +118,7 @@ abstract class DockerBasedBackendExecutor(
     }
 
     private fun splitImageReference(reference: String): ImageReference {
-        if (reference.contains('@')) { // digest
+        if (reference.contains('@')) {
             return ImageReference(reference, "latest")
         }
         val colonIndex = reference.lastIndexOf(':')
