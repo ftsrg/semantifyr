@@ -302,8 +302,3 @@ export interface ServerSettings {
         level?: string | undefined;
     };
 }
-
-export interface SettingsOptions {
-    optimizationLevels: string[];
-    artifactPresets: string[];
-}

@@ -78,16 +78,6 @@
         "command": "semantifyr.witness.validate",
         "title": "Validate Witness",
         "category": "Semantifyr"
-      },
-      {
-        "command": "semantifyr.optimization.selectLevel",
-        "title": "Select Optimization Level",
-        "category": "Semantifyr"
-      },
-      {
-        "command": "semantifyr.artifacts.selectPreset",
-        "title": "Select Artifact Preset",
-        "category": "Semantifyr"
       }
     ],
     "menus": {
@@ -267,12 +257,12 @@
         "semantifyr.artifacts.preset": {
           "type": "string",
           "default": "all",
-          "markdownDescription": "Which artifacts are written: `none`, `all` (the models, the witness, the trace, the mapping and the report), or `debug`, which also writes the model after every compiler pass and is slow. **Semantifyr: Select Artifact Preset** picks one the language server offers."
+          "markdownDescription": "Which artifacts are written: `none`, `all` (the models, the witness, the trace, the mapping and the report), or `debug`, which also writes the model after every compiler pass and is slow."
         },
         "semantifyr.optimization.level": {
           "type": "string",
           "default": "all",
-          "markdownDescription": "Compiler optimization preset. `none` turns off the optional passes, while the simplification after each inline expansion and the normalization of the property still run; `all` enables the default bundle. **Semantifyr: Select Optimization Level** picks one the language server offers."
+          "markdownDescription": "Compiler optimization preset. `none` turns off the optional passes, while the simplification after each inline expansion and the normalization of the property still run; `all` enables the default bundle."
         }
       }
     }

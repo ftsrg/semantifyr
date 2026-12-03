@@ -13,7 +13,6 @@ import hu.bme.mit.semantifyr.lang.ide.server.concurrent.WorkManager;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.SettingsOptions;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.eclipse.emf.common.util.URI;
@@ -36,7 +35,6 @@ import org.eclipse.lsp4j.TypeHierarchyPrepareParams;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
 import org.eclipse.lsp4j.WorkDoneProgressCancelParams;
-import org.eclipse.lsp4j.jsonrpc.services.JsonRequest;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.Document;
 import org.eclipse.xtext.ide.server.LanguageServerImpl;
@@ -198,11 +196,6 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
             }
             return request.apply(service, document, resource, cancelIndicator);
         });
-    }
-
-    @JsonRequest("semantifyr/settings/options")
-    public CompletableFuture<SettingsOptions> settingsOptions() {
-        return CompletableFuture.completedFuture(serverSettings.options());
     }
 
     @Override

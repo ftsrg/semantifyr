@@ -23,7 +23,6 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsPreset;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.OptimizationLevel;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.SettingsOptions;
 import hu.bme.mit.semantifyr.portfolios.Portfolios;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
@@ -32,7 +31,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -248,10 +246,6 @@ public class ServerSettings {
         } catch (IOException e) {
             LOGGER.warn("Failed to delete the temporary artifact directory {}", directory, e);
         }
-    }
-
-    public SettingsOptions options() {
-        return new SettingsOptions(List.of(OptimizationLevel.values()), List.of(ArtifactsPreset.values()));
     }
 
     public OptimizationConfig resolveOptimizationConfig() {

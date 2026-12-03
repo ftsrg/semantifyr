@@ -19,8 +19,6 @@ import com.google.gson.JsonParser;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
-import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
-import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager;
@@ -28,7 +26,6 @@ import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
 import java.time.Duration;
-import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -131,30 +128,6 @@ class ExtendedLanguageServerTest {
         server.didChangeConfiguration(new DidChangeConfigurationParams(timeoutSettings()));
 
         assertThat(injector.getInstance(ServerSettings.class).resolveTimeout()).isEqualTo(Duration.ofSeconds(42));
-    }
-
-    @Test
-    void everyOfferedOptionIsASettingOfItsOwn() throws Exception {
-        var options = CommandGson.INSTANCE
-                .toJsonTree(server.settingsOptions().get(10, TimeUnit.SECONDS))
-                .getAsJsonObject();
-        var settings = injector.getInstance(ServerSettings.class);
-        var optimizationLevels = options.getAsJsonArray("optimizationLevels");
-        var artifactPresets = options.getAsJsonArray("artifactPresets");
-        var optimizationConfigs = new HashSet<OptimizationConfig>();
-        var artifactConfigs = new HashSet<ArtifactConfig>();
-
-        for (var level : optimizationLevels) {
-            settings.apply(JsonParser.parseString("{\"optimization\": {\"level\": " + level + "}}"));
-            optimizationConfigs.add(settings.resolveOptimizationConfig());
-        }
-        for (var preset : artifactPresets) {
-            settings.apply(JsonParser.parseString("{\"artifacts\": {\"preset\": " + preset + "}}"));
-            artifactConfigs.add(settings.resolveArtifactConfig());
-        }
-
-        assertThat(optimizationConfigs).hasSize(optimizationLevels.size());
-        assertThat(artifactConfigs).hasSize(artifactPresets.size());
     }
 
     @Test

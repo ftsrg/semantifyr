@@ -335,7 +335,6 @@ export const window = {
     showInformationMessage: vi.fn(async (_message: string) => undefined),
     showErrorMessage: vi.fn(async (_message: string) => undefined),
     showWarningMessage: vi.fn(async (_message: string) => undefined),
-    showQuickPick: vi.fn(async (_items: readonly string[], _options?: unknown): Promise<string | undefined> => undefined),
     progressTokens: [] as CancellationTokenSource[],
     withProgress: vi.fn(async <T>(_options: unknown, task: (progress: { report(value: unknown): void }, token: unknown) => Promise<T>) => {
         const source = new CancellationTokenSource();
@@ -369,9 +368,6 @@ export const workspace = {
             const name = `${section}.${key}`;
             return state.configuration.has(name) ? state.configuration.get(name) : contributedDefault(name);
         },
-        update: vi.fn(async (key: string, value: unknown) => {
-            state.configuration.set(`${section}.${key}`, value);
-        }),
     })),
     onDidChangeConfiguration: state.configurationChanged.event,
     onDidChangeWorkspaceFolders: state.workspaceFoldersChanged.event,
