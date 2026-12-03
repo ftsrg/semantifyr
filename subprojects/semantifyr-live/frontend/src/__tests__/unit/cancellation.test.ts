@@ -16,11 +16,6 @@ import { wrapClientWithMetrics } from '../../lib/session/lspMetrics';
 import { sampleCase } from '../fixtures/cases';
 
 describe('LSP cancellation plumbing', () => {
-  it('createCancellationTokenSource produces a token that vscode-jsonrpc recognises', () => {
-    const source = createCancellationTokenSource();
-    expect(VscodeCancellationToken.is(source.token)).toBe(true);
-  });
-
   it('runAllVerifications passes a recognizable token as the third argument to sendRequest', async () => {
     const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
     const client: LspClient = {
