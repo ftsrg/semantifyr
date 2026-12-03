@@ -12,7 +12,7 @@ import step1 from '@lesson-stages/semantic-libraries-step1';
 import step2 from '@lesson-stages/semantic-libraries-step2';
 import step3 from '@lesson-stages/semantic-libraries-step3';
 import step4 from '@lesson-stages/semantic-libraries-step4';
-import final from '@lesson-stages/semantic-libraries';
+import final from '@oxsts-example-models/semantic-libraries';
 
 # Semantic Libraries
 

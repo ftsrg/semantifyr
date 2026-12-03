@@ -13,7 +13,7 @@ import step2 from '@lesson-stages/modeling-and-verification-step2';
 import step3 from '@lesson-stages/modeling-and-verification-step3';
 import step4 from '@lesson-stages/modeling-and-verification-step4';
 import step5 from '@lesson-stages/modeling-and-verification-step5';
-import final from '@lesson-stages/modeling-and-verification';
+import final from '@oxsts-example-models/modeling-and-verification';
 
 # Modeling and Verification
 

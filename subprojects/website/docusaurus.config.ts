@@ -31,8 +31,11 @@ const liveBackendUrl = process.env.SEMANTIFYR_LIVE_URL ?? 'https://live.semantif
 
 const REPOSITORY = path.resolve(__dirname, '../..');
 
-// no registry serves the lessons' stages, so live opens them by their text
-const LESSON_STAGES = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases['@oxsts-lesson-stages']));
+// the pages link the lessons' stages and final states by their text
+const PAGE_MODEL_FOLDERS: Readonly<Record<string, keyof typeof sourceAliases>> = {
+  'lesson-stages': '@oxsts-lesson-stages',
+  'oxsts-example-models': '@oxsts-examples',
+};
 
 interface CaseManifest {
   models: {
@@ -46,9 +49,12 @@ interface PageModelSource {
 }
 
 function pageModelSources(): Record<string, PageModelSource> {
-  const manifest = JSON.parse(readFileSync(path.join(REPOSITORY, LESSON_STAGES, 'manifest.json'), 'utf8')) as CaseManifest;
-  return Object.fromEntries(manifest.models.map((model): [string, PageModelSource] => {
-    return [`lesson-stages/${path.basename(model.file, '.semantifyr')}`, { language: 'oxsts', file: `${LESSON_STAGES}/${model.file}` }];
+  return Object.fromEntries(Object.entries(PAGE_MODEL_FOLDERS).flatMap(([prefix, alias]) => {
+    const folder = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases[alias]));
+    const manifest = JSON.parse(readFileSync(path.join(REPOSITORY, folder, 'manifest.json'), 'utf8')) as CaseManifest;
+    return manifest.models.map((model): [string, PageModelSource] => {
+      return [`${prefix}/${path.basename(model.file, '.semantifyr')}`, { language: 'oxsts', file: `${folder}/${model.file}` }];
+    });
   }));
 }
 
@@ -69,7 +75,13 @@ function pageModelsPlugin(): Plugin {
       }
     },
     configureWebpack() {
-      return { resolve: { alias: { '@lesson-stages': `${directory}lesson-stages` } } };
+      return {
+        resolve: {
+          alias: Object.fromEntries(Object.keys(PAGE_MODEL_FOLDERS).map((prefix) => {
+            return [`@${prefix}`, `${directory}${prefix}`];
+          })),
+        },
+      };
     },
   };
 }
