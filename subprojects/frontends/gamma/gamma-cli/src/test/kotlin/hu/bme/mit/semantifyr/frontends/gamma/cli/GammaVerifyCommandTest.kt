@@ -50,8 +50,12 @@ class GammaVerifyCommandTest {
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
         val result = runGammaCli(
-            "verify", "--json", "-d", artifacts.toString(),
-            "--case-name", SMOKE_CASE,
+            "verify",
+            "--json",
+            "-d",
+            artifacts.toString(),
+            "--case-name",
+            SMOKE_CASE,
             smokeModel.toString(),
             portfolio = portfolio,
         )
@@ -113,8 +117,11 @@ class GammaVerifyCommandTest {
 
         val withoutWorkspace = runGammaCli("verify", "-d", artifacts.toString(), model.toString(), portfolio = portfolio)
         val withWorkspace = runGammaCli(
-            "verify", "-d", artifacts.toString(),
-            "--workspace", workspace.toString(),
+            "verify",
+            "-d",
+            artifacts.toString(),
+            "--workspace",
+            workspace.toString(),
             model.toString(),
             portfolio = portfolio,
         )
