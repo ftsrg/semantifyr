@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.BackendMetrics
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
@@ -54,7 +55,7 @@ class PassingBackend<T : BackendConfig>(
 ) : VerificationBackend<T>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -73,7 +74,7 @@ class FailingBackend<T : BackendConfig>(
 ) : VerificationBackend<T>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -92,7 +93,7 @@ class NotSupportedBackend<T : BackendConfig>(
 ) : VerificationBackend<T>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -117,7 +118,7 @@ class SlowBackend<T : BackendConfig>(
 ) : VerificationBackend<T>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     val invocations = AtomicInteger(0)
@@ -159,7 +160,7 @@ class ScriptedBackend<T : BackendConfig>(
 ) : VerificationBackend<T>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     val starts = mutableListOf<ScriptedStart>()

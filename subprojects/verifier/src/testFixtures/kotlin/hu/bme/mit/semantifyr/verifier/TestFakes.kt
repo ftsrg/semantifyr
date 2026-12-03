@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
@@ -115,7 +116,7 @@ class FakeBackend(
 ) : VerificationBackend<FakeConfig>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
     override val executorKey = FakeExecutorKey
 

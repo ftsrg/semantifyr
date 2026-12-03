@@ -36,7 +36,7 @@ class UppaalModelTransformer @Inject constructor(
         return UppaalArtifacts(modelXml, query, context.clockEdges.toMap())
     }
 
-    internal fun buildNta(inlinedOxsts: InlinedOxsts, context: UppaalEmissionContext = UppaalEmissionContext()): UppaalNta {
+    internal fun buildNta(inlinedOxsts: InlinedOxsts, context: UppaalEmissionContext): UppaalNta {
         val locals = collectLocalVariables(inlinedOxsts)
         val allVariables = inlinedOxsts.variables + locals
         val enums = usedEnums(inlinedOxsts)

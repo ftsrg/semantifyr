@@ -5,7 +5,7 @@
  */
 
 plugins {
-    id("hu.bme.mit.semantifyr.suites")
+    id("hu.bme.mit.semantifyr.jvm")
     kotlin("jvm")
     kotlin("plugin.serialization")
 }
@@ -19,8 +19,8 @@ dependencies {
     api(project(":nuxmv-backend"))
     api(project(":spin-backend"))
 
+    testImplementation(testFixtures(project(":backend")))
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
-
 }

@@ -10,6 +10,7 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
@@ -54,7 +55,7 @@ private class RecordingBackend(
 ) : VerificationBackend<FakeConfig>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
     override val id = "fake"
 
@@ -97,7 +98,7 @@ private class StagedPortfolio(
 
     override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
         val anyAvailable = stages.tasks.any {
-            it.leg.isAvailable(environment)
+            environment.availability(it.leg.backend.executorKey).isUsable
         }
         return if (anyAvailable) {
             AvailabilityReport.Available

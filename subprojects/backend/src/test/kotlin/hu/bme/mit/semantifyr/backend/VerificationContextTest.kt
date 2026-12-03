@@ -278,7 +278,7 @@ class VerificationContextTest {
                     tracer to transitionCallTrace(emptyList()),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
@@ -311,7 +311,7 @@ class VerificationContextTest {
                     tracer to transitionCallTrace(emptyList()),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
@@ -349,7 +349,7 @@ class VerificationContextTest {
                     ),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
