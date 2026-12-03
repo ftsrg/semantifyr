@@ -10,7 +10,6 @@ import type { LiveFlavor } from '../../examples'
 import type { ModelDocuments } from '../session/modelDocuments'
 import { createDemandStore, type Store } from '../stores/store'
 import { OXSTS_EXTENSION } from '../workspace/files'
-import { libraryDocumentsStore } from './libraries'
 import { initializationStepsOf } from './presentation'
 import { createServedRuntime, type ServedRuntime } from './servedRuntime'
 import type { DerivedDocument, LanguageUnit } from './types'
@@ -27,7 +26,6 @@ function compiledOxsts(documentUri: string, text: string | null, message: string
   return { id: 'oxsts', label: 'Semantifyr model', uri: documentUri.replace(/\.[^./]*$/, OXSTS_EXTENSION), languageId: 'oxsts', text, message }
 }
 
-// The OXSTS the server compiles the model to, asked for after each edit while anyone shows it
 function compiledDocument(command: string, documentUri: string, modelDocuments: ModelDocuments): CompiledDocument {
   let runtime: ServedRuntime | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -96,7 +94,6 @@ function compiledDocument(command: string, documentUri: string, modelDocuments: 
   }
 }
 
-// A language whose server is the backend: everything it needs is in the flavor records
 export function createServedLanguage(id: string, flavors: readonly LiveFlavor[]): LanguageUnit {
   return {
     id,
@@ -114,7 +111,6 @@ export function createServedLanguage(id: string, flavors: readonly LiveFlavor[])
         clientLanguageId: flavor.languageId,
         colorMode: context.colorMode,
         steps: initializationStepsOf(id, context.backendUrl),
-        libraryDocuments: libraryDocumentsStore(flavor.id, context.backendUrl),
         // a model of another language than OXSTS has an OXSTS the session is given to navigate in
         ...(compiled ? { readOnlyAddresses: { servesOxsts: true } } : {}),
         ...(compiled ? { modelOxsts: compiled.store } : {}),

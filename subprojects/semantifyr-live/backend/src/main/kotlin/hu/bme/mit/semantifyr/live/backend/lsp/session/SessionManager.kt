@@ -241,6 +241,7 @@ class SessionManager @Inject constructor(
     }
 
     private fun loadLibraryFiles(sessionContext: SessionContext, sessionDocumentManager: SessionDocumentManager) {
+        sessionDocumentManager.loadBuiltinLibrary()
         val layout = sessionContext.flavor.workspaceLayout as? WorkspaceLayout.WithLibrary ?: return
         val libraryDir = sessionContext.workingDirectoryPath.resolve(layout.workspaceTargetName)
         sessionDocumentManager.loadLibraryDirectory(libraryDir)

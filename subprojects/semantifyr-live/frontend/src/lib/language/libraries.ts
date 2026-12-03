@@ -4,122 +4,46 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { normalizeBaseUrl } from '@semantifyr/editor-common'
-
-import type { LibrariesResponse } from '../api/types'
-import { SYSML_FLAVOR_ID, SYSML_OXSTS_FLAVOR_ID } from '../session/sysmlBridge'
-import { createStore, type ReadableStore } from '../stores/store'
-import type { LibraryDocument, LibraryKind } from './types'
-
-const BUILTIN_PREFIX = 'file:///workspace/.semantifyr/builtin/'
-const SEMANTIC_PREFIX = 'file:///workspace/Library/'
+import type { LibraryDocuments } from '../api/lspExtensions'
+import { fileUriOfLibrary, libraryUriOf } from '../session/readOnlyDocuments'
+import type { LibraryDocument } from './types'
 
 // The SysML standard library is the worker's, served beside it; the page reads it by this prefix
 export const SYSML_LIBRARY_PREFIX = 'file:///sysml-library/'
 
-// the file each library is known by while the server's listing is not there
-const ENTRY_FILES: Readonly<Record<string, readonly { kind: LibraryKind, file: string }[]>> = {
-  'oxsts': [
-    { kind: 'library', file: 'standard.semantifyr' },
-  ],
-  'oxsts-with-gamma-library': [
-    { kind: 'library', file: 'standard.semantifyr' },
-    { kind: 'semantic-library', file: 'Statecharts.semantifyr' },
-  ],
-  'oxsts-with-sysml-library': [
-    { kind: 'library', file: 'standard.semantifyr' },
-    { kind: 'semantic-library', file: 'States.semantifyr' },
-  ],
-  'gamma': [
-    { kind: 'library', file: 'standard.semantifyr' },
-    { kind: 'semantic-library', file: 'Statecharts.semantifyr' },
-  ],
-  'sysml': [
-    { kind: 'standard-library', file: 'Kernel Libraries/Kernel Data Type Library/ScalarValues.kerml' },
-    { kind: 'library', file: 'standard.semantifyr' },
-    { kind: 'semantic-library', file: 'States.semantifyr' },
-  ],
-}
-
-// the kernel first, then the systems library, then the domain libraries and the rest
 const STANDARD_LIBRARY_ORDER = [
   'Kernel Libraries/',
   'Systems Library/',
   'Domain Libraries/',
 ]
 
-function standardRankOf(file: string): number {
+function standardRankOf(uri: string): number {
+  const file = decodeURIComponent(uri.slice(SYSML_LIBRARY_PREFIX.length))
   const rank = STANDARD_LIBRARY_ORDER.findIndex((prefix) => {
     return file.startsWith(prefix)
   })
   return rank === -1 ? STANDARD_LIBRARY_ORDER.length : rank
 }
 
-function documentOf(kind: LibraryKind, file: string): LibraryDocument {
-  switch (kind) {
-    case 'library':
-      return { kind, uri: `${BUILTIN_PREFIX}${file}`, languageId: 'oxsts' }
-    case 'semantic-library':
-      return { kind, uri: `${SEMANTIC_PREFIX}${file}`, languageId: 'oxsts' }
-    case 'standard-library':
-      return { kind, uri: `${SYSML_LIBRARY_PREFIX}${encodeURI(file)}`, languageId: 'sysml' }
-  }
-}
-
-// every file of every library a session of the flavor has, the standard library first for SysML
-export function libraryDocumentsOf(flavorId: string, listing: LibrariesResponse | null): readonly LibraryDocument[] {
-  if (!listing) {
-    return (ENTRY_FILES[flavorId] ?? []).map(({ kind, file }) => {
-      return documentOf(kind, file)
+export function libraryDocumentsOf(listed: LibraryDocuments, standardWorkerUris: readonly string[]): readonly LibraryDocument[] {
+  const standard = standardWorkerUris
+    .map((uri) => {
+      return fileUriOfLibrary(libraryUriOf(uri))
     })
-  }
-  const semantic = listing.semantic[flavorId === SYSML_FLAVOR_ID ? SYSML_OXSTS_FLAVOR_ID : flavorId] ?? []
-  const standard = flavorId === SYSML_FLAVOR_ID
-    ? [...listing.sysml].sort((first, second) => {
-      return standardRankOf(first) - standardRankOf(second)
+    .sort((first, second) => {
+      return standardRankOf(first) - standardRankOf(second) || first.localeCompare(second)
     })
-    : []
   return [
-    ...standard.map((file) => {
-      return documentOf('standard-library', file)
+    ...standard.map((uri): LibraryDocument => {
+      return { kind: 'standard-library', uri, languageId: 'sysml' }
     }),
-    ...listing.builtin.map((file) => {
-      return documentOf('library', file)
+    ...listed.builtin.map((uri): LibraryDocument => {
+      return { kind: 'library', uri, languageId: 'oxsts' }
     }),
-    ...semantic.map((file) => {
-      return documentOf('semantic-library', file)
+    ...listed.semantic.map((uri): LibraryDocument => {
+      return { kind: 'semantic-library', uri, languageId: 'oxsts' }
     }),
   ]
-}
-
-let listing: Promise<LibrariesResponse | null> | null = null
-
-// the server lists the files of its libraries once per visit; without an answer each library is known by its entry file
-function listLibraries(backendUrl: string): Promise<LibrariesResponse | null> {
-  listing ??= fetch(`${normalizeBaseUrl(backendUrl).http}/api/libraries`)
-    .then(async (response) => {
-      return response.ok ? await response.json() as LibrariesResponse : null
-    })
-    .catch(() => {
-      return null
-    })
-    .then((result) => {
-      if (result === null) {
-        listing = null
-      }
-      return result
-    })
-  return listing
-}
-
-export function libraryDocumentsStore(flavorId: string, backendUrl: string): ReadableStore<readonly LibraryDocument[]> {
-  const documents = createStore(libraryDocumentsOf(flavorId, null))
-  void listLibraries(backendUrl).then((result) => {
-    if (result) {
-      documents.set(libraryDocumentsOf(flavorId, result))
-    }
-  })
-  return documents
 }
 
 export async function readSysmlLibrary(uri: string, origin: string): Promise<string | null> {

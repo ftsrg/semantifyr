@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.live.backend.ServerConfig
 import hu.bme.mit.semantifyr.live.backend.SessionManagerConfig
 import hu.bme.mit.semantifyr.live.backend.data.AdminStatusResponse
 import hu.bme.mit.semantifyr.live.backend.data.SessionInfo
+import hu.bme.mit.semantifyr.live.backend.lsp.service.LibraryDocuments
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SemantifyrLiveMethods
 import hu.bme.mit.semantifyr.live.backend.server.ProxyUserResolver
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
@@ -204,6 +205,21 @@ class WebSocketSessionTest {
             val info = awaitResponseFor(id = 2).resultAs(SessionInfo::class.java)
             assertThat(info.flavorId).isEqualTo("oxsts")
             assertThat(info.workingDirectory).contains(temporaryDirectory.toString())
+        }
+    }
+
+    @Test
+    fun `the session lists its builtin library before any model links to it`(@TempDir temporaryDirectory: Path) = testApplication {
+        installSemantifyrApp(webSockets = true) {
+            installSemantifyrLiveBackend(testInjector(config(temporaryDirectory)))
+        }
+        jsonClient(webSockets = true).webSocket("/ws/lsp/oxsts") {
+            send(Frame.Text(LspWire.initializeRequest()))
+            awaitResponseFor(id = 1)
+            send(Frame.Text(LspWire.request(id = 2, method = SemantifyrLiveMethods.LIBRARY_DOCUMENTS)))
+            val documents = awaitResponseFor(id = 2).resultAs(LibraryDocuments::class.java)
+            assertThat(documents.builtin).contains("file:///workspace/.semantifyr/builtin/standard.semantifyr")
+            assertThat(documents.semantic).isEmpty()
         }
     }
 

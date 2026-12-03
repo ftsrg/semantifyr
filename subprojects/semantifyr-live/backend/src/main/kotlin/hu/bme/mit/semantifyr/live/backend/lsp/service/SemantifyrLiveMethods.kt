@@ -14,6 +14,7 @@ import kotlin.time.Duration
 object SemantifyrLiveMethods {
     const val SESSION_INFO = "semantifyr/live/session/info"
     const val READ_DOCUMENT = "semantifyr/live/session/document/read"
+    const val LIBRARY_DOCUMENTS = "semantifyr/live/session/library/documents"
     const val VERIFICATIONS_CHANGED = "semantifyr/live/session/verification/changed"
 }
 
@@ -36,4 +37,9 @@ data class ReadDocumentParams(
 
 data class ReadDocumentResult(
     val text: String?,
+)
+
+data class LibraryDocuments(
+    val builtin: List<String>,
+    val semantic: List<String>,
 )
