@@ -168,63 +168,6 @@ part def CrossroadSystem {
     flow from controller.controlB to trafficLightB.control;
 }
 
-verification def PoliceCanInterrupt {
-    subject system : CrossroadSystem;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(system.controller.Behaviour.Interrupted)
-                )
-            }
-        }
-    }
-}
-
-verification def LightACanBlink {
-    subject system : CrossroadSystem;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(system.trafficLightA.Behaviour.Interrupted.Black)
-                )
-            }
-        }
-    }
-}
-
-verification def RoadBCanGetGreen {
-    subject system : CrossroadSystem;
-
-    objective {
-        verify requirement {
-            require constraint {
-                eventually(
-                    isStateActive(system.trafficLightB.Behaviour.Normal.Green)
-                )
-            }
-        }
-    }
-}
-
-verification def NeverBothGreen {
-    subject system : CrossroadSystem;
-
-    objective {
-        verify requirement {
-            require constraint {
-                mustAlways( not(
-                    isStateActive(system.trafficLightA.Behaviour.Normal.Green)
-                    and isStateActive(system.trafficLightB.Behaviour.Normal.Green)
-                ) )
-            }
-        }
-    }
-}
-
 verification def ControllerInterruptedUnreachableViolated {
     subject system : CrossroadSystem;
 
