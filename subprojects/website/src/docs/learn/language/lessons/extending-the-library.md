@@ -11,7 +11,7 @@ import { NestedStates, TraceTimeline } from '@site/src/components/LessonFigures'
 import variants from '@lesson-stages/semantic-variants-step1';
 import step1 from '@lesson-stages/extending-the-library-step1';
 import step2 from '@lesson-stages/extending-the-library-step2';
-import final from '@lesson-stages/extending-the-library';
+import final from '@oxsts-example-models/extending-the-library';
 import nestedStatesStep1 from '@lesson-stages/extending-the-library-nested-states-step1';
 import nestedStatesStep2 from '@lesson-stages/extending-the-library-nested-states-step2';
 import nestedStates from '@lesson-stages/extending-the-library-nested-states';

@@ -37,16 +37,9 @@ val gammaExamples = fileTree(isolated.rootProject.projectDirectory.dir("subproje
 val sysmlExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")) {
     include("*.sysml")
 }
-val oxstsExamples = files(
-    listOf(
-        "subprojects/website/models/examples",
-        "subprojects/website/models/tutorial",
-    ).map {
-        fileTree(isolated.rootProject.projectDirectory.dir(it)) {
-            include("*.semantifyr")
-        }
-    },
-)
+val oxstsExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")) {
+    include("*.semantifyr")
+}
 
 val compiledExamplesDirectory = layout.buildDirectory.dir("compiled-examples").get()
 

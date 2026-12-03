@@ -16,3 +16,10 @@ declare module '@lesson-stages/*' {
   const stage: PageModel;
   export default stage;
 }
+
+declare module '@oxsts-example-models/*' {
+  import type { PageModel } from '@site/src/components/LiveEmbed';
+
+  const example: PageModel;
+  export default example;
+}
