@@ -20,7 +20,7 @@ import { Icon } from '../../ui/icons'
 import { ValidationMark } from '../../ui/marks'
 import { addressProblemText } from '../desktop/AddressError'
 import { documentLabel, useCurrentDocument, useFlavor, useNow } from '../hooks'
-import { BackToModel, ModelEditor } from '../modelEditor'
+import { ModelEditor } from '../modelEditor'
 import { useShell } from '../shellContext'
 import { EditControl, useTouchInput } from '../touch'
 import type { TraceSlot } from '../traceSlot'
@@ -94,7 +94,6 @@ export function ModelPane({ colorMode, hidden }: { colorMode: ResolvedColorMode,
   return (
     <section className={`pane pane-model${editing ? ' is-editing' : ''}`} data-language={flavor?.languageId} aria-label="Model" hidden={hidden}>
       <ModelBar />
-      <BackToModel />
       <div className="pane-editor">
         <ModelEditor colorMode={colorMode} verdictMarks wrapping />
       </div>
