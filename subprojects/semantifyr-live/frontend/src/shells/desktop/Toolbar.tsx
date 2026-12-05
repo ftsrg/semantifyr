@@ -142,7 +142,8 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
                 return (
                   <Menu.Item
                     key={candidate.id}
-                    className={`menu-item${current ? ' is-current' : ''}`}
+                    className="menu-item"
+                    aria-current={current}
                     onClick={() => {
                       if (!current) {
                         live.selectModel(candidate.id, defaultExampleOf(candidate)?.id ?? '')
@@ -207,7 +208,8 @@ function WaitingExampleMenu(): React.JSX.Element {
               return (
                 <Menu.Item
                   key={example.id}
-                  className={`menu-item${current ? ' is-current' : ''}`}
+                  className="menu-item"
+                  aria-current={current}
                   onClick={() => {
                     openWaitingAddress(live, model.languageId, example.id, model.library ?? undefined)
                   }}
@@ -285,7 +287,8 @@ function ExampleMenu(): React.JSX.Element | null {
               return (
                 <Menu.Item
                   key={example.id}
-                  className={`menu-item${current ? ' is-current' : ''}`}
+                  className="menu-item"
+                  aria-current={current}
                   onClick={() => {
                     live.selectModel(flavor.id, example.id)
                   }}
@@ -302,7 +305,8 @@ function ExampleMenu(): React.JSX.Element | null {
                 <>
                   <Menu.Separator className="menu-divider" />
                   <Menu.Item
-                    className={`menu-item${blank.id === currentId ? ' is-current' : ''}`}
+                    className="menu-item"
+                    aria-current={blank.id === currentId}
                     onClick={() => {
                       live.selectModel(flavor.id, blank.id)
                     }}

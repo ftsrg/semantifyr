@@ -146,7 +146,7 @@ function CaseLine({ row, open, onToggle }: { row: CaseRow, open: boolean, onTogg
     }
     : {}
   return (
-    <div className={`embed-case status-${row.status}${open ? ' is-open' : ''}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} {...interactive}>
+    <div className={`embed-case status-${row.status}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} {...interactive}>
       <VerdictMark status={row.status} label={row.word} />
       <span className="case-name">{breakable(row.name)}</span>
       <span className="embed-case-verdict">

@@ -79,7 +79,7 @@ for (const theme of THEMES) {
       ui.backend.answer('verify', verification.verify)
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
 
-      await shown(page, '.results .initialization-step.is-current', 2)
+      await shown(page, '.results .initialization-step[aria-current="step"]', 2)
       await expectFits(page, theme, DESKTOP)
       await results(page).verifyAll.click()
       await shown(page, '.initialization-pressed')
@@ -200,7 +200,7 @@ for (const theme of THEMES) {
         return new Promise(() => {})
       })
       const finding = await ui.open(LEVEL_CROSSING, { clock: true, colorScheme: theme })
-      await shown(finding, '.results .initialization-step.is-current', 2)
+      await shown(finding, '.results .initialization-step[aria-current="step"]', 2)
 
       await finding.clock.fastForward('00:31')
 
@@ -298,7 +298,7 @@ for (const theme of THEMES) {
       }).toBeGreaterThan(2)
       await page.keyboard.press('ArrowDown')
       await shown(page, '[role=menu] [role=menuitem][data-highlighted]')
-      expect(await page.locator('[role=menu] [role=menuitem]:not(.is-current)').evaluateAll((items: Element[]) => {
+      expect(await page.locator('[role=menu] [role=menuitem]:not([aria-current="true"])').evaluateAll((items: Element[]) => {
         return items.map((item) => {
           return `${item.hasAttribute('data-highlighted')} ${getComputedStyle(item).boxShadow.includes('inset')}`
         })
