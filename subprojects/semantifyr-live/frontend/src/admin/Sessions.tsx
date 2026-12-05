@@ -90,7 +90,7 @@ function SessionRow({ session, flavors, open, confirming, store }: SessionRowPro
   const languageId = session.languageId
   const flavor = flavourRowOf(flavors, session)
   return (
-    <li className={`admin-session${open ? ' is-open' : ''}`}>
+    <li className="admin-session">
       <div className="admin-session-row">
         <button
           type="button"

@@ -162,7 +162,7 @@
 .initialization-step .verdict-mark, .initialization-step .icon { width: 14px; height: 14px; }
 .initialization-step.is-done { color: var(--text-secondary); }
 .initialization-step.is-done .icon { color: var(--text-tertiary); }
-.initialization-step.is-current { color: var(--text-primary); }
+.initialization-step[aria-current="step"] { color: var(--text-primary); }
 .initialization-step.is-failed { color: var(--text-primary); }
 .initialization-step.is-failed .icon { color: var(--attention); }
 .initialization-step-time { color: var(--text-tertiary); font-size: var(--text-small); }

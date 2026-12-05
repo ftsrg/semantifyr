@@ -204,9 +204,9 @@ function Initialization(): React.JSX.Element {
       </div>
       <ul className="initialization-steps" aria-label="Initialization steps">
         {steps.map((step) => {
-          const state = step.state === 'done' ? 'is-done' : step.state === 'running' ? 'is-current' : step.state === 'failed' ? 'is-failed' : ''
+          const state = step.state === 'done' ? 'is-done' : step.state === 'failed' ? 'is-failed' : ''
           return (
-            <li key={step.id} className={`initialization-step ${state}`}>
+            <li key={step.id} className={`initialization-step ${state}`} aria-current={step.state === 'running' ? 'step' : undefined}>
               {step.state === 'done' ? <Icon name="check" /> : null}
               {step.state === 'failed' ? <Icon name="alert" /> : null}
               {step.state === 'running' ? <VerdictMark status="running" /> : null}

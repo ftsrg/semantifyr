@@ -57,7 +57,7 @@ export function StepsView({ trace, verdict, expandedStep, expandStep }: TraceVie
           return entry.changed
         })
         return (
-          <div key={index} className={`step${final ? ` is-final status-${verdict}` : ''}${open ? ' is-open' : ''}`}>
+          <div key={index} className={`step${final ? ` is-final status-${verdict}` : ''}`}>
             <span className="step-number">{index + 1}</span>
             <div className="step-items">
               {elapsed !== null

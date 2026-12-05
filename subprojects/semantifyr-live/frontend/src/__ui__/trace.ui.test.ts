@@ -360,9 +360,9 @@ describe('the layout of a trace', () => {
       await expectFits(page, theme, TRACE_AREA)
       await caseTrace(page).getByRole('button', { name: 'Every variable at step 2' }).click()
       await expect.poll(async () => {
-        return caseTrace(page).locator('.step.is-open .step-variable').count()
+        return caseTrace(page).locator('.step:has(.step-toggle[aria-expanded="true"]) .step-variable').count()
       }).toBe(Object.keys(RECORDED.states[0]!.values).length)
-      expect(await caseTrace(page).locator('.step.is-open .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
+      expect(await caseTrace(page).locator('.step:has(.step-toggle[aria-expanded="true"]) .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
       await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'Calls')
       expect(await page.evaluate(() => {

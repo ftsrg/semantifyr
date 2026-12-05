@@ -165,7 +165,8 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
             <button
               key={example.id}
               type="button"
-              className={`chooser-item${isCurrent ? ' is-current' : ''}`}
+              className="chooser-item"
+              aria-current={isCurrent}
               onClick={() => {
                 choose(example)
               }}
@@ -183,7 +184,8 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
               <div className="chooser-divider" />
               <button
                 type="button"
-                className={`chooser-item${blank.id === currentId ? ' is-current' : ''}`}
+                className="chooser-item"
+                aria-current={blank.id === currentId}
                 onClick={() => {
                   choose(blank)
                 }}

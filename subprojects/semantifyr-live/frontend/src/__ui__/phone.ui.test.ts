@@ -252,7 +252,7 @@ describe('the phone\'s layout', () => {
 
       await expectPhoneFits(page, theme)
       await phone(page).tab('Results').click()
-      await shown('.phone-init-step.is-current', 2)
+      await shown('.phone-init-step[aria-current="step"]', 2)
       await expectPhoneFits(page, theme)
       await phone(page).verify.click()
       await shown('.phone-init-pressed')
@@ -306,7 +306,7 @@ describe('the phone\'s layout', () => {
       await page.keyboard.press('Escape')
       await shown(page.getByRole('dialog'), 0)
       await page.getByRole('button', { name: 'Choose a model' }).click()
-      await shown('.sheet-full .chooser-item.is-current')
+      await shown(page.getByRole('dialog', { name: 'Choose a model' }).locator('[aria-current="true"]'))
       await expectPhoneFits(page, theme)
     })
   }
