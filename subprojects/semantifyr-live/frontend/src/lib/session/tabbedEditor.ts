@@ -74,7 +74,7 @@ function tabFocusKey(): string {
 }
 
 function readOnlyMessageOf(modelLocked: boolean): { value: string } {
-  return { value: modelLocked ? 'Press Edit to change the model.' : 'Read-only. Back to the model to edit.' }
+  return { value: modelLocked ? 'Press Edit to change the model.' : 'Read-only.' }
 }
 
 function toMonacoRange(range: Range): { startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number } {
