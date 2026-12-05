@@ -233,6 +233,7 @@ describe('a trace text over a scrolled model', () => {
 
 describe('the documents control', () => {
   test('filters the long list of the SysML library files the worker holds, Semantifyr\'s among them', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/sysml/level-crossing')
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
@@ -254,6 +255,7 @@ describe('the documents control', () => {
     ui.backend.answer('libraries', () => {
       return { builtin: [BUILTIN_LIBRARY_URI], semantic: ['file:///workspace/Library/Ports.semantifyr'] }
     })
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
