@@ -213,7 +213,7 @@ interface Caller {
 
 function Elapsed({ time, environment }: { time: ElapsedTime, environment: number }): React.JSX.Element {
   return (
-    <g className="band-time" data-testid="calls-elapsed" role="img" aria-label={`elapsed ${time.amount}`}>
+    <g className="band-time" role="img" aria-label={`elapsed ${time.amount}`}>
       <title>{`elapsed ${time.amount}`}</title>
       <circle className="band-time-clock" cx={environment} cy={time.middle} r={CLOCK_RADIUS} />
       <path className="band-time-hands" d={`M${environment} ${time.middle - 3} V${time.middle} l2 1.5`} />
@@ -259,7 +259,7 @@ export function CallsView({ trace }: TraceViewProps): React.JSX.Element {
   }, [trace])
   if (!diagram) {
     return (
-      <div className="calls-empty trace-hint" data-testid="trace-no-calls">
+      <div className="calls-empty trace-hint" role="note">
         <Icon name="alert" size="small" />
         <span>
           No calls were recorded for this trace. A call is recorded only for a transition annotated with
@@ -271,7 +271,7 @@ export function CallsView({ trace }: TraceViewProps): React.JSX.Element {
     )
   }
   return (
-    <div className="calls-scroll" data-testid="trace-calls">
+    <div className="calls-scroll" role="region" aria-label="Calls">
       <div className="calls" style={{ width: diagram.width }}>
         <div className="calls-heads">
           <div className="calls-head calls-head-environment" style={{ left: diagram.environment }} title="What runs the model: init once, then main for every step">

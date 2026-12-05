@@ -43,11 +43,14 @@ const SYSML_CASES = [
   return index === 0 ? failing(id, index) : passing(id, index)
 })
 
+const TEXT_VIEW = '.trace-frame .trace-editor:not(.is-loading)'
+
 const VIEW_CONTENT: Readonly<Record<string, string>> = {
-  steps: '[data-testid="trace-steps"]',
-  calls: '[data-testid="trace-calls"], [data-testid="trace-no-calls"]',
-  own: '.trace-frame .trace-editor:not(.is-loading)',
-  witness: '.trace-frame .trace-editor:not(.is-loading)',
+  'Steps': '[role="region"][aria-label="Steps"]',
+  'Calls': '[role="region"][aria-label="Calls"], [role="note"]',
+  'Witness': TEXT_VIEW,
+  'Gamma trace': TEXT_VIEW,
+  'SysML trace': TEXT_VIEW,
 }
 
 // verifies every case and waits for the trace of the case selected after the run
@@ -61,7 +64,7 @@ async function traced(ui: Ui, address: string, theme: Theme = 'light'): Promise<
     })
   }, { timeout: 60_000 }).toBe(true)
   await expect.poll(async () => {
-    return page.locator('section.trace .case-trace').count()
+    return views(page).count()
   }).toBe(1)
   return page
 }
@@ -79,13 +82,21 @@ async function shownLines(page: Page): Promise<string[]> {
 }
 
 function caseTrace(page: Page) {
-  return page.locator('section.trace .case-trace')
+  return results(page).trace
+}
+
+function views(page: Page) {
+  return caseTrace(page).getByRole('group', { name: 'Views of the trace' })
+}
+
+function chosenView(page: Page): Promise<string> {
+  return views(page).getByRole('button', { pressed: true }).innerText()
 }
 
 async function showView(page: Page, view: string): Promise<void> {
-  await caseTrace(page).locator(`.trace-views button[data-view="${view}"]`).click()
+  await views(page).getByRole('button', { name: view, exact: true }).click()
   await expect.poll(async () => {
-    return caseTrace(page).getAttribute('data-view')
+    return chosenView(page)
   }).toBe(view)
   await expect.poll(async () => {
     return caseTrace(page).locator(VIEW_CONTENT[view]!).count()
@@ -94,18 +105,18 @@ async function showView(page: Page, view: string): Promise<void> {
 }
 
 describe('the trace of each language', () => {
-  for (const [address, views, cases] of [
-    ['/language/level-crossing?library=gamma', ['steps', 'calls', 'witness'], LAMP_CASES],
-    ['/language/level-crossing?library=sysml', ['steps', 'calls', 'witness'], LAMP_CASES],
-    ['/gamma/level-crossing', ['own', 'steps', 'calls', 'witness'], GAMMA_CASES],
-    ['/sysml/level-crossing', ['own', 'steps', 'calls', 'witness'], SYSML_CASES],
+  for (const [address, labels, cases] of [
+    ['/language/level-crossing?library=gamma', ['Steps', 'Calls', 'Witness'], LAMP_CASES],
+    ['/language/level-crossing?library=sysml', ['Steps', 'Calls', 'Witness'], LAMP_CASES],
+    ['/gamma/level-crossing', ['Gamma trace', 'Steps', 'Calls', 'Witness'], GAMMA_CASES],
+    ['/sysml/level-crossing', ['SysML trace', 'Steps', 'Calls', 'Witness'], SYSML_CASES],
   ] as const) {
     test(`opens ${address} on its own view and shows each of its views`, async ({ ui }) => {
       ui.backend.cases = cases
       const page = await traced(ui, address)
 
-      expect(await caseTrace(page).getAttribute('data-view')).toBe(views[0])
-      for (const view of [...views.slice(1), views[0]]) {
+      expect(await chosenView(page)).toBe(labels[0])
+      for (const view of [...labels.slice(1), labels[0]]) {
         await showView(page, view)
       }
     })
@@ -117,7 +128,7 @@ describe('the views of a trace', () => {
     ui.backend.cases = GAMMA_CASES
     const page = await traced(ui, '/gamma/level-crossing')
 
-    await caseTrace(page).locator('.frame-open').click()
+    await caseTrace(page).getByRole('button', { name: 'Open', exact: true }).click()
 
     await expect.poll(async () => {
       return editor(page).selectedTab.innerText()
@@ -130,6 +141,7 @@ describe('the views of a trace', () => {
   })
 
   test('keep an open text tab readable once the server no longer has its document', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     let witness = ''
     ui.backend.answer('read', (request, stated) => {
       const text = stated()
@@ -139,8 +151,8 @@ describe('the views of a trace', () => {
       return text
     })
     const page = await traced(ui, '/language/level-crossing?library=gamma')
-    await showView(page, 'witness')
-    await caseTrace(page).locator('.frame-open').click()
+    await showView(page, 'Witness')
+    await caseTrace(page).getByRole('button', { name: 'Open', exact: true }).click()
     await expect.poll(async () => {
       return editor(page).selectedTab.innerText()
     }).toMatch(/\.witness\.semantifyr$/)
@@ -163,16 +175,13 @@ describe('the chosen view of a trace', () => {
   test('stays chosen for the case selected next', async ({ ui }) => {
     ui.backend.cases = GAMMA_CASES
     const page = await traced(ui, '/gamma/level-crossing')
-    await showView(page, 'calls')
-    const next = results(page).rows.and(page.locator(':not([aria-selected="true"])')).first()
-    const name = await next.locator('.case-name').innerText()
-
-    await next.click()
+    await showView(page, 'Calls')
+    await results(page).row(CAN_LIGHT).click()
 
     await expect.poll(async () => {
-      return results(page).trace.locator('.trace-title').innerText()
-    }).toContain(name)
-    expect(await caseTrace(page).getAttribute('data-view')).toBe('calls')
+      return caseTrace(page).innerText()
+    }).toContain(CAN_LIGHT)
+    expect(await chosenView(page)).toBe('Calls')
   })
 })
 
@@ -200,13 +209,13 @@ describe('a trace text over a scrolled model', () => {
     ui.backend.cases = SYSML_CASES
     const page = await traced(ui, '/sysml/level-crossing')
     const sticky = page.locator('section.editor .sticky-widget')
-    await page.locator('section.editor .view-line', { hasText: 'port def Sensors {' }).first().click()
+    await editor(page).area.locator('.view-line', { hasText: 'port def Sensors {' }).first().click()
     await page.keyboard.press('PageDown')
     await expect.poll(async () => {
       return (await sticky.innerText()).replace(/\s+/g, ' ')
     }, { timeout: 30_000 }).not.toBe('')
 
-    await caseTrace(page).locator('.frame-open').click()
+    await caseTrace(page).getByRole('button', { name: 'Open', exact: true }).click()
     await expect.poll(async () => {
       return editor(page).selectedTab.innerText()
     }).toMatch(/Trace\.sysml$/)
@@ -244,7 +253,7 @@ describe('the documents control', () => {
     const page = await traced(ui, '/gamma/level-crossing')
     const entries = async (): Promise<string[]> => {
       await page.getByRole('button', { name: 'Read-only documents' }).click()
-      const listed = await page.locator('.documents-group[aria-label="Selected case"] .menu-item').evaluateAll((items: Element[]) => {
+      const listed = await page.getByRole('group', { name: 'Selected case' }).getByRole('button').evaluateAll((items: Element[]) => {
         return items.map((item) => {
           return `${item.textContent}${(item as HTMLButtonElement).disabled ? ' (disabled)' : ''}`
         })
@@ -344,18 +353,18 @@ describe('the layout of a trace', () => {
       await casesListed(page)
       await results(page).verifyAll.click()
       await expect.poll(async () => {
-        return caseTrace(page).locator('[data-testid="trace-steps"] .step').count()
+        return caseTrace(page).getByRole('region', { name: 'Steps' }).locator('.step').count()
       }).toBe(RECORDED.states.length)
 
       expect(await caseTrace(page).locator('.step.is-final.status-failed').count()).toBe(1)
       await expectFits(page, theme, TRACE_AREA)
-      await caseTrace(page).locator('.step-toggle').nth(1).click()
+      await caseTrace(page).getByRole('button', { name: 'Every variable at step 2' }).click()
       await expect.poll(async () => {
         return caseTrace(page).locator('.step.is-open .step-variable').count()
-      }).toBe(RECORDED.variables.length)
+      }).toBe(Object.keys(RECORDED.states[0]!.values).length)
       expect(await caseTrace(page).locator('.step.is-open .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
       await expectFits(page, theme, TRACE_AREA)
-      await showView(page, 'calls')
+      await showView(page, 'Calls')
       expect(await page.evaluate(() => {
         const found: string[] = []
         const bands = [...document.querySelectorAll('.band-fill')].map((band) => {
@@ -370,7 +379,7 @@ describe('the layout of a trace', () => {
             found.push(`the label ${label.textContent} runs out of its arrow`)
           }
         }
-        document.querySelectorAll('[data-testid=calls-elapsed]').forEach((time, index) => {
+        document.querySelectorAll('[role="img"][aria-label^="elapsed"]').forEach((time, index) => {
           const clock = time.getBoundingClientRect()
           if (clock.top < bands[index]!.bottom - 0.5 || clock.bottom > bands[index + 1]!.top + 0.5) {
             found.push(`the time of step ${index + 1} is not between its steps`)
@@ -380,18 +389,18 @@ describe('the layout of a trace', () => {
       })).toEqual([])
       expect(await caseTrace(page).locator('.call-arrow.from-environment').count(), 'the environment calls the root in every step').toBe(await caseTrace(page).locator('.band').count())
       expect(await caseTrace(page).locator('.call-arrow:not(.from-environment)').count(), 'an arrow for every recorded call').toBe(callsIn(RECORDED_CALLS.flat()))
-      expect(await caseTrace(page).locator('[data-testid=calls-elapsed]').count(), 'the time of every step').toBe(ELAPSED.length)
+      expect(await caseTrace(page).getByRole('img', { name: /^elapsed / }).count(), 'the time of every step').toBe(ELAPSED.length)
       await expectFits(page, theme, TRACE_AREA)
-      await showView(page, 'witness')
+      await showView(page, 'Witness')
       expect(await caseTrace(page).locator('.trace-editor').evaluate((traceEditor) => {
         return traceEditor.querySelector('.view-lines')!.scrollWidth <= traceEditor.clientWidth
       }), 'the trace text wraps').toBe(true)
       await expectFits(page, theme, TRACE_AREA)
-      await showView(page, 'calls')
+      await showView(page, 'Calls')
       await results(page).row(CAN_LIGHT).click()
 
       await expect.poll(async () => {
-        return caseTrace(page).locator('[data-testid=trace-no-calls]').count()
+        return caseTrace(page).getByRole('note').count()
       }).toBe(1)
       expect(await caseTrace(page).locator('.calls').count()).toBe(0)
       await expectFits(page, theme, TRACE_AREA)
@@ -430,7 +439,7 @@ for (const theme of THEMES) {
           '.documents-menu',
         ],
       })
-      await page.locator('.documents-menu [data-document=witness]').click()
+      await page.getByRole('group', { name: 'Selected case' }).getByRole('button', { name: /\.witness\.semantifyr$/ }).click()
       await expect.poll(async () => {
         return editor(page).selectedTab.innerText()
       }).toMatch(/\.witness\.semantifyr$/)

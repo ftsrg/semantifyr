@@ -7,7 +7,8 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { casesListed, test } from './harness'
+import { LAMP_CASES } from './fake/defaults'
+import { casesListed, editor, test } from './harness'
 
 // Goal: a keyboard alone reaches every control of the desktop shell and gets out of every editor, the full editor by the key its name tells
 
@@ -73,6 +74,7 @@ async function tabFromText(page: Page): Promise<string> {
 
 describe('the keyboard', () => {
   test('reaches every control of the desktop shell, leaving the model by the key the editor names', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     const controls = await reachableControls(page)
@@ -105,14 +107,15 @@ describe('the keyboard', () => {
   })
 
   test('leaves a read-only document by Tab', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
-    await page.locator('.documents-group:not([aria-label="Selected case"]):not([aria-label="Model"]) .menu-item').first().click()
+    await page.getByRole('group', { name: /library/ }).getByRole('button').first().click()
     await expect.poll(async () => {
-      return page.locator('.tabs [role="tab"][aria-selected="true"]').count()
+      return editor(page).selectedTab.count()
     }).toBe(1)
-    await page.locator('section.editor .view-lines').first().click()
+    await editor(page).lines.click()
     expect(await focused(page)).toBe('editor')
 
     expect(await tabFromText(page)).toMatch(LEFT)

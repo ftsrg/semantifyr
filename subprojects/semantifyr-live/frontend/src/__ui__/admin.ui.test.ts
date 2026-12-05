@@ -73,7 +73,7 @@ function serveAdmin(ui: Ui, refused?: () => boolean): void {
 }
 
 function sessionRows(page: Page) {
-  return page.locator('.admin-sessions .admin-session-row').filter({ has: page.getByRole('button', { name: 'Kill', exact: true }) })
+  return page.getByRole('region', { name: 'Sessions' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Kill', exact: true }) })
 }
 
 function deleted(ui: Ui): string[] {
@@ -114,7 +114,7 @@ describe('the admin page', () => {
     serveAdmin(ui)
     const page = await opened(ui)
 
-    await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
+    await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
     await page.getByRole('list', { name: 'Verifications' }).getByRole('button', { name: 'Cancel' }).first().click()
 
     await expect.poll(async () => {
@@ -130,7 +130,7 @@ describe('the admin page', () => {
     const page = await ui.open('/admin')
 
     await expect.poll(async () => {
-      return page.getByTestId('admin-refused').innerText()
+      return page.getByRole('alert').innerText()
     }).toContain('Not signed in')
     await expect.poll(async () => {
       return page.getByRole('link', { name: 'Sign in' }).getAttribute('href')
@@ -167,9 +167,9 @@ for (const theme of THEMES) {
       }).toBe(status().sessions.length)
 
       await expectFits(page, theme, ADMIN)
-      await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
+      await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
       await expect.poll(async () => {
-        return page.locator('.admin-session.is-open').count()
+        return page.getByRole('button', { expanded: true }).count()
       }).toBe(1)
       await expectFits(page, theme, ADMIN)
       await page.getByLabel('Filter sessions').fill('gamma')
@@ -179,7 +179,7 @@ for (const theme of THEMES) {
       await expectFits(page, theme, ADMIN)
       await page.getByLabel('Filter sessions').fill('nothing here')
       await expect.poll(async () => {
-        return page.getByTestId('sessions-unmatched').count()
+        return page.getByRole('region', { name: 'Sessions' }).getByRole('status').count()
       }).toBe(1)
       await expectFits(page, theme, ADMIN)
       await page.getByRole('button', { name: 'Pause auto-refresh' }).click()
@@ -197,7 +197,7 @@ for (const theme of THEMES) {
       const page = await ui.open('/admin', { colorScheme: theme })
 
       await expect.poll(async () => {
-        return page.getByTestId('sessions-empty').count()
+        return page.getByRole('region', { name: 'Sessions' }).getByRole('status').count()
       }).toBe(1)
       await expectFits(page, theme, ADMIN)
     })
@@ -209,10 +209,10 @@ for (const theme of THEMES) {
         return sessionRows(page).count()
       }).toBe(status().sessions.length)
 
-      await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
+      await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
 
       await expect.poll(async () => {
-        return page.locator('.admin-session.is-open .admin-verifications').count()
+        return page.getByRole('list', { name: 'Verifications' }).count()
       }).toBe(1)
       await expectFits(page, theme, ADMIN)
     })

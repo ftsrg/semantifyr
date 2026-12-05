@@ -199,7 +199,6 @@ function CaseRowView({ row, selected, onOpen }: { row: CaseRow, selected: boolea
       className={`phone-case status-${row.status}${row.outdated ? ' is-outdated' : ''}${selected ? ' is-selected' : ''}`}
       role="button"
       tabIndex={0}
-      data-case={row.id}
       onClick={() => {
         onOpen(row)
       }}
@@ -286,7 +285,7 @@ export function ResultsPane({ onPane }: { onPane: (pane: Pane) => void }): React
               <div className="pane-header">
                 <Counts counts={countsOf(rows)} />
               </div>
-              <div role="list" aria-label="Verification cases" data-testid="case-list">
+              <div role="list" aria-label="Verification cases">
                 {rows.map((row) => {
                   return <CaseRowView key={row.id} row={row} selected={row.id === selection} onOpen={open} />
                 })}

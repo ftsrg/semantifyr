@@ -141,26 +141,51 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
 })
 
 export function results(page: Page) {
+  const column = page.getByRole('complementary', { name: 'Verification cases' })
   return {
-    column: page.locator('.results'),
-    rows: page.locator('.results .case-row'),
-    row: (name: string | RegExp): Locator => {
-      return page.locator('.results .case-row').filter({ has: page.locator('.case-name', { hasText: name }) })
+    column,
+    rows: column.getByRole('row'),
+    row: (name: string): Locator => {
+      return column.getByRole('row', { name: new RegExp(`\\b${name}\\b`) })
     },
-    verifyAll: page.locator('.results').getByRole('button', { name: 'Verify all', exact: true }),
-    cancel: page.locator('.results .button-cancel'),
-    initialization: page.locator('.results .initialization'),
-    trace: page.locator('section.trace'),
-    status: page.locator('.statusbar'),
+    verifyAll: column.getByRole('button', { name: 'Verify all', exact: true }),
+    cancel: column.getByRole('button', { name: 'Cancel', exact: true }),
+    initialization: column.getByRole('list', { name: 'Initialization steps' }),
+    trace: page.getByRole('region', { name: 'Trace' }),
+    status: page.getByRole('status'),
   }
 }
 
-export function editor(page: Page) {
+export function toolbar(page: Page) {
+  const bar = page.getByRole('banner')
   return {
-    lines: page.locator('section.editor .view-lines').first(),
-    marks: page.locator('section.editor .verdict-glyph'),
-    tabs: page.locator('.tabs [role="tab"]'),
-    selectedTab: page.locator('.tabs [role="tab"][aria-selected="true"]'),
+    bar,
+    example: bar.getByRole('button', { name: /^Example: / }),
+    library: bar.getByRole('button', { name: /^Library: / }),
+    language: (name: string): Locator => {
+      return bar.getByRole('group', { name: 'Language' }).getByRole('button', { name, exact: true })
+    },
+  }
+}
+
+export async function sharedLink(page: Page): Promise<URL> {
+  await toolbar(page).bar.getByRole('button', { name: 'Share' }).click()
+  const link = /https?:\/\/\S+/.exec(await page.getByRole('dialog').innerText())
+  if (link === null) {
+    throw new Error('the share dialog shows no link')
+  }
+  return new URL(link[0])
+}
+
+// the lines and the margin are the editor's own, without roles
+export function editor(page: Page) {
+  const area = page.getByRole('region', { name: 'Editor' })
+  return {
+    area,
+    lines: area.locator('.view-lines').first(),
+    marks: area.locator('.verdict-glyph'),
+    tabs: page.getByRole('tablist', { name: 'Documents' }).getByRole('tab'),
+    selectedTab: page.getByRole('tablist', { name: 'Documents' }).getByRole('tab', { selected: true }),
   }
 }
 

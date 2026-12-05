@@ -34,7 +34,7 @@ export function StepsView({ trace, verdict, expandedStep, expandStep }: TraceVie
     return traceStates(trace)
   }, [trace])
   return (
-    <div className="steps" data-testid="trace-steps">
+    <div className="steps" role="region" aria-label="Steps">
       <div className="step">
         <span className="step-number">0</span>
         <div className="step-start">

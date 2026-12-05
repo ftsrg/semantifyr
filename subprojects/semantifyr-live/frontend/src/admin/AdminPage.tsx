@@ -37,7 +37,7 @@ function Refused({ error, store }: { error: AdminError, store: AdminStore }): Re
     return state.whoami?.signIn ?? null
   })
   return (
-    <div className="admin-refused" role="alert" data-testid="admin-refused">
+    <div className="admin-refused" role="alert">
       <Icon name="lock" />
       <h2 className="popover-title">{title}</h2>
       <p>{detail}</p>
@@ -100,7 +100,7 @@ export function AdminPage({ store, settings, colorMode }: AdminPageProps): React
             {error === null
               ? null
               : (
-                <div className="admin-stale" role="alert" data-testid="admin-stale">
+                <div className="admin-stale" role="alert">
                   <Icon name="alert" size="small" />
                   {`Could not refresh: ${error.message}. Showing the state of ${refreshedAt === null ? 'the last refresh' : new Date(refreshedAt).toLocaleTimeString()}.`}
                 </div>

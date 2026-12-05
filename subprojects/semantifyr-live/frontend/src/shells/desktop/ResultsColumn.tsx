@@ -202,7 +202,7 @@ function Initialization(): React.JSX.Element {
         <LanguageMark languageId={languageId} />
         {`Initializing ${presentation.name}`}
       </div>
-      <ul className="initialization-steps">
+      <ul className="initialization-steps" aria-label="Initialization steps">
         {steps.map((step) => {
           const state = step.state === 'done' ? 'is-done' : step.state === 'running' ? 'is-current' : step.state === 'failed' ? 'is-failed' : ''
           return (
@@ -249,7 +249,6 @@ function CaseRowView({ row, selected, canValidate }: { row: CaseRow, selected: b
       role="row"
       tabIndex={0}
       aria-selected={selected}
-      data-case={row.id}
       title={`Go to the definition of ${row.name}`}
       onClick={select}
       onKeyDown={(event) => {
@@ -364,7 +363,7 @@ function CaseList({ rows }: { rows: readonly CaseRow[] }): React.JSX.Element {
     <>
       {filter !== null
         ? (
-          <div className="results-notice is-filter">
+          <div className="results-notice is-filter" role="note">
             <span>{`Showing ${shown.length} of ${rows.length}: ${COUNT_GROUPS.find((entry) => {
               return entry.group === filter
             })?.label.toLowerCase() ?? ''}`}</span>
@@ -380,7 +379,7 @@ function CaseList({ rows }: { rows: readonly CaseRow[] }): React.JSX.Element {
           </div>
         )
         : null}
-      <div className="case-list" role="grid" aria-label="Verification cases" style={height > 0 ? { height, maxHeight: 'none' } : undefined} data-testid="case-list">
+      <div className="case-list" role="grid" aria-label="Verification cases" style={height > 0 ? { height, maxHeight: 'none' } : undefined}>
         {shown.map((row) => {
           return <CaseRowView key={row.id} row={row} selected={row.id === selection} canValidate={Boolean(flavor?.validateWitnessCommand)} />
         })}

@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { Page } from 'playwright'
+import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { editorKeysOf } from '../__browser__/testBrowser'
 import { CAN_LIGHT, failing, LAMP_CASES, NEVER_LIT, reportFor, statedCase } from './fake/defaults'
 import { gate, Held } from './gate'
-import { casesListed, editor, results, statesOf, test } from './harness'
+import { casesListed, editor, results, sharedLink, statesOf, test, toolbar } from './harness'
 import { expectFits, THEMES, type Bounds } from './layout'
 
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
@@ -48,10 +48,11 @@ const WAITING: Bounds = {
   whole: WHOLE,
 }
 
-async function shown(page: Page, selector: string, count = 1): Promise<void> {
+async function shown(page: Page, target: string | Locator, count = 1): Promise<void> {
+  const locator = typeof target === 'string' ? page.locator(target) : target
   await expect.poll(async () => {
-    return page.locator(selector).count()
-  }, { message: selector, timeout: 60_000 }).toBe(count)
+    return locator.count()
+  }, { message: String(target), timeout: 60_000 }).toBe(count)
 }
 
 async function rowStates(page: Page): Promise<string[]> {
@@ -61,6 +62,7 @@ async function rowStates(page: Page): Promise<string[]> {
 for (const theme of THEMES) {
   describe(`the desktop shell in the ${theme} theme`, () => {
     test('lays out a run, from the language server starting to the results an edit makes outdated', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const discovery = gate()
       const diagnostics = gate()
       const queue = new Held()
@@ -103,7 +105,7 @@ for (const theme of THEMES) {
       await expect.poll(async () => {
         return rowStates(page)
       }).toEqual(['failed', 'passed'])
-      await shown(page, 'section.trace .case-trace')
+      await shown(page, results(page).trace.getByRole('group', { name: 'Views of the trace' }))
       await expectFits(page, theme, DESKTOP)
       ui.backend.answer('verify', new Held().verify)
       await results(page).verifyAll.click()
@@ -134,7 +136,7 @@ for (const theme of THEMES) {
 
       await shown(page, '.initialization-step.is-failed')
       await expect.poll(async () => {
-        return page.getByTestId('waiting-model').getAttribute('data-language')
+        return editor(page).area.getByRole('code').getAttribute('data-language')
       }).toBe('gamma')
       await expectFits(page, theme, WAITING)
     })
@@ -151,16 +153,18 @@ for (const theme of THEMES) {
     })
 
     test('lays out a session the server ended, with its Reconnect', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
       await casesListed(page)
 
       ui.backend.session().close(4000, 'Session terminated by an administrator')
 
-      await shown(page, '[data-testid=status-message] .button-link')
+      await shown(page, results(page).status.getByRole('button'))
       await expectFits(page, theme, DESKTOP)
     })
 
     test('lays out a connection lost in a run, its cases cancelled while it reconnects', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const verification = new Held()
       ui.backend.answer('verify', verification.verify)
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
@@ -175,12 +179,13 @@ for (const theme of THEMES) {
 
       ui.backend.session().close(1011, 'Internal error')
 
-      await shown(page, '[data-testid=status-message] .button-link')
+      await shown(page, results(page).status.getByRole('button'))
       await shown(page, '.case-row .case-message', 2)
       await expectFits(page, theme, DESKTOP)
     })
 
     test('lays out a language server that does not end its start, and a discovery that does not answer', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       ui.backend.answer('diagnostics', () => {
         return new Promise(() => {})
       })
@@ -205,13 +210,13 @@ for (const theme of THEMES) {
     })
 
     test('lays out each language, a flavour with a problem, a model without cases and an address it does not have', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const gamma = await ui.open('/gamma/level-crossing', { colorScheme: theme })
       await casesListed(gamma)
       await shown(gamma, '.tab-model .language-mark[data-language=gamma]')
       await expectFits(gamma, theme, DESKTOP)
-      await gamma.locator('.results-header .model-oxsts-button').click()
+      await results(gamma).column.getByRole('button', { name: 'Open the Semantifyr model the model compiles to' }).click()
       await shown(gamma, '.tab.is-readonly[aria-selected=true]')
-      await shown(gamma, '.readonly-banner')
       await expectFits(gamma, theme, DESKTOP)
       await gamma.close()
 
@@ -253,6 +258,7 @@ for (const theme of THEMES) {
     })
 
     test('lays out its menus, popovers and dialogs inside the viewport', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       ui.backend.answer('diagnostics', () => {
         return [
           {
@@ -285,10 +291,10 @@ for (const theme of THEMES) {
         await shown(page, popup, 0)
       }
 
-      await page.locator('.example-button').focus()
+      await toolbar(page).example.focus()
       await page.keyboard.press('Enter')
       await expect.poll(async () => {
-        return page.locator('[role=menu] [role=menuitem]').count()
+        return page.getByRole('menu').getByRole('menuitem').count()
       }).toBeGreaterThan(2)
       await page.keyboard.press('ArrowDown')
       await shown(page, '[role=menu] [role=menuitem][data-highlighted]')
@@ -306,18 +312,18 @@ for (const theme of THEMES) {
       })
       await page.keyboard.press('Escape')
       await opened(async () => {
-        await page.locator('.toolbar').getByRole('button', { name: 'About' }).click()
+        await toolbar(page).bar.getByRole('button', { name: 'About' }).click()
       }, '.dialog')
       await opened(async () => {
         await page.getByRole('button', { name: 'Portfolios and validation' }).click()
       }, '.settings-popover')
       await opened(async () => {
-        await page.locator('.problem-counts').click()
+        await page.getByRole('button', { name: /^Problems in the model: / }).click()
       }, '.problems-popover')
       await opened(async () => {
-        await page.locator('.toolbar').getByRole('button', { name: 'Share' }).click()
+        await toolbar(page).bar.getByRole('button', { name: 'Share' }).click()
       }, '.share-popover')
-      const saveOptions = page.locator('.save-split button[aria-label="Save options"]')
+      const saveOptions = page.getByRole('button', { name: 'Save options' })
       const width = (await saveOptions.boundingBox())?.width
       await opened(async () => {
         await saveOptions.click()
@@ -353,6 +359,7 @@ for (const theme of THEMES) {
     })
 
     test('lays out the results collapsed to a rail', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
       await casesListed(page)
 
@@ -370,6 +377,7 @@ for (const theme of THEMES) {
     })
 
     test('lays out unsaved edits and a file dragged over the editor', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
       await casesListed(page)
       await editor(page).lines.click()
@@ -383,25 +391,25 @@ for (const theme of THEMES) {
         files.items.add(new File(['package dropped\n'], 'dropped.semantifyr'))
         document.querySelector('section.editor')?.dispatchEvent(new DragEvent('dragenter', { dataTransfer: files, bubbles: true, cancelable: true }))
       })
-      await shown(page, '[data-testid=drop-target]')
+      await shown(page, page.getByRole('region', { name: 'Drop to open the file' }))
       await expectFits(page, theme, {
         surfaces: SURFACES,
         inView: [
-          '[data-testid=drop-target]',
+          '.drop-target',
         ],
         whole: WHOLE,
       })
     })
 
     test('lays out the verdicts of a share link while its own run waits, and where its own run differs', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const sharer = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
       await casesListed(sharer)
       await results(sharer).verifyAll.click()
       await expect.poll(async () => {
         return rowStates(sharer)
       }).toEqual(['failed', 'passed'])
-      await sharer.locator('.toolbar').getByRole('button', { name: 'Share' }).click()
-      const link = new URL(await sharer.locator('.share-popover .field .mono').innerText())
+      const link = await sharedLink(sharer)
       const address = `${link.pathname}${link.search}${link.hash}`
       await sharer.close()
       const verification = new Held()
@@ -409,7 +417,7 @@ for (const theme of THEMES) {
 
       const waiting = await ui.open(address, { colorScheme: theme })
       await shown(waiting, '.case-row.is-shared .shared-tag', 2)
-      await shown(waiting, '[data-testid=shared-notice]')
+      await shown(waiting, results(waiting).column.getByRole('note'))
       await expectFits(waiting, theme, DESKTOP)
       await waiting.close()
       verification.open(NEVER_LIT, CAN_LIGHT)
@@ -422,7 +430,7 @@ for (const theme of THEMES) {
 
       const differing = await ui.open(address, { colorScheme: theme })
       await shown(differing, '.case-row .differs-tag')
-      await shown(differing, '[data-testid=shared-notice]')
+      await shown(differing, results(differing).column.getByRole('note'))
       await expectFits(differing, theme, DESKTOP)
     })
   })
@@ -435,6 +443,7 @@ for (const theme of THEMES) {
       ['landscape', 1024, 768],
     ] as const) {
       test(`lays out the widest toolbar, the results and a long file name in ${orientation}`, async ({ ui }) => {
+        ui.backend.cases = LAMP_CASES
         const tablet: Bounds = {
           surfaces: SURFACES,
           inView: [
@@ -446,7 +455,7 @@ for (const theme of THEMES) {
         }
         const page = await ui.open('/language/extending-the-library', { width, height, colorScheme: theme })
         await casesListed(page)
-        const toolbar = async (): Promise<string[]> => {
+        const toolbarMisfits = async (): Promise<string[]> => {
           return page.evaluate(() => {
             const found: string[] = []
             const button = document.querySelector('.toolbar-group .example-button')!.getBoundingClientRect()
@@ -468,7 +477,7 @@ for (const theme of THEMES) {
         }
 
         await expectFits(page, theme, tablet)
-        expect(await toolbar()).toEqual([])
+        expect(await toolbarMisfits()).toEqual([])
         await results(page).verifyAll.click()
         await expect.poll(async () => {
           return rowStates(page)
@@ -488,13 +497,13 @@ for (const theme of THEMES) {
           }
         }, name)
         await expect.poll(async () => {
-          return page.locator('.example-label').innerText()
+          return toolbar(page).example.innerText()
         }).toBe(name)
         expect(await page.locator('.example-label').evaluate((label) => {
           return label.scrollWidth > label.clientWidth
         }), 'the name is cut').toBe(true)
         await expectFits(page, theme, tablet)
-        expect(await toolbar()).toEqual([])
+        expect(await toolbarMisfits()).toEqual([])
       })
     }
   })

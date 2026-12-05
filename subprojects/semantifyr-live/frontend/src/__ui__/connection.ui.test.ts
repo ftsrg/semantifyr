@@ -6,12 +6,18 @@
 
 import { describe, expect } from 'vitest'
 
-import { FLAVORS } from './fake/defaults'
-import { casesListed, results, test } from './harness'
+import { FLAVORS, LAMP_CASES } from './fake/defaults'
+import type { Page } from 'playwright'
+
+import { casesListed, editor, results, test } from './harness'
 
 const TERMINATED = 4000
 const TOO_MANY_SESSIONS = 4429
 const SERVER_RESTARTING = 1001
+
+function connection(page: Page) {
+  return page.getByRole('button', { name: /^Live\b/ })
+}
 
 describe('a server that does not answer at page load', () => {
   for (const [address, text] of [
@@ -20,6 +26,7 @@ describe('a server that does not answer at page load', () => {
     ['/language/modeling-and-verification', 'LightColor'],
   ] as const) {
     test(`shows the model of ${address} and retries until it answers`, async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       let reachable = false
       ui.backend.rest('GET /api/flavors', () => {
         return reachable ? { status: 200, body: FLAVORS } : 'unreachable'
@@ -27,10 +34,10 @@ describe('a server that does not answer at page load', () => {
       const page = await ui.open(address)
 
       await expect.poll(async () => {
-        return page.locator('.connection').innerText()
+        return connection(page).innerText()
       }).toContain('retrying')
       await expect.poll(async () => {
-        return page.locator('section.editor').innerText()
+        return editor(page).area.innerText()
       }).toContain(text)
       expect(ui.backend.sessions).toEqual([])
 
@@ -44,6 +51,7 @@ describe('a server that does not answer at page load', () => {
 
 describe('a session the server refuses', () => {
   test('is retried, said at the indicator, and starts once the server takes it', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     let refusals = 1
     ui.backend.connect = () => {
       if (refusals > 0) {
@@ -55,7 +63,7 @@ describe('a session the server refuses', () => {
     const page = await ui.open('/language/modeling-and-verification')
 
     await expect.poll(async () => {
-      return page.locator('.connection').innerText()
+      return connection(page).innerText()
     }).toContain('refused, retrying')
     await casesListed(page)
 
@@ -66,17 +74,18 @@ describe('a session the server refuses', () => {
 })
 
 describe('a session the server terminates', () => {
-  test('says it ended the session, and Reconnect starts a new one', async ({ ui }) => {
+  test('shows a warning with Reconnect, which starts a new session', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
 
     ui.backend.session().close(TERMINATED, 'Session terminated by an administrator')
 
     await expect.poll(async () => {
-      return results(page).status.innerText()
-    }).toContain('Session terminated by an administrator. Not reconnecting until you ask.')
+      return results(page).status.getAttribute('class')
+    }).toContain('is-warning')
 
-    await results(page).status.getByRole('button', { name: 'Reconnect' }).click()
+    await results(page).status.getByRole('button', { name: 'Reconnect', exact: true }).click()
 
     await expect.poll(async () => {
       return ui.backend.sessions.length
@@ -86,7 +95,8 @@ describe('a session the server terminates', () => {
 })
 
 describe('a server restart', () => {
-  test('is said at the status while the page reconnects, and a new session starts', async ({ ui }) => {
+  test('shows a warning with Reconnect now while the page reconnects, and a new session starts', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
     let restarting = true
@@ -97,13 +107,14 @@ describe('a server restart', () => {
     ui.backend.session().close(SERVER_RESTARTING, 'Server restarting')
 
     await expect.poll(async () => {
-      return results(page).status.innerText()
-    }).toContain('The server is restarting. Reconnecting')
+      return results(page).status.getAttribute('class')
+    }).toContain('is-warning')
+    expect(await results(page).status.getByRole('button', { name: 'Reconnect now' }).count()).toBe(1)
 
     restarting = false
 
     await expect.poll(async () => {
-      return page.locator('.connection').getAttribute('class')
-    }).toContain('is-connected')
+      return connection(page).getAttribute('title')
+    }).toMatch(/^Connected to /)
   })
 })

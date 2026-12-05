@@ -74,7 +74,7 @@ function StatusMessage(): React.JSX.Element {
     }
   }
   return (
-    <span className={`status-message is-${status.kind}`} role="status" data-testid="status-message">
+    <span className={`status-message is-${status.kind}`} role="status">
       <StatusIcon status={status} />
       <span>
         {status.unsaved === true ? <UnsavedLine /> : status.text}

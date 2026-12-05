@@ -7,7 +7,7 @@
 import type { CompiledOxstsResult } from '@semantifyr/editor-common'
 import type { BrowserContext, Request, Route, WebSocketRoute } from 'playwright'
 
-import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, LAMP_CASES, LIBRARIES, PORTFOLIOS, type StatedCase } from './defaults'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, LIBRARIES, PORTFOLIOS, type StatedCase } from './defaults'
 import { FakeSession, type Answers } from './session'
 
 export type RestAnswer =
@@ -49,7 +49,7 @@ export class FakeBackend {
   readonly sessions: FakeSession[] = []
   readonly problems: string[] = []
   readonly restCalls: RestCall[] = []
-  cases: readonly StatedCase[] = LAMP_CASES
+  cases: readonly StatedCase[] = []
   texts: Record<string, string> = { [BUILTIN_LIBRARY_URI]: BUILTIN_LIBRARY }
   compiled: CompiledOxstsResult = { status: 'compiled', oxsts: LAMP, message: null }
   answers: Partial<Answers> = {}

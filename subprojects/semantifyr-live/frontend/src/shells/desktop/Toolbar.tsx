@@ -127,7 +127,7 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
   const live = useLive()
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet flavour-button" title={LIBRARY.heading}>
+      <Menu.Trigger className="button button-quiet flavour-button" title={LIBRARY.heading} aria-label={`${LIBRARY.heading}: ${libraryButton(libraryNameOf(flavor))}`}>
         {libraryButton(libraryNameOf(flavor))}
         <Icon name="chevron-down" size="small" />
       </Menu.Trigger>
@@ -189,7 +189,7 @@ function WaitingExampleMenu(): React.JSX.Element {
   const triggerLabel = model.example?.label ?? SHARED_MODEL
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel}>
+      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel} aria-label={`Example: ${triggerLabel}`}>
         <span className="example-label">{triggerLabel}</span>
         <span className="chevron">
           <Icon name="chevron-down" size="small" />
@@ -249,7 +249,7 @@ function ExampleMenu(): React.JSX.Element | null {
   const triggerLabel = document.file?.name ?? (document.shared ? SHARED_MODEL : document.example.label)
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel}>
+      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel} aria-label={`Example: ${triggerLabel}`}>
         <span className="example-label">{triggerLabel}</span>
         <span className="chevron">
           <Icon name="chevron-down" size="small" />

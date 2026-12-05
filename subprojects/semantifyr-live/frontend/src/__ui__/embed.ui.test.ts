@@ -5,13 +5,29 @@
  */
 
 import { encodeCompressedBase64Url } from '@semantifyr/editor-common'
-import type { Page } from 'playwright'
+import type { FrameLocator, Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { CAN_LIGHT, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing } from './fake/defaults'
 import { gate, Held } from './gate'
 import { LIVE_URL, statesOf, test, type Ui } from './harness'
 import { misfits, THEMES, type Bounds, type Theme } from './layout'
+
+function caseList(scope: Page | FrameLocator): Locator {
+  return scope.getByRole('list', { name: 'Verification cases' })
+}
+
+function openCase(scope: Page | FrameLocator): Locator {
+  return caseList(scope).getByRole('button', { expanded: true })
+}
+
+function traceView(page: Page, view: string): Locator {
+  return page.getByRole('region', { name: /^Trace of / }).getByRole('group', { name: 'Views of the trace' }).getByRole('button', { name: view, exact: true })
+}
+
+function verifyAll(page: Page): Locator {
+  return page.getByRole('button', { name: 'Verify all', exact: true })
+}
 
 function framing(address: string, style: string): string {
   return `
@@ -48,6 +64,7 @@ async function heightsOf(page: Page): Promise<number[]> {
 
 describe('the verifying embed', () => {
   test('verifies its cases, opens the first trace by itself, opens a trace of a case below it and tells the page the height it grows to', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.host(framing('/language/level-crossing?library=gamma&view=embed', 'width: 760px; height: 600px'))
     const frame = page.frameLocator('iframe')
     const cases = frame.locator('.embed-case')
@@ -60,27 +77,27 @@ describe('the verifying embed', () => {
     await expect.poll(async () => {
       return statesOf(cases, 'status-')
     }).toEqual(['failed', 'passed'])
-    const opened = frame.locator('.embed-case.is-open')
     await expect.poll(async () => {
-      return opened.count()
+      return openCase(frame).count()
     }).toBe(1)
-    await opened.click()
+    await openCase(frame).click()
     await expect.poll(async () => {
-      return frame.locator('.embed-trace').count()
+      return frame.getByRole('region', { name: /^Trace of / }).count()
     }).toBe(0)
     await expect.poll(async () => {
       return (await heightsOf(page)).length
     }).toBeGreaterThan(0)
     const before = (await heightsOf(page)).at(-1) ?? 0
-    await frame.locator('.embed-case.has-trace').first().click()
+    await caseList(frame).getByRole('button', { expanded: false }).first().click()
 
     await expect.poll(async () => {
-      return frame.locator('.embed-trace .case-trace').count()
+      return frame.getByRole('region', { name: /^Trace of / }).getByRole('group', { name: 'Views of the trace' }).count()
     }).toBe(1)
     await expect.poll(async () => {
       return (await heightsOf(page)).at(-1) ?? 0
     }).toBeGreaterThan(before)
-    expect(await frame.locator('.settings-popover, [aria-label="Portfolios and validation"], .tabs').count()).toBe(0)
+    expect(await frame.getByRole('button', { name: 'Portfolios and validation' }).count()).toBe(0)
+    expect(await frame.getByRole('tablist').count()).toBe(0)
   })
 
   test('as edit-only is the editor alone, on a session of its own kind', async ({ ui }) => {
@@ -91,7 +108,7 @@ describe('the verifying embed', () => {
       return frame.locator('section.editor .view-lines, .embed-editor .view-lines').first().innerText()
     }).toContain('LightColor')
     expect((await ui.backend.openSession()).query.get('kind')).toBe('edit-only')
-    expect(await frame.locator('.embed-strip').count()).toBe(0)
+    expect(await frame.getByRole('button', { name: 'Verify all', exact: true }).count()).toBe(0)
   })
 
   test('with frame=fixed reports no height', async ({ ui }) => {
@@ -104,6 +121,7 @@ describe('the verifying embed', () => {
 
   for (const theme of ['dark', 'light'] as const) {
     test(`shows the ${theme} theme its address names, whatever the system prefers, and stores none`, async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await ui.host(framing(`/language/modeling-and-verification?view=embed&theme=${theme}`, 'width: 760px; height: 600px'))
       await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' })
       const frame = page.frames().find((candidate) => {
@@ -126,7 +144,7 @@ const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
 
 const EMBED: Bounds = {
   surfaces: [
-    '[data-testid=embed-shell]',
+    '.embed',
     '.monaco-editor',
   ],
   whole: [
@@ -143,7 +161,7 @@ async function embedMisfits(page: Page, theme: Theme, bounds = EMBED): Promise<s
     ...await misfits(page, theme, bounds),
     ...await page.evaluate(() => {
       const found: string[] = []
-      const embed = document.querySelector('[data-testid=embed-shell]')!.getBoundingClientRect()
+      const embed = document.querySelector('.embed')!.getBoundingClientRect()
       if (embed.right > window.innerWidth + 0.5) {
         found.push(`the embed ends at ${embed.right} in ${window.innerWidth}`)
       }
@@ -159,10 +177,11 @@ async function expectEmbedFits(page: Page, theme: Theme, bounds = EMBED): Promis
   expect(await embedMisfits(page, theme, bounds)).toEqual([])
 }
 
-async function shown(page: Page, selector: string, count = 1): Promise<void> {
+async function shown(page: Page, target: string | Locator, count = 1): Promise<void> {
+  const locator = typeof target === 'string' ? page.locator(target) : target
   await expect.poll(async () => {
-    return page.locator(selector).count()
-  }, { message: selector, timeout: 60_000 }).toBe(count)
+    return locator.count()
+  }, { message: String(target), timeout: 60_000 }).toBe(count)
 }
 
 async function drawn(page: Page, selector: string): Promise<void> {
@@ -171,7 +190,6 @@ async function drawn(page: Page, selector: string): Promise<void> {
   }, { message: selector, timeout: 60_000 }).toBeGreaterThan(0)
 }
 
-// the numbers of the lines an editor draws, top to bottom
 async function numberedLines(page: Page, editor: string): Promise<string[]> {
   return page.evaluate((selector) => {
     const top = document.querySelector(selector)!.getBoundingClientRect().top
@@ -206,6 +224,7 @@ function upTo(count: number): string[] {
 for (const theme of THEMES) {
   describe(`the embed's layout in the ${theme} theme`, () => {
     test('lays out a run, from cases waiting for the language server to its trace\'s views', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const discovery = gate()
       const diagnostics = gate()
       const queue = new Held()
@@ -225,10 +244,10 @@ for (const theme of THEMES) {
       await drawn(page, '.embed-editor .monaco-editor .view-line')
 
       await expectEmbedFits(page, theme)
-      await page.locator('.strip-bar .button-primary').click()
+      await verifyAll(page).click()
       discovery.open()
       await shown(page, '.embed-case.status-queued', 2)
-      await shown(page, '.strip-bar .button-cancel')
+      await shown(page, page.getByRole('button', { name: 'Cancel', exact: true }))
       await expectEmbedFits(page, theme)
       diagnostics.open()
       await expect.poll(() => {
@@ -246,9 +265,9 @@ for (const theme of THEMES) {
       await expect.poll(async () => {
         return statesOf(cases, 'status-')
       }).toEqual(['failed', 'passed'])
-      await shown(page, '.embed-case.is-open')
+      await shown(page, openCase(page))
       await expectEmbedFits(page, theme)
-      await page.locator('.embed-trace .trace-views [data-view=witness]').click()
+      await traceView(page, 'Witness').click()
       const witness = Object.values(LAMP_CASES[0]!.documents)[0]!
       await expect.poll(async () => {
         return numberedLines(page, '.embed-trace .trace-editor')
@@ -258,10 +277,10 @@ for (const theme of THEMES) {
       }), 'the trace text wraps').toBe(true)
       await expectEmbedFits(page, theme)
       for (const [view, content] of [
-        ['steps', '.embed-trace [data-testid=trace-steps] .step'],
-        ['calls', '.embed-trace [data-testid=trace-calls], .embed-trace [data-testid=trace-no-calls]'],
+        ['Steps', '.embed-trace [role="region"][aria-label="Steps"] .step'],
+        ['Calls', '.embed-trace [role="region"][aria-label="Calls"], .embed-trace [role="note"]'],
       ] as const) {
-        await page.locator(`.embed-trace .trace-views [data-view=${view}]`).click()
+        await traceView(page, view).click()
         await expect.poll(async () => {
           return page.locator(content).count()
         }, { message: content }).toBeGreaterThan(0)
@@ -271,7 +290,7 @@ for (const theme of THEMES) {
 
     test('lays out an address it does not have, and a server that does not answer', async ({ ui }) => {
       const unknown = await ui.open('/language/level-crosing?view=embed', { width: 760, height: 1200, colorScheme: theme })
-      await shown(unknown, '.embed-address-error')
+      await shown(unknown, unknown.getByRole('alert'))
       await shown(unknown, '.embed-editor .monaco-editor')
       await expectEmbedFits(unknown, theme)
       await unknown.close()
@@ -288,7 +307,7 @@ for (const theme of THEMES) {
       await expectEmbedFits(unreachable, theme, {
         ...EMBED,
         surfaces: [
-          '[data-testid=embed-shell]',
+          '.embed',
         ],
       })
     })
@@ -342,7 +361,7 @@ async function frameMisfits(page: Page, theme: Theme, frame: Frame): Promise<str
       if (root.scrollHeight > window.innerHeight) {
         found.push(`the document scrolls by ${root.scrollHeight - window.innerHeight} px`)
       }
-      const embed = document.querySelector('[data-testid=embed-shell]')!.getBoundingClientRect()
+      const embed = document.querySelector('.embed')!.getBoundingClientRect()
       if (Math.round(embed.height) !== window.innerHeight) {
         found.push(`the embed is ${embed.height} px in a frame of ${window.innerHeight} px`)
       }
@@ -358,7 +377,7 @@ async function frameMisfits(page: Page, theme: Theme, frame: Frame): Promise<str
         return box
       }
       const editor = inFrame('.embed-editor')
-      const title = inFrame('.embed-trace [data-testid=trace-title]')
+      const title = inFrame('.embed-trace-title')
       const trace = document.querySelector('.embed-trace')?.getBoundingClientRect()
       if (editor === null || title === null || trace === undefined) {
         return found
@@ -404,19 +423,20 @@ for (const theme of THEMES) {
       NARROW,
     ]) {
       test(`fills ${frame.name} of ${frame.width} by ${frame.height} at rest, running and with its trace open`, async ({ ui }) => {
+        ui.backend.cases = LAMP_CASES
         const verification = new Held()
         ui.backend.answer('verify', verification.verify)
         const page = await framed(ui, theme, frame)
         const cases = page.locator('.embed-case')
 
         await expectFrameFits(page, theme, frame)
-        await page.locator('.strip-bar .button-primary').click()
+        await verifyAll(page).click()
         await expect.poll(async () => {
           return statesOf(cases, 'status-')
         }).toContain('running')
         await expectFrameFits(page, theme, frame)
         verification.open(NEVER_LIT, CAN_LIGHT)
-        await shown(page, '.embed-case.is-open')
+        await shown(page, openCase(page))
         await expectFrameFits(page, theme, frame)
       })
     }
@@ -430,9 +450,9 @@ for (const theme of THEMES) {
       ]
       const page = await framed(ui, theme, SLIDE)
 
-      await page.locator('.strip-bar .button-primary').click()
+      await verifyAll(page).click()
 
-      await shown(page, '.embed-case.is-open')
+      await shown(page, openCase(page))
       expect(await page.locator('.embed-cases').evaluate((list) => {
         return list.scrollHeight > list.clientHeight
       }), 'the case lines scroll').toBe(true)
@@ -440,18 +460,19 @@ for (const theme of THEMES) {
     })
 
     test('keeps the status of a lost connection and of a finished run in two lines of a zoomed slide, the case names and the trace text whole', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await framed(ui, theme, ZOOMED_SLIDE)
       const statusLines = async (): Promise<number> => {
-        return page.getByTestId('status-message').evaluate((status) => {
+        return page.getByRole('status').evaluate((status) => {
           const text = status.querySelector('span') ?? status
           return text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)
         })
       }
-      await page.locator('.strip-bar .button-primary').click()
-      await shown(page, '.embed-case.is-open')
+      await verifyAll(page).click()
+      await shown(page, openCase(page))
 
       await expect.poll(statusLines, { message: 'the lines of the status of a finished run' }).toBeLessThanOrEqual(2)
-      await page.locator('.embed-trace .trace-views [data-view=witness]').click()
+      await traceView(page, 'Witness').click()
       await drawn(page, '.embed-trace .trace-editor:not(.is-loading) .view-line')
       expect(await page.evaluate(() => {
         const editor = document.querySelector('.embed-trace .trace-editor')!.getBoundingClientRect()
@@ -475,19 +496,20 @@ for (const theme of THEMES) {
 
       ui.backend.session().close(1011, 'Internal error')
 
-      await shown(page, '[data-testid=status-message] .button-link')
+      await shown(page, '[role="status"] button')
       expect(await statusLines(), 'the lines of the status of a lost connection').toBeLessThanOrEqual(2)
-      expect(await page.locator('[data-testid=status-message] .button-link').evaluate((link) => {
+      expect(await page.getByRole('status').getByRole('button').evaluate((link) => {
         return link.scrollWidth <= link.clientWidth + 1
       }), 'the reconnect link whole').toBe(true)
       await expectFrameFits(page, theme, ZOOMED_SLIDE)
     })
 
     test('splits a slide where the splitter is dropped, within the minimums, evenly on a double click and by the arrow keys', async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await framed(ui, theme, SLIDE)
-      await page.locator('.strip-bar .button-primary').click()
-      await shown(page, '.embed-case.is-open')
-      const splitter = page.locator('.embed > .splitter')
+      await verifyAll(page).click()
+      await shown(page, openCase(page))
+      const splitter = page.getByRole('separator')
       const columns = async (): Promise<{ editor: number, results: number }> => {
         return {
           editor: Math.round((await page.locator('.embed-editor').boundingBox())!.width),
@@ -516,7 +538,6 @@ for (const theme of THEMES) {
       await splitter.focus()
       await page.keyboard.press('ArrowLeft')
 
-      expect(await splitter.getAttribute('role')).toBe('separator')
       expect(Math.abs(dropped.editor - 700), 'the editor ends at the drop').toBeLessThanOrEqual(5)
       expect(widest.editor, 'the editor keeps its minimum').toBeGreaterThanOrEqual(279)
       expect(widest.editor).toBeLessThanOrEqual(282)
@@ -532,7 +553,7 @@ for (const theme of THEMES) {
       const page = await ui.open('/language/modeling-and-verification?view=edit-only&frame=fixed', { width: SLIDE.width, height: SLIDE.height, colorScheme: theme })
 
       await shown(page, '.embed-editor .monaco-editor')
-      await shown(page, '.embed-strip', 0)
+      await shown(page, verifyAll(page), 0)
       await expect.poll(async () => {
         return page.locator('.embed-editor').evaluate((editor) => {
           return editor.getBoundingClientRect().height
