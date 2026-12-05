@@ -269,7 +269,6 @@ export function passing(id: string, line: number, trace: ReportTrace | null = LI
 export const NEVER_LIT = 'LampNeverLit'
 export const CAN_LIGHT = 'LampCanLight'
 
-// what discovery finds in any document unless a test states other cases
 export const LAMP_CASES: readonly StatedCase[] = [
   failing(`lamp::${NEVER_LIT}`, lineOf(LAMP, `class ${NEVER_LIT} : Lamp {`)),
   passing(`lamp::${CAN_LIGHT}`, lineOf(LAMP, `class ${CAN_LIGHT} : Lamp {`)),

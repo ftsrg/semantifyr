@@ -50,13 +50,12 @@ function matches(filter: string, ...texts: string[]): boolean {
   })
 }
 
-function Entry({ label, detail, disabled, document, onOpen }: { label: string, detail: string, disabled?: boolean, document?: string, onOpen: () => void }): React.JSX.Element {
+function Entry({ label, detail, disabled, onOpen }: { label: string, detail: string, disabled?: boolean, onOpen: () => void }): React.JSX.Element {
   return (
     <button
       type="button"
       className={`menu-item${disabled === true ? ' is-disabled' : ''}`}
       disabled={disabled === true}
-      data-document={document}
       onClick={onOpen}
     >
       <Icon name="lock" size="small" />
@@ -87,7 +86,6 @@ function TraceEntry({ view, label, runtime, close }: { view: TraceView | undefin
       label={label}
       detail={source ? source.label : DOCUMENTS.noTrace}
       disabled={!source}
-      document={view.id}
       onOpen={() => {
         if (selected && trace && source && documentKey !== null) {
           void openTraceText(live, runtime, source, { documentKey, caseId: selected.caseInfo.id, view: view.id, shown: trace })
@@ -173,7 +171,6 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                     <Entry
                       label="Semantifyr model"
                       detail={modelOxstsLabel}
-                      document="model-oxsts"
                       onOpen={() => {
                         openModelOxsts(live, runtime, modelLabel)
                         close()
@@ -197,7 +194,6 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                           key={library.uri}
                           label={decodeURIComponent(fileNameOf(library.uri))}
                           detail={folderOf(library)}
-                          document={kind}
                           onOpen={() => {
                             live.tabs.open(libraryTabOf(library.uri, library.languageId))
                             close()

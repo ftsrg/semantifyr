@@ -8,7 +8,8 @@ import { encodeCompressedBase64Url } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { casesListed, editor, servedExample, test, titleOf } from './harness'
+import { LAMP_CASES } from './fake/defaults'
+import { casesListed, editor, servedExample, test, titleOf, toolbar } from './harness'
 
 function pathOf(page: Page): string {
   const url = new URL(page.url())
@@ -16,12 +17,13 @@ function pathOf(page: Page): string {
 }
 
 async function chooseExample(page: Page, label: string): Promise<void> {
-  await page.locator('.example-button').click()
+  await toolbar(page).example.click()
   await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click()
 }
 
 describe('the first screen', () => {
   test('opens the level crossing in SysML v2 on the bare address, with a SysML session', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/')
 
     await expect.poll(async () => {
@@ -35,15 +37,16 @@ describe('the first screen', () => {
   })
 
   test('opens the language, the flavour and the example the address names, with no banner over it', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/crossroads?library=gamma')
 
     await expect.poll(async () => {
       return page.title()
     }).toBe(titleOf('gamma', 'crossroads', 'oxsts'))
-    expect(await page.locator('.orientation').count()).toBe(0)
+    expect(await page.getByRole('alert').count()).toBe(0)
     expect((await ui.backend.openSession()).flavorId).toBe('oxsts-with-gamma-library')
     await expect.poll(async () => {
-      return page.locator('.flavour-button').innerText()
+      return toolbar(page).library.innerText()
     }).toContain('Gamma library')
     await casesListed(page)
   })
@@ -54,7 +57,7 @@ describe('an address that names what Live does not have', () => {
     const page = await ui.open('/language/modeling-and-verification#model=garbled')
 
     await expect.poll(async () => {
-      return page.locator('.orientation.is-error').innerText()
+      return page.getByRole('alert').innerText()
     }).toContain('The model in the link could not be read')
     await expect.poll(async () => {
       return page.title()
@@ -77,6 +80,7 @@ describe('an address that names what Live does not have', () => {
 
 describe('the history of a visit', () => {
   test('pushes a switch of example, language and flavour, and Back and Forward reopen each with its text', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
 
@@ -84,12 +88,12 @@ describe('the history of a visit', () => {
     await expect.poll(async () => {
       return pathOf(page)
     }).toBe('/language/semantic-libraries')
-    await page.locator('.flavour-button').click()
+    await toolbar(page).library.click()
     await page.getByRole('menuitem', { name: /Gamma's semantics/ }).click()
     await expect.poll(async () => {
       return pathOf(page)
     }).toBe('/language/level-crossing?library=gamma')
-    await page.locator('.language-switch [role=group] button', { hasText: 'Gamma' }).click()
+    await toolbar(page).language('Gamma').click()
     await expect.poll(async () => {
       return pathOf(page)
     }).toBe('/gamma/level-crossing')

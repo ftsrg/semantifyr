@@ -90,7 +90,7 @@ function SessionRow({ session, flavors, open, confirming, store }: SessionRowPro
   const languageId = session.languageId
   const flavor = flavourRowOf(flavors, session)
   return (
-    <li className={`admin-session${open ? ' is-open' : ''}`} data-testid={`session-${session.sessionId}`}>
+    <li className={`admin-session${open ? ' is-open' : ''}`}>
       <div className="admin-session-row">
         <button
           type="button"
@@ -178,7 +178,7 @@ export function Sessions({ store }: { store: AdminStore }): React.JSX.Element {
       <div className="admin-panel-header">
         <h2 className="section-label">
           Sessions
-          <span className="admin-total" data-testid="sessions-shown">
+          <span className="admin-total">
             {visible.length === sessions.length ? sessions.length : `${visible.length} of ${sessions.length}`}
           </span>
         </h2>
@@ -195,9 +195,9 @@ export function Sessions({ store }: { store: AdminStore }): React.JSX.Element {
         </label>
       </div>
       {sessions.length === 0
-        ? <p className="admin-empty admin-empty-page" data-testid="sessions-empty">No sessions are open.</p>
+        ? <p className="admin-empty admin-empty-page" role="status">No sessions are open.</p>
         : visible.length === 0
-          ? <p className="admin-empty admin-empty-page" data-testid="sessions-unmatched">{`No session matches "${filter.trim()}".`}</p>
+          ? <p className="admin-empty admin-empty-page" role="status">{`No session matches "${filter.trim()}".`}</p>
           : (
             <>
               <div className="admin-session-row admin-session-head" aria-hidden="true">

@@ -61,7 +61,7 @@ export function ConnectionIndicator(): React.JSX.Element {
 
   return (
     <Popover.Root>
-      <Popover.Trigger className={`connection ${CLASSES[view.look]}`} title={view.title} aria-label={view.title}>
+      <Popover.Trigger className={`connection ${CLASSES[view.look]}`} title={view.title}>
         <Cloud state={CLOUDS[view.look]} />
         <span>Live</span>
         {view.reason !== null ? <span className="connection-reason">{view.reason}</span> : null}

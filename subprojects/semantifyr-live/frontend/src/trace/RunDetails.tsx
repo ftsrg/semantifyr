@@ -70,7 +70,7 @@ export function RunDetails({ caseState }: { caseState: VerificationCaseState }):
   useStore(live.settings)
   const chosen = live.validationPortfolioId()
   return (
-    <div className="run-details" data-testid="run-details">
+    <div className="run-details">
       <span className="run-line">
         <span className="run-label">Verification</span>
         <span>{runLine(portfolios, caseState.report, caseState.portfolioId, caseState.waited)}</span>

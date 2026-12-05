@@ -181,7 +181,7 @@ function EditorHost({ document, flavor, colorMode }: { document: DocumentRecord,
     }
   }, [live, shell, flavor.languageId])
 
-  return <div ref={hostReference} className="editor-host" data-testid="editor-host" />
+  return <div ref={hostReference} className="editor-host" />
 }
 
 // while the server does not answer, the model the address names is shown as text; it knows no language yet
@@ -196,7 +196,7 @@ function WaitingModel(): React.JSX.Element | null {
   }
   return (
     <div className="editor-scroll">
-      <div className="code" data-language={model.languageId} data-testid="waiting-model">
+      <div className="code" role="code" data-language={model.languageId}>
         {model.text.replace(/\n+$/, '').split('\n').map((line, index) => {
           const indent = /^ */.exec(line)?.[0].length ?? 0
           return (
@@ -236,7 +236,7 @@ export function EditorArea({ colorMode }: { colorMode: ResolvedColorMode }): Rea
   }, [runtime])
 
   return (
-    <section className={`editor${readOnly ? ' is-readonly' : ''}`} data-language={flavor?.languageId} {...drop.handlers}>
+    <section className={`editor${readOnly ? ' is-readonly' : ''}`} data-language={flavor?.languageId} aria-label="Editor" {...drop.handlers}>
       {flavor && document && modelLabel !== null ? <Tabs flavor={flavor} modelLabel={modelLabel} runtime={runtime} /> : <div className="tabs" />}
       <ReadOnlyBanner />
       <div className="editor-body">

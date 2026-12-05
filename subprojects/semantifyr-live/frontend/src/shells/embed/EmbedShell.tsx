@@ -146,7 +146,7 @@ function CaseLine({ row, open, onToggle }: { row: CaseRow, open: boolean, onTogg
     }
     : {}
   return (
-    <div className={`embed-case status-${row.status}${open ? ' is-open' : ''}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} data-case={row.id} {...interactive}>
+    <div className={`embed-case status-${row.status}${open ? ' is-open' : ''}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} {...interactive}>
       <VerdictMark status={row.status} label={row.word} />
       <span className="case-name">{breakable(row.name)}</span>
       <span className="embed-case-verdict">
@@ -185,11 +185,11 @@ function useCasesListed(): boolean {
 function CaseTraceArea({ caseState, row, flavor, slot, growing }: { caseState: VerificationCaseState, row: CaseRow, flavor: LiveFlavor, slot: TraceSlot | undefined, growing: boolean }): React.JSX.Element {
   const Slot = slot
   return (
-    <div className={`embed-trace status-${row.status}${row.outdated ? ' is-outdated' : ''}`} aria-label={`Trace of ${row.name}`}>
+    <div className={`embed-trace status-${row.status}${row.outdated ? ' is-outdated' : ''}`} role="region" aria-label={`Trace of ${row.name}`}>
       {growing
         ? null
         : (
-          <div className="embed-trace-title" data-testid="trace-title">
+          <div className="embed-trace-title">
             <span className="section-label">Trace</span>
             <VerdictMark status={row.status} label={row.word} />
             <span className="case-name">{breakable(row.name)}</span>
@@ -241,7 +241,7 @@ function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace
         const row = caseRowOf(caseState)
         const open = row.hasTrace && selection === row.id
         return (
-          <div key={row.id} className="embed-case-group">
+          <div key={row.id} className="embed-case-group" role="listitem">
             <CaseLine
               row={row}
               open={open}
@@ -271,12 +271,12 @@ function Strip({ slot, fixed }: { slot: TraceSlot | undefined, fixed: boolean })
       {initializing && catalog !== 'waiting' ? <div className="progress-indeterminate" /> : null}
       <div className="strip-bar">
         <VerifyButton />
-        <span className={`strip-status is-${line.status.kind}`} role="status" data-testid="status-message">
+        <span className={`strip-status is-${line.status.kind}`} role="status">
           <StatusContent line={line} />
         </span>
         <OpenInLive />
       </div>
-      <div className="embed-cases" data-testid="case-list">
+      <div className="embed-cases" role="list" aria-label="Verification cases">
         <Cases slot={slot} inlineTrace={!fixed} />
       </div>
       {fixed ? <FixedTrace slot={slot} /> : null}
@@ -391,7 +391,6 @@ export default function EmbedShell({ colorMode, trace }: Props): React.JSX.Eleme
       ref={root}
       className={`embed${editOnly ? ' is-edit-only' : ''}${fixed ? ' is-fixed' : ''}`}
       data-language={languageId}
-      data-testid="embed-shell"
       style={split === null ? undefined : { '--embed-results-width': `${split}px` } as React.CSSProperties}
     >
       <AddressError />

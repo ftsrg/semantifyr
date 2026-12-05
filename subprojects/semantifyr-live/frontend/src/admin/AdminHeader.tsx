@@ -72,7 +72,7 @@ export function AdminHeader({ store, settings }: AdminHeaderProps): React.JSX.El
         <h1 className="admin-title">Admin</h1>
       </div>
       <div className="admin-header-group">
-        <span className="admin-refreshed" data-testid="admin-refresh-state">
+        <span className="admin-refreshed">
           {paused ? 'Paused' : refreshedAt === null ? '' : `Updated ${new Date(refreshedAt).toLocaleTimeString()}`}
         </span>
         {refreshedAt === null

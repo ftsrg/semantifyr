@@ -61,7 +61,7 @@ function EditorHost({ document, flavor, colorMode, options }: { document: Docume
     }
   }, [live, shell, flavor.languageId])
 
-  return <div ref={hostReference} className="model-editor-host" data-testid="editor-host" />
+  return <div ref={hostReference} className="model-editor-host" />
 }
 
 // the model in the one editor of the embed and the phone, which have no tabs
