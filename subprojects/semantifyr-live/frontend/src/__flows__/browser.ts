@@ -69,7 +69,8 @@ export async function verifyAll(cases: Locator, verifyButton: Locator): Promise<
   const classesOf = async (): Promise<string[]> => {
     return cases.evaluateAll((rows: Element[]) => {
       return rows.map((row) => {
-        return row.getAttribute('class') ?? ''
+        const holder = row.matches('[class*="status-"]') ? row : row.querySelector('[class*="status-"]')
+        return holder?.getAttribute('class') ?? ''
       })
     })
   }

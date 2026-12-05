@@ -286,7 +286,11 @@ export function ResultsPane({ onPane }: { onPane: (pane: Pane) => void }): React
               </div>
               <div role="list" aria-label="Verification cases">
                 {rows.map((row) => {
-                  return <CaseRowView key={row.id} row={row} selected={row.id === selection} onOpen={open} />
+                  return (
+                    <div key={row.id} role="listitem">
+                      <CaseRowView row={row} selected={row.id === selection} onOpen={open} />
+                    </div>
+                  )
                 })}
               </div>
               {rows.length === 0 ? <p className="pane-hint">{noCases(flavor?.languageId ?? '')}</p> : null}

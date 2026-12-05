@@ -77,7 +77,7 @@ describe('the verifying embed in a frame', () => {
     }
     const frame = page.frameLocator('iframe')
 
-    await verifyAll(frame.locator('.embed-case'), frame.getByRole('button', { name: 'Verify all', exact: true }))
+    await verifyAll(frame.getByRole('list', { name: 'Verification cases' }).locator('> [role="listitem"]'), frame.getByRole('button', { name: 'Verify all', exact: true }))
     const withTrace = frame.getByRole('list', { name: 'Verification cases' }).getByRole('button').first()
     await expect.poll(async () => {
       return withTrace.getAttribute('aria-expanded')

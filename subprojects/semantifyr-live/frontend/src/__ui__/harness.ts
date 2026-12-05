@@ -189,10 +189,12 @@ export function editor(page: Page) {
   }
 }
 
+// a list item's state is on the first element inside it that has one
 export async function statesOf(locator: Locator, prefix: string): Promise<string[]> {
   return locator.evaluateAll((elements: Element[], prefixOfState: string) => {
     return elements.map((element) => {
-      return [...element.classList].filter((name) => {
+      const holder = element.matches(`[class*="${prefixOfState}"]`) ? element : element.querySelector(`[class*="${prefixOfState}"]`)
+      return [...holder?.classList ?? []].filter((name) => {
         return name.startsWith(prefixOfState) && name !== `${prefixOfState}outdated`
       }).map((name) => {
         return name.slice(prefixOfState.length)

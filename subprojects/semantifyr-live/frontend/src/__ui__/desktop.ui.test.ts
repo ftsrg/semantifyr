@@ -499,7 +499,7 @@ for (const theme of THEMES) {
         await expect.poll(async () => {
           return toolbar(page).example.innerText()
         }).toBe(name)
-        expect(await page.locator('.example-label').evaluate((label) => {
+        expect(await toolbar(page).example.getByText(name, { exact: true }).evaluate((label) => {
           return label.scrollWidth > label.clientWidth
         }), 'the name is cut').toBe(true)
         await expectFits(page, theme, tablet)

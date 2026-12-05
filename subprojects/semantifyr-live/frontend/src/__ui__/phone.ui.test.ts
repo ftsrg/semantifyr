@@ -35,6 +35,10 @@ function traceViews(page: Page) {
   return trace(page).getByRole('group', { name: 'Views of the trace' })
 }
 
+function caseItems(page: Page) {
+  return page.getByRole('list', { name: 'Verification cases' }).getByRole('listitem')
+}
+
 function openCase(page: Page, name: string) {
   return page.getByRole('list', { name: 'Verification cases' }).getByText(name, { exact: true }).click()
 }
@@ -77,7 +81,7 @@ describe('the phone', () => {
     await phone(page).verify.click()
     await phone(page).tab('Results').click()
     await expect.poll(async () => {
-      return statesOf(page.locator('.phone-case'), 'status-')
+      return statesOf(caseItems(page), 'status-')
     }).toContain('failed')
     expect(await phone(page).pane.innerText()).toBe('Results')
     await expect.poll(async () => {
@@ -149,7 +153,7 @@ describe('touch input', () => {
       return traceViews(page).count()
     }).toBe(1)
     await traceViews(page).getByRole('button', { name: 'Witness', exact: true }).tap()
-    const traceText = trace(page).locator('.trace-editor textarea.inputarea')
+    const traceText = trace(page).getByRole('region', { name: 'Trace text' }).locator('textarea.inputarea')
     await expect.poll(async () => {
       return traceText.getAttribute('readonly')
     }).toBe('true')
@@ -160,7 +164,7 @@ describe('touch input', () => {
     }).toBe('true')
 
     await editor(page).lines.tap()
-    await trace(page).locator('.trace-editor .view-lines').tap()
+    await trace(page).getByRole('region', { name: 'Trace text' }).locator('.view-lines').tap()
     expect([await traceText.getAttribute('readonly'), await tabText.getAttribute('readonly')], 'a tap sends compatibility mouse moves').toEqual(['true', 'true'])
 
     await page.mouse.move(200, 200)
@@ -241,7 +245,7 @@ describe('the phone\'s layout', () => {
       ui.backend.answer('queue', queue.wait)
       ui.backend.answer('verify', verification.verify)
       const page = await ui.open('/language/level-crossing?library=gamma', { ...PHONE, colorScheme: theme })
-      const rows = page.locator('.phone-case')
+      const rows = caseItems(page)
       const shown = async (target: string | Locator, count = 1): Promise<void> => {
         const locator = typeof target === 'string' ? page.locator(target) : target
         await expect.poll(async () => {
@@ -258,7 +262,9 @@ describe('the phone\'s layout', () => {
       await shown('.phone-init-pressed')
       await expectPhoneFits(page, theme)
       discovery.open()
-      await shown('.phone-case.status-queued', 2)
+      await expect.poll(async () => {
+        return statesOf(rows, 'status-')
+      }).toEqual(['queued', 'queued'])
       await expectPhoneFits(page, theme)
       diagnostics.open()
       await expect.poll(() => {
@@ -282,14 +288,14 @@ describe('the phone\'s layout', () => {
         return phone(page).pane.innerText()
       }).toBe('Trace')
       for (const [view, content] of [
-        ['Steps', '.pane-trace [role="region"][aria-label="Steps"] .step'],
-        ['Calls', '.pane-trace [role="region"][aria-label="Calls"], .pane-trace [role="note"]'],
-        ['Witness', '.pane-trace .trace-frame .trace-editor:not(.is-loading) .view-line'],
+        ['Steps', trace(page).getByRole('list', { name: 'Steps' }).getByRole('listitem')],
+        ['Calls', trace(page).getByRole('region', { name: 'Calls' }).or(trace(page).getByRole('note'))],
+        ['Witness', trace(page).getByRole('region', { name: 'Trace text' }).locator('.view-line')],
       ] as const) {
         await traceViews(page).getByRole('button', { name: view, exact: true }).click()
         await expect.poll(async () => {
-          return page.locator(content).count()
-        }, { message: content, timeout: 30_000 }).toBeGreaterThan(0)
+          return content.count()
+        }, { message: view, timeout: 30_000 }).toBeGreaterThan(0)
         await expect.poll(async () => {
           return phoneMisfits(page, theme, [
             '.trace-views .segmented-option',

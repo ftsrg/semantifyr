@@ -5,7 +5,7 @@
  */
 
 import type { ReportCall, ReportTrace } from '@semantifyr/editor-common'
-import type { Page } from 'playwright'
+import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { BUILTIN_LIBRARY_URI, CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
@@ -43,14 +43,14 @@ const SYSML_CASES = [
   return index === 0 ? failing(id, index) : passing(id, index)
 })
 
-const TEXT_VIEW = '.trace-frame .trace-editor:not(.is-loading)'
-
-const VIEW_CONTENT: Readonly<Record<string, string>> = {
-  'Steps': '[role="region"][aria-label="Steps"]',
-  'Calls': '[role="region"][aria-label="Calls"], [role="note"]',
-  'Witness': TEXT_VIEW,
-  'Gamma trace': TEXT_VIEW,
-  'SysML trace': TEXT_VIEW,
+function viewContent(trace: Locator, view: string): Locator {
+  if (view === 'Steps') {
+    return trace.getByRole('list', { name: 'Steps' })
+  }
+  if (view === 'Calls') {
+    return trace.getByRole('region', { name: 'Calls' }).or(trace.getByRole('note'))
+  }
+  return trace.getByRole('region', { name: 'Trace text' })
 }
 
 // verifies every case and waits for the trace of the case selected after the run
@@ -85,6 +85,10 @@ function caseTrace(page: Page) {
   return results(page).trace
 }
 
+function steps(page: Page) {
+  return caseTrace(page).getByRole('list', { name: 'Steps' }).getByRole('listitem')
+}
+
 function views(page: Page) {
   return caseTrace(page).getByRole('group', { name: 'Views of the trace' })
 }
@@ -99,9 +103,9 @@ async function showView(page: Page, view: string): Promise<void> {
     return chosenView(page)
   }).toBe(view)
   await expect.poll(async () => {
-    return caseTrace(page).locator(VIEW_CONTENT[view]!).count()
+    return viewContent(caseTrace(page), view).count()
   }, { timeout: 30_000 }).toBeGreaterThan(0)
-  expect(await caseTrace(page).locator('.trace-hint', { hasText: 'could not be read' }).count()).toBe(0)
+  expect(await caseTrace(page).getByRole('note').filter({ hasText: 'could not be read' }).count()).toBe(0)
 }
 
 describe('the trace of each language', () => {
@@ -192,14 +196,14 @@ describe('the text of a trace in its view', () => {
     await page.clock.install()
     await casesListed(page)
     await results(page).verifyAll.click()
-    const text = caseTrace(page).locator('.trace-editor .view-lines')
+    const text = caseTrace(page).getByRole('region', { name: 'Trace text' }).locator('.view-lines')
     await expect.poll(async () => {
       return text.innerText()
     }, { timeout: 60_000 }).toContain('Trace')
 
     await page.clock.fastForward('04:00')
 
-    expect(await caseTrace(page).locator('.trace-editor .monaco-editor').count()).toBe(1)
+    expect(await caseTrace(page).getByRole('region', { name: 'Trace text' }).locator('.monaco-editor').count()).toBe(1)
     expect(await text.innerText()).toContain('Trace')
   })
 })
@@ -374,16 +378,16 @@ describe('the layout of a trace', () => {
       await casesListed(page)
       await results(page).verifyAll.click()
       await expect.poll(async () => {
-        return caseTrace(page).getByRole('region', { name: 'Steps' }).locator('.step').count()
+        return steps(page).count()
       }).toBe(RECORDED.states.length)
 
-      expect(await caseTrace(page).locator('.step.is-final.status-failed').count()).toBe(1)
+      expect(await steps(page).and(page.locator('.is-final.status-failed')).count()).toBe(1)
       await expectFits(page, theme, TRACE_AREA)
       await caseTrace(page).getByRole('button', { name: 'Every variable at step 2' }).click()
       await expect.poll(async () => {
-        return caseTrace(page).locator('.step:has(.step-toggle[aria-expanded="true"]) .step-variable').count()
+        return steps(page).filter({ has: page.getByRole('button', { expanded: true }) }).locator('.step-variable').count()
       }).toBe(Object.keys(RECORDED.states[0]!.values).length)
-      expect(await caseTrace(page).locator('.step:has(.step-toggle[aria-expanded="true"]) .step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
+      expect(await steps(page).filter({ has: page.getByRole('button', { expanded: true }) }).locator('.step-variable.is-changed').count(), 'the variables the step changed').toBe(2)
       await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'Calls')
       expect(await page.evaluate(() => {
@@ -413,7 +417,7 @@ describe('the layout of a trace', () => {
       expect(await caseTrace(page).getByRole('img', { name: /^elapsed / }).count(), 'the time of every step').toBe(ELAPSED.length)
       await expectFits(page, theme, TRACE_AREA)
       await showView(page, 'Witness')
-      expect(await caseTrace(page).locator('.trace-editor').evaluate((traceEditor) => {
+      expect(await caseTrace(page).getByRole('region', { name: 'Trace text' }).evaluate((traceEditor) => {
         return traceEditor.querySelector('.view-lines')!.scrollWidth <= traceEditor.clientWidth
       }), 'the trace text wraps').toBe(true)
       await expectFits(page, theme, TRACE_AREA)
@@ -423,7 +427,7 @@ describe('the layout of a trace', () => {
       await expect.poll(async () => {
         return caseTrace(page).getByRole('note').count()
       }).toBe(1)
-      expect(await caseTrace(page).locator('.calls').count()).toBe(0)
+      expect(await caseTrace(page).getByRole('region', { name: 'Calls' }).count()).toBe(0)
       await expectFits(page, theme, TRACE_AREA)
     })
   }
@@ -438,7 +442,7 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Read-only documents' }).click()
 
       await expect.poll(async () => {
-        return page.locator('.documents-menu .menu-item-detail').count()
+        return page.getByRole('group', { name: 'SysML library' }).getByRole('button').count()
       }).toBeGreaterThan(10)
       expect(await page.evaluate(() => {
         const found: string[] = []
