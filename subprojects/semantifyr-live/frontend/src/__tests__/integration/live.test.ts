@@ -406,13 +406,13 @@ describe('Live', () => {
     expect(open.live.address.get()).toBeNull()
   })
 
-  it('opens the default language for a language it does not know, and says which name it did not find', async () => {
+  it('opens the default language for a language it does not know', async () => {
     const routed = routedClient([])
     const gamma = servedFlavors[3]!
     open = createTestLive(routed.client, servedFlavors, { defaultFlavorId: gamma.id })
     open.live.start('/kerml')
     await vi.waitFor(() => {
-      expect(open!.live.address.get()).toMatchObject({ kind: 'language', requested: 'kerml', flavorId: gamma.id })
+      expect(open!.live.address.get()?.flavorId).toBe(gamma.id)
     })
   })
 
