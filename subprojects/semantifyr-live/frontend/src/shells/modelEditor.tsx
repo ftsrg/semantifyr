@@ -82,7 +82,6 @@ export function ModelEditor({ colorMode, verdictMarks, wrapping, onContentHeight
   return <EditorHost key={flavor.languageId} document={document} flavor={flavor} colorMode={colorMode} options={{ verdictMarks, wrapping: wrapping === true, ...(onContentHeight ? { onContentHeight } : {}), ...(openAt ? { openAt } : {}), ...(onShown ? { onShown } : {}) }} />
 }
 
-// a read-only document the editor opened, a library's definition or a trace's text, and the way back
 export function BackToModel(): React.JSX.Element | null {
   const live = useLive()
   const label = useStore(live.tabs.state, (state) => {
@@ -94,9 +93,9 @@ export function BackToModel(): React.JSX.Element | null {
     return null
   }
   return (
-    <div className="readonly-banner">
+    <div className="back-to-model">
       <Icon name="lock" />
-      <span className="readonly-banner-label">{`${label}, read-only`}</span>
+      <span className="back-to-model-label">{`${label}, read-only`}</span>
       <button
         type="button"
         className="button-link"

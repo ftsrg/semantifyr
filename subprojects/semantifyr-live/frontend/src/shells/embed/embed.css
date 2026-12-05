@@ -91,7 +91,7 @@
       "editor results";
   }
   .embed.is-fixed > .embed-address-error { grid-area: error; }
-  .embed.is-fixed > .readonly-banner { grid-area: back; }
+  .embed.is-fixed > .back-to-model { grid-area: back; }
   .embed.is-fixed:not(.is-edit-only) > .embed-editor { grid-area: editor; min-height: 0; }
   .embed.is-fixed > .splitter { grid-area: results; }
   .embed.is-fixed > .embed-strip { grid-area: results; display: flex; flex-direction: column; overflow: hidden; border-top: 0; border-left: 1px solid var(--border); }
