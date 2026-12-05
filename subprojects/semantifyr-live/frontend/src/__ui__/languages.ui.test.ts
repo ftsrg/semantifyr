@@ -60,7 +60,7 @@ describe('initialization', () => {
     const steps = results(page).initialization.getByRole('listitem')
 
     await expect.poll(async () => {
-      return statesOf(steps, 'is-')
+      return stepStates(page)
     }).toEqual(['done', 'done', 'done', 'current'])
     expect(await steps.allInnerTexts()).toEqual([
       expect.stringContaining('Connecting to'),
@@ -139,7 +139,7 @@ describe('a switch', () => {
     })
     const page = await ui.open('/language/modeling-and-verification', { height: 5800 })
     await expect.poll(async () => {
-      return statesOf(results(page).initialization.getByRole('listitem'), 'is-')
+      return stepStates(page)
     }).toEqual(['done', 'done', 'done', 'current'])
 
     await toolbar(page).language('Gamma').click()
@@ -180,3 +180,16 @@ describe('a switch', () => {
     await marksAreTheCases(page)
   })
 })
+
+async function stepStates(page: Page): Promise<string[]> {
+  const steps = results(page).initialization.getByRole('listitem')
+  const states = await statesOf(steps, 'is-')
+  const current = await steps.evaluateAll((elements: Element[]) => {
+    return elements.map((element) => {
+      return element.getAttribute('aria-current') === 'step'
+    })
+  })
+  return states.map((state, index) => {
+    return current[index] ? 'current' : state
+  })
+}

@@ -57,8 +57,8 @@ describe('an address that names what Live does not have', () => {
     const page = await ui.open('/language/modeling-and-verification#model=garbled')
 
     await expect.poll(async () => {
-      return page.getByRole('alert').innerText()
-    }).toContain('The model in the link could not be read')
+      return page.getByRole('alert').filter({ hasText: 'The model in the link could not be read' }).count()
+    }).toBe(1)
     await expect.poll(async () => {
       return page.title()
     }).toBe(titleOf('oxsts', 'modeling-and-verification'))
