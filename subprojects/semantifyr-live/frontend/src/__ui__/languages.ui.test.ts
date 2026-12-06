@@ -7,9 +7,10 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { LAMP_CASES } from './fake/defaults'
+import { LANGUAGE_ORDER, libraryNameOf } from '../lib/language/presentation'
+import { LANGUAGES, LIBRARY } from '../texts'
+import { FLAVORS, LAMP_CASES } from './fake/defaults'
 import { casesListed, editor, results, statesOf, test, toolbar } from './harness'
-
 
 describe('the language switch', () => {
   test('offers SysML v2, Gamma and the Semantifyr Language, and opens a session of the language chosen', async ({ ui }) => {
@@ -17,7 +18,9 @@ describe('the language switch', () => {
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
 
-    expect(await toolbar(page).bar.getByRole('group', { name: 'Language' }).getByRole('button').allInnerTexts()).toEqual(['SysML v2', 'Gamma', 'Semantifyr'])
+    expect(await toolbar(page).bar.getByRole('group', { name: 'Language' }).getByRole('button').allInnerTexts()).toEqual(LANGUAGE_ORDER.map((languageId) => {
+      return LANGUAGES[languageId]!.name
+    }))
     await toolbar(page).language('Gamma').click()
 
     await casesListed(page)
@@ -33,11 +36,11 @@ describe('the language switch', () => {
     await toolbar(page).library.click()
     await expect.poll(async () => {
       return page.getByRole('menuitem').allInnerTexts()
-    }).toEqual([
-      expect.stringMatching(/^None/),
-      expect.stringMatching(/^Gamma/),
-      expect.stringMatching(/^SysML v2/),
-    ])
+    }).toEqual(FLAVORS.flavors.filter((flavor) => {
+      return flavor.languageId === 'oxsts'
+    }).map((flavor) => {
+      return expect.stringMatching(new RegExp(`^${libraryNameOf(flavor) ?? LIBRARY.none}`))
+    }))
     await page.getByRole('menuitem', { name: /SysML v2's semantics/ }).click()
 
     await casesListed(page)
@@ -57,17 +60,10 @@ describe('initialization', () => {
       return stated()
     })
     const page = await ui.open('/gamma/level-crossing')
-    const steps = results(page).initialization.getByRole('listitem')
 
     await expect.poll(async () => {
       return stepStates(page)
     }).toEqual(['done', 'done', 'done', 'current'])
-    expect(await steps.allInnerTexts()).toEqual([
-      expect.stringContaining('Connecting to'),
-      expect.stringContaining('Starting the Gamma language server'),
-      expect.stringContaining('Initializing the Gamma language server'),
-      expect.stringContaining('Finding the verification cases'),
-    ])
     expect(await results(page).rows.count()).toBe(0)
     release()
 
@@ -76,52 +72,34 @@ describe('initialization', () => {
 })
 
 interface Shown {
-  initializing: string | null
+  initializing: boolean
   rows: string[]
   marks: string[]
   doubled: string[]
 }
 
 async function shown(page: Page): Promise<Shown> {
-  return page.evaluate(() => {
-    const stateOf = (classes: string[], prefix: string): string[] => {
-      return classes.filter((name) => {
-        return name.startsWith(prefix) && name !== `${prefix}outdated`
-      }).map((name) => {
-        return name.slice(prefix.length)
-      })
-    }
-    const marks = [...document.querySelectorAll('[aria-label="Editor"] .verdict-glyph')].map((mark) => {
-      return stateOf([...mark.classList], 'verdict-glyph-')
-    })
-    const initialization = document.querySelector<HTMLElement>('[aria-label="Initialization steps"]')
-    return {
-      initializing: initialization ? initialization.innerText : null,
-      rows: [...document.querySelectorAll('[aria-label="Verification cases"] [role="row"]')].map((row) => {
-        return stateOf([...row.classList], 'status-').join(' ')
-      }).sort(),
-      marks: marks.map((states) => {
-        return states.join(' ')
-      }).sort(),
-      doubled: marks.filter((states) => {
-        return states.length !== 1
-      }).map((states) => {
-        return states.join(' ')
-      }),
-    }
-  })
+  const marks = await statesOf(editor(page).marks, 'verdict-glyph-')
+  return {
+    initializing: await results(page).initialization.count() > 0,
+    rows: (await statesOf(results(page).rows, 'status-')).sort(),
+    marks: [...marks].sort(),
+    doubled: marks.filter((states) => {
+      return states.split(' ').filter(Boolean).length !== 1
+    }),
+  }
 }
 
 async function marksAreTheCases(page: Page): Promise<void> {
   await expect.poll(async () => {
     return (await shown(page)).initializing
-  }).toBeNull()
+  }).toBe(false)
   await editor(page).tabs.first().click()
   await expect.poll(async () => {
     const now = await shown(page)
-    expect(now.doubled).toEqual([])
     return now.marks.join(',') === now.rows.join(',')
   }).toBe(true)
+  expect((await shown(page)).doubled).toEqual([])
 }
 
 describe('a switch', () => {

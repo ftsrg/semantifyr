@@ -7,7 +7,7 @@
 import type { CompiledOxstsResult } from '@semantifyr/editor-common'
 import type { BrowserContext, Request, Route, WebSocketRoute } from 'playwright'
 
-import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, PORTFOLIOS, type StatedCase } from './defaults'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, PORTFOLIOS, type StatedCase } from './defaults'
 import { FakeSession, type Answers } from './session'
 
 export type RestAnswer =
@@ -51,7 +51,7 @@ export class FakeBackend {
   readonly restCalls: RestCall[] = []
   cases: readonly StatedCase[] = []
   texts: Record<string, string> = { [BUILTIN_LIBRARY_URI]: BUILTIN_LIBRARY }
-  compiled: CompiledOxstsResult = { status: 'compiled', oxsts: LAMP, message: null }
+  compiled: CompiledOxstsResult | null = null
   answers: Partial<Answers> = {}
   connect: (session: FakeSession) => Connect = () => {
     return 'accept'
@@ -95,7 +95,9 @@ export class FakeBackend {
     return session
   }
 
-  openSession(matches: (session: FakeSession) => boolean = () => true): Promise<FakeSession> {
+  openSession(matches: (session: FakeSession) => boolean = () => {
+    return true
+  }): Promise<FakeSession> {
     return waitFor(() => {
       return this.sessions.findLast((session) => {
         return session.closed === null && matches(session)

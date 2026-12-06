@@ -8,6 +8,7 @@ import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { editorKeysOf, TEST_BROWSER } from '../__browser__/testBrowser'
+import { exampleTitle, LANGUAGES } from '../texts'
 import { LAMP_CASES, lineOf, passing } from './fake/defaults'
 import { casesListed, editor, editorWorkerLoaded, results, sharedLink, statesOf, test, toolbar } from './harness'
 
@@ -129,7 +130,7 @@ describe('opening a file', () => {
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('mine.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('mine.semantifyr', LANGUAGES.oxsts!.name))
     await expect.poll(async () => {
       return results(page).row('SwitchCanTurnOn').count()
     }).toBe(1)
@@ -152,7 +153,7 @@ describe('opening a file', () => {
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('mine.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('mine.semantifyr', LANGUAGES.oxsts!.name))
   })
 
   test('by a drop opens the dropped file in its language', async ({ ui }) => {
@@ -165,14 +166,18 @@ describe('opening a file', () => {
       const transfer = new DataTransfer()
       transfer.items.add(new File(['package dropped\n'], 'dropped.semantifyr'))
       const target = document.querySelector('section.editor') ?? document.body
-      for (const type of ['dragenter', 'dragover', 'drop']) {
+      for (const type of [
+        'dragenter',
+        'dragover',
+        'drop',
+      ]) {
         target.dispatchEvent(new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true }))
       }
     })
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('dropped.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('dropped.semantifyr', LANGUAGES.oxsts!.name))
   })
 })
 
@@ -189,7 +194,7 @@ describe('saving', () => {
     await expect.poll(async () => {
       return unsavedMark(page).count()
     }).toBe(1)
-    await page.keyboard.press('Control+s')
+    await page.keyboard.press(`${(await editorKeysOf(page)).command}+s`)
 
     await expect.poll(async () => {
       return (await diskOf(page)).writes.map((write) => {

@@ -7,7 +7,7 @@
 import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { CAN_LIGHT, LAMP_CASES, NEVER_LIT } from './fake/defaults'
+import { CAN_LIGHT, LAMP_CASES, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
 import { gate, Held } from './gate'
 import { casesListed, editor, results, servedExample, statesOf, test, titleOf } from './harness'
 import { misfits, THEMES, type Theme } from './layout'
@@ -23,7 +23,7 @@ function phone(page: Page) {
       return panes.getByRole('button', { name: label, exact: true })
     },
     verify: panes.getByRole('button', { name: /^(Verify|Cancel)/ }),
-    lines: page.locator('.view-lines').first(),
+    lines: page.getByRole('region', { name: 'Model' }).or(page.getByRole('region', { name: 'Editor' })).locator('.view-lines').first(),
   }
 }
 
@@ -256,7 +256,7 @@ describe('the phone\'s layout', () => {
 
       await expectPhoneFits(page, theme)
       await phone(page).tab('Results').click()
-      await shown('.phone-init-step[aria-current="step"]', 2)
+      await shown(page.getByRole('region', { name: 'Results' }).getByRole('listitem').and(page.locator('[aria-current="step"]')), 2)
       await expectPhoneFits(page, theme)
       await phone(page).verify.click()
       await shown('.phone-init-pressed')
@@ -281,7 +281,7 @@ describe('the phone\'s layout', () => {
       await expect.poll(async () => {
         return statesOf(rows, 'status-')
       }).toEqual(['failed', 'passed'])
-      await shown('.phone-tab .tab-dot.status-failed')
+      await shown(phone(page).tab('Results').locator('.status-failed'))
       await expectPhoneFits(page, theme)
       await openCase(page, NEVER_LIT)
       await expect.poll(async () => {
@@ -307,7 +307,9 @@ describe('the phone\'s layout', () => {
       await shown(menu)
       await expectPhoneFits(page, theme)
       await menu.getByRole('button', { name: /^Verification/ }).click()
-      await shown(page.getByRole('menuitemradio'), 4)
+      await shown(page.getByRole('menuitemradio'), PORTFOLIOS.portfolios.filter((portfolio) => {
+        return portfolio.available
+      }).length)
       await expectPhoneFits(page, theme)
       await page.keyboard.press('Escape')
       await shown(page.getByRole('dialog'), 0)

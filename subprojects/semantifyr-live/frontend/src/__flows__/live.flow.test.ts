@@ -42,7 +42,7 @@ describe('the SysML v2 language server of the fork, in the page', () => {
   test('answers the editor', async ({ flow }) => {
     const page = await flow.open('/sysml/level-crossing')
     await expect.poll(async () => {
-      return page.getByRole('status').first().innerText()
+      return page.getByRole('contentinfo').getByRole('status').innerText()
     }, { timeout: SLOW }).toMatch(/^Ready/)
 
     await clickToken(page, 'port sensors : ~Sensors;', 'Sensors')

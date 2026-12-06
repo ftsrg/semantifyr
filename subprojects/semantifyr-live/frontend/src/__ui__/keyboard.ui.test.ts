@@ -125,9 +125,9 @@ describe('the keyboard', () => {
     test(`indents by Tab in the editor of an embed, in the ${view} view`, async ({ ui }) => {
       const page = await ui.open(`/language/level-crossing?library=gamma&view=${view}`)
       await expect.poll(async () => {
-        return page.locator('.view-lines').first().innerText()
+        return editor(page).lines.innerText()
       }).toContain('package')
-      const line = page.locator('.view-line').first()
+      const line = editor(page).area.locator('.view-line').first()
       await line.click()
       await expect.poll(async () => {
         return editorLabel(page)

@@ -392,6 +392,9 @@ export class FakeSession {
 
   private async compiled(uri: string): Promise<CompiledOxstsResult> {
     const stated = (): CompiledOxstsResult => {
+      if (this.backend.compiled === null) {
+        throw new Unanswered(`no compiled model is stated for ${uri}`)
+      }
       return this.backend.compiled
     }
     return (this.answer('compiled') ?? stated)(this.documentRequest(uri), stated)

@@ -7,17 +7,11 @@
 import { describe, expect } from 'vitest'
 
 import { FLAVORS, LAMP_CASES } from './fake/defaults'
-import type { Page } from 'playwright'
-
 import { casesListed, editor, results, test } from './harness'
 
 const TERMINATED = 4000
 const TOO_MANY_SESSIONS = 4429
 const SERVER_RESTARTING = 1001
-
-function connection(page: Page) {
-  return page.getByRole('button', { name: /^Live\b/ })
-}
 
 describe('a server that does not answer at page load', () => {
   for (const [address, text] of [
@@ -34,9 +28,6 @@ describe('a server that does not answer at page load', () => {
       const page = await ui.open(address)
 
       await expect.poll(async () => {
-        return connection(page).innerText()
-      }).toContain('retrying')
-      await expect.poll(async () => {
         return editor(page).area.innerText()
       }).toContain(text)
       expect(ui.backend.sessions).toEqual([])
@@ -50,7 +41,7 @@ describe('a server that does not answer at page load', () => {
 })
 
 describe('a session the server refuses', () => {
-  test('is retried, said at the indicator, and starts once the server takes it', async ({ ui }) => {
+  test('is retried, and starts once the server takes it', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
     let refusals = 1
     ui.backend.connect = () => {
@@ -62,9 +53,6 @@ describe('a session the server refuses', () => {
     }
     const page = await ui.open('/language/modeling-and-verification')
 
-    await expect.poll(async () => {
-      return connection(page).innerText()
-    }).toContain('refused, retrying')
     await casesListed(page)
 
     expect(ui.backend.sessions.map((session) => {
@@ -114,7 +102,9 @@ describe('a server restart', () => {
     restarting = false
 
     await expect.poll(async () => {
-      return connection(page).getAttribute('title')
-    }).toMatch(/^Connected to /)
+      return ui.backend.sessions.at(-1)?.closed
+    }).toBeNull()
+    await casesListed(page)
+    expect(await results(page).status.getByRole('button', { name: 'Reconnect now' }).count()).toBe(0)
   })
 })

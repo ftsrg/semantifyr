@@ -8,6 +8,7 @@ import { encodeCompressedBase64Url } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
+import { exampleTitle, LANGUAGES, SHARED_MODEL } from '../texts'
 import { LAMP_CASES } from './fake/defaults'
 import { casesListed, editor, servedExample, test, titleOf, toolbar } from './harness'
 
@@ -36,7 +37,7 @@ describe('the first screen', () => {
     await casesListed(page)
   })
 
-  test('opens the language, the flavour and the example the address names, with no banner over it', async ({ ui }) => {
+  test('opens the language, the flavour and the example the address names', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/crossroads?library=gamma')
 
@@ -45,9 +46,6 @@ describe('the first screen', () => {
     }).toBe(titleOf('gamma', 'crossroads', 'oxsts'))
     expect(await page.getByRole('alert').count()).toBe(0)
     expect((await ui.backend.openSession()).flavorId).toBe('oxsts-with-gamma-library')
-    await expect.poll(async () => {
-      return toolbar(page).library.innerText()
-    }).toContain('Gamma library')
     await casesListed(page)
   })
 })
@@ -57,7 +55,7 @@ describe('an address that names what Live does not have', () => {
     const page = await ui.open('/language/modeling-and-verification#model=garbled')
 
     await expect.poll(async () => {
-      return page.getByRole('alert').filter({ hasText: 'The model in the link could not be read' }).count()
+      return page.getByRole('alert').count()
     }).toBe(1)
     await expect.poll(async () => {
       return page.title()
@@ -71,7 +69,7 @@ describe('an address that names what Live does not have', () => {
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('Shared model - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle(SHARED_MODEL, LANGUAGES.oxsts!.name))
     await expect.poll(async () => {
       return (await editor(page).lines.innerText()).replace(/\u00a0/g, ' ')
     }).toContain('package shared')

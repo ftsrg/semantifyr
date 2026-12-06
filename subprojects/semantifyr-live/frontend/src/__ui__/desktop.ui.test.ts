@@ -8,7 +8,7 @@ import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { editorKeysOf } from '../__browser__/testBrowser'
-import { CAN_LIGHT, failing, LAMP_CASES, NEVER_LIT, reportFor, statedCase } from './fake/defaults'
+import { CAN_LIGHT, failing, LAMP, LAMP_CASES, NEVER_LIT, reportFor, statedCase, validWitness } from './fake/defaults'
 import { gate, Held } from './gate'
 import { casesListed, editor, results, sharedLink, statesOf, test, toolbar } from './harness'
 import { expectFits, THEMES, type Bounds } from './layout'
@@ -79,13 +79,15 @@ for (const theme of THEMES) {
       ui.backend.answer('verify', verification.verify)
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
 
-      await shown(page, '.results .initialization-step[aria-current="step"]', 2)
+      await shown(page, results(page).initialization.locator('[aria-current="step"]'), 2)
       await expectFits(page, theme, DESKTOP)
       await results(page).verifyAll.click()
       await shown(page, '.initialization-pressed')
       await expectFits(page, theme, DESKTOP)
       discovery.open()
-      await shown(page, '.case-row.status-queued', 2)
+      await expect.poll(async () => {
+        return rowStates(page)
+      }).toEqual(['queued', 'queued'])
       await shown(page, '.connection.is-busy')
       await expectFits(page, theme, DESKTOP)
       diagnostics.open()
@@ -109,7 +111,7 @@ for (const theme of THEMES) {
       await expectFits(page, theme, DESKTOP)
       ui.backend.answer('verify', new Held().verify)
       await results(page).verifyAll.click()
-      await shown(page, '.case-row .rerun-tag', 2)
+      await shown(page, results(page).rows.getByRole('button', { name: /^Cancel / }), 2)
       await expectFits(page, theme, DESKTOP)
       await results(page).cancel.click()
       await expect.poll(async () => {
@@ -119,7 +121,7 @@ for (const theme of THEMES) {
       await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
       await page.keyboard.type('\n')
 
-      await shown(page, '.case-row.is-outdated .outdated-tag', 2)
+      await shown(page, results(page).rows.and(page.locator('.is-outdated')), 2)
       expect(await page.locator('.case-row.is-outdated .verdict-word').evaluateAll((words: Element[]) => {
         return words.map((word) => {
           return getComputedStyle(word).opacity
@@ -200,7 +202,7 @@ for (const theme of THEMES) {
         return new Promise(() => {})
       })
       const finding = await ui.open(LEVEL_CROSSING, { clock: true, colorScheme: theme })
-      await shown(finding, '.results .initialization-step[aria-current="step"]', 2)
+      await shown(finding, results(finding).initialization.locator('[aria-current="step"]'), 2)
 
       await finding.clock.fastForward('00:31')
 
@@ -211,12 +213,13 @@ for (const theme of THEMES) {
 
     test('lays out each language, a flavour with a problem, a model without cases and an address it does not have', async ({ ui }) => {
       ui.backend.cases = LAMP_CASES
+      ui.backend.compiled = { status: 'compiled', oxsts: LAMP, message: null }
       const gamma = await ui.open('/gamma/level-crossing', { colorScheme: theme })
       await casesListed(gamma)
       await shown(gamma, '.tab-model .language-mark[data-language=gamma]')
       await expectFits(gamma, theme, DESKTOP)
       await results(gamma).column.getByRole('button', { name: 'Open the Semantifyr model the model compiles to' }).click()
-      await shown(gamma, '.tab.is-readonly[aria-selected=true]')
+      await shown(gamma, editor(gamma).tabs.nth(1).and(editor(gamma).selectedTab))
       await expectFits(gamma, theme, DESKTOP)
       await gamma.close()
 
@@ -298,8 +301,10 @@ for (const theme of THEMES) {
       }).toBeGreaterThan(2)
       await page.keyboard.press('ArrowDown')
       await shown(page, '[role=menu] [role=menuitem][data-highlighted]')
-      expect(await page.locator('[role=menu] [role=menuitem]:not([aria-current="true"])').evaluateAll((items: Element[]) => {
-        return items.map((item) => {
+      expect(await page.getByRole('menu').getByRole('menuitem').evaluateAll((items: Element[]) => {
+        return items.filter((item) => {
+          return item.getAttribute('aria-current') !== 'true'
+        }).map((item) => {
           return `${item.hasAttribute('data-highlighted')} ${getComputedStyle(item).boxShadow.includes('inset')}`
         })
       }), 'a bar beside the highlighted entry alone').toEqual(expect.arrayContaining(['true true', 'false false']))
@@ -334,7 +339,7 @@ for (const theme of THEMES) {
     test('lays out a case the server finds inconclusive, and a validation while the server runs it', async ({ ui }) => {
       const [neverLit, canLight] = LAMP_CASES
       ui.backend.cases = [
-        statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Inconclusive', backendId: 'theta', seconds: 2.9 })),
+        statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Inconclusive', backendId: 'theta', seconds: 2.9 }), validWitness(neverLit!.id)),
         canLight!,
       ]
       const validation = new Held()
@@ -353,7 +358,7 @@ for (const theme of THEMES) {
       await shown(page, '.case-row .validation-mark.is-validating')
       await expectFits(page, theme, DESKTOP)
       await results(page).row(NEVER_LIT).click()
-      await shown(page, 'section.trace .empty-hint')
+      await shown(page, results(page).trace.locator('.empty-hint'))
       await expectFits(page, theme, DESKTOP)
       validation.open(CAN_LIGHT)
     })
@@ -384,7 +389,7 @@ for (const theme of THEMES) {
       await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
       await page.keyboard.type('\n')
 
-      await shown(page, '.tab-model .unsaved-mark')
+      await shown(page, editor(page).tabs.first().getByRole('img', { name: 'Unsaved changes' }))
       await expectFits(page, theme, DESKTOP)
       await page.evaluate(() => {
         const files = new DataTransfer()
@@ -416,7 +421,7 @@ for (const theme of THEMES) {
       ui.backend.answer('verify', verification.verify)
 
       const waiting = await ui.open(address, { colorScheme: theme })
-      await shown(waiting, '.case-row.is-shared .shared-tag', 2)
+      await shown(waiting, results(waiting).rows.locator('.shared-tag'), 2)
       await shown(waiting, results(waiting).column.getByRole('note'))
       await expectFits(waiting, theme, DESKTOP)
       await waiting.close()

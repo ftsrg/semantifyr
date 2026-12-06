@@ -152,7 +152,7 @@ export function results(page: Page) {
     cancel: column.getByRole('button', { name: 'Cancel', exact: true }),
     initialization: column.getByRole('list', { name: 'Initialization steps' }),
     trace: page.getByRole('region', { name: 'Trace' }),
-    status: page.getByRole('status'),
+    status: page.getByRole('contentinfo').getByRole('status'),
   }
 }
 

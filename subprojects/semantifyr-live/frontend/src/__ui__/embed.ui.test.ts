@@ -8,6 +8,7 @@ import { encodeCompressedBase64Url } from '@semantifyr/editor-common'
 import type { FrameLocator, Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
+import { EDITOR_MINIMUM, RESULTS_MINIMUM } from '../shells/embed/height'
 import { CAN_LIGHT, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing } from './fake/defaults'
 import { gate, Held } from './gate'
 import { LIVE_URL, statesOf, test, type Ui } from './harness'
@@ -314,10 +315,10 @@ for (const theme of THEMES) {
 
       const unreachable = await ui.open('/sysml/level-crossing?view=embed', { colorScheme: theme })
 
-      await shown(unreachable, '.embed-initializing')
       await expect.poll(async () => {
-        return modelEditor(unreachable).locator('.code-line').count()
+        return (await modelEditor(unreachable).innerText()).split('\n').length
       }).toBeGreaterThan(10)
+      await shown(unreachable, unreachable.getByRole('list', { name: 'Verification cases' }), 0)
       await expectEmbedFits(unreachable, theme, {
         ...EMBED,
         surfaces: [
@@ -510,7 +511,7 @@ for (const theme of THEMES) {
 
       ui.backend.session().close(1011, 'Internal error')
 
-      await shown(page, '[role="status"] button')
+      await shown(page, page.getByRole('status').getByRole('button'))
       expect(await statusLines(), 'the lines of the status of a lost connection').toBeLessThanOrEqual(2)
       expect(await page.getByRole('status').getByRole('button').evaluate((link) => {
         return link.scrollWidth <= link.clientWidth + 1
@@ -553,10 +554,10 @@ for (const theme of THEMES) {
       await page.keyboard.press('ArrowLeft')
 
       expect(Math.abs(dropped.editor - 700), 'the editor ends at the drop').toBeLessThanOrEqual(5)
-      expect(widest.editor, 'the editor keeps its minimum').toBeGreaterThanOrEqual(279)
-      expect(widest.editor).toBeLessThanOrEqual(282)
-      expect(narrowest.results, 'the results keep their minimum').toBeGreaterThanOrEqual(319)
-      expect(narrowest.results).toBeLessThanOrEqual(322)
+      expect(widest.editor, 'the editor keeps its minimum').toBeGreaterThanOrEqual(EDITOR_MINIMUM - 1)
+      expect(widest.editor).toBeLessThanOrEqual(EDITOR_MINIMUM + 2)
+      expect(narrowest.results, 'the results keep their minimum').toBeGreaterThanOrEqual(RESULTS_MINIMUM - 1)
+      expect(narrowest.results).toBeLessThanOrEqual(RESULTS_MINIMUM + 2)
       await expect.poll(async () => {
         return (await columns()).results - even.results
       }, { message: 'the left arrow widens the results' }).toBe(16)

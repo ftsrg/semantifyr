@@ -181,9 +181,9 @@ describe('the OXSTS of the model', () => {
       return editor(page).selectedTab.innerText()
     }).toContain('level-crossing.semantifyr')
     await editor(page).lines.click()
+    await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
 
     await expect.poll(async () => {
-      await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
       return (await editor(page).lines.innerText()).replace(/\u00a0/g, ' ')
     }).toContain('// recompiled')
   })

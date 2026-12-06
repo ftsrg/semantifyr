@@ -202,25 +202,27 @@ init {
 `
 }
 
-// a run with a trace writes its witness, which validates
-export function statedCase(id: string, line: number, report: VerificationReport, validation = reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.4 })): StatedCase {
+export function validWitness(id: string): WitnessValidationResult {
+  return { status: 'valid', message: null, portfolioId: null, report: reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.4 }) }
+}
+
+export function statedCase(id: string, line: number, report: VerificationReport, validation: WitnessValidationResult): StatedCase {
   const witnessUri = report.trace === null ? null : witnessUriOf(id)
   return {
     id,
     line,
     result: { status: null, message: null, portfolioId: null, report, witnessUri, traceUri: null },
-    validation: { status: 'valid', message: null, portfolioId: null, report: validation },
+    validation,
     documents: witnessUri === null ? {} : { [witnessUri]: witnessOf(id) },
   }
 }
 
 export function failing(id: string, line: number): StatedCase {
-  return statedCase(id, line, reportFor(id, { verdict: 'Failed', backendId: 'theta', seconds: 1.2, soundness: 'UnderApproximating', trace: LIT_TRACE }))
+  return statedCase(id, line, reportFor(id, { verdict: 'Failed', backendId: 'theta', seconds: 1.2, soundness: 'UnderApproximating', trace: LIT_TRACE }), validWitness(id))
 }
 
-// trace null for a case that holds without a witness
 export function passing(id: string, line: number, trace: ReportTrace | null = LIT_TRACE): StatedCase {
-  return statedCase(id, line, reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.8, soundness: 'UnderApproximating', trace }))
+  return statedCase(id, line, reportFor(id, { verdict: 'Passed', backendId: 'theta', seconds: 0.8, soundness: 'UnderApproximating', trace }), validWitness(id))
 }
 
 export const NEVER_LIT = 'LampNeverLit'

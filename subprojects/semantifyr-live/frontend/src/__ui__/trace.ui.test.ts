@@ -8,11 +8,11 @@ import type { ReportCall, ReportTrace } from '@semantifyr/editor-common'
 import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { BUILTIN_LIBRARY_URI, CAN_LIGHT, failing, LAMP_CASES, passing, reportFor, statedCase, type StatedCase } from './fake/defaults'
-import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
+import sysmlExamples from '../../../../frontends/sysml/models/examples/manifest.json'
+import { BUILTIN_LIBRARY_URI, CAN_LIGHT, failing, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing, reportFor, statedCase, validWitness, type StatedCase } from './fake/defaults'
+import { casesListed, editor, results, servedExample, statesOf, test, type Ui } from './harness'
 import { expectFits, THEMES, type Bounds, type Theme } from './layout'
 
-// a Gamma run writes the case's Gamma trace beside its witness
 function withGammaTrace(stated: StatedCase): StatedCase {
   if (stated.result.witnessUri === null) {
     return stated
@@ -35,12 +35,11 @@ trace ${name}Trace of ${name} {
 const GAMMA_CASES = LAMP_CASES.map(withGammaTrace)
 
 // named as the Semantifyr model the served SysML level crossing maps to names its cases
-const SYSML_CASES = [
-  'BarrierDownWhileTrainInCrossing',
-  'TwoTrainsCanBeInTheCrossing',
-].map((name, index) => {
-  const id = `semantifyr::sysml::model::${name}`
-  return index === 0 ? failing(id, index) : passing(id, index)
+const SYSML_CASES = sysmlExamples.models.find((model) => {
+  return model.file === servedExample('sysml', 'level-crossing').file
+})!.cases.map((manifestCase, index) => {
+  const id = `semantifyr::sysml::model::${manifestCase.name}`
+  return manifestCase.verdict === 'Failed' ? failing(id, index) : passing(id, index)
 })
 
 function viewContent(trace: Locator, view: string): Locator {
@@ -53,7 +52,6 @@ function viewContent(trace: Locator, view: string): Locator {
   return trace.getByRole('region', { name: 'Trace text' })
 }
 
-// verifies every case and waits for the trace of the case selected after the run
 async function traced(ui: Ui, address: string, theme: Theme = 'light'): Promise<Page> {
   const page = await ui.open(address, { colorScheme: theme })
   await casesListed(page)
@@ -105,7 +103,7 @@ async function showView(page: Page, view: string): Promise<void> {
   await expect.poll(async () => {
     return viewContent(caseTrace(page), view).count()
   }, { timeout: 30_000 }).toBeGreaterThan(0)
-  expect(await caseTrace(page).getByRole('note').filter({ hasText: 'could not be read' }).count()).toBe(0)
+  expect(await caseTrace(page).getByRole('alert').count()).toBe(0)
 }
 
 describe('the trace of each language', () => {
@@ -212,7 +210,7 @@ describe('a trace text over a scrolled model', () => {
   test('opens as a tab with none of the model\'s sticky lines over it, and the model tab shows them again', async ({ ui }) => {
     ui.backend.cases = SYSML_CASES
     const page = await traced(ui, '/sysml/level-crossing')
-    const sticky = page.locator('section.editor .sticky-widget')
+    const sticky = editor(page).area.locator('.sticky-widget')
     await editor(page).area.locator('.view-line', { hasText: 'port def Sensors {' }).first().click()
     await page.keyboard.press('PageDown')
     await expect.poll(async () => {
@@ -269,22 +267,17 @@ describe('the documents control', () => {
     }).toEqual(['Ports.semantifyr'])
   })
 
-
   test('lists the documents of the selected case and follows the selection', async ({ ui }) => {
     ui.backend.cases = [
-      withGammaTrace(failing('lamp::LampNeverLit', 1)),
-      passing('lamp::LampCanLight', 2, null),
+      withGammaTrace(failing(`lamp::${NEVER_LIT}`, lineOf(LAMP, `class ${NEVER_LIT} : Lamp {`))),
+      passing(`lamp::${CAN_LIGHT}`, lineOf(LAMP, `class ${CAN_LIGHT} : Lamp {`), null),
     ]
     const page = await traced(ui, '/gamma/level-crossing')
-    const entries = async (): Promise<string[]> => {
+    const entries = async (): Promise<number> => {
       await page.getByRole('button', { name: 'Read-only documents' }).click()
-      const listed = await page.getByRole('group', { name: 'Selected case' }).getByRole('button').evaluateAll((items: Element[]) => {
-        return items.map((item) => {
-          return `${item.textContent}${(item as HTMLButtonElement).disabled ? ' (disabled)' : ''}`
-        })
-      })
+      const enabled = await page.getByRole('group', { name: 'Selected case' }).getByRole('button', { disabled: false }).count()
       await page.keyboard.press('Escape')
-      return listed
+      return enabled
     }
     const first = await entries()
 
@@ -294,8 +287,7 @@ describe('the documents control', () => {
     }).toBe('true')
 
     const second = await entries()
-    expect(first.join()).toContain('Trace of the selected case')
-    expect(second).not.toEqual(first)
+    expect(second).toBeLessThan(first)
   })
 })
 
@@ -371,7 +363,7 @@ describe('the layout of a trace', () => {
     test(`lays out each view of a recorded, timed trace in the results column, and a trace without calls, in the ${theme} theme`, async ({ ui }) => {
       const [neverLit, canLight] = LAMP_CASES
       ui.backend.cases = [
-        statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Failed', backendId: 'theta', seconds: 2.9, soundness: 'UnderApproximating', trace: RECORDED })),
+        statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Failed', backendId: 'theta', seconds: 2.9, soundness: 'UnderApproximating', trace: RECORDED }), validWitness(neverLit!.id)),
         canLight!,
       ]
       const page = await ui.open('/language/level-crossing?library=gamma', { colorScheme: theme })

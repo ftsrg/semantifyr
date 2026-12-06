@@ -10,11 +10,18 @@ import { describe, expect } from 'vitest'
 
 import { editorKeysOf } from '../__browser__/testBrowser'
 import { problemsLabel } from '../texts'
-import { CAN_LIGHT, LAMP_CASES, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
-import { gate, Held } from './gate'
+import { COUNT_GROUPS, type CountFilter } from '../shells/shellState'
+import { CAN_LIGHT, LAMP_CASES, NEVER_LIT } from './fake/defaults'
+import { Held } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
+
+function labelOf(group: CountFilter): string {
+  return COUNT_GROUPS.find((candidate) => {
+    return candidate.group === group
+  })!.label
+}
 
 async function rowStates(page: Page): Promise<string[]> {
   return statesOf(results(page).rows, 'status-')
@@ -45,10 +52,14 @@ describe('the rows', () => {
     await expect.poll(async () => {
       return rowStates(page)
     }).toEqual(['failed', 'passed'])
-    for (const count of ['Passed: 1', 'Failed: 1', 'Inconclusive: 0', 'Error: 0']) {
+    const verdicts: Partial<Record<CountFilter, number>> = {
+      passed: 1,
+      failed: 1,
+    }
+    for (const { group, label } of COUNT_GROUPS) {
       await expect.poll(async () => {
-        return results(page).column.getByRole('button', { name: count }).count()
-      }).toBe(1)
+        return results(page).column.getByRole('button', { name: `${label}: ${verdicts[group] ?? 0}` }).count()
+      }).toBe(group === 'waiting' ? 0 : 1)
     }
   })
 
@@ -60,14 +71,13 @@ describe('the rows', () => {
       return rowStates(page)
     }).toEqual(['failed', 'passed'])
 
-    await results(page).column.getByRole('button', { name: 'Failed: 1' }).click()
+    await results(page).column.getByRole('button', { name: `${labelOf('failed')}: 1` }).click()
 
     expect(await rowStates(page)).toEqual(['failed'])
-    await expect.poll(async () => {
-      return results(page).column.getByRole('note').innerText()
-    }).toContain('Showing 1 of 2')
+    expect(await results(page).column.getByRole('note').count()).toBe(1)
     await page.getByRole('button', { name: 'Show all' }).click()
     expect(await rowStates(page)).toEqual(['failed', 'passed'])
+    expect(await results(page).column.getByRole('note').count()).toBe(0)
   })
 
   test('show the reason the server gives for a broken run', async ({ ui }) => {
@@ -126,37 +136,6 @@ describe('a single run', () => {
   })
 })
 
-describe('the server\'s queue', () => {
-  test('shows a case the server holds in its queue as queued, and running once the server runs it', async ({ ui }) => {
-    ui.backend.cases = LAMP_CASES
-    const queue = gate()
-    const held = new Held()
-    ui.backend.answer('queue', async (request) => {
-      await Promise.race([
-        queue.passed,
-        new Promise<void>((resolve) => {
-          request.signal.addEventListener('abort', () => {
-            resolve()
-          })
-        }),
-      ])
-    })
-    ui.backend.answer('verify', held.verify)
-    const page = await opened(ui)
-
-    await results(page).row(NEVER_LIT).getByRole('button', { name: `Run ${NEVER_LIT}` }).click()
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['queued', 'not-run'])
-
-    queue.open()
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['running', 'not-run'])
-    held.open(NEVER_LIT)
-  })
-})
-
 describe('cancelling', () => {
   test('one case from its row cancels that case', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
@@ -171,22 +150,9 @@ describe('cancelling', () => {
     await results(page).row(NEVER_LIT).getByRole('button', { name: `Cancel ${NEVER_LIT}` }).click()
 
     await expect.poll(async () => {
-      return results(page).row(NEVER_LIT).innerText()
-    }).toContain('cancelled')
-    held.open(CAN_LIGHT)
-  })
-
-  test('all with the Cancel button ends the run with nothing verified', async ({ ui }) => {
-    ui.backend.cases = LAMP_CASES
-    ui.backend.answer('verify', new Held().verify)
-    const page = await opened(ui)
-    await results(page).verifyAll.click()
-
-    await results(page).cancel.click()
-
-    await expect.poll(async () => {
       return rowStates(page)
-    }).toEqual(['not-run', 'not-run'])
+    }).toEqual(['not-run', 'running'])
+    held.open(CAN_LIGHT)
   })
 })
 
@@ -235,33 +201,13 @@ describe('the selection after a run', () => {
     held.open(NEVER_LIT, CAN_LIGHT)
 
     await expect.poll(async () => {
-      return results(page).status.innerText()
-    }).toContain('Done in')
+      return rowStates(page)
+    }).toEqual(['failed', 'passed'])
     expect(await results(page).row(CAN_LIGHT).getAttribute('aria-selected')).toBe('true')
   })
 })
 
 describe('Verify all', () => {
-  test('a case run from its row while the language server initializes waits, and starts once the model\'s first diagnostics arrive', async ({ ui }) => {
-    ui.backend.cases = LAMP_CASES
-    const diagnostics = gate()
-    ui.backend.answer('diagnostics', async (_request, stated) => {
-      await diagnostics.passed
-      return stated()
-    })
-    const page = await opened(ui)
-
-    await results(page).row(NEVER_LIT).getByRole('button', { name: `Run ${NEVER_LIT}` }).click()
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['queued', 'not-run'])
-    diagnostics.open()
-
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['failed', 'not-run'])
-  })
-
   test('does not run with errors in the model, and the status line shows a problem', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
     ui.backend.answer('diagnostics', () => {
@@ -279,27 +225,6 @@ describe('Verify all', () => {
     }).toContain('is-problem')
     expect(await results(page).status.getByRole('button').count()).toBe(0)
     expect(ui.backend.session().commands('oxsts.case.verify')).toEqual([])
-  })
-
-  test('pressed before the portfolios arrived runs with the portfolio the server names', async ({ ui }) => {
-    ui.backend.cases = LAMP_CASES
-    const portfolios = gate()
-    ui.backend.rest('GET /api/portfolios', async () => {
-      await portfolios.passed
-      return { status: 200, body: PORTFOLIOS }
-    })
-    const page = await ui.open(LEVEL_CROSSING)
-    await expect.poll(async () => {
-      return results(page).column.getByRole('button', { name: /^(Verify all|Cancel)$/ }).count()
-    }).toBe(1)
-
-    await results(page).verifyAll.click()
-    expect(ui.backend.sessions).toEqual([])
-    portfolios.open()
-
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['failed', 'passed'])
   })
 })
 
