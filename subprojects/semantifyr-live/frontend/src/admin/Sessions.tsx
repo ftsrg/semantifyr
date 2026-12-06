@@ -101,7 +101,7 @@ function SessionRow({ session, flavors, open, confirming, store }: SessionRowPro
           }}
         >
           <span className="admin-chevron"><AdminIcon name="chevron-right" /></span>
-          <span className="tag" data-kind={session.kind}>{kindLabel(session.kind)}</span>
+          <span className="tag">{kindLabel(session.kind)}</span>
           <span className="admin-flavour" data-language={languageId} title={session.flavorId}>
             <LanguageMark languageId={languageId} />
             <span className="admin-flavour-name">{flavor?.displayName ?? session.flavorId}</span>
