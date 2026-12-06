@@ -48,8 +48,8 @@ function pageModelSources(): Record<string, PageModelSource> {
   const imported = new Set(readdirSync(DOCS, { recursive: true, encoding: 'utf8' }).filter((page) => {
     return /\.mdx?$/.test(page);
   }).flatMap((page) => {
-    return [...readFileSync(path.join(DOCS, page), 'utf8').matchAll(/from '(@[a-z-]+\/[a-z0-9-]+)'/g)].map((match) => {
-      return match[1];
+    return [...readFileSync(path.join(DOCS, page), 'utf8').matchAll(/(?<=from ')@[a-z-]+\/[a-z0-9-]+(?=')/g)].map((match) => {
+      return match[0];
     });
   }));
   return Object.fromEntries(PAGE_MODEL_ALIASES.flatMap((alias) => {
