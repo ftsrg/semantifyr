@@ -39,6 +39,7 @@ val sysmlExamples = fileTree(isolated.rootProject.projectDirectory.dir("subproje
 }
 val oxstsExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")) {
     include("*.semantifyr")
+    include("manifest.json")
 }
 
 val compiledExamplesDirectory = layout.buildDirectory.dir("compiled-examples").get()

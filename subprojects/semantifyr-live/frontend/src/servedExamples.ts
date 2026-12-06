@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import oxstsManifest from '../build/imported/snippets/oxsts/manifest.json';
+
 export type ExampleLanguage =
   | 'sysml'
   | 'gamma'
@@ -16,6 +18,40 @@ export interface ServedExample {
   description?: string;
   // a model its page runs, which live's menu does not list
   hidden?: true;
+}
+
+const OXSTS_PRESENTATION: Readonly<Record<string, Pick<ServedExample, 'label' | 'description'>>> = {
+  'level-crossing': {
+    label: 'Level crossing',
+    description: 'Two railway tracks cross a road at one barrier, which a controller lowers and lifts on the tracks\' reports.',
+  },
+  'modeling-and-verification': {
+    label: 'Lesson 1: Modeling and Verification',
+    description: 'A junction of two roads, each with a traffic light and a sensor for waiting cars, modelled directly in one class.',
+  },
+  'semantic-libraries': {
+    label: 'Lesson 2: Semantic Libraries',
+    description: 'A small statechart library of states, transitions and guards, and the junction with a crosswalk written as data on it.',
+  },
+  'semantic-variants': {
+    label: 'Lesson 3: Semantic Variants',
+    description: 'A small statechart library on which every part of a system steps in every step, all at once, each reacting to the state before the step.',
+  },
+  'extending-the-library': {
+    label: 'Lesson 4: Extending the Library',
+    description: 'A statechart library extended with time: a state counts the steps since it was entered and a transition waits for its minimum.',
+  },
+};
+
+function oxstsExamples(): ServedExample[] {
+  return oxstsManifest.models.map((model) => {
+    const id = model.file.replace(/\.semantifyr$/, '');
+    const presentation = OXSTS_PRESENTATION[id];
+    if (presentation === undefined) {
+      throw new Error(`live has no label for the served example ${model.file}`);
+    }
+    return { id, file: model.file, ...presentation };
+  });
 }
 
 export const servedExamples: Readonly<Record<ExampleLanguage, readonly ServedExample[]>> = {
@@ -112,36 +148,5 @@ export const servedExamples: Readonly<Record<ExampleLanguage, readonly ServedExa
       description: 'An aircraft\'s landing gear behind its bay doors, which a controller moves on the pilot\'s handle.',
     },
   ],
-  oxsts: [
-    {
-      id: 'level-crossing',
-      file: 'level-crossing.semantifyr',
-      label: 'Level crossing',
-      description: 'Two railway tracks cross a road at one barrier, which a controller lowers and lifts on the tracks\' reports.',
-    },
-    {
-      id: 'modeling-and-verification',
-      file: 'modeling-and-verification.semantifyr',
-      label: 'Lesson 1: Modeling and Verification',
-      description: 'A junction of two roads, each with a traffic light and a sensor for waiting cars, modelled directly in one class.',
-    },
-    {
-      id: 'semantic-libraries',
-      file: 'semantic-libraries.semantifyr',
-      label: 'Lesson 2: Semantic Libraries',
-      description: 'A small statechart library of states, transitions and guards, and the junction with a crosswalk written as data on it.',
-    },
-    {
-      id: 'semantic-variants',
-      file: 'semantic-variants.semantifyr',
-      label: 'Lesson 3: Semantic Variants',
-      description: 'A small statechart library on which every part of a system steps in every step, all at once, each reacting to the state before the step.',
-    },
-    {
-      id: 'extending-the-library',
-      file: 'extending-the-library.semantifyr',
-      label: 'Lesson 4: Extending the Library',
-      description: 'A statechart library extended with time: a state counts the steps since it was entered and a transition waits for its minimum.',
-    },
-  ],
+  oxsts: oxstsExamples(),
 };
