@@ -150,7 +150,7 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
                       }
                     }}
                   >
-                    <span className={`radio${current ? ' is-checked' : ''}`} />
+                    <span className="radio" />
                     <span className="menu-item-label">{libraryNameOf(candidate) ?? LIBRARY.none}</span>
                     {detail === null ? null : <span className="menu-item-detail">{detail}</span>}
                   </Menu.Item>

@@ -383,7 +383,7 @@ export function PortfolioSheet({ kind, onClose }: { kind: 'verification' | 'vali
           onClose()
         }}
       >
-        <span className={`radio${checked ? ' is-checked' : ''}`} />
+        <span className="radio" />
         <span className="portfolio-choice-text">
           <span>{choice.name}</span>
           {choice.detail !== null ? <span className="portfolio-choice-detail">{choice.detail}</span> : null}

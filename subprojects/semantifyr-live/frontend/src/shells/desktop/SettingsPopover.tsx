@@ -22,7 +22,7 @@ type PortfolioKind =
 function PortfolioItem({ choice, checked, onChoose }: { choice: PortfolioChoice, checked: boolean, onChoose: () => void }): React.JSX.Element {
   return (
     <button type="button" className="menu-item portfolio-item" role="menuitemradio" aria-checked={checked} onClick={onChoose}>
-      <span className={`radio${checked ? ' is-checked' : ''}`} />
+      <span className="radio" />
       <span className="menu-item-label">{choice.name}</span>
       {choice.detail !== null ? <span className="menu-item-detail">{choice.detail}</span> : null}
     </button>

@@ -124,7 +124,7 @@ export function SharePopover(): React.JSX.Element {
                   choose(true)
                 }}
               >
-                <span className={`radio${withResults ? ' is-checked' : ''}`} />
+                <span className="radio" />
                 <span>With results</span>
                 <span className="share-option-detail">
                   {available ? 'Carries the model, the selected case and each verdict. The receiver sees your verdicts while the run reproduces them.' : 'No result to carry yet; verify the cases first.'}
@@ -139,7 +139,7 @@ export function SharePopover(): React.JSX.Element {
                   choose(false)
                 }}
               >
-                <span className={`radio${withResults ? '' : ' is-checked'}`} />
+                <span className="radio" />
                 <span>Model only</span>
                 <span className="share-option-detail">A shorter link; the receiver presses Verify all.</span>
               </button>

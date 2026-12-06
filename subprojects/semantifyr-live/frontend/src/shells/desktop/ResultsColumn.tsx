@@ -245,7 +245,7 @@ function CaseRowView({ row, selected, canValidate }: { row: CaseRow, selected: b
   }
   return (
     <div
-      className={caseRowClassName(row, selected)}
+      className={caseRowClassName(row)}
       role="row"
       tabIndex={0}
       aria-selected={selected}

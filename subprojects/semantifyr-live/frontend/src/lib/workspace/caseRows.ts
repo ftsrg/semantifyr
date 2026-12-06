@@ -152,8 +152,8 @@ export function caseRowOf(caseState: VerificationCaseState): CaseRow {
   }
 }
 
-export function caseRowClassName(row: CaseRow, selected: boolean): string {
-  return `case-row status-${row.status}${selected ? ' is-selected' : ''}${row.outdated ? ' is-outdated' : ''}${row.shared ? ' is-shared' : ''}${row.waiting ? ' is-waiting' : ''}`
+export function caseRowClassName(row: CaseRow): string {
+  return `case-row status-${row.status}${row.outdated ? ' is-outdated' : ''}${row.shared ? ' is-shared' : ''}${row.waiting ? ' is-waiting' : ''}`
 }
 
 export function countsOf(rows: readonly CaseRow[]): CaseCounts {
