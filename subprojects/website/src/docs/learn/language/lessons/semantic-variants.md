@@ -7,12 +7,12 @@ description: Move the rule of how the parts of a system step into the statechart
 import LiveLink from '@site/src/components/LiveLink';
 import CaseVerdict from '@site/src/components/CaseVerdict';
 import { CompositionRules, TraceTimeline } from '@site/src/components/LessonFigures';
-import libraries from '@oxsts-example-models/semantic-libraries';
-import step1 from '@lesson-stages/semantic-variants-step1';
-import step2 from '@lesson-stages/semantic-variants-step2';
-import step3 from '@lesson-stages/semantic-variants-step3';
-import step4 from '@lesson-stages/semantic-variants-step4';
-import final from '@oxsts-example-models/semantic-variants';
+import libraries from '@oxsts-examples/semantic-libraries';
+import step1 from '@oxsts-lesson-stages/semantic-variants-step1';
+import step2 from '@oxsts-lesson-stages/semantic-variants-step2';
+import step3 from '@oxsts-lesson-stages/semantic-variants-step3';
+import step4 from '@oxsts-lesson-stages/semantic-variants-step4';
+import final from '@oxsts-examples/semantic-variants';
 
 # Semantic Variants
 

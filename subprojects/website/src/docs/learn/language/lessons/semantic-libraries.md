@@ -8,11 +8,11 @@ import LiveEmbed from '@site/src/components/LiveEmbed';
 import LiveLink from '@site/src/components/LiveLink';
 import CaseVerdict from '@site/src/components/CaseVerdict';
 import { Junction, LibraryClasses, LightAsData, TraceTimeline } from '@site/src/components/LessonFigures';
-import step1 from '@lesson-stages/semantic-libraries-step1';
-import step2 from '@lesson-stages/semantic-libraries-step2';
-import step3 from '@lesson-stages/semantic-libraries-step3';
-import step4 from '@lesson-stages/semantic-libraries-step4';
-import final from '@oxsts-example-models/semantic-libraries';
+import step1 from '@oxsts-lesson-stages/semantic-libraries-step1';
+import step2 from '@oxsts-lesson-stages/semantic-libraries-step2';
+import step3 from '@oxsts-lesson-stages/semantic-libraries-step3';
+import step4 from '@oxsts-lesson-stages/semantic-libraries-step4';
+import final from '@oxsts-examples/semantic-libraries';
 
 # Semantic Libraries
 

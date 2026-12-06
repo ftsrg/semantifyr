@@ -10,14 +10,14 @@ declare module '*.sysml' {
 }
 
 // written by the page-models plugin of docusaurus.config.ts
-declare module '@lesson-stages/*' {
+declare module '@oxsts-lesson-stages/*' {
   import type { PageModel } from '@site/src/components/LiveEmbed';
 
   const stage: PageModel;
   export default stage;
 }
 
-declare module '@oxsts-example-models/*' {
+declare module '@oxsts-examples/*' {
   import type { PageModel } from '@site/src/components/LiveEmbed';
 
   const example: PageModel;

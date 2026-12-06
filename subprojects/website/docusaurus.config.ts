@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Options as DocsOptions } from '@docusaurus/plugin-content-docs';
 import type { Options as PagesOptions } from '@docusaurus/plugin-content-pages';
@@ -31,17 +31,13 @@ const liveBackendUrl = process.env.SEMANTIFYR_LIVE_URL ?? 'https://live.semantif
 
 const REPOSITORY = path.resolve(__dirname, '../..');
 
-// the pages link the lessons' stages and final states by their text
-const PAGE_MODEL_FOLDERS: Readonly<Record<string, keyof typeof sourceAliases>> = {
-  'lesson-stages': '@oxsts-lesson-stages',
-  'oxsts-example-models': '@oxsts-examples',
-};
+// the pages import the lessons' stages and final states as page models, under these source aliases
+const PAGE_MODEL_ALIASES: readonly (keyof typeof sourceAliases)[] = [
+  '@oxsts-lesson-stages',
+  '@oxsts-examples',
+];
 
-interface CaseManifest {
-  models: {
-    file: string;
-  }[];
-}
+const DOCS = path.resolve(__dirname, 'src/docs');
 
 interface PageModelSource {
   language: ExampleLanguage;
@@ -49,11 +45,19 @@ interface PageModelSource {
 }
 
 function pageModelSources(): Record<string, PageModelSource> {
-  return Object.fromEntries(Object.entries(PAGE_MODEL_FOLDERS).flatMap(([prefix, alias]) => {
+  const imported = new Set(readdirSync(DOCS, { recursive: true, encoding: 'utf8' }).filter((page) => {
+    return /\.mdx?$/.test(page);
+  }).flatMap((page) => {
+    return [...readFileSync(path.join(DOCS, page), 'utf8').matchAll(/from '(@[a-z-]+\/[a-z0-9-]+)'/g)].map((match) => {
+      return match[1];
+    });
+  }));
+  return Object.fromEntries(PAGE_MODEL_ALIASES.flatMap((alias) => {
     const folder = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases[alias]));
-    const manifest = JSON.parse(readFileSync(path.join(REPOSITORY, folder, 'manifest.json'), 'utf8')) as CaseManifest;
-    return manifest.models.map((model): [string, PageModelSource] => {
-      return [`${prefix}/${path.basename(model.file, '.semantifyr')}`, { language: 'oxsts', file: `${folder}/${model.file}` }];
+    return [...imported].filter((address) => {
+      return address.startsWith(`${alias}/`);
+    }).map((address): [string, PageModelSource] => {
+      return [address.slice(1), { language: 'oxsts', file: `${folder}/${address.slice(alias.length + 1)}.semantifyr` }];
     });
   }));
 }
@@ -77,8 +81,8 @@ function pageModelsPlugin(): Plugin {
     configureWebpack() {
       return {
         resolve: {
-          alias: Object.fromEntries(Object.keys(PAGE_MODEL_FOLDERS).map((prefix) => {
-            return [`@${prefix}`, `${directory}${prefix}`];
+          alias: Object.fromEntries(PAGE_MODEL_ALIASES.map((alias) => {
+            return [alias, `${directory}${alias.slice(1)}`];
           })),
         },
       };
@@ -177,7 +181,9 @@ export default {
               alias: {
                 // extractFences and the Gradle build read source-aliases.json too
                 ...Object.fromEntries(
-                  Object.entries(sourceAliases).map(([alias, directory]) => {
+                  Object.entries(sourceAliases).filter(([alias]) => {
+                    return !(PAGE_MODEL_ALIASES as readonly string[]).includes(alias);
+                  }).map(([alias, directory]) => {
                     return [alias, path.resolve(__dirname, directory)];
                   }),
                 ),
