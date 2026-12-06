@@ -195,7 +195,7 @@ export function Sessions({ store }: { store: AdminStore }): React.JSX.Element {
         </label>
       </div>
       {sessions.length === 0
-        ? <p className="admin-empty admin-empty-page" role="status">No sessions are open.</p>
+        ? <p className="admin-empty admin-empty-page">No sessions are open.</p>
         : visible.length === 0
           ? <p className="admin-empty admin-empty-page" role="status">{`No session matches "${filter.trim()}".`}</p>
           : (

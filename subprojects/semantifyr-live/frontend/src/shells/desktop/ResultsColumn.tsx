@@ -18,26 +18,18 @@ import { openModelOxsts } from '../../lib/workspace/libraryTabs'
 import { useCurrentVerification, useLive } from '../../lib/workspace/liveContext'
 import type { Live } from '../../lib/workspace/live'
 import { secondsToRetry, stepTimeText } from '../../lib/workspace/shellStatus'
-import { noCases, RUNNING_OR_QUEUED, SERVER_NOT_ANSWERING, TRACE_HINTS, VERDICT_WORDS, VERIFY_ALL_HELD } from '../../texts'
+import { noCases, SERVER_NOT_ANSWERING, TRACE_HINTS, VERDICT_WORDS, VERIFY_ALL_HELD } from '../../texts'
 import { Icon } from '../../ui/icons'
 import { ValidationMark } from '../../ui/marks'
 import { documentLabel, useCurrentDocument, useFlavor, useNow } from '../hooks'
 import { useShell } from '../shellContext'
-import { verifyAll, type CountFilter } from '../shellState'
+import { COUNT_GROUPS, verifyAll, type CountFilter } from '../shellState'
 import { clamp, ColumnSplitter, KEYBOARD_STEP, useDrag } from '../splitter'
 import type { TraceSlot } from '../traceSlot'
 import { SharedNotice, useCaseRows } from './keeping'
 import { SettingsPopover } from './SettingsPopover'
 
 import './rerun.css'
-
-const COUNT_GROUPS: readonly { group: CountFilter, status: VerdictStatus, label: string }[] = [
-  { group: 'passed', status: 'passed', label: VERDICT_WORDS.passed },
-  { group: 'failed', status: 'failed', label: VERDICT_WORDS.failed },
-  { group: 'inconclusive', status: 'inconclusive', label: VERDICT_WORDS.inconclusive },
-  { group: 'error', status: 'error', label: VERDICT_WORDS.error },
-  { group: 'waiting', status: 'running', label: RUNNING_OR_QUEUED },
-]
 
 const COLUMN_MINIMUM = 360
 const COLUMN_MAXIMUM = 900

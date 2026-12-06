@@ -173,7 +173,7 @@ function InlineEditor({ model, growing, wrapping }: { model: TextModel, growing:
 function TextBody({ source, context }: { source: TraceTextSource | null, context: TraceViewProps }): React.JSX.Element {
   const text = useTraceText(source, context.runtime, context.trace)
   if (!source || text.state === 'missing') {
-    return <div className="trace-hint" role="note">The text of this trace could not be read.</div>
+    return <div className="trace-hint" role="alert">The text of this trace could not be read.</div>
   }
   const { openTab } = context
   return (

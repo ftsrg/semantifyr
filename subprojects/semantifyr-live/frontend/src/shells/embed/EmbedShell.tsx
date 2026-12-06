@@ -32,7 +32,7 @@ import { StatusContent, useStatusLine } from '../statusLine'
 import { EditControl } from '../touch'
 import type { TraceSlot } from '../traceSlot'
 import { AddressModel } from './AddressModel'
-import { reportHeight, reportShown } from './height'
+import { EDITOR_MINIMUM, reportHeight, reportShown, RESULTS_MINIMUM } from './height'
 
 import './embed.css'
 
@@ -308,9 +308,6 @@ function Strip({ slot, fixed }: { slot: TraceSlot | undefined, fixed: boolean })
     </div>
   )
 }
-
-const EDITOR_MINIMUM = 280
-const RESULTS_MINIMUM = 320
 
 // in a frame too narrow for both minimums the even split stays
 function resultsWidth(embed: HTMLElement, wanted: number): number | null {
