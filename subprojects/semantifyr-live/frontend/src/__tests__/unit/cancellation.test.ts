@@ -10,18 +10,18 @@ import {
   createCancellationTokenSource,
   runAllVerifications,
   verifySingleCase,
-  type LspClient,
 } from '../../lib/verification/runs';
+import { clientOf, type FakeClient } from '../helpers/client';
 import { wrapClientWithMetrics } from '../../lib/session/lspMetrics';
 import { sampleCase } from '../fixtures/cases';
 
 describe('LSP cancellation plumbing', () => {
   it('runAllVerifications passes a recognizable token as the third argument to sendRequest', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const client: LspClient = {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => null);
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
-    };
+    });
     const onProgress = (_: (parameters: unknown) => void) => () => {};
 
     runAllVerifications(client, 'foo.case.verify', 'file:///x', [sampleCase('a')], () => {}, onProgress);
@@ -35,11 +35,11 @@ describe('LSP cancellation plumbing', () => {
   });
 
   it('verifySingleCase passes a recognizable token as the third argument to sendRequest', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const client: LspClient = {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => null);
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
-    };
+    });
 
     verifySingleCase(
       client,
@@ -59,8 +59,8 @@ describe('LSP cancellation plumbing', () => {
   });
 
   it('wrapClientWithMetrics forwards two args when no token is supplied (no trailing undefined)', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const inner: LspClient = { sendRequest, sendNotification: () => {} };
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => null);
+    const inner = clientOf({ sendRequest, sendNotification: () => {} });
     const wrapped = wrapClientWithMetrics(inner);
     await wrapped.sendRequest('workspace/executeCommand', { command: 'noop', arguments: [] });
     expect(sendRequest).toHaveBeenCalledTimes(1);
@@ -69,8 +69,8 @@ describe('LSP cancellation plumbing', () => {
   });
 
   it('wrapClientWithMetrics forwards three args when a token is supplied', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const inner: LspClient = { sendRequest, sendNotification: () => {} };
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => null);
+    const inner = clientOf({ sendRequest, sendNotification: () => {} });
     const wrapped = wrapClientWithMetrics(inner);
     const source = createCancellationTokenSource();
     await wrapped.sendRequest('workspace/executeCommand', { command: 'noop', arguments: [] }, source.token);
@@ -82,10 +82,10 @@ describe('LSP cancellation plumbing', () => {
 
   it('verifySingleCase cancel sends window/workDoneProgress/cancel for active progress tokens', async () => {
     const sendNotification = vi.fn();
-    const sendRequest = vi.fn<LspClient['sendRequest']>(() => new Promise<unknown>(() => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(() => new Promise<unknown>(() => {
       // Never resolves
     }));
-    const client: LspClient = { sendRequest, sendNotification };
+    const client = clientOf({ sendRequest, sendNotification });
 
     const captured: { listener: ((parameters: unknown) => void) | null } = { listener: null };
     const onProgress = (listener: (parameters: unknown) => void) => {
@@ -114,14 +114,14 @@ describe('LSP cancellation plumbing', () => {
     const pending = new Promise<unknown>(() => {
       // Never resolves
     });
-    const sendRequest = vi.fn<LspClient['sendRequest']>((_method, _parameters, token) => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>((_method, _parameters, token) => {
       capturedToken = token;
       return pending;
     });
-    const client: LspClient = {
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
-    };
+    });
     const onProgress = (_: (parameters: unknown) => void) => () => {};
 
     const runHandle = runAllVerifications(

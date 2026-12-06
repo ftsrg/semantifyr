@@ -10,8 +10,8 @@ import {
   runAllVerifications,
   validateWitness,
   type AutoValidateRequest,
-  type LspClient,
 } from '../../lib/verification/runs';
+import { clientOf, type FakeClient } from '../helpers/client';
 import {
   applyServerReport,
   markQueued,
@@ -46,10 +46,10 @@ const noopProgress = (_: (parameters: unknown) => void) => {
 describe('runAllVerifications', () => {
   it('sends every case at once and folds in each verdict with its report', async () => {
     const responses = [passedResult, failedResult];
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return responses.shift() ?? null;
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     runAllVerifications(
@@ -88,10 +88,10 @@ describe('runAllVerifications', () => {
   });
 
   it('reports "All cases passed" when every verdict is passed', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return passedResult;
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     runAllVerifications(
@@ -110,10 +110,10 @@ describe('runAllVerifications', () => {
   });
 
   it('marks the case errored with the thrown message when sendRequest rejects', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       throw new Error('LSP exploded');
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     runAllVerifications(
@@ -134,7 +134,7 @@ describe('runAllVerifications', () => {
   });
 
   it('dispatches a follow-up validateWitness when getAutoValidateRequest returns a command', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async (_method, parameters) => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async (_method, parameters) => {
       const command = (parameters as { command?: string }).command;
       if (command === 'oxsts.case.verify') {
         return failedResult;
@@ -146,7 +146,7 @@ describe('runAllVerifications', () => {
         report: sampleValidationReport,
       };
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     const getAutoValidateRequest = (): AutoValidateRequest => {
@@ -179,13 +179,13 @@ describe('runAllVerifications', () => {
 
   it('sends the case location and the witness its verification wrote when the command validates by case', async () => {
     const gammaCase = { ...sampleCase('a'), location: { uri: 'file:///workspace/snippet.gamma', range: { start: { line: 4, character: 0 }, end: { line: 6, character: 1 } } } };
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async (_method, parameters) => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async (_method, parameters) => {
       if ((parameters as { command?: string }).command === 'gamma.case.verify') {
         return failedResult;
       }
       return { status: 'valid', message: null, portfolioId: 'smart', report: null };
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     runAllVerifications(
@@ -212,10 +212,10 @@ describe('runAllVerifications', () => {
 
   it('skips auto-validation when the trace has no witnessUri', async () => {
     const noWitnessFail: VerificationCaseResult = { ...failedResult, witnessUri: null };
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return noWitnessFail;
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     const getAutoValidateRequest = (): AutoValidateRequest => {
@@ -250,10 +250,10 @@ describe('verification statuses', () => {
     ['mystery', 'errored'],
   ] as const)('maps a %s result to the %s case status', async (wireStatus, caseStatus) => {
     const response = { ...passedResult, status: wireStatus, message: 'note', report: null };
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return response;
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     runAllVerifications(
@@ -275,10 +275,10 @@ describe('verification statuses', () => {
 
 describe('validateWitness', () => {
   it('collapses a thrown LSP error into an errored outcome with the message', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       throw new Error('boom');
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const outcome = await validateWitness(
       client,
@@ -292,14 +292,14 @@ describe('validateWitness', () => {
 
 describe('dispatchAutoValidation', () => {
   it('flips validating=true synchronously and folds the validation result back in', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return {
         status: 'valid',
         portfolioId: 'smart',
         report: sampleValidationReport,
       };
     });
-    const client: LspClient = { sendRequest, sendNotification: () => {} };
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
 
     const { states, setState } = captureStates();
     setState({
@@ -344,7 +344,7 @@ describe('the wait of a case', () => {
   ] as const)('runs from when it was asked for to the server running it, for a case %s', async (_name, heldAt, waited) => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(3_000);
     let answer: (result: VerificationCaseResult) => void = () => {};
-    const sendRequest = vi.fn<LspClient['sendRequest']>(() => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(() => {
       return new Promise((resolve) => {
         answer = resolve;
       });
@@ -353,7 +353,7 @@ describe('the wait of a case', () => {
     if (heldAt !== null) {
       setState(markQueued({ phase: 'idle', discovery: 'discovered', cases: [{ caseInfo, status: 'stale' }] }, null, heldAt));
     }
-    runAllVerifications({ sendRequest, sendNotification: () => {} }, 'oxsts.case.verify', caseInfo.location.uri, [caseInfo], setState, noopProgress);
+    runAllVerifications(clientOf({ sendRequest, sendNotification: () => {} }), 'oxsts.case.verify', caseInfo.location.uri, [caseInfo], setState, noopProgress);
     await vi.waitFor(() => {
       expect(sendRequest).toHaveBeenCalled();
     });

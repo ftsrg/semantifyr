@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VerificationCaseSpecification } from '@semantifyr/editor-common'
 import { InitializationSteps, isInitialized, type InitializationState } from '../../lib/stores/initialization'
 import type { LspClient } from '../../lib/verification/runs'
+import { clientOf } from '../helpers/client'
 import { createTestLive, type TestLive } from '../helpers/live'
 import { servedFlavors } from '../fixtures/flavors'
 
@@ -36,7 +37,7 @@ const CASES: VerificationCaseSpecification[] = [
 function discoveryClient(answer: (attempt: number) => Promise<unknown>): { client: LspClient, attempts: () => number } {
   let attempts = 0
   return {
-    client: {
+    client: clientOf({
       sendRequest: async (method) => {
         if (method !== 'workspace/executeCommand') {
           return null
@@ -45,7 +46,7 @@ function discoveryClient(answer: (attempt: number) => Promise<unknown>): { clien
         return answer(attempts)
       },
       sendNotification: () => {},
-    },
+    }),
     attempts: () => {
       return attempts
     },
@@ -165,7 +166,7 @@ describe('finding the verification cases', () => {
 
   it('ends the initialization of the language server with what it waited for when the model\'s diagnostics never come, and leaves a queued verification to the server', async () => {
     const commands: string[] = []
-    const client: LspClient = {
+    const client = clientOf({
       sendRequest: async (method, parameters) => {
         if (method !== 'workspace/executeCommand') {
           return null
@@ -175,7 +176,7 @@ describe('finding the verification cases', () => {
         return command === 'oxsts.case.discover' ? CASES : new Promise(() => {})
       },
       sendNotification: () => {},
-    }
+    })
     open = createTestLive(client, servedFlavors, { initializing: true, initializationTimeoutMs: 400 })
     open.live.start('/language')
     await vi.waitFor(() => {

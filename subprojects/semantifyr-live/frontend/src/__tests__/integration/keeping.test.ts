@@ -12,6 +12,7 @@ import type { DocumentFile, FileAccess } from '../../lib/workspace/files'
 import { saveDocument, saveDocumentAs } from '../../lib/workspace/keeping'
 import { createTestLive, testFlavors, type TestLive } from '../helpers/live'
 import { servedFlavors } from '../fixtures/flavors'
+import { clientOf } from '../helpers/client'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 
 vi.mock('vscode', () => {
@@ -36,7 +37,7 @@ function caseAt(id: string, line: number): VerificationCaseSpecification {
 }
 
 function answering(cases: VerificationCaseSpecification[], verified: number[] = []): LspClient {
-  return {
+  return clientOf({
     sendRequest: async (method, parameters) => {
       if (method !== 'workspace/executeCommand') {
         return null
@@ -53,7 +54,7 @@ function answering(cases: VerificationCaseSpecification[], verified: number[] = 
       return null
     },
     sendNotification: () => {},
-  }
+  })
 }
 
 async function openConnected(search = '', client = answering([])): Promise<TestLive> {

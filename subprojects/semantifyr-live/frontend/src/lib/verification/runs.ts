@@ -40,7 +40,7 @@ export function createCancellationTokenSource(): CancellationTokenSource {
 }
 
 export interface LspClient {
-  sendRequest: (method: string, params?: unknown, token?: CancellationToken) => Promise<unknown>
+  sendRequest: <T>(method: string, params?: unknown, token?: CancellationToken) => Promise<T>
   sendNotification: (method: string, params?: unknown) => Promise<void> | void
 }
 

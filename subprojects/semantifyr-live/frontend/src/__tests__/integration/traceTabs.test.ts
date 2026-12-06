@@ -10,6 +10,7 @@ import type { LspClient } from '../../lib/verification/runs'
 import { followTraceTabs } from '../../trace/traceTabs'
 import { traceTabOf } from '../../trace/TextView'
 import { createTestLive, type TestLive } from '../helpers/live'
+import { clientOf } from '../helpers/client'
 import { servedFlavors } from '../fixtures/flavors'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 
@@ -40,7 +41,7 @@ const CASE: VerificationCaseSpecification = {
 function sessionClient(): { client: LspClient, answer: (result: VerificationCaseResult) => void } {
   let result = failedResult
   return {
-    client: {
+    client: clientOf({
       sendRequest: async (method, parameters) => {
         if (method === 'semantifyr/live/session/document/read') {
           return { text: `witness at ${(parameters as { uri: string }).uri}` }
@@ -55,7 +56,7 @@ function sessionClient(): { client: LspClient, answer: (result: VerificationCase
         return null
       },
       sendNotification: () => {},
-    },
+    }),
     answer: (next) => {
       result = next
     },

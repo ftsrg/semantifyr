@@ -13,6 +13,7 @@ import type { VerificationState } from '../../lib/verification/state'
 import { caseRowOf } from '../../lib/workspace/caseRows'
 import { NO_VERIFICATION } from '../../lib/workspace/verification'
 import { createTestLive, testFlavors, type TestLive } from '../helpers/live'
+import { clientOf } from '../helpers/client'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 import { servedFlavors } from '../fixtures/flavors'
 
@@ -52,7 +53,7 @@ function routedClient(cases: VerificationCaseSpecification[]): RoutedClient {
     results: new Map(),
     verifiedLines: [],
     portfolios: [],
-    client: {
+    client: clientOf({
       sendRequest: async (method, parameters) => {
         if (method !== 'workspace/executeCommand') {
           return null
@@ -74,7 +75,7 @@ function routedClient(cases: VerificationCaseSpecification[]): RoutedClient {
         return null
       },
       sendNotification: () => {},
-    },
+    }),
   }
   return routed
 }

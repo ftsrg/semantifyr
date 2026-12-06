@@ -9,10 +9,10 @@ import { encodeCompressedBase64Url, liveEditorUrl, liveExampleUrl } from '@seman
 
 import { findExample } from '../../examples'
 import { presentationOf } from '../../lib/language/presentation'
-import type { LspClient } from '../../lib/verification/runs'
 import { fixedFrame, frameColorMode, historyChangeOf, readAddress, resolveAddress } from '../../lib/workspace/address'
 import { servedExamples } from '../../servedExamples'
 import { exampleTitle } from '../../texts'
+import { clientOf } from '../helpers/client'
 import { fakeRegistry, fakeRuntime, testFlavors } from '../helpers/live'
 
 vi.mock('vscode', () => {
@@ -23,12 +23,12 @@ vi.mock('../../lib/session/monaco', () => {
   return {}
 })
 
-const silent: LspClient = {
+const silent = clientOf({
   sendRequest: async () => {
     return null
   },
   sendNotification: () => {},
-}
+})
 
 async function resolved(address: string) {
   const registry = fakeRegistry(testFlavors(), (flavor) => {

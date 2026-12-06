@@ -40,7 +40,7 @@ function compiledDocument(command: string, documentUri: string, modelDocuments: 
     const current = ++generation
     let result: CompiledOxstsResult | null
     try {
-      result = (await client.sendRequest('workspace/executeCommand', { command, arguments: [documentUri] })) as CompiledOxstsResult | null
+      result = await client.sendRequest<CompiledOxstsResult | null>('workspace/executeCommand', { command, arguments: [documentUri] })
     } catch (error) {
       result = { status: CompiledOxstsStatus.Errored, oxsts: null, message: error instanceof Error ? error.message : String(error) }
     }

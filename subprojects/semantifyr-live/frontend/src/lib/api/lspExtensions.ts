@@ -54,7 +54,7 @@ export class SemantifyrLiveApi {
     if (!client) {
       return null
     }
-    return (await client.sendRequest(SemantifyrLiveMethods.SESSION_INFO)) as SessionInfo
+    return client.sendRequest<SessionInfo>(SemantifyrLiveMethods.SESSION_INFO)
   }
 
   async readDocument(uri: string): Promise<string | null> {
@@ -63,7 +63,7 @@ export class SemantifyrLiveApi {
       return null
     }
     const params: ReadDocumentParams = { uri }
-    const result = (await client.sendRequest(SemantifyrLiveMethods.READ_DOCUMENT, params)) as ReadDocumentResult | null
+    const result = await client.sendRequest<ReadDocumentResult | null>(SemantifyrLiveMethods.READ_DOCUMENT, params)
     return result?.text ?? null
   }
 
@@ -72,7 +72,7 @@ export class SemantifyrLiveApi {
     if (!client) {
       return null
     }
-    return (await client.sendRequest(SemantifyrLiveMethods.LIBRARY_DOCUMENTS)) as LibraryDocuments
+    return client.sendRequest<LibraryDocuments>(SemantifyrLiveMethods.LIBRARY_DOCUMENTS)
   }
 
   onVerificationsChanged(handler: (params: VerificationsChangedParams) => void): () => void {

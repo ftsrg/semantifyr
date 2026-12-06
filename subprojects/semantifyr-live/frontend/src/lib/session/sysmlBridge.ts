@@ -323,12 +323,13 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     if (traceModel !== undefined) {
       return { text: traceModel }
     }
-    return (await oxstsClient().sendRequest(SemantifyrLiveMethods.READ_DOCUMENT, { uri })) as ReadDocumentResult | null
+    return oxstsClient().sendRequest<ReadDocumentResult | null>(SemantifyrLiveMethods.READ_DOCUMENT, { uri })
   }
 
   return {
     client: {
-      sendRequest,
+      // the bridge answers in the server's place, as untyped as the wire
+      sendRequest: sendRequest as LspClient['sendRequest'],
       sendNotification: (method, params) => {
         return oxstsClient().sendNotification(method, params)
       },

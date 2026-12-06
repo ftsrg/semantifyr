@@ -14,6 +14,7 @@ import {
   type VerificationState,
 } from '../../lib/verification/state'
 import { sampleCase } from '../fixtures/cases'
+import { clientOf } from '../helpers/client'
 import { failedResult, passedResult, sampleReport } from '../fixtures/verification-results'
 
 function holder(initial: VerificationState): {
@@ -42,7 +43,7 @@ const failedCase: VerificationState = {
 function hangingClient(): { client: LspClient, answer: () => void } {
   let answer = (): void => {}
   return {
-    client: {
+    client: clientOf({
       sendRequest: () => {
         return new Promise((resolve) => {
           answer = () => {
@@ -51,7 +52,7 @@ function hangingClient(): { client: LspClient, answer: () => void } {
         })
       },
       sendNotification: () => {},
-    },
+    }),
     answer: () => {
       answer()
     },
