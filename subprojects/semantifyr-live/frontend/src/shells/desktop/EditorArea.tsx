@@ -169,7 +169,7 @@ function WaitingModel(): React.JSX.Element | null {
   }
   return (
     <div className="editor-scroll">
-      <div className="code" role="code" data-language={model.languageId}>
+      <div className="code" data-language={model.languageId}>
         {model.text.replace(/\n+$/, '').split('\n').map((line, index) => {
           const indent = /^ */.exec(line)?.[0].length ?? 0
           return (

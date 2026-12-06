@@ -136,7 +136,7 @@ for (const theme of THEMES) {
 
       await shown(page, '.initialization-step.is-failed')
       await expect.poll(async () => {
-        return editor(page).area.getByRole('code').getAttribute('data-language')
+        return editor(page).area.locator('[data-language]').getAttribute('data-language')
       }).toBe('gamma')
       await expectFits(page, theme, WAITING)
     })
@@ -391,7 +391,7 @@ for (const theme of THEMES) {
         files.items.add(new File(['package dropped\n'], 'dropped.semantifyr'))
         document.querySelector('section.editor')?.dispatchEvent(new DragEvent('dragenter', { dataTransfer: files, bubbles: true, cancelable: true }))
       })
-      await shown(page, page.getByRole('region', { name: 'Drop to open the file' }))
+      await shown(page, page.getByText('Drop to open the file'))
       await expectFits(page, theme, {
         surfaces: SURFACES,
         inView: [

@@ -140,7 +140,7 @@ export function useFileDrop(): {
 
 export function DropTarget(): React.JSX.Element {
   return (
-    <div className="drop-target" role="region" aria-label="Drop to open the file">
+    <div className="drop-target">
       <div className="drop-file">
         <Icon name="file" size="small" />
       </div>
