@@ -36,7 +36,6 @@ export interface DerivedDocument {
 
 export interface LibraryDocument {
   kind: LibraryKind
-  // the file URI the language reads it by
   uri: string
   languageId: string
 }

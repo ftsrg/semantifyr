@@ -28,7 +28,7 @@ import { normalizeBaseUrl, type NavigateToParams } from '@semantifyr/editor-comm
 import type { ResolvedColorMode } from '../util/colorMode';
 import { observeSocketClose, type SocketClose } from './reconnectController';
 import type { ModelDocuments } from './modelDocuments';
-import { DERIVED_SCHEME, fileUriOfLibrary, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
+import { DERIVED_SCHEME, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
 import { OXSTS_EXTENSIONS } from '../workspace/files';
 
 // Synced from :oxsts.lang, :gamma.lang and :sysml-wrapper by the cloneLanguageAssets Gradle task.
@@ -177,7 +177,7 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
   }
 
   private async register(resource: URI): Promise<void> {
-    const text = await libraryReader(fileUriOfLibrary(resource.toString()));
+    const text = await libraryReader(serverUriOfLibrary(resource.toString()));
     if (text === null) {
       throw FileSystemProviderError.create('library file not found', FileSystemProviderErrorCode.FileNotFound);
     }

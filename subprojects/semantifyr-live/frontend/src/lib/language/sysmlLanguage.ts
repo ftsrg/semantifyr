@@ -10,6 +10,7 @@ import type { LanguageClientWrapper } from 'monaco-languageclient/lcwrapper'
 import type { LiveFlavor } from '../../examples'
 import { connectWorkerLanguageClient } from '../session/monaco'
 import { toVscodeDiagnostics } from '../session/problems'
+import { isWorkerLibraryUri } from '../session/readOnlyDocuments'
 import {
   createSysmlBridge,
   mapperProblems,
@@ -19,7 +20,6 @@ import {
   type SysmlMapping,
 } from '../session/sysmlBridge'
 import { createStore } from '../stores/store'
-import { readSysmlLibrary, SYSML_LIBRARY_PREFIX } from './libraries'
 import { initializationStepsOf } from './presentation'
 import { createServedRuntime, type ServedRuntime } from './servedRuntime'
 import type { DerivedDocument, LanguageUnit } from './types'
@@ -147,7 +147,12 @@ export function createSysmlLanguage(id: string, flavors: readonly LiveFlavor[]):
           modelOxstsUri: SYSML_OXSTS_URI,
         },
         readOtherLibrary: (uri) => {
-          return uri.startsWith(SYSML_LIBRARY_PREFIX) ? readSysmlLibrary(uri, window.location.origin) : undefined
+          if (!isWorkerLibraryUri(uri)) {
+            return undefined
+          }
+          return fetch(uri).then((response) => {
+            return response.ok ? response.text() : null
+          })
         },
         clientOf: () => {
           return bridge.client

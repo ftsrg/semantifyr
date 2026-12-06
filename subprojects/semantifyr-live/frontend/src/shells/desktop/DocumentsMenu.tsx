@@ -9,9 +9,8 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 
 import type { LiveFlavor } from '../../examples'
-import { SYSML_LIBRARY_PREFIX } from '../../lib/language/libraries'
 import type { LanguageRuntime, LibraryDocument, LibraryKind } from '../../lib/language/types'
-import { fileNameOf } from '../../lib/session/readOnlyDocuments'
+import { fileNameOf, sysmlLibraryPathOf } from '../../lib/session/readOnlyDocuments'
 import { useStore } from '../../lib/stores/useStore'
 import { caseRowOf } from '../../lib/workspace/caseRows'
 import { OXSTS_EXTENSION } from '../../lib/workspace/files'
@@ -39,7 +38,7 @@ const FILTERED_FROM = 16
 
 // the folder of a file inside its library, empty for one at the library's root
 function folderOf(library: LibraryDocument): string {
-  const path = decodeURIComponent(library.uri.startsWith(SYSML_LIBRARY_PREFIX) ? library.uri.slice(SYSML_LIBRARY_PREFIX.length) : fileNameOf(library.uri))
+  const path = sysmlLibraryPathOf(library.uri) ?? decodeURIComponent(fileNameOf(library.uri))
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
 }
 

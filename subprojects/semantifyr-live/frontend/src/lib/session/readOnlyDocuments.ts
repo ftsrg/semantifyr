@@ -16,7 +16,6 @@ export const TRACE_SCHEME = 'live-trace'
 const LIBRARY_PREFIXES = [
   'file:///workspace/.semantifyr/',
   'file:///workspace/Library/',
-  'file:///sysml-library/',
 ]
 
 // the SysML worker names its standard library by the address it loads it from
@@ -26,10 +25,20 @@ function workerLibraryPrefix(): string {
 
 const SYSML_LIBRARY_PATH = '/sysml-library/'
 
+export function isWorkerLibraryUri(uri: string): boolean {
+  return uri.startsWith(workerLibraryPrefix())
+}
+
 export function isLibraryFileUri(uri: string): boolean {
-  return uri.startsWith(workerLibraryPrefix()) || LIBRARY_PREFIXES.some((prefix) => {
+  return isWorkerLibraryUri(uri) || LIBRARY_PREFIXES.some((prefix) => {
     return uri.startsWith(prefix)
   })
+}
+
+// the path of a file inside the SysML standard library, undefined for any other library file
+export function sysmlLibraryPathOf(libraryUri: string): string | undefined {
+  const path = libraryUri.slice(`${LIBRARY_SCHEME}:`.length)
+  return path.startsWith(SYSML_LIBRARY_PATH) ? decodeURIComponent(path.slice(SYSML_LIBRARY_PATH.length)) : undefined
 }
 
 export function libraryUriOf(fileUri: string): string {
@@ -38,10 +47,6 @@ export function libraryUriOf(fileUri: string): string {
     return `${LIBRARY_SCHEME}:${SYSML_LIBRARY_PATH}${fileUri.slice(workerPrefix.length)}`
   }
   return `${LIBRARY_SCHEME}:${fileUri.slice('file://'.length)}`
-}
-
-export function fileUriOfLibrary(libraryUri: string): string {
-  return `file://${libraryUri.slice(`${LIBRARY_SCHEME}:`.length)}`
 }
 
 // the address a language server knows a library file by: the session's file, or the worker's for the SysML standard library

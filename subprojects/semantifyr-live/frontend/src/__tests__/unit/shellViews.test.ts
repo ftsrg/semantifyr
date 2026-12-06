@@ -11,7 +11,7 @@ import { reportOf } from '../fixtures/reports'
 import { sampleReport } from '../fixtures/verification-results'
 
 import { editorColorsFrom, toHexColor } from '../../lib/session/editorTheme'
-import { fileUriOfLibrary, isLibraryFileUri, libraryUriOf } from '../../lib/session/readOnlyDocuments'
+import { isLibraryFileUri, libraryUriOf, serverUriOfLibrary } from '../../lib/session/readOnlyDocuments'
 import { connectionConnected, connectionLost, INITIAL_CONNECTION } from '../../lib/stores/connection'
 import { finishStep, initializationOf, InitializationSteps, startStep } from '../../lib/stores/initialization'
 import { createDemandStore } from '../../lib/stores/store'
@@ -303,7 +303,7 @@ describe('the read-only tabs', () => {
     const builtin = 'file:///workspace/.semantifyr/builtin/standard.semantifyr'
     expect(isLibraryFileUri(builtin)).toBe(true)
     expect(isLibraryFileUri('file:///workspace/snippet.semantifyr')).toBe(false)
-    expect(fileUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
+    expect(serverUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
     const worker = `${window.location.origin}/sysml-worker/library/Kernel%20Libraries/ScalarValues.kerml`
     expect(libraryUriOf(worker)).toBe('live-library:/sysml-library/Kernel%20Libraries/ScalarValues.kerml')
     expect(libraryTabOf(libraryUriOf(worker), 'plaintext')).toMatchObject({ label: 'ScalarValues.kerml', languageId: 'sysml' })

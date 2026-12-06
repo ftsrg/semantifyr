@@ -40,11 +40,11 @@ describe('the library documents of a language', () => {
     expect(libraryDocumentsOf(listed, worker).map((library) => {
       return `${library.kind} ${library.uri} ${library.languageId}`
     })).toEqual([
-      'standard-library file:///sysml-library/Kernel%20Libraries/Kernel%20Data%20Type%20Library/ScalarValues.kerml sysml',
-      'standard-library file:///sysml-library/Systems%20Library/States.sysml sysml',
-      'standard-library file:///sysml-library/Verification.sysml sysml',
-      'library file:///workspace/.semantifyr/builtin/standard.semantifyr oxsts',
-      'semantic-library file:///workspace/Library/States.semantifyr oxsts',
+      'standard-library live-library:/sysml-library/Kernel%20Libraries/Kernel%20Data%20Type%20Library/ScalarValues.kerml sysml',
+      'standard-library live-library:/sysml-library/Systems%20Library/States.sysml sysml',
+      'standard-library live-library:/sysml-library/Verification.sysml sysml',
+      'library live-library:/workspace/.semantifyr/builtin/standard.semantifyr oxsts',
+      'semantic-library live-library:/workspace/Library/States.semantifyr oxsts',
     ])
   })
 })

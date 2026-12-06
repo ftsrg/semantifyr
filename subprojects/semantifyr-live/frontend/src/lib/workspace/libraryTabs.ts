@@ -5,7 +5,7 @@
  */
 
 import type { LanguageRuntime } from '../language/types'
-import { derivedUriOf, fileNameOf, fileUriOfLibrary, LIBRARY_SCHEME, libraryUriOf } from '../session/readOnlyDocuments'
+import { derivedUriOf, fileNameOf } from '../session/readOnlyDocuments'
 import { OXSTS_EXTENSION } from './files'
 import type { ReadOnlyDocument } from './documentTabs'
 import type { Live } from './live'
@@ -17,14 +17,12 @@ function languageOf(fileName: string, languageId: string): string {
   return fileName.endsWith('.kerml') || fileName.endsWith('.sysml') ? 'sysml' : languageId
 }
 
-export function libraryTabOf(uri: string, languageId: string): ReadOnlyDocument {
-  const fileUri = uri.startsWith(`${LIBRARY_SCHEME}:`) ? fileUriOfLibrary(uri) : uri
-  const libraryUri = libraryUriOf(fileUri)
+export function libraryTabOf(libraryUri: string, languageId: string): ReadOnlyDocument {
   return {
     id: libraryUri,
-    label: decodeURIComponent(fileNameOf(fileUri)),
+    label: decodeURIComponent(fileNameOf(libraryUri)),
     uri: libraryUri,
-    languageId: languageOf(fileNameOf(fileUri), languageId),
+    languageId: languageOf(fileNameOf(libraryUri), languageId),
   }
 }
 
