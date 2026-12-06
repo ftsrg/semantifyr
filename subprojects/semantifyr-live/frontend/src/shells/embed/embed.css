@@ -67,6 +67,9 @@
 .embed-case[aria-expanded="true"] .icon-chevron-down { transform: rotate(180deg); }
 .embed-case.is-outdated .verdict-mark { opacity: 0.75; }
 .embed-initializing { padding: var(--space-5) var(--space-6); border-top: 1px solid var(--border-faint); color: var(--text-tertiary); font-size: var(--text-small); }
+.back-to-model { flex: none; display: flex; align-items: center; gap: var(--space-4); height: 30px; padding: 0 var(--space-6); border-bottom: 1px solid var(--border-faint); color: var(--text-tertiary); font-size: var(--text-small); }
+.back-to-model .icon { width: 12px; height: 12px; }
+.back-to-model .button-link { margin-left: auto; color: var(--text-secondary); }
 
 .embed-trace { border-top: 1px solid var(--border-faint); }
 .embed .trace-head, .embed .step-item { font-size: 12.5px; }

@@ -24,7 +24,7 @@ import { ValidationMark } from '../../ui/marks'
 import { addressProblemText } from '../desktop/AddressError'
 import { shareLink } from '../desktop/SharePopover'
 import { useFlavor } from '../hooks'
-import { BackToModel, ModelEditor } from '../modelEditor'
+import { ModelEditor } from '../modelEditor'
 import { useShell } from '../shellContext'
 import { verifyAll } from '../shellState'
 import { clamp, ColumnSplitter, useDrag } from '../splitter'
@@ -217,6 +217,33 @@ function FixedTrace({ slot }: { slot: TraceSlot | undefined }): React.JSX.Elemen
   return row.hasTrace ? <CaseTraceArea caseState={caseState} row={row} flavor={flavor} slot={slot} growing={false} /> : null
 }
 
+function BackToModel(): React.JSX.Element | null {
+  const live = useLive()
+  const label = useStore(live.tabs.state, (state) => {
+    return state.tabs.find((tab) => {
+      return tab.id === state.active
+    })?.label ?? null
+  })
+  if (label === null) {
+    return null
+  }
+  return (
+    <div className="back-to-model">
+      <Icon name="lock" />
+      <span>{`${label}, read-only`}</span>
+      <button
+        type="button"
+        className="button-link"
+        onClick={() => {
+          live.tabs.show(null)
+        }}
+      >
+        Back to the model
+      </button>
+    </div>
+  )
+}
+
 function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace: boolean }): React.JSX.Element {
   const live = useLive()
   const flavor = useFlavor(live)
@@ -236,7 +263,7 @@ function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace
     return <div className="embed-initializing">{noCases(flavor.languageId)}</div>
   }
   return (
-    <>
+    <div className="embed-cases" role="list" aria-label="Verification cases">
       {verification.cases.map((caseState) => {
         const row = caseRowOf(caseState)
         const open = row.hasTrace && selection === row.id
@@ -253,7 +280,7 @@ function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace
           </div>
         )
       })}
-    </>
+    </div>
   )
 }
 
@@ -276,9 +303,7 @@ function Strip({ slot, fixed }: { slot: TraceSlot | undefined, fixed: boolean })
         </span>
         <OpenInLive />
       </div>
-      <div className="embed-cases" role="list" aria-label="Verification cases">
-        <Cases slot={slot} inlineTrace={!fixed} />
-      </div>
+      <Cases slot={slot} inlineTrace={!fixed} />
       {fixed ? <FixedTrace slot={slot} /> : null}
     </div>
   )

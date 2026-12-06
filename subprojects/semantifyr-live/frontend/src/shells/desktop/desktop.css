@@ -98,10 +98,6 @@
 .tabs-end { display: flex; align-items: center; padding: 0 var(--space-3); }
 .tabs-end .button { height: 26px; width: 26px; color: var(--text-tertiary); }
 
-.back-to-model { flex: none; display: flex; align-items: center; gap: var(--space-4); height: 30px; padding: 0 var(--space-6); border-bottom: 1px solid var(--border-faint); color: var(--text-tertiary); font-size: var(--text-small); }
-.back-to-model .icon { width: 12px; height: 12px; }
-.back-to-model .button-link { margin-left: auto; color: var(--text-secondary); }
-
 .editor-body { position: relative; flex: 1; min-height: 0; }
 .editor-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 

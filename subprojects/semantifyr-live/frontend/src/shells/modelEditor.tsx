@@ -11,11 +11,9 @@ import type { LiveEditorLines } from '@semantifyr/editor-common'
 import type { LiveFlavor } from '../examples'
 import { setLibraryReader } from '../lib/session/monaco'
 import { bindTabbedEditor } from '../lib/session/tabbedEditor'
-import { useStore } from '../lib/stores/useStore'
 import type { ResolvedColorMode } from '../lib/util/colorMode'
 import type { DocumentRecord } from '../lib/workspace/live'
 import { useLive, useRuntime } from '../lib/workspace/liveContext'
-import { Icon } from '../ui/icons'
 import { useCurrentDocument, useFlavor } from './hooks'
 import { useShell } from './shellContext'
 import { modelLockOf, touchInput } from './touch'
@@ -80,31 +78,4 @@ export function ModelEditor({ colorMode, verdictMarks, wrapping, onContentHeight
     return null
   }
   return <EditorHost key={flavor.languageId} document={document} flavor={flavor} colorMode={colorMode} options={{ verdictMarks, wrapping: wrapping === true, ...(onContentHeight ? { onContentHeight } : {}), ...(openAt ? { openAt } : {}), ...(onShown ? { onShown } : {}) }} />
-}
-
-export function BackToModel(): React.JSX.Element | null {
-  const live = useLive()
-  const label = useStore(live.tabs.state, (state) => {
-    return state.tabs.find((tab) => {
-      return tab.id === state.active
-    })?.label ?? null
-  })
-  if (label === null) {
-    return null
-  }
-  return (
-    <div className="back-to-model">
-      <Icon name="lock" />
-      <span className="back-to-model-label">{`${label}, read-only`}</span>
-      <button
-        type="button"
-        className="button-link"
-        onClick={() => {
-          live.tabs.show(null)
-        }}
-      >
-        Back to the model
-      </button>
-    </div>
-  )
 }
