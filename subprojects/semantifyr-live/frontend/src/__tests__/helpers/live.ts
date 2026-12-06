@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { FlavorInfo } from '../../lib/api/types'
 import { liveFlavors, type LiveFlavor } from '../../examples'
 import { SemantifyrLiveApi, SemantifyrLiveMethods } from '../../lib/api/lspExtensions'
 import type { ActiveVerificationInfo } from '../../lib/api/types'
@@ -210,8 +209,7 @@ export interface TestLive {
   runtime: () => FakeRuntime
 }
 
-// A Live over fake runtimes that answer through the given client; the editor's models are plain text
-export function createTestLive(client: LspClient, served: readonly FlavorInfo[], { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'server' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
+export function createTestLive(client: LspClient, server: NonNullable<LiveOptions['server']>, { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
   const models = fakeModelDocuments()
   const runtimes: FakeRuntime[] = []
   const live = createLive({
@@ -222,20 +220,7 @@ export function createTestLive(client: LspClient, served: readonly FlavorInfo[],
     },
     modelDocuments: models,
     discoveryDelayMs: 0,
-    server: {
-      fetchFlavors: async () => {
-        return [...served]
-      },
-      fetchPortfolios: async () => {
-        return {
-          portfolios: [
-            { id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] },
-            { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
-          ],
-          defaultPortfolio: 'smart',
-        }
-      },
-    },
+    server,
     ...options,
     createRegistry: (flavors) => {
       return fakeRegistry(flavors, (flavor) => {

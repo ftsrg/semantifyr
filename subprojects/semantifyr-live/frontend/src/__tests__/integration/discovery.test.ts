@@ -10,7 +10,7 @@ import { InitializationSteps, isInitialized, type InitializationState } from '..
 import type { LspClient } from '../../lib/verification/runs'
 import { clientOf } from '../helpers/client'
 import { createTestLive, type TestLive } from '../helpers/live'
-import { servedFlavors } from '../fixtures/flavors'
+import { servedServer } from '../fixtures/flavors'
 
 // Goal: a session's initialization always ends with the cases listed or with the reason they are not, whatever the session answers to the discovery
 
@@ -60,7 +60,7 @@ function casesStep(state: InitializationState): InitializationState['steps'][num
 }
 
 async function openConnected(client: LspClient, retries: readonly number[], timeoutMs = 1000, initializing = false): Promise<TestLive> {
-  const test = createTestLive(client, servedFlavors, { discoveryRetryMs: retries, discoveryTimeoutMs: timeoutMs, initializing })
+  const test = createTestLive(client, servedServer, { discoveryRetryMs: retries, discoveryTimeoutMs: timeoutMs, initializing })
   test.live.start('/language')
   await vi.waitFor(() => {
     expect(test.live.workspace.get().runtime).not.toBeNull()
@@ -177,7 +177,7 @@ describe('finding the verification cases', () => {
       },
       sendNotification: () => {},
     })
-    open = createTestLive(client, servedFlavors, { initializing: true, initializationTimeoutMs: 400 })
+    open = createTestLive(client, servedServer, { initializing: true, initializationTimeoutMs: 400 })
     open.live.start('/language')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()

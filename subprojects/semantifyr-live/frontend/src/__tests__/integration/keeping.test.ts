@@ -11,7 +11,7 @@ import type { LspClient } from '../../lib/verification/runs'
 import type { DocumentFile, FileAccess } from '../../lib/workspace/files'
 import { saveDocument, saveDocumentAs } from '../../lib/workspace/keeping'
 import { createTestLive, testFlavors, type TestLive } from '../helpers/live'
-import { servedFlavors } from '../fixtures/flavors'
+import { servedServer } from '../fixtures/flavors'
 import { clientOf } from '../helpers/client'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 
@@ -58,7 +58,7 @@ function answering(cases: VerificationCaseSpecification[], verified: number[] = 
 }
 
 async function openConnected(search = '', client = answering([])): Promise<TestLive> {
-  const test = createTestLive(client, servedFlavors)
+  const test = createTestLive(client, servedServer)
   test.live.start(search)
   await vi.waitFor(() => {
     expect(test.live.workspace.get().runtime).not.toBeNull()
@@ -325,7 +325,7 @@ describe('a link with results', () => {
     const verified: number[] = []
     const encoded = await encodeCompressedBase64Url(JSON.stringify([['a', 'passed'], ['b', 'passed']]))
     const search = `/language#case=a&verdicts=${encoded}`
-    open = createTestLive(answering([caseAt('a', 1), caseAt('b', 2)], verified), servedFlavors)
+    open = createTestLive(answering([caseAt('a', 1), caseAt('b', 2)], verified), servedServer)
     open.live.start(search)
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -347,7 +347,7 @@ describe('a link with results', () => {
 
   it('forgets the sharer\'s verdicts when the model is edited', async () => {
     const encoded = await encodeCompressedBase64Url(JSON.stringify([['a', 'passed']]))
-    open = createTestLive(answering([caseAt('a', 1)]), servedFlavors)
+    open = createTestLive(answering([caseAt('a', 1)]), servedServer)
     open.live.start(`/language#verdicts=${encoded}`)
     await vi.waitFor(() => {
       expect(open!.live.sharedResults.get()).not.toBeNull()
@@ -360,7 +360,7 @@ describe('a link with results', () => {
   })
 
   it('opens the model and says so when the results cannot be read', async () => {
-    open = createTestLive(answering([caseAt('a', 1)]), servedFlavors)
+    open = createTestLive(answering([caseAt('a', 1)]), servedServer)
     open.live.start('/language#verdicts=garbled')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -372,7 +372,7 @@ describe('a link with results', () => {
   })
 
   it('opens as it does today without results', async () => {
-    open = createTestLive(answering([]), servedFlavors)
+    open = createTestLive(answering([]), servedServer)
     open.live.start('/language')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()

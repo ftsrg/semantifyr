@@ -11,7 +11,7 @@ import { followTraceTabs } from '../../trace/traceTabs'
 import { traceTabOf } from '../../trace/TextView'
 import { createTestLive, type TestLive } from '../helpers/live'
 import { clientOf } from '../helpers/client'
-import { servedFlavors } from '../fixtures/flavors'
+import { servedServer } from '../fixtures/flavors'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 
 // Goal: an open trace text shows the last trace of its case and nothing older
@@ -86,7 +86,7 @@ describe('an open trace text', () => {
 
   it('follows a rerun of its case, and closes when the case has no trace or another model is shown', async () => {
     const session = sessionClient()
-    open = createTestLive(session.client, servedFlavors)
+    open = createTestLive(session.client, servedServer)
     open.live.start('/language')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()

@@ -5,6 +5,7 @@
  */
 
 import type { FlavorInfo } from '../../lib/api/types';
+import type { LiveOptions } from '../../lib/workspace/live';
 
 function oxstsFlavor(id: string, displayName: string, library: string | null): FlavorInfo {
   return {
@@ -38,3 +39,18 @@ export const servedFlavors: FlavorInfo[] = [
     validateWitnessByCase: true,
   },
 ];
+
+export const servedServer: NonNullable<LiveOptions['server']> = {
+  fetchFlavors: async () => {
+    return [...servedFlavors];
+  },
+  fetchPortfolios: async () => {
+    return {
+      portfolios: [
+        { id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] },
+        { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+      ],
+      defaultPortfolio: 'smart',
+    };
+  },
+};

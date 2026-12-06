@@ -43,8 +43,12 @@ function createHarness(overrides?: Partial<ReconnectControllerOptions>): Harness
       }
       throw new Error('connect failed')
     },
-    isCancelled: () => cancelled.value,
-    lastClose: () => close.value,
+    isCancelled: () => {
+      return cancelled.value
+    },
+    lastClose: () => {
+      return close.value
+    },
     onStatus: (status, info) => {
       statuses.push(info !== undefined ? { status, info } : { status })
     },
@@ -111,7 +115,9 @@ describe('reconnectController', () => {
     harness.cancelled.value = true
     await vi.advanceTimersByTimeAsync(BACKOFF[0])
     // The fail callback observed cancelled=true and did not schedule attempt 2.
-    expect(harness.statuses.filter((entry) => entry.status === 'reconnecting')).toHaveLength(1)
+    expect(harness.statuses.filter((entry) => {
+      return entry.status === 'reconnecting'
+    })).toHaveLength(1)
   })
 
   it('cancel clears a pending timer without firing the connect', async () => {

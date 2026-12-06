@@ -15,7 +15,7 @@ import { NO_VERIFICATION } from '../../lib/workspace/verification'
 import { createTestLive, testFlavors, type TestLive } from '../helpers/live'
 import { clientOf } from '../helpers/client'
 import { failedResult, passedResult } from '../fixtures/verification-results'
-import { servedFlavors } from '../fixtures/flavors'
+import { servedFlavors, servedServer } from '../fixtures/flavors'
 
 vi.mock('vscode', () => {
   return {}
@@ -102,7 +102,7 @@ function verificationOf(test: TestLive): VerificationState {
 }
 
 async function openConnected(routed: RoutedClient, search = '', initializing = false): Promise<TestLive> {
-  const test = createTestLive(routed.client, servedFlavors, { initializing })
+  const test = createTestLive(routed.client, servedServer, { initializing })
   test.live.start(search)
   await vi.waitFor(() => {
     expect(test.live.workspace.get().runtime).not.toBeNull()
@@ -231,7 +231,7 @@ describe('Live', () => {
 
   it('starts a Verify all pressed during initialization once the cases are known', async () => {
     const routed = routedClient([caseAt('a', 1)])
-    open = createTestLive(routed.client, servedFlavors)
+    open = createTestLive(routed.client, servedServer)
     open.live.start('')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -254,21 +254,18 @@ describe('Live', () => {
   it('starts no session before the portfolios are known, so a Verify all pressed early names one', async () => {
     const routed = routedClient([caseAt('a', 1)])
     let refusals = 1
-    open = createTestLive(routed.client, servedFlavors, {
-      catalogRetryMs: 0,
-      server: {
-        fetchFlavors: async () => {
-          return [...servedFlavors]
-        },
-        fetchPortfolios: async () => {
-          if (refusals > 0) {
-            refusals--
-            throw new Error('the server is not answering')
-          }
-          return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] }], defaultPortfolio: 'smart' }
-        },
+    open = createTestLive(routed.client, {
+      fetchFlavors: async () => {
+        return [...servedFlavors]
       },
-    })
+      fetchPortfolios: async () => {
+        if (refusals > 0) {
+          refusals--
+          throw new Error('the server is not answering')
+        }
+        return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] }], defaultPortfolio: 'smart' }
+      },
+    }, { catalogRetryMs: 0 })
     open.live.start('')
     open.live.verifyAll()
     await vi.waitFor(() => {
@@ -286,20 +283,17 @@ describe('Live', () => {
   it('opens the address the visitor moved to while the server did not answer', async () => {
     const routed = routedClient([caseAt('a', 1)])
     let answering = false
-    open = createTestLive(routed.client, servedFlavors, {
-      catalogRetryMs: 0,
-      server: {
-        fetchFlavors: async () => {
-          if (!answering) {
-            throw new Error('the server is not answering')
-          }
-          return [...servedFlavors]
-        },
-        fetchPortfolios: async () => {
-          return { portfolios: [], defaultPortfolio: 'smart' }
-        },
+    open = createTestLive(routed.client, {
+      fetchFlavors: async () => {
+        if (!answering) {
+          throw new Error('the server is not answering')
+        }
+        return [...servedFlavors]
       },
-    })
+      fetchPortfolios: async () => {
+        return { portfolios: [], defaultPortfolio: 'smart' }
+      },
+    }, { catalogRetryMs: 0 })
     const gamma = testFlavors()[3]!
     open.live.start('/language')
     await vi.waitFor(() => {
@@ -365,20 +359,18 @@ describe('Live', () => {
   })
 
   it('verifies with the remembered portfolio, and with the default when the server does not offer it', async () => {
-    open = createTestLive(routedClient([]).client, servedFlavors, {
-      server: {
-        fetchFlavors: async () => {
-          return [...servedFlavors]
-        },
-        fetchPortfolios: async () => {
-          return {
-            portfolios: [
-              { id: 'smart', displayName: 'Smart', description: '', available: true, combined: true, backends: [] },
-              { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
-            ],
-            defaultPortfolio: 'smart',
-          }
-        },
+    open = createTestLive(routedClient([]).client, {
+      fetchFlavors: async () => {
+        return [...servedFlavors]
+      },
+      fetchPortfolios: async () => {
+        return {
+          portfolios: [
+            { id: 'smart', displayName: 'Smart', description: '', available: true, combined: true, backends: [] },
+            { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+          ],
+          defaultPortfolio: 'smart',
+        }
       },
     })
     open.live.start('')
@@ -399,7 +391,7 @@ describe('Live', () => {
   it('opens the default language on a bare address', async () => {
     const routed = routedClient([])
     const gamma = servedFlavors[3]!
-    open = createTestLive(routed.client, servedFlavors, { defaultFlavorId: gamma.id })
+    open = createTestLive(routed.client, servedServer, { defaultFlavorId: gamma.id })
     open.live.start('')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().flavor?.id).toBe(gamma.id)
@@ -410,7 +402,7 @@ describe('Live', () => {
   it('opens the default language for a language it does not know', async () => {
     const routed = routedClient([])
     const gamma = servedFlavors[3]!
-    open = createTestLive(routed.client, servedFlavors, { defaultFlavorId: gamma.id })
+    open = createTestLive(routed.client, servedServer, { defaultFlavorId: gamma.id })
     open.live.start('/kerml')
     await vi.waitFor(() => {
       expect(open!.live.address.get()?.flavorId).toBe(gamma.id)
@@ -419,7 +411,7 @@ describe('Live', () => {
 
   it('says which example of an address it did not find until another model is chosen', async () => {
     const routed = routedClient([])
-    open = createTestLive(routed.client, servedFlavors)
+    open = createTestLive(routed.client, servedServer)
     open.live.start('/language/missing')
     await vi.waitFor(() => {
       expect(open!.live.address.get()).toMatchObject({ kind: 'example', requested: 'missing', flavorId: 'oxsts' })
@@ -571,7 +563,7 @@ describe('Live', () => {
 
   it('shows every case asked for as queued while the language server initializes, the ones found meanwhile included, and not run again on cancel', async () => {
     const routed = routedClient([caseAt('a', 1), caseAt('b', 2)])
-    open = createTestLive(routed.client, servedFlavors, { initializing: true })
+    open = createTestLive(routed.client, servedServer, { initializing: true })
     open.live.start('')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -596,7 +588,7 @@ describe('Live', () => {
 
   it('queues Verify all until the cases are known, and drops it on cancel', async () => {
     const routed = routedClient([caseAt('a', 1)])
-    open = createTestLive(routed.client, servedFlavors)
+    open = createTestLive(routed.client, servedServer)
     open.live.start('')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -630,7 +622,7 @@ describe('Live', () => {
 
   it('starts a Verify all asked for before anything was known once the cases arrive after the language server initialized', async () => {
     const routed = routedClient([caseAt('a', 1)])
-    open = createTestLive(routed.client, servedFlavors, { initializing: true })
+    open = createTestLive(routed.client, servedServer, { initializing: true })
     open.live.start('')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
