@@ -6,7 +6,7 @@
 
 import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.commitHash
-import hu.bme.mit.semantifyr.gradle.runsWith
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.cli")
@@ -103,7 +103,7 @@ val cloneWebDistributions = tasks.register<Sync>("cloneWebDistributions") {
 }
 
 fun JavaExec.servesLive() {
-    runsWith(artifactsOf("theta-xsts-cli", ":theta-executor"))
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
     inputs.files(cloneSemanticLibraries).withPathSensitivity(PathSensitivity.RELATIVE)
 
     classpath = files(tasks.jar, configurations.runtimeClasspath)

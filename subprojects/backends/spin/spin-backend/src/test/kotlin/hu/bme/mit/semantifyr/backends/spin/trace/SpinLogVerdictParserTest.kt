@@ -271,7 +271,7 @@ class SpinLogVerdictParserTest {
 
     @Test
     fun `a pan out of memory names pan's message, not its depth warning`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "error: max search depth too small",
                 "pan: out of memory",
@@ -285,7 +285,7 @@ class SpinLogVerdictParserTest {
 
     @Test
     fun `a replay without its trail names spin's message`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "ltl p: [] ((x<4))",
                 "spin: cannot find trail file",
@@ -297,7 +297,7 @@ class SpinLogVerdictParserTest {
 
     @Test
     fun `a replay of a violation has no failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "spin: _spin_nvr.tmp:3, Error: assertion violated",
                 "spin: text of failed assertion: assert(!(!((!(semantifyr_stable)||(counter<2)))))",
@@ -311,7 +311,7 @@ class SpinLogVerdictParserTest {
 
     @Test
     fun `a search that found a violation has no failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "pan:1: assertion violated  !( !(( !(semantifyr_stable)||(counter<2)))) (at depth 9)",
                 "pan: wrote model.pml.trail",

@@ -134,7 +134,7 @@ class NuxmvLogVerdictParserTest {
 
     @Test
     fun `a command that aborts the script names nuXmv's message, not the usage after it`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "check_invar_ic3: unknown option Z",
                 "usage: check_invar_ic3 [-h] [-d] [-i] ",
@@ -149,7 +149,7 @@ class NuxmvLogVerdictParserTest {
 
     @Test
     fun `an error nuXmv prints on its standard output names nuXmv's message`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "-- no proof or counterexample found with bound 1",
                 "-- invariant x < 4  is true",
@@ -162,7 +162,7 @@ class NuxmvLogVerdictParserTest {
 
     @Test
     fun `warnings before an abort are no failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "at line 3 CASE has no explicit default condition",
                 "Warning: cannot assign value 4 to variable x",
@@ -175,7 +175,7 @@ class NuxmvLogVerdictParserTest {
 
     @Test
     fun `a check that ran has no failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "WARNING: line: 24: case conditions are not exhaustive",
                 "at line 25 CASE has no explicit default condition",
@@ -187,7 +187,7 @@ class NuxmvLogVerdictParserTest {
 
     @Test
     fun `running out of memory names nuXmv's message without its frame`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "",
                 "##################################################",

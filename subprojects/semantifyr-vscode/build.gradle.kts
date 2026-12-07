@@ -9,7 +9,7 @@ import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.backendRunService
 import hu.bme.mit.semantifyr.gradle.readsPackage
 import hu.bme.mit.semantifyr.gradle.registerPnpmCheck
-import hu.bme.mit.semantifyr.gradle.runsWith
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 
 plugins {
@@ -99,7 +99,7 @@ tasks.register<PnpmTask>("endToEndTest") {
     configureSharedInputs()
     inputs.files(bundleExtension).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(isolated.rootProject.projectDirectory.file("oxsts-test-models/smoke/smoke.semantifyr")).withPathSensitivity(PathSensitivity.RELATIVE)
-    runsWith(artifactsOf("theta-xsts-cli", ":theta-executor"))
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
     usesService(backendRunService())
 
     pnpmCommand = listOf("run", "test:end-to-end")

@@ -7,12 +7,12 @@
 package hu.bme.mit.semantifyr
 
 import hu.bme.mit.semantifyr.gradle.artifactsOf
-import hu.bme.mit.semantifyr.gradle.runsWith
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.jvm")
 }
 
 tasks.withType<Test>().configureEach {
-    runsWith(artifactsOf("theta-xsts-cli", ":theta-executor"))
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
 }

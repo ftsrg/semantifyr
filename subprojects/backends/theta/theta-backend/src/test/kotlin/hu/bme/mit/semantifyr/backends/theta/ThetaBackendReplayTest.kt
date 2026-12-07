@@ -161,7 +161,7 @@ class ThetaBackendReplayTest {
         val result = verify("BoundedInitialViolation", initialViolation, TransitionCallTraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        val failure = ThetaLogVerdictParser().failure(CapturedToolOutput("theta", "BoundedInitialViolation").lines("theta.out"))
+        val failure = ThetaLogVerdictParser().failureLineOf(CapturedToolOutput("theta", "BoundedInitialViolation").lines("theta.out"))
         assertThat(failure).isNotNull()
         assertThat(result.message).contains(failure)
     }

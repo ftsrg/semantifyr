@@ -5,7 +5,7 @@
  */
 
 import hu.bme.mit.semantifyr.gradle.javaRuntimeLibrary
-import hu.bme.mit.semantifyr.gradle.runsWith
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 
 plugins {
@@ -205,7 +205,7 @@ val prepareThetaXstsCli = tasks.register<Sync>("prepareThetaXstsCli") {
 }
 
 tasks.named<Test>("adapterTest") {
-    runsWith(files(prepareThetaXstsCli))
+    withDirectoryOnPath(files(prepareThetaXstsCli))
 }
 
 configurations.consumable("thetaXstsCliElements") {

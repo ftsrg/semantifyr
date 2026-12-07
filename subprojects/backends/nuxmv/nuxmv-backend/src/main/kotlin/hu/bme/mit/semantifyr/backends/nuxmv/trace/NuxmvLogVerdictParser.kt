@@ -46,7 +46,7 @@ class NuxmvLogVerdictParser {
         return messages.joinToString("; ")
     }
 
-    fun failure(lines: Sequence<String>): String? {
+    fun failureLineOf(lines: Sequence<String>): String? {
         val messages = lines.map {
             it.trim()
         }.filter {

@@ -44,7 +44,7 @@ class UppaalLogVerdictParser {
     }
 
     // verifyta overwrites its progress line in place, so its out-of-memory message ends that line
-    fun failure(lines: Sequence<String>): String? {
+    fun failureLineOf(lines: Sequence<String>): String? {
         return lines.map {
             it.trim()
         }.firstNotNullOfOrNull {

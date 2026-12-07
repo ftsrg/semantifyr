@@ -54,7 +54,7 @@ class NuxmvModelTransformer @Inject constructor(
         val primedDeclarations = allPrimedDeclarations(allResults)
         val frozenVariables = allFrozenVariables(allResults)
         nuxmvDeclarationRenderer.renderVariablesSection(builder, nuxmvVariables, primedDeclarations)
-        nuxmvDeclarationRenderer.renderConstantsSection(builder, variablelessEnums(inlinedOxsts, variables))
+        nuxmvDeclarationRenderer.renderConstantsSection(builder, enumsWithoutVariable(inlinedOxsts, variables))
         nuxmvDeclarationRenderer.renderInputVariablesSection(builder, delayVariables(clocks) + allInputVariables(allResults))
         nuxmvDeclarationRenderer.renderFrozenVariablesSection(builder, frozenVariables)
         nuxmvFormulaRenderer.renderInitSection(builder, variables, initResults.map { it.branch }, initializedVariables)
@@ -71,7 +71,7 @@ class NuxmvModelTransformer @Inject constructor(
         )
     }
 
-    private fun variablelessEnums(inlinedOxsts: InlinedOxsts, variables: List<VariableDeclaration>): List<EnumDeclaration> {
+    private fun enumsWithoutVariable(inlinedOxsts: InlinedOxsts, variables: List<VariableDeclaration>): List<EnumDeclaration> {
         val typed = variables.map {
             it.typeSpecification?.domain
         }

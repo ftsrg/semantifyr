@@ -51,7 +51,7 @@ class SpinLogVerdictParser {
         return messages.joinToString("; ")
     }
 
-    fun failure(lines: Sequence<String>): String? {
+    fun failureLineOf(lines: Sequence<String>): String? {
         return lines.map {
             it.trim()
         }.firstOrNull {

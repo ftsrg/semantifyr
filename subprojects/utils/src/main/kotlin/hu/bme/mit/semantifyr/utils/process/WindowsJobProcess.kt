@@ -65,13 +65,13 @@ internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilde
         destroyed = true
         terminateJobObject.invokeWithArguments(job, 1)
         val deadline = TimeSource.Monotonic.markNow() + exitTimeout
-        while (activeProcesses() > 0 && !deadline.hasPassedNow()) {
+        while (activeProcessCount() > 0 && !deadline.hasPassedNow()) {
             Thread.sleep(10)
         }
         closeHandle.invokeWithArguments(job)
     }
 
-    private fun activeProcesses(): Int {
+    private fun activeProcessCount(): Int {
         return Arena.ofConfined().use {
             val accounting = it.allocate(BASIC_ACCOUNTING_INFORMATION_SIZE)
             queryInformationJobObject.invokeWithArguments(job, BASIC_ACCOUNTING_INFORMATION, accounting, BASIC_ACCOUNTING_INFORMATION_SIZE.toInt(), MemorySegment.NULL)
@@ -104,17 +104,17 @@ internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilde
 
         val kernel32: SymbolLookup = SymbolLookup.libraryLookup("kernel32", Arena.global())
 
-        fun function(name: String, descriptor: FunctionDescriptor): MethodHandle {
+        fun kernel32Function(name: String, descriptor: FunctionDescriptor): MethodHandle {
             return Linker.nativeLinker().downcallHandle(kernel32.find(name).orElseThrow(), descriptor)
         }
 
-        val createJobObject = function("CreateJobObjectW", FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS))
-        val setInformationJobObject = function("SetInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT))
-        val queryInformationJobObject = function("QueryInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS))
-        val openProcess = function("OpenProcess", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT))
-        val assignProcessToJobObject = function("AssignProcessToJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS))
-        val terminateJobObject = function("TerminateJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT))
-        val closeHandle = function("CloseHandle", FunctionDescriptor.of(JAVA_INT, ADDRESS))
+        val createJobObject = kernel32Function("CreateJobObjectW", FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS))
+        val setInformationJobObject = kernel32Function("SetInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT))
+        val queryInformationJobObject = kernel32Function("QueryInformationJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS))
+        val openProcess = kernel32Function("OpenProcess", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT))
+        val assignProcessToJobObject = kernel32Function("AssignProcessToJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS))
+        val terminateJobObject = kernel32Function("TerminateJobObject", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT))
+        val closeHandle = kernel32Function("CloseHandle", FunctionDescriptor.of(JAVA_INT, ADDRESS))
     }
 }
 

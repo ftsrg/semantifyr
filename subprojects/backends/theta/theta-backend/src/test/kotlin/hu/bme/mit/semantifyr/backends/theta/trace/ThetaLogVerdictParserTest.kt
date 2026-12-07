@@ -76,7 +76,7 @@ class ThetaLogVerdictParserTest {
 
     @Test
     fun `a crash after the result yields the exception line as the failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "CeX found in the initial state (length 1)",
                 "(SafetyResult Unsafe Trace length: 1)",
@@ -92,7 +92,7 @@ class ThetaLogVerdictParserTest {
 
     @Test
     fun `a run without an exception yields no failure`() {
-        val failure = parser.failure(
+        val failure = parser.failureLineOf(
             sequenceOf(
                 "Refining abstraction done, result: (RefinerResult Spurious)",
                 "(SafetyResult Safe)",

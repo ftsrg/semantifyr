@@ -154,7 +154,7 @@ class UppaalVerificationContext @AssistedInject constructor(
             it.exists()
         }.firstNotNullOfOrNull { file ->
             file.useLines {
-                uppaalLogVerdictParser.failure(it)
+                uppaalLogVerdictParser.failureLineOf(it)
             }
         }
         if (failure == null && !unexpectedExit) {

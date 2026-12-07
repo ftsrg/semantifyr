@@ -15,14 +15,14 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.ProcessForkOptions
 import java.io.File
 
-fun <T> T.runsWith(directory: FileCollection) where T : Task, T : ProcessForkOptions {
+fun <T> T.withDirectoryOnPath(directory: FileCollection) where T : Task, T : ProcessForkOptions {
     inputs.files(directory).withPathSensitivity(PathSensitivity.RELATIVE)
     doFirst {
         prependToPath(directory.singleFile)
     }
 }
 
-fun PnpmTask.runsWith(directory: FileCollection) {
+fun PnpmTask.withDirectoryOnPath(directory: FileCollection) {
     inputs.files(directory).withPathSensitivity(PathSensitivity.RELATIVE)
     environment.putAll(
         directory.elements.map { directories ->

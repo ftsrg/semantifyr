@@ -5,7 +5,7 @@
  */
 
 import hu.bme.mit.semantifyr.gradle.artifactsOf
-import hu.bme.mit.semantifyr.gradle.runsWith
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.theta")
@@ -37,6 +37,6 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
-    runsWith(artifactsOf("node-directory", ":sysml-wrapper"))
+    withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
     inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

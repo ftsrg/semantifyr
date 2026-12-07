@@ -281,7 +281,7 @@ class UppaalBackendReplayTest {
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        val failure = UppaalLogVerdictParser().failure(CapturedToolOutput("uppaal", "OutOfMemory").lines("verifyta.out"))
+        val failure = UppaalLogVerdictParser().failureLineOf(CapturedToolOutput("uppaal", "OutOfMemory").lines("verifyta.out"))
         assertThat(failure).isNotNull()
         assertThat(result.message).contains(failure)
     }

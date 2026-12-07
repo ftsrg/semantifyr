@@ -160,7 +160,7 @@ class NuxmvVerificationContext @AssistedInject constructor(
             it.exists()
         }.firstNotNullOfOrNull { file ->
             file.useLines {
-                nuxmvLogVerdictParser.failure(it)
+                nuxmvLogVerdictParser.failureLineOf(it)
             }
         }
         if (failure == null && !unexpectedExit) {

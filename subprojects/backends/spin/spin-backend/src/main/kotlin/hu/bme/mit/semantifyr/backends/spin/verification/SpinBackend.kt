@@ -129,7 +129,7 @@ class SpinVerificationContext @AssistedInject constructor(
 
         val verdict = summary.toVerdict()
         if (verdict == null) {
-            failure(logFile)?.let {
+            failureLineOf(logFile)?.let {
                 error("Spin exited with code $exitCode: $it")
             }
         }
@@ -163,7 +163,7 @@ class SpinVerificationContext @AssistedInject constructor(
         // spin exits 0 after a search, a violation included, and 1 on its own errors, which the output names
         if (result.exitCode != 0 && result.exitCode != 1) {
             checkRejection(logFile, errorFile)
-            val failure = failure(logFile)
+            val failure = failureLineOf(logFile)
             val message = "Spin exited with code ${result.exitCode}"
             if (failure == null) {
                 error(message)
@@ -184,11 +184,11 @@ class SpinVerificationContext @AssistedInject constructor(
         error("Spin rejected the model: $rejection")
     }
 
-    private fun failure(logFile: File): String? {
+    private fun failureLineOf(logFile: File): String? {
         return logFile.takeIf {
             it.exists()
         }?.useLines {
-            spinLogVerdictParser.failure(it)
+            spinLogVerdictParser.failureLineOf(it)
         }
     }
 
@@ -226,7 +226,7 @@ class SpinVerificationContext @AssistedInject constructor(
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
-            val failure = failure(artifactManager.replayLogFile)
+            val failure = failureLineOf(artifactManager.replayLogFile)
             val message = "Spin's trail replay exited with code ${replayResult.exitCode}"
             if (failure == null) {
                 throw WitnessFailedException(message)

@@ -222,7 +222,7 @@ class NuxmvBackendReplayTest {
         val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        val failure = NuxmvLogVerdictParser().failure(CapturedToolOutput("nuxmv", "OutOfMemory").lines("nuxmv.err"))
+        val failure = NuxmvLogVerdictParser().failureLineOf(CapturedToolOutput("nuxmv", "OutOfMemory").lines("nuxmv.err"))
         assertThat(failure).isNotNull()
         assertThat(result.message).contains(failure)
     }
