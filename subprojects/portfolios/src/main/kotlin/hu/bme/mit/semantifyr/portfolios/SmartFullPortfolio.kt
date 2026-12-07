@@ -11,13 +11,9 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
-import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
-import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
-import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
@@ -31,10 +27,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 class SmartFullPortfolio(
-    theta: VerificationBackend<ThetaConfig> = ThetaBackend(),
-    uppaal: VerificationBackend<UppaalConfig> = UppaalBackend(),
-    nuxmv: VerificationBackend<NuxmvConfig> = NuxmvBackend(),
-    spin: VerificationBackend<SpinConfig> = SpinBackend(),
+    theta: VerificationBackend<ThetaConfig> = Backends.Theta.backend,
+    uppaal: VerificationBackend<UppaalConfig> = Backends.Uppaal.backend,
+    nuxmv: VerificationBackend<NuxmvConfig> = Backends.Nuxmv.backend,
+    spin: VerificationBackend<SpinConfig> = Backends.Spin.backend,
     private val firstWindow: Duration = 10.seconds,
     private val secondWindow: Duration = 30.seconds,
     private val windowShare: Double = 1.0 / 3.0,

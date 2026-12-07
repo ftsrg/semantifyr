@@ -12,7 +12,6 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -23,7 +22,7 @@ import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.time.Clock
 
 class ThetaFullPortfolio(
-    private val theta: VerificationBackend<ThetaConfig> = ThetaBackend(),
+    private val theta: VerificationBackend<ThetaConfig> = Backends.Theta.backend,
 ) : VerificationPortfolio() {
     override val id: String = "theta"
     override val displayName: String = "Theta"

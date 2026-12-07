@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.portfolios
 
+import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NUXMV_BINARY
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
@@ -17,13 +18,12 @@ import hu.bme.mit.semantifyr.backends.uppaal.executor.UPPAAL_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
-class RegisteredBackend(
-    val backend: VerificationBackend<*>,
+class RegisteredBackend<C : BackendConfig>(
+    val backend: VerificationBackend<C>,
     val displayName: String,
     val binary: String,
 ) {
     val id = backend.id
-    val executorKey = backend.executorKey
 }
 
 object Backends {
@@ -39,7 +39,7 @@ object Backends {
         Uppaal,
     )
 
-    fun of(portfolio: VerificationPortfolio): List<RegisteredBackend> {
+    fun of(portfolio: VerificationPortfolio): List<RegisteredBackend<*>> {
         val backendIds = portfolio.legs.map {
             it.backend.id
         }.toSet()
@@ -48,7 +48,7 @@ object Backends {
         }
     }
 
-    fun byId(id: String): RegisteredBackend {
+    fun byId(id: String): RegisteredBackend<*> {
         return all.single {
             it.id == id
         }

@@ -12,13 +12,9 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
-import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
-import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
-import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -29,10 +25,10 @@ import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.time.Clock
 
 class AllAgreeFullPortfolio(
-    private val theta: VerificationBackend<ThetaConfig> = ThetaBackend(),
-    private val nuxmv: VerificationBackend<NuxmvConfig> = NuxmvBackend(),
-    private val uppaal: VerificationBackend<UppaalConfig> = UppaalBackend(),
-    private val spin: VerificationBackend<SpinConfig> = SpinBackend(),
+    private val theta: VerificationBackend<ThetaConfig> = Backends.Theta.backend,
+    private val nuxmv: VerificationBackend<NuxmvConfig> = Backends.Nuxmv.backend,
+    private val uppaal: VerificationBackend<UppaalConfig> = Backends.Uppaal.backend,
+    private val spin: VerificationBackend<SpinConfig> = Backends.Spin.backend,
 ) : VerificationPortfolio() {
     override val id: String = "all-agree"
     override val displayName: String = "All agree"
