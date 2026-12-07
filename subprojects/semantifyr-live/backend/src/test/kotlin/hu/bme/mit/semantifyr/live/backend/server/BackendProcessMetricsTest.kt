@@ -33,6 +33,6 @@ class BackendProcessMetricsTest {
 
     @Test
     fun `a process of no backend is other`() {
-        assertThat(backendOf("/usr/bin/gcc -o pan pan.c", "/usr/bin/gcc", listOf("-o"))).isEqualTo(OTHER)
+        assertThat(backendOf("/usr/bin/gcc -o pan pan.c", "/usr/bin/gcc", listOf("-o"))).isEqualTo("other")
     }
 }

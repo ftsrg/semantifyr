@@ -16,13 +16,13 @@ import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.jvm.optionals.getOrDefault
 
-internal const val OTHER = "other"
+private const val OTHER = "other"
 
 private val backends = Backends.all.map {
     it.id
 } + OTHER
 
-internal fun backendOf(
+fun backendOf(
     commandLine: String,
     command: String,
     arguments: List<String>,
