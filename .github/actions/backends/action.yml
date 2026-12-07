@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EPL-2.0
 
 name: install-backends
-description: Installs Spin and nuXmv.
+description: Installs Spin and nuXmv, and on Linux pulls the Theta image.
 runs:
   using: composite
   steps:
@@ -72,3 +72,7 @@ runs:
       if: ${{ runner.os == 'Linux' }}
       shell: sh
       run: .github/scripts/check-backends.sh spin nuxmv docker
+    - name: Pull the Theta image
+      if: ${{ runner.os == 'Linux' }}
+      shell: sh
+      run: docker pull "ftsrg/theta-xsts-cli:$(sed -n 's/^theta = "\(.*\)"$/\1/p' gradle/libs.versions.toml)"
