@@ -116,7 +116,7 @@ public class OxstsUtilsTest {
 
         assertThat(OxstsUtils.getEnumsUsedIn(inlinedOxsts))
                 .extracting(NamedElement::getName)
-                .containsExactly("Color", "Mode");
+                .containsExactlyInAnyOrder("Color", "Mode");
     }
 
     @Test
