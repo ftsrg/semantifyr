@@ -7,6 +7,11 @@
 package hu.bme.mit.semantifyr.portfolios
 
 import com.google.inject.Singleton
+import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
+import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
+import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
+import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
+import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 
 @Singleton
 class StandardPortfolioProvider : PortfolioProvider {
@@ -14,32 +19,15 @@ class StandardPortfolioProvider : PortfolioProvider {
         Portfolios.SmartFull,
         Portfolios.AllAgree,
         Portfolios.ThetaFull,
-        Portfolios.ThetaCegarExpl,
-        Portfolios.ThetaCegarExplPredCombined,
-        Portfolios.ThetaCegarPredCart,
-        Portfolios.ThetaBoundedKInduction,
-        Portfolios.ThetaBoundedBmc,
-        Portfolios.ThetaBoundedImc,
-        Portfolios.ThetaIc3,
-        Portfolios.ThetaChc,
-        Portfolios.UppaalDefault,
-        Portfolios.UppaalDepthFirst,
-        Portfolios.UppaalRandomDepthFirst,
-        Portfolios.UppaalOverApproximation,
-        Portfolios.UppaalUnderApproximation,
-        Portfolios.UppaalUnderApproximationLarge,
-        Portfolios.UppaalAggressiveInclusion,
-        Portfolios.NuxmvIc3Invar,
-        Portfolios.NuxmvKInductionInvar,
-        Portfolios.NuxmvBddInvar,
-        Portfolios.SpinExhaustiveDfs,
-        Portfolios.SpinExhaustiveBfs,
-        Portfolios.SpinSafeDfs,
-        Portfolios.SpinFastDfs,
-        Portfolios.SpinCollapse,
-        Portfolios.SpinBitstate,
-        Portfolios.SpinHashCompact,
-    )
+    ) + ThetaConfig.entries.map {
+        SingleBackendPortfolio(Backends.Theta.backend, it)
+    } + UppaalConfig.entries.map {
+        SingleBackendPortfolio(Backends.Uppaal.backend, it)
+    } + NuxmvConfig.entries.map {
+        SingleBackendPortfolio(Backends.Nuxmv.backend, it)
+    } + SpinConfig.entries.map {
+        SingleBackendPortfolio(Backends.Spin.backend, it)
+    }
 
     override val defaultPortfolio = Portfolios.Default
 }

@@ -6,12 +6,16 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
+import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
+import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
+import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
 import hu.bme.mit.semantifyr.live.backend.data.PortfolioResponse
 import hu.bme.mit.semantifyr.portfolios.Backends
 import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 object PortfolioRegistry {
@@ -20,9 +24,9 @@ object PortfolioRegistry {
         Portfolios.SmartFull,
         Portfolios.AllAgree,
         Portfolios.ThetaFull,
-        Portfolios.NuxmvIc3Invar,
-        Portfolios.SpinSafeDfs,
-        Portfolios.UppaalDefault,
+        SingleBackendPortfolio(Backends.Nuxmv.backend, NuxmvConfig.Ic3Invar),
+        SingleBackendPortfolio(Backends.Spin.backend, SpinConfig.SafeDfs),
+        SingleBackendPortfolio(Backends.Uppaal.backend, UppaalConfig.Default),
     )
 
     fun snapshot(environment: ExecutionEnvironment = ExecutionEnvironment.Empty): List<PortfolioResponse> {

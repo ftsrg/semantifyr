@@ -9,38 +9,30 @@ package hu.bme.mit.semantifyr.backends.nuxmv.verification
 import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 
-data class NuxmvConfig(
+enum class NuxmvConfig(
     override val id: String,
     override val soundness: SoundnessDirection,
     val checkCommand: String,
-    val setupCommand: String = "go_msat",
+    val setupCommand: String,
     val bound: Int? = null,
 ) : BackendConfig {
-    init {
-        require(bound == null || bound > 0) {
-            "bound must be positive, got $bound"
-        }
-    }
-
-    companion object {
-        val Ic3Invar = NuxmvConfig(
-            id = "ic3-invar",
-            soundness = SoundnessDirection.Exact,
-            checkCommand = "check_invar_ic3",
-            setupCommand = "go_msat",
-        )
-        val KInductionInvar = NuxmvConfig(
-            id = "kinduction-invar",
-            soundness = SoundnessDirection.Exact,
-            checkCommand = "msat_check_invar_bmc -a een-sorensson",
-            setupCommand = "go_msat",
-            bound = 30,
-        )
-        val BddInvar = NuxmvConfig(
-            id = "bdd-invar",
-            soundness = SoundnessDirection.Exact,
-            checkCommand = "check_invar",
-            setupCommand = "go",
-        )
-    }
+    Ic3Invar(
+        id = "ic3-invar",
+        soundness = SoundnessDirection.Exact,
+        checkCommand = "check_invar_ic3",
+        setupCommand = "go_msat",
+    ),
+    KInductionInvar(
+        id = "kinduction-invar",
+        soundness = SoundnessDirection.Exact,
+        checkCommand = "msat_check_invar_bmc -a een-sorensson",
+        setupCommand = "go_msat",
+        bound = 30,
+    ),
+    BddInvar(
+        id = "bdd-invar",
+        soundness = SoundnessDirection.Exact,
+        checkCommand = "check_invar",
+        setupCommand = "go",
+    ),
 }

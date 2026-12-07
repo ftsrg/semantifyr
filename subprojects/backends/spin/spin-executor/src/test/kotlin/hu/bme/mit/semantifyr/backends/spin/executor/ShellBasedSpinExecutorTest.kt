@@ -17,15 +17,14 @@ class ShellBasedSpinExecutorTest {
     private val executor = ShellBasedSpinExecutor()
 
     @Test
-    fun `a search keeps statement merging and the depth bound goes to pan`() {
+    fun `a search keeps statement merging`() {
         val specification = SpinExecutionSpecification(
             workingDirectory = File("."),
             modelFileName = "model.pml",
             extraArguments = listOf("-DSAFETY"),
-            maxSearchDepth = 20000,
         )
 
-        assertThat(executor.searchArguments(specification)).containsExactly("-search", "-m20000", "-DSAFETY", "model.pml")
+        assertThat(executor.searchArguments(specification)).containsExactly("-search", "-DSAFETY", "model.pml")
     }
 
     @Test

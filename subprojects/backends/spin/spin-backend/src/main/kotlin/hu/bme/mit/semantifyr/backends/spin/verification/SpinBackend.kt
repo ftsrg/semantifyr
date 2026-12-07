@@ -135,7 +135,7 @@ class SpinVerificationContext @AssistedInject constructor(
         }
         if (verdict == null && summary.reportedNoErrors) {
             logger.warn {
-                "[$backendId] pan reported no errors but the search was not exhaustive, treating the run as inconclusive. SpinConfig.maxSearchDepth raises pan's depth bound."
+                "[$backendId] pan reported no errors but the search was not exhaustive, treating the run as inconclusive."
             }
         }
         return verdict
@@ -153,7 +153,6 @@ class SpinVerificationContext @AssistedInject constructor(
             extraArguments = config.extraArguments,
             logFile = logFile,
             errorFile = errorFile,
-            maxSearchDepth = config.maxSearchDepth,
             statementMerging = statementMerging,
             vectorSize = artifacts.vectorSize,
         )

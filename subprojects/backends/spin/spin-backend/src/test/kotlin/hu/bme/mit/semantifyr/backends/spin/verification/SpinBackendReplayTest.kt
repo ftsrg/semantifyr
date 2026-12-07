@@ -55,13 +55,12 @@ class SpinBackendReplayTest {
         transitionCallTraces: TransitionCallTraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
         executor: SpinExecutor = ReplayingSpinExecutor(case),
-        config: SpinConfig = SpinConfig.SafeDfs,
     ): BackendVerificationResult {
         val environment = ExecutionEnvironment.builder().put(SpinExecutorKey) {
             executor
         }.build()
         val request = BackendVerificationRequest(inlinedOxsts, artifactDirectory, transitionCallTraces = transitionCallTraces)
-        return SpinBackend().verify(injector, config, request, environment)
+        return SpinBackend().verify(injector, SpinConfig.SafeDfs, request, environment)
     }
 
     private suspend fun verifyFixture(file: String, className: String): BackendVerificationResult {
@@ -300,9 +299,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `a search pan stops at its memory bound is Errored with pan's message`() {
-        val memoryBound = SpinConfig.SafeDfs.copy(extraArguments = SpinConfig.SafeDfs.extraArguments + "-DMEMLIM=1")
-
-        val result = verify("MemoryBound", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()), config = memoryBound)
+        val result = verify("MemoryBound", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).endsWith("Spin exited with code 0: pan: reached -DMEMLIM bound")
