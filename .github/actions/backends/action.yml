@@ -64,6 +64,12 @@ runs:
         test -n "$binary"
         chmod +x "$binary"
         if [ "$PLATFORM" = Windows ]; then cygpath -w "$(dirname "$binary")" >> "$GITHUB_PATH"; else dirname "$binary" >> "$GITHUB_PATH"; fi
+    - name: Pull the Theta image
+      if: ${{ runner.os == 'Linux' }}
+      shell: sh
+      run: |
+        catalog() { sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" gradle/libs.versions.toml; }
+        docker pull "$(catalog theta-image):$(catalog theta)"
     - name: Check the backends
       if: ${{ runner.os != 'Linux' }}
       shell: bash
@@ -72,9 +78,3 @@ runs:
       if: ${{ runner.os == 'Linux' }}
       shell: sh
       run: .github/scripts/check-backends.sh spin nuxmv docker
-    - name: Pull the Theta image
-      if: ${{ runner.os == 'Linux' }}
-      shell: sh
-      run: |
-        catalog() { sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" gradle/libs.versions.toml; }
-        docker pull "$(catalog theta-image):$(catalog theta)"
