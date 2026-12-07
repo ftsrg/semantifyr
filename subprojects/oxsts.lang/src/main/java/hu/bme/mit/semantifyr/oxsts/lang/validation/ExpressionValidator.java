@@ -15,20 +15,14 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOp;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SelfReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.EcoreUtil2;
-import org.eclipse.xtext.Keyword;
-import org.eclipse.xtext.nodemodel.ICompositeNode;
-import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
@@ -63,76 +57,6 @@ public class ExpressionValidator extends ComposedOxstsValidator {
         } catch (EvaluationFailureException _) {
             // a divisor that does not evaluate is assumed nonzero when the model runs
         }
-    }
-
-    // Temporary, for one release: until 2026-11-01 the three operators shared one level and read left to right.
-    @Check
-    public void checkMixedBooleanOperators(BooleanOperator operator) {
-        var leftNode = NodeModelUtils.findActualNodeFor(operator.getLeft());
-        var rightNode = NodeModelUtils.findActualNodeFor(operator.getRight());
-        if (leftNode == null || rightNode == null) {
-            return;
-        }
-        var leftMixed = isMixedWithoutParentheses(operator.getLeft(), leftNode, operator.getOp());
-        var rightMixed = isMixedWithoutParentheses(operator.getRight(), rightNode, operator.getOp());
-        if (!leftMixed && !rightMixed) {
-            return;
-        }
-        var reading = operandText(leftNode, leftMixed)
-                + " "
-                + operatorText(operator.getOp())
-                + " "
-                + operandText(rightNode, rightMixed);
-        acceptWarning(
-                "`&&` binds tighter than `^^`, which binds tighter than `||`, so this reads as `"
-                        + reading
-                        + "`; until November 2026 the three read left to right. Add parentheses to say which reading you mean.",
-                operator,
-                OxstsPackage.Literals.BOOLEAN_OPERATOR__OP,
-                -1,
-                OxstsIssueCodes.MIXED_BOOLEAN_OPERATORS);
-    }
-
-    private static boolean isMixedWithoutParentheses(Expression operand, ICompositeNode node, BooleanOp op) {
-        return operand instanceof BooleanOperator child && child.getOp() != op && !isWrappedInParentheses(node);
-    }
-
-    private static boolean isWrappedInParentheses(ICompositeNode node) {
-        var depth = 0;
-        var first = true;
-        for (var leaf : node.getLeafNodes()) {
-            if (leaf.isHidden()) {
-                continue;
-            }
-            var keyword = leaf.getGrammarElement() instanceof Keyword grammarKeyword ? grammarKeyword.getValue() : null;
-            if (first) {
-                if (!"(".equals(keyword)) {
-                    return false;
-                }
-                first = false;
-            } else if (depth == 0) {
-                return false;
-            }
-            if ("(".equals(keyword)) {
-                depth++;
-            } else if (")".equals(keyword)) {
-                depth--;
-            }
-        }
-        return !first;
-    }
-
-    private static String operandText(ICompositeNode node, boolean parenthesize) {
-        var text = NodeModelUtils.getTokenText(node);
-        return parenthesize ? "(" + text + ")" : text;
-    }
-
-    private static String operatorText(BooleanOp op) {
-        return switch (op) {
-            case AND -> "&&";
-            case OR -> "||";
-            case XOR -> "^^";
-        };
     }
 
     @Check
