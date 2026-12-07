@@ -18,7 +18,7 @@ class PortfolioStages(block: StagesScope.() -> Unit) {
     }.distinct()
 }
 
-class StagesScope() {
+class StagesScope {
     val stages = mutableListOf<PortfolioStage>()
 
     fun stage(
