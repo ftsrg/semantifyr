@@ -44,7 +44,6 @@ public class PackageLevelNames {
     @Inject
     private ResourceDescriptionProvider resourceDescriptionProvider;
 
-    // a package does not import itself
     public ImportSelectables importSelectables(Resource resource, ISelectable index, QualifiedName packageName) {
         var implicitImports = new ArrayList<ISelectable>();
         var explicitImports = new ArrayList<ISelectable>();
@@ -87,7 +86,6 @@ public class PackageLevelNames {
         return candidates;
     }
 
-    // outside its own file a name of the package resolves to the first file of the resource set declaring it
     public Resource earlierDeclaringResource(Declaration declaration) {
         var qualifiedName = qualifiedNameProvider.getFullyQualifiedName(declaration);
         if (qualifiedName == null) {

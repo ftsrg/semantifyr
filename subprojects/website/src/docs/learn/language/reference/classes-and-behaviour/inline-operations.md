@@ -11,7 +11,7 @@ The compiler [expands](../../compilation/index.mdx#inlining) inline operations b
 
 ## Inline Call
 
-Call a transition with `inline`; a transition has no value, so it is called nowhere else. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
+Call a transition with `inline`; a transition has no value, so `inline` is the only way to call it. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
 
 ```oxsts
 class Counter {

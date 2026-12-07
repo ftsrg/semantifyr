@@ -63,7 +63,7 @@ Writing a member through such a parameter, or reading one with `?.`, needs a [`s
 
 ### Static Parameters
 
-A parameter is read as the model runs, so the body uses it as it uses a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time), so the body can use it where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
+A parameter is read as the model runs, like a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time), so the body can use it where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
 
 ```oxsts
 class Gauge {

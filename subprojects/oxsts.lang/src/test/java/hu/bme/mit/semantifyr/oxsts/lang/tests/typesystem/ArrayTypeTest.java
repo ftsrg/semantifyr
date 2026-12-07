@@ -171,7 +171,6 @@ public class ArrayTypeTest {
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
-    // the compiler indexes only a variable's slots, so an array literal has none to select
     @Test
     void indexingAnArrayLiteralIsRejected() {
         var parsedPackage = parseHelper.parse("""

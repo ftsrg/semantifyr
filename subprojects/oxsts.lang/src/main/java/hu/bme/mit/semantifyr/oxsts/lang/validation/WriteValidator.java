@@ -56,7 +56,7 @@ public class WriteValidator extends ComposedOxstsValidator {
         if (reference == null || isTargetUnresolved(reference)) {
             return;
         }
-        // a havoc names a whole variable
+        // a havoc target is never indexed
         var written = writeTargetAnalysis.declarationOf(reference);
         if (written instanceof ParameterDeclaration parameter) {
             rejectParameterWrite(parameter, havocOperation, OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE);

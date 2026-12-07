@@ -259,7 +259,6 @@ class InlineOperationExpander @Inject constructor(
             if (parameter.isStatic && isRuntimeArgument) {
                 sourceError(argument.expression, "The static parameter '${parameter.name}' takes a compile-time argument, but this argument is known only at run time.")
             }
-            // an argument known at compile time cannot change while the body runs, so substituting it binds it by value
             if (!isRuntimeArgument) {
                 bindings[parameter] = argument.expression
                 continue

@@ -71,7 +71,7 @@ class XstsExpressionToOxstsExpressionTransformer @Inject constructor(
             }
             is BooleanValue -> OxstsFactory.createLiteralBoolean(value.value)
             is EnumValue -> OxstsFactory.createElementReference(thetaDomainTransformer.getOriginal(value.literal))
-            is ArrayValue -> error("Theta's output holds an array value, which the Semantifyr Language has not")
+            is ArrayValue -> error("Theta's output holds an array value; the Semantifyr Language has no array values")
         }
     }
 }

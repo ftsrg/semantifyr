@@ -119,7 +119,7 @@ public class ModalityValidator extends ComposedOxstsValidator {
         }
         var region = locationInFileProvider.getFullTextRegion(expression);
         acceptInfo(
-                "The expression is constant, it can be inlined as its value.",
+                "The expression is constant and can be inlined as its value.",
                 expression,
                 region.getOffset(),
                 region.getLength(),

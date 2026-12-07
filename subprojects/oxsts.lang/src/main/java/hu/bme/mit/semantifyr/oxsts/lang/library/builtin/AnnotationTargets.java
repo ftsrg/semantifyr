@@ -92,7 +92,7 @@ public class AnnotationTargets {
                 };
             }
         } catch (EvaluationFailureException _) {
-            // an argument that is no constant carries its own diagnostic
+            // a non-constant argument has its own diagnostic
         }
         return null;
     }

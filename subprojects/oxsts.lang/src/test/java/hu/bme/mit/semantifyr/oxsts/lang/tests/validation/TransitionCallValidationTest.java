@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-// A transition has no value, so the inliner runs it only as an inline call.
 @InjectWithOxsts
 public class TransitionCallValidationTest {
 

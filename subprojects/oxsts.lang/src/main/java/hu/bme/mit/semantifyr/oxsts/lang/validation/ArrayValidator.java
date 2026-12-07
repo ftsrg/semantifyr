@@ -90,7 +90,6 @@ public class ArrayValidator extends ComposedOxstsValidator {
         }
     }
 
-    // the compiler indexes only the slots of a variable
     @Check
     public void checkArrayLiteralNotIndexed(IndexingSuffixExpression expression) {
         if (expression.getPrimary() instanceof ArrayLiteral) {
@@ -113,7 +112,7 @@ public class ArrayValidator extends ComposedOxstsValidator {
             return;
         }
         acceptError(
-                "An array literal ending in '...' takes its length from a declaration, so it is only the initial value of an array variable.",
+                "An array literal ending in '...' takes its length from a declaration, so it can only initialize an array variable.",
                 arrayLiteral,
                 OxstsIssueCodes.TYPE_MISMATCH);
     }

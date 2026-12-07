@@ -84,7 +84,7 @@ public class ClockValidator extends ComposedOxstsValidator {
         var initializer = variableDeclaration.getExpression();
         if (initializer != null && !isLiteralZero(initializer)) {
             acceptError(
-                    "A clock starts at 0, so its initializer is 0.",
+                    "A clock starts at 0; its initializer can only be 0.",
                     variableDeclaration,
                     OxstsPackage.Literals.VARIABLE_DECLARATION__EXPRESSION,
                     0,
@@ -172,7 +172,7 @@ public class ClockValidator extends ComposedOxstsValidator {
         }
         for (var test : clockTestAnalysis.unclosedTests(transitionDeclaration)) {
             acceptWarning(
-                    "This clock test may not be closed; a closed test stands in an assume, not negated, as <=, >= or ==.",
+                    "This clock test may not be closed; write it as <=, >= or == in a non-negated assume.",
                     test,
                     null,
                     -1,

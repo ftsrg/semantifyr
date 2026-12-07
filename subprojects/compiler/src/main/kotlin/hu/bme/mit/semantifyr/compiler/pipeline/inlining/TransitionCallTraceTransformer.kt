@@ -131,7 +131,6 @@ class TransitionCallTraceTransformer @Inject constructor(
             parent = parent,
         )
         enclose(body, transitionCallTrace)
-        // declared at once, so every frame written while inlining names only declared variables
         inlinedOxsts.variables += tracerVariable
         inlinedOxsts.variables += transitionCallTrace.recordedArguments.map {
             it.variable
