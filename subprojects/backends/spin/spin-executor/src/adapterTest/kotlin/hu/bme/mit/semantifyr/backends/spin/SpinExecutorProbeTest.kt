@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.spin
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.backends.spin.execution.ShellBasedSpinExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue

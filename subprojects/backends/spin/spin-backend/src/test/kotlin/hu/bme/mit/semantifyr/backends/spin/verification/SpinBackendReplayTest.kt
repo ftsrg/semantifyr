@@ -14,8 +14,8 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.spin.ReplayingSpinExecutor

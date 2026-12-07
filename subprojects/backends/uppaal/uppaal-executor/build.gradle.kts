@@ -10,5 +10,5 @@ plugins {
 }
 
 dependencies {
-    api(project(":execution"))
+    api(project(":executor"))
 }

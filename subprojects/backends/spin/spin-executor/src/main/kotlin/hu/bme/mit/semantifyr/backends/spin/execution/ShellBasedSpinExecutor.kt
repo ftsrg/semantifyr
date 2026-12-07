@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.spin.execution
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
 import hu.bme.mit.semantifyr.backends.spin.SPIN_BINARY
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
 import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification

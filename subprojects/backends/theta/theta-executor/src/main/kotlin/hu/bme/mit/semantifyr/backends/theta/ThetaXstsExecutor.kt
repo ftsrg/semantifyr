@@ -6,9 +6,9 @@
 
 package hu.bme.mit.semantifyr.backends.theta
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.backends.theta.execution.DockerBasedThetaXstsExecutor
 import hu.bme.mit.semantifyr.backends.theta.execution.ShellBasedThetaXstsExecutor
 import hu.bme.mit.semantifyr.logging.debug

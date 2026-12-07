@@ -12,7 +12,7 @@ plugins {
 
 dependencies {
     api(project(":compiler"))
-    api(project(":execution"))
+    api(project(":executor"))
     api(libs.slf4j.api)
 
     implementation(project(":logging"))

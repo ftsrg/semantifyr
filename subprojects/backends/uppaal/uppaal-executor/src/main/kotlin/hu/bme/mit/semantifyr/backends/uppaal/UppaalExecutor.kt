@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal
 
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.execution.ShellBasedUppaalExecutor
 import java.io.File
 

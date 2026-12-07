@@ -14,7 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment;
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader;

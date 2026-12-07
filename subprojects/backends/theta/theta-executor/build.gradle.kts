@@ -51,7 +51,7 @@ val thetaZ3LegacyLibraryFiles = configurations.resolvable("thetaZ3LegacyLibraryF
 }
 
 dependencies {
-    api(project(":execution"))
+    api(project(":executor"))
 
     implementation(project(":logging"))
 

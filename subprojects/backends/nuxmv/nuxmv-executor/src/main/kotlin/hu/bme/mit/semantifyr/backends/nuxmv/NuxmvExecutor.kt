@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.nuxmv
 
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.execution.ShellBasedNuxmvExecutor
 import java.io.File
 

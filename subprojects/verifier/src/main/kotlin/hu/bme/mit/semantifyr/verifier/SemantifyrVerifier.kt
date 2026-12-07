@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.verifier
 import com.google.inject.AbstractModule
 import com.google.inject.Injector
 import com.google.inject.assistedinject.FactoryModuleBuilder
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts

@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal.execution
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ShellBasedBackendExecutor
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
 import hu.bme.mit.semantifyr.backends.uppaal.UPPAAL_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionResult
 import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification

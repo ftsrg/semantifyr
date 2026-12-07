@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.backends.spin
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingSpinExecutor(
     case: String,

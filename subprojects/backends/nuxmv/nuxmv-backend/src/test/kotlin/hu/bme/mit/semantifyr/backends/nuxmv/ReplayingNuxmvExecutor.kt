@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.backends.nuxmv
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingNuxmvExecutor(
     case: String,

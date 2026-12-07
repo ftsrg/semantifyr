@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.backends.theta
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingThetaExecutor(
     case: String,

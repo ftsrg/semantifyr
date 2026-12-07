@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
 import hu.bme.mit.semantifyr.live.backend.data.PortfolioResponse
 import hu.bme.mit.semantifyr.portfolios.Backends

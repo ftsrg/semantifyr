@@ -6,8 +6,8 @@
 
 package hu.bme.mit.semantifyr.backends.spin
 
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.execution.ShellBasedSpinExecutor
 import java.io.File
 

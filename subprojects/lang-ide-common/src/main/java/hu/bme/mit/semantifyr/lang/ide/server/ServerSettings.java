@@ -13,7 +13,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.inject.Singleton;
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment;
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.backends.theta.ThetaDefaultImageKt;
 import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorChoice;
 import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor;
