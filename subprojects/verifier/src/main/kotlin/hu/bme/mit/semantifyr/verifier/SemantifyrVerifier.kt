@@ -18,7 +18,7 @@ import hu.bme.mit.semantifyr.verifier.internal.SemantifyrVerifierImpl
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.nio.file.Path
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
 
 interface SemantifyrVerifier {
@@ -116,7 +116,8 @@ interface SemantifyrVerifier {
     }
 
     companion object {
-        val DEFAULT_TIMEOUT = 5.minutes
+        const val DEFAULT_TIMEOUT_SECONDS = 300L
+        val DEFAULT_TIMEOUT = DEFAULT_TIMEOUT_SECONDS.seconds
         val DEFAULT_OPTIMIZATION = OptimizationConfig.ALL
 
         @JvmStatic

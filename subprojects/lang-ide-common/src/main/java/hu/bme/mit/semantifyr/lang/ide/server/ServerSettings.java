@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
 import java.net.URI;
@@ -64,7 +65,7 @@ public class ServerSettings {
         this.portfolioProvider = portfolioProvider;
         defaults = new ServerSettingsPayload(
                 portfolioProvider.getDefaultPortfolio().getId(),
-                300L,
+                SemantifyrVerifier.DEFAULT_TIMEOUT_SECONDS,
                 new ServerSettingsPayload.Theta(ThetaExecutorChoice.Auto.getWireName(), THETA_DEFAULT_IMAGE),
                 new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactPreset.All.getWireName()),
                 new ServerSettingsPayload.Optimization(OptimizationPreset.All.getWireName()));

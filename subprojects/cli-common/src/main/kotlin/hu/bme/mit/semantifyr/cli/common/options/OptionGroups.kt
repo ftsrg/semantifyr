@@ -161,7 +161,7 @@ class BackendOptionGroup(
     val timeoutSeconds by option("-t", "--timeout-seconds")
         .long()
         .restrictTo(min = 1L)
-        .default(SemantifyrVerifier.DEFAULT_TIMEOUT.inWholeSeconds)
+        .default(SemantifyrVerifier.DEFAULT_TIMEOUT_SECONDS)
         .help("Timeout per case, in seconds.")
 
     val timeout: Duration
