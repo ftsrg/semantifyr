@@ -31,7 +31,7 @@ services:
 
   # reads the host's /proc, /sys and mounts read-only; the JVM and the cgroup meters of the live backends cover the containers
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     command:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
