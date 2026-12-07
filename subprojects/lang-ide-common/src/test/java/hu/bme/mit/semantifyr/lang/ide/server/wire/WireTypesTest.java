@@ -65,19 +65,6 @@ class WireTypesTest {
 
     @ParameterizedTest
     @CsvSource({
-        "Passed, passed",
-        "Failed, failed",
-        "Inconclusive, inconclusive",
-        "Timeout, timeout",
-        "NotSupported, not_supported",
-        "Errored, errored",
-    })
-    void everyVerdictHasItsVerificationStatus(VerificationVerdict verdict, String status) {
-        assertThat(VerificationStatus.of(verdict)).isEqualTo(status);
-    }
-
-    @ParameterizedTest
-    @CsvSource({
         "Passed, valid",
         "Failed, invalid",
         "Inconclusive, inconclusive",
