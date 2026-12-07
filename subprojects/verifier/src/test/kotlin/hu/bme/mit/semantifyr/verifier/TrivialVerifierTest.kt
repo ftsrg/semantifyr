@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.verifier.internal
+package hu.bme.mit.semantifyr.verifier
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.BackendTestModels

@@ -72,7 +72,7 @@ class GammaFrontendTestHelper {
         artifacts: ArtifactConfig = ArtifactConfig.ALL,
         environment: ExecutionEnvironment = ExecutionEnvironment.Empty,
     ): GammaFrontend {
-        return GammaFrontend.builder()
+        return GammaFrontend.Builder()
             .variant(variant)
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)

@@ -9,9 +9,9 @@ package hu.bme.mit.semantifyr.frontends.gamma.lang.ide.server.commands;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_SELF;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import com.google.inject.Injector;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend;
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -132,11 +132,10 @@ class GammaCommandHandlerCancellationTest {
         }
     }
 
-    private MockedStatic<GammaFrontend> frontendBuiltByTheHandler() {
-        var builder = mock(GammaFrontend.Builder.class, RETURNS_SELF);
-        when(builder.build()).thenReturn(frontend);
-        var frontendStatic = mockStatic(GammaFrontend.class);
-        frontendStatic.when(GammaFrontend::builder).thenReturn(builder);
-        return frontendStatic;
+    private MockedConstruction<GammaFrontend.Builder> frontendBuiltByTheHandler() {
+        return mockConstruction(
+                GammaFrontend.Builder.class,
+                withSettings().defaultAnswer(RETURNS_SELF),
+                (builder, context) -> when(builder.build()).thenReturn(frontend));
     }
 }

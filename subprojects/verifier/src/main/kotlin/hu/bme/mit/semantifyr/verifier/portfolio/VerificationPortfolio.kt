@@ -39,13 +39,13 @@ import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-class PortfolioCase internal constructor(
-    internal val parentInjector: Injector,
+class PortfolioCase(
+    val parentInjector: Injector,
     val request: BackendVerificationRequest,
     val gate: ConcurrencyGate,
-    internal val environment: ExecutionEnvironment,
+    val environment: ExecutionEnvironment,
     val progress: ProgressContext,
-    internal val readBack: suspend (BackendVerificationResult) -> BackendVerificationResult,
+    val readBack: suspend (BackendVerificationResult) -> BackendVerificationResult,
     private val start: TimeMark,
 ) {
     val time: Duration = request.timeout
@@ -61,10 +61,10 @@ class PortfolioCase internal constructor(
     }
 }
 
-class PortfolioScope internal constructor(
+class PortfolioScope(
     private val case: PortfolioCase,
 ) {
-    internal val legs = mutableListOf<LegSpecification>()
+    val legs = mutableListOf<LegSpecification>()
 
     fun leg(name: String, block: suspend () -> BackendVerificationResult) {
         legs += LegSpecification(name, block)
@@ -76,14 +76,14 @@ class PortfolioScope internal constructor(
         }
     }
 
-    internal fun leg(task: PortfolioTask<*>, subPath: String) {
+    fun leg(task: PortfolioTask<*>, subPath: String) {
         leg(task.leg.id) {
             task.leg.run(case.parentInjector, case.request.withSubPath(subPath), case.environment, case.readBack)
         }
     }
 }
 
-internal class LegSpecification(
+class LegSpecification(
     val name: String,
     val block: suspend () -> BackendVerificationResult,
 )

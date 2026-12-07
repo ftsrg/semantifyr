@@ -13,8 +13,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
-import hu.bme.mit.semantifyr.verifier.internal.SemantifyrVerifierConfiguration
-import hu.bme.mit.semantifyr.verifier.internal.SemantifyrVerifierImpl
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.nio.file.Path
 import kotlin.time.Duration
@@ -26,7 +24,7 @@ interface SemantifyrVerifier {
     suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
     suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
 
-    class Builder internal constructor() {
+    class Builder {
         private var injector: Injector? = null
         private var verificationPortfolio: VerificationPortfolio? = null
         private var artifacts: ArtifactConfig? = null
@@ -119,11 +117,6 @@ interface SemantifyrVerifier {
         const val DEFAULT_TIMEOUT_SECONDS = 300L
         val DEFAULT_TIMEOUT = DEFAULT_TIMEOUT_SECONDS.seconds
         val DEFAULT_OPTIMIZATION = OptimizationConfig.ALL
-
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
-        }
     }
 }
 

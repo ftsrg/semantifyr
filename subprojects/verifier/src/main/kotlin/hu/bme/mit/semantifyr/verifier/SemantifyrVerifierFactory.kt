@@ -27,7 +27,7 @@ class SemantifyrVerifierFactory @Inject constructor(
         outputDirectory: Path,
         optimizationConfig: OptimizationConfig,
     ): SemantifyrVerifier {
-        return SemantifyrVerifier.builder()
+        return SemantifyrVerifier.Builder()
             .injector(injector)
             .portfolio(portfolio)
             .environment(environment)

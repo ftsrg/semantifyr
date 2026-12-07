@@ -86,7 +86,7 @@ public class VerifyGammaCaseCommandHandler
 
         return performBackgroundWork(() -> {
             try {
-                var frontend = GammaFrontend.builder()
+                var frontend = new GammaFrontend.Builder()
                         .gammaInjector(gammaInjector)
                         .oxstsInjector(oxstsInjector.get())
                         .portfolio(portfolio)

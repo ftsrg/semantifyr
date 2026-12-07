@@ -67,7 +67,7 @@ class GammaVerificationResult(
 )
 
 enum class GammaVariant(
-    internal val resourcePrefix: String,
+    val resourcePrefix: String,
 ) {
     Default("default"),
 }
@@ -218,7 +218,7 @@ class GammaFrontend @Inject private constructor(
         )
     }
 
-    class Builder internal constructor() {
+    class Builder {
         private val logger by loggerFactory()
 
         private var variant = GammaVariant.Default
@@ -359,10 +359,5 @@ class GammaFrontend @Inject private constructor(
 
     companion object {
         private const val GAMMA_TRACE_FILE_NAME = "trace.get"
-
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
-        }
     }
 }

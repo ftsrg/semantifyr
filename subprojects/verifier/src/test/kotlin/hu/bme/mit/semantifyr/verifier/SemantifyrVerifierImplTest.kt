@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.verifier.internal
+package hu.bme.mit.semantifyr.verifier
 
 import com.google.inject.Inject
 import com.google.inject.Injector
@@ -33,13 +33,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
-import hu.bme.mit.semantifyr.verifier.FakeBackend
-import hu.bme.mit.semantifyr.verifier.FakeConfig
-import hu.bme.mit.semantifyr.verifier.ProgressContext
-import hu.bme.mit.semantifyr.verifier.ReportKind
-import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
-import hu.bme.mit.semantifyr.verifier.VerificationCase
-import hu.bme.mit.semantifyr.verifier.VerificationReport
 import hu.bme.mit.semantifyr.verifier.caseDirectoryName
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
@@ -442,7 +435,7 @@ class SemantifyrVerifierImplTest {
         timeout: Duration = 30.seconds,
         artifacts: ArtifactConfig = ArtifactConfig.NONE,
     ): SemantifyrVerifier {
-        return SemantifyrVerifier.builder()
+        return SemantifyrVerifier.Builder()
             .injector(injector)
             .portfolio(portfolio)
             .artifacts(artifacts)

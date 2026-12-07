@@ -20,7 +20,7 @@ class SemantifyrVerifierBuilderTest {
     @Test
     fun `verifier builder requires a portfolio`() {
         assertThatThrownBy {
-            SemantifyrVerifier.builder()
+            SemantifyrVerifier.Builder()
                 .artifacts(dummyArtifacts)
                 .outputDirectory(dummyOutputDirectory)
                 .build()
@@ -30,7 +30,7 @@ class SemantifyrVerifierBuilderTest {
     @Test
     fun `verifier builder requires artifacts`() {
         assertThatThrownBy {
-            SemantifyrVerifier.builder()
+            SemantifyrVerifier.Builder()
                 .portfolio(portfolio)
                 .outputDirectory(dummyOutputDirectory)
                 .build()
@@ -40,7 +40,7 @@ class SemantifyrVerifierBuilderTest {
     @Test
     fun `verifier builder requires an outputDirectory`() {
         assertThatThrownBy {
-            SemantifyrVerifier.builder()
+            SemantifyrVerifier.Builder()
                 .portfolio(portfolio)
                 .artifacts(dummyArtifacts)
                 .build()
@@ -50,7 +50,7 @@ class SemantifyrVerifierBuilderTest {
     @Test
     fun `maxConcurrency must be at least one`() {
         assertThatThrownBy {
-            SemantifyrVerifier.builder().maxConcurrency(0)
+            SemantifyrVerifier.Builder().maxConcurrency(0)
         }.hasMessageContaining("maxConcurrency must be >= 1")
     }
 }

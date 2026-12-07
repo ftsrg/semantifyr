@@ -60,7 +60,7 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         optimization: OptimizationConfig? = null,
     ): SemantifyrVerifier {
         outputDirectory.createDirectories()
-        val builder = SemantifyrVerifier.builder()
+        val builder = SemantifyrVerifier.Builder()
             .injector(injector)
             .portfolio(verificationPortfolio)
             .environment(environment)

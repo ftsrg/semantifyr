@@ -46,7 +46,7 @@ class SysMLv2FrontendTestHelper {
         artifacts: ArtifactConfig = ArtifactConfig.ALL,
         environment: ExecutionEnvironment = ExecutionEnvironment.Empty,
     ): SysMLv2Frontend {
-        return SysMLv2Frontend.builder()
+        return SysMLv2Frontend.Builder()
             .source(sourcePath)
             .variant(variant)
             .injector(injector)

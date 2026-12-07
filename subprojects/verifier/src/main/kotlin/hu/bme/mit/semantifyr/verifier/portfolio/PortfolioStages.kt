@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.verifier.portfolio
 import kotlin.time.Duration
 
 class PortfolioStages(block: StagesScope.() -> Unit) {
-    internal val stages = StagesScope().apply(block).stages.toList()
+    val stages = StagesScope().apply(block).stages.toList()
 
     val tasks = stages.flatMap { stage ->
         stage.legs.map {
@@ -18,8 +18,8 @@ class PortfolioStages(block: StagesScope.() -> Unit) {
     }.distinct()
 }
 
-class StagesScope internal constructor() {
-    internal val stages = mutableListOf<PortfolioStage>()
+class StagesScope() {
+    val stages = mutableListOf<PortfolioStage>()
 
     fun stage(
         name: String,
@@ -33,10 +33,10 @@ class StagesScope internal constructor() {
     }
 }
 
-class StageScope internal constructor(
+class StageScope(
     private val unlessEndedOnItsOwn: List<PortfolioTask<*>>,
 ) {
-    internal val stageLegs = mutableListOf<StageLeg>()
+    val stageLegs = mutableListOf<StageLeg>()
 
     fun legs(vararg tasks: PortfolioTask<*>) {
         for (task in tasks) {
@@ -49,7 +49,7 @@ class StageScope internal constructor(
     }
 }
 
-internal class PortfolioStage(
+class PortfolioStage(
     val name: String,
     val window: (PortfolioCase) -> Duration,
     val skippedUnder: Duration,
@@ -62,7 +62,7 @@ internal class PortfolioStage(
     }
 }
 
-internal class StageLeg(
+class StageLeg(
     val task: PortfolioTask<*>,
     val unlessEndedOnItsOwn: List<PortfolioTask<*>>,
 )

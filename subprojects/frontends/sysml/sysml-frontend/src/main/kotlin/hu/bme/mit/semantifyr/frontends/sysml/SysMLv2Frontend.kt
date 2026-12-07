@@ -139,7 +139,7 @@ class SysMLv2Frontend private constructor(
         )
     }
 
-    class Builder internal constructor() {
+    class Builder {
         private val logger by loggerFactory()
 
         private var sourcePath: Path? = null
@@ -308,13 +308,6 @@ class SysMLv2Frontend private constructor(
                 libraryPath,
             )
             return listOf(library.extractedLibraryPath)
-        }
-    }
-
-    companion object {
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
         }
     }
 }
