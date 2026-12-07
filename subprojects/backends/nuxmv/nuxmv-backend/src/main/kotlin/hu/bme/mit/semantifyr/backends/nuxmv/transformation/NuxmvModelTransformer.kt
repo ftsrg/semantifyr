@@ -7,8 +7,8 @@
 package hu.bme.mit.semantifyr.backends.nuxmv.transformation
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.backend.transformation.usedEnums
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -75,7 +75,7 @@ class NuxmvModelTransformer @Inject constructor(
         val typed = variables.map {
             it.typeSpecification?.domain
         }
-        return usedEnums(inlinedOxsts).filter {
+        return OxstsUtils.getEnumsUsedIn(inlinedOxsts).filter {
             it !in typed
         }
     }

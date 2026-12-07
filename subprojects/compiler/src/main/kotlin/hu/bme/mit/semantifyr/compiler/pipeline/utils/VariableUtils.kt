@@ -65,7 +65,7 @@ fun EObject.variableWrites(evaluator: MetaConstantExpressionEvaluator): Map<Vari
     }
 
     return writes.groupBy {
-        evaluator.evaluateTyped(VariableDeclaration::class.java, it.writeReference())
+        evaluator.evaluateTyped(VariableDeclaration::class.java, OxstsUtils.getWrittenReferenceOf(it))
     }
 }
 

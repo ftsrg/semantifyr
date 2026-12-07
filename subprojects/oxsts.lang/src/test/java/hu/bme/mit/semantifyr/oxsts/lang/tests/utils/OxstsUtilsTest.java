@@ -15,9 +15,12 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import java.util.List;
 import org.eclipse.xtext.EcoreUtil2;
+import org.eclipse.xtext.testing.util.ParseHelper;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -25,6 +28,9 @@ public class OxstsUtilsTest {
 
     @Inject
     private OxstsPackageParseHelper parseHelper;
+
+    @Inject
+    private ParseHelper<InlinedOxsts> inlinedParseHelper;
 
     @Test
     void onlyTheTargetIsWrittenAndItsPrimariesArePrimariesOfAWrittenExpression() {
@@ -74,5 +80,63 @@ public class OxstsUtilsTest {
             assertThat(OxstsUtils.isWriteExpression(expression)).isFalse();
             assertThat(OxstsUtils.isPrimaryOfWrittenExpression(expression)).isFalse();
         });
+    }
+
+    @Test
+    void theEnumsUsedInAnInlinedModelAreThoseTypingAVariableOrHoldingAReferencedLiteral() throws Exception {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            enum Color {
+                Red,
+                Green,
+            }
+            enum Mode {
+                On,
+                Off,
+            }
+            enum Unused {
+                Nothing,
+            }
+            """);
+        var inlinedOxsts = inlinedParseHelper.parse("""
+            inlined oxsts of semantifyr::Anything
+            var color : test::Color := test::Color::Red
+
+            init {
+            }
+
+            tran {
+                assume(test::Mode::On == test::Mode::On)
+            }
+
+            prop {
+                AG true
+            }
+            """, parsedPackage.getOxstsPackage().eResource().getResourceSet());
+
+        assertThat(OxstsUtils.getEnumsUsedIn(inlinedOxsts))
+                .extracting(NamedElement::getName)
+                .containsExactly("Color", "Mode");
+    }
+
+    @Test
+    void theWrittenReferenceOfAnAssignmentAndOfAHavocIsTheirTarget() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var value: int := 0
+                redefine tran {
+                    value := 1
+                    havoc(value)
+                }
+            }
+            """);
+        var assignment = EcoreUtil2.eAllOfType(parsedPackage.getOxstsPackage(), AssignmentOperation.class)
+                .getFirst();
+        var havoc = EcoreUtil2.eAllOfType(parsedPackage.getOxstsPackage(), HavocOperation.class)
+                .getFirst();
+
+        assertThat(OxstsUtils.getWrittenReferenceOf(assignment)).isSameAs(assignment.getReference());
+        assertThat(OxstsUtils.getWrittenReferenceOf(havoc)).isSameAs(havoc.getReference());
     }
 }

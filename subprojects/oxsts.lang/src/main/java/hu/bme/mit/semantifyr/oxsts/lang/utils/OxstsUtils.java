@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.utils;
 
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -204,6 +205,34 @@ public class OxstsUtils {
         return expression.eContainer() instanceof PostfixUnaryExpression postfix
                 && postfix.getPrimary() == expression
                 && (isWriteExpression(postfix) || isPrimaryOfWrittenExpression(postfix));
+    }
+
+    public static Expression getWrittenReferenceOf(Operation operation) {
+        if (operation instanceof AssignmentOperation assignmentOperation) {
+            return assignmentOperation.getReference();
+        }
+        if (operation instanceof HavocOperation havocOperation) {
+            return havocOperation.getReference();
+        }
+        throw new IllegalStateException(
+                "Unexpected write operation: " + operation.getClass().getSimpleName());
+    }
+
+    public static List<EnumDeclaration> getEnumsUsedIn(InlinedOxsts inlinedOxsts) {
+        var enums = new LinkedHashSet<EnumDeclaration>();
+        inlinedOxsts.eAllContents().forEachRemaining(element -> {
+            var used = switch (element) {
+                case VariableDeclaration variable when variable.getTypeSpecification() != null ->
+                    variable.getTypeSpecification().getDomain();
+                case ElementReference reference when reference.getElement() != null ->
+                    reference.getElement().eContainer();
+                default -> null;
+            };
+            if (used instanceof EnumDeclaration enumDeclaration) {
+                enums.add(enumDeclaration);
+            }
+        });
+        return List.copyOf(enums);
     }
 
     public static boolean namesUnresolvedElement(Expression expression) {

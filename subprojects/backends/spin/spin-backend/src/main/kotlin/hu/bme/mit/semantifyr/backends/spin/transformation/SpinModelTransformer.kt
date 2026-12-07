@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.backends.spin.transformation
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.transformation.WholeDelay
 import hu.bme.mit.semantifyr.backend.transformation.WholeDelayLowering
-import hu.bme.mit.semantifyr.backend.transformation.usedEnums
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
@@ -36,7 +36,7 @@ class SpinModelTransformer @Inject constructor(
     fun transform(inlinedOxsts: InlinedOxsts): SpinArtifacts {
         val wholeDelay = wholeDelayLowering.lower(inlinedOxsts)
         val globals = inlinedOxsts.variables
-        val enums = usedEnums(inlinedOxsts)
+        val enums = OxstsUtils.getEnumsUsedIn(inlinedOxsts)
         val property = spinPropertyTransformer.transform(inlinedOxsts.property)
 
         val builder = IndentingStringBuilder()
