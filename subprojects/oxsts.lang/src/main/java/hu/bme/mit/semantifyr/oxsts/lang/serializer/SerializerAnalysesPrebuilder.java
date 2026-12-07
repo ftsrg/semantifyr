@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.frontends.gamma.lang.serializer;
+package hu.bme.mit.semantifyr.oxsts.lang.serializer;
 
 import com.google.inject.Inject;
 import java.util.ArrayDeque;
@@ -21,21 +21,19 @@ import org.eclipse.xtext.serializer.analysis.ISyntacticSequencerPDAProvider.ISyn
 import org.eclipse.xtext.serializer.analysis.ISyntacticSequencerPDAProvider.ISynTransition;
 import org.eclipse.xtext.serializer.analysis.SerializationContextMap;
 
-// Xtext builds these on first use into shared singletons and grammar adapters without synchronization, and publishes
-// some before filling them
-public class SerializerGrammarAnalyses {
+public class SerializerAnalysesPrebuilder {
 
     @Inject
-    public SerializerGrammarAnalyses(
+    public SerializerAnalysesPrebuilder(
             IGrammarAccess grammarAccess,
             IGrammarConstraintProvider constraintProvider,
             ISyntacticSequencerPDAProvider syntacticSequencerProvider) {
         Grammar grammar = grammarAccess.getGrammar();
-        buildConstraints(constraintProvider.getConstraints(grammar));
-        buildSyntacticSequencerPDAs(syntacticSequencerProvider.getSyntacticSequencerPDAs(grammar));
+        forceConstraints(constraintProvider.getConstraints(grammar));
+        forceSyntacticSequencerPDAs(syntacticSequencerProvider.getSyntacticSequencerPDAs(grammar));
     }
 
-    private static void buildConstraints(SerializationContextMap<IConstraint> constraints) {
+    private static void forceConstraints(SerializationContextMap<IConstraint> constraints) {
         constraints.get(null);
         for (var entry : constraints.values()) {
             IConstraint constraint = entry.getValue();
@@ -48,7 +46,7 @@ public class SerializerGrammarAnalyses {
         }
     }
 
-    private static void buildSyntacticSequencerPDAs(SerializationContextMap<ISynAbsorberState> syntacticSequencerPDAs) {
+    private static void forceSyntacticSequencerPDAs(SerializationContextMap<ISynAbsorberState> syntacticSequencerPDAs) {
         syntacticSequencerPDAs.get(null);
         Set<ISynAbsorberState> visited = new HashSet<>();
         Deque<ISynAbsorberState> pending = new ArrayDeque<>();

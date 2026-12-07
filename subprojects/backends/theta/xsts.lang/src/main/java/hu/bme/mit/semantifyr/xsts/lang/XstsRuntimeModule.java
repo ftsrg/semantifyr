@@ -11,7 +11,7 @@ import com.google.inject.name.Names;
 import hu.bme.mit.semantifyr.xsts.lang.resource.XstsResourceDescriptionManager;
 import hu.bme.mit.semantifyr.xsts.lang.scoping.EmptyGlobalScopeProvider;
 import hu.bme.mit.semantifyr.xsts.lang.scoping.XstsLocalScopeProvider;
-import hu.bme.mit.semantifyr.xsts.lang.serializer.SerializerGrammarAnalyses;
+import hu.bme.mit.semantifyr.xsts.lang.serializer.SerializerAnalysesPrebuilder;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
 import org.eclipse.xtext.formatting2.FormatterRequest;
 import org.eclipse.xtext.preferences.MapBasedPreferenceValues;
@@ -45,8 +45,8 @@ public class XstsRuntimeModule extends AbstractXstsRuntimeModule {
     }
 
     @SuppressWarnings("unused")
-    public void configureSerializerGrammarAnalyses(Binder binder) {
-        binder.bind(SerializerGrammarAnalyses.class).asEagerSingleton();
+    public void configureSerializerAnalysesPrebuilder(Binder binder) {
+        binder.bind(SerializerAnalysesPrebuilder.class).asEagerSingleton();
     }
 
     @SuppressWarnings("unused")

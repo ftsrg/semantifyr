@@ -17,7 +17,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsResourceDescriptionManager;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsGlobalScopeProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsLocalScopeProvider;
-import hu.bme.mit.semantifyr.oxsts.lang.serializer.SerializerGrammarAnalyses;
+import hu.bme.mit.semantifyr.oxsts.lang.serializer.SerializerAnalysesPrebuilder;
 import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.conversion.impl.AbstractIDValueConverter;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
@@ -84,8 +84,8 @@ public class OxstsRuntimeModule extends AbstractOxstsRuntimeModule {
     }
 
     @SuppressWarnings("unused")
-    public void configureSerializerGrammarAnalyses(Binder binder) {
-        binder.bind(SerializerGrammarAnalyses.class).asEagerSingleton();
+    public void configureSerializerAnalysesPrebuilder(Binder binder) {
+        binder.bind(SerializerAnalysesPrebuilder.class).asEagerSingleton();
     }
 
     @SuppressWarnings("unused")
