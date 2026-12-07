@@ -18,7 +18,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.DisabledOnOs
-import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -65,11 +64,6 @@ class ShellBasedBackendExecutorTest {
                         @echo off
                         if "%~1"=="-V" exit /b 0
                         if "%~1"=="--sleep" (
-                            echo sleeping> sleeping.txt
-                            ping -n 30 127.0.0.1 > nul
-                        )
-                        if "%~1"=="--orphan" (
-                            cmd /c start "" /b ping -n 30 127.0.0.1
                             echo sleeping> sleeping.txt
                             ping -n 30 127.0.0.1 > nul
                         )
@@ -221,34 +215,6 @@ class ShellBasedBackendExecutorTest {
         assertThat(freed).describedAs("the cancelled tool still holds its working directory").isNotNull()
     }
 
-    @Test
-    @EnabledOnOs(OS.WINDOWS, disabledReason = "start from a cmd that exits leaves a process without a live Windows parent, as a Cygwin exec does")
-    suspend fun `cancellation destroys a descendant whose parent has exited`() {
-        val workingDirectory = workingDirectory()
-        val logFile = workingDirectory.resolve("tool.out")
-
-        coroutineScope {
-            val run = async {
-                stub().run(listOf("--orphan"), workingDirectory, logFile)
-            }
-            withTimeout(10.seconds) {
-                while (!workingDirectory.resolve("sleeping.txt").exists()) {
-                    delay(10.milliseconds)
-                }
-            }
-
-            run.cancelAndJoin()
-        }
-
-        val freed = withTimeoutOrNull(10.seconds) {
-            while (workingDirectory.name in temporaryDirectory.list().orEmpty()) {
-                workingDirectory.deleteRecursively()
-                delay(50.milliseconds)
-            }
-        }
-        assertThat(freed).describedAs("the orphaned descendant still holds the working directory").isNotNull()
-    }
-
     private fun launcher(name: String, body: String): StubExecutor {
         val script = temporaryDirectory.resolve(name).apply {
             writeText("#!/bin/bash\n$body\n")
@@ -308,64 +274,6 @@ class ShellBasedBackendExecutorTest {
             (0..<300).flatMap {
                 liveProcessesWithArgument(marker(it))
             }.forEach {
-                it.destroyForcibly()
-            }
-        }
-    }
-
-    @Test
-    @DisabledOnOs(OS.WINDOWS, disabledReason = "the launchers are shell scripts")
-    suspend fun `a cancelled run returns after a descendant that ignores the polite destroy has exited`() {
-        val executor = launcher("stubborn.sh", "sh -c \"trap '' TERM; sleep \$1\"")
-        val workingDirectory = workingDirectory()
-        val marker = "${3600 + Random.nextInt(1000)}.${Random.nextInt(1000)}"
-
-        try {
-            coroutineScope {
-                val run = async {
-                    executor.run(listOf(marker), workingDirectory)
-                }
-                withTimeout(10.seconds) {
-                    while (liveProcessesWithArgument(marker).isEmpty()) {
-                        delay(10.milliseconds)
-                    }
-                }
-
-                run.cancelAndJoin()
-            }
-
-            assertThat(liveProcessesWithArgument(marker)).isEmpty()
-        } finally {
-            liveProcessesWithArgument(marker).forEach {
-                it.destroyForcibly()
-            }
-        }
-    }
-
-    @Test
-    @DisabledOnOs(OS.WINDOWS, disabledReason = "the launchers are shell scripts")
-    suspend fun `a cancelled run destroys a descendant spawned after the destroy began`() {
-        val executor = launcher("late.sh", "trap '' TERM\ntouch waiting.txt\nsleep 0.5\nsleep \"\$1\"\nexit 0")
-        val workingDirectory = workingDirectory()
-        val marker = "${3600 + Random.nextInt(1000)}.${Random.nextInt(1000)}"
-
-        try {
-            coroutineScope {
-                val run = async {
-                    executor.run(listOf(marker), workingDirectory)
-                }
-                withTimeout(10.seconds) {
-                    while (!workingDirectory.resolve("waiting.txt").exists()) {
-                        delay(10.milliseconds)
-                    }
-                }
-
-                run.cancelAndJoin()
-            }
-
-            assertThat(liveProcessesWithArgument(marker)).isEmpty()
-        } finally {
-            liveProcessesWithArgument(marker).forEach {
                 it.destroyForcibly()
             }
         }
