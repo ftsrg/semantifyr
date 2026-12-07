@@ -67,10 +67,10 @@ export class SemantifyrLiveApi {
     return result?.text ?? null
   }
 
-  async libraryDocuments(): Promise<LibraryDocuments | null> {
+  async libraryDocuments(): Promise<LibraryDocuments> {
     const client = this.getClient()
     if (!client) {
-      return null
+      throw new Error('no session to list the library documents of')
     }
     return client.sendRequest<LibraryDocuments>(SemantifyrLiveMethods.LIBRARY_DOCUMENTS)
   }

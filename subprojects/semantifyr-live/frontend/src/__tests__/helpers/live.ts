@@ -113,6 +113,7 @@ export function fakeRuntime(flavor: LiveFlavor, client: LspClient, initializing 
     derivedDocuments: constantStore([]),
     modelOxsts: constantStore(null),
     libraryDocuments: constantStore([]),
+    unlistedLibraries: constantStore([]),
     readLibrary: async () => {
       return null
     },

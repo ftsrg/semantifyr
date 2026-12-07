@@ -165,6 +165,10 @@ export const DOCUMENTS = {
   trace: 'Trace of the selected case',
   witness: 'Witness of the selected case',
   noTrace: 'select a case with a trace',
+  unlisted: {
+    standard: 'The SysML library could not be listed.',
+    session: 'The Semantifyr libraries could not be listed.',
+  },
 }
 
 export const DEVELOPER = {

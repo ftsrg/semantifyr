@@ -139,7 +139,11 @@ export function createSysmlLanguage(id: string, flavors: readonly LiveFlavor[]):
         derivedDocuments,
         modelOxsts,
         standardLibraryDocuments: async () => {
-          return (await worker?.getLanguageClient()?.sendRequest<string[]>(WORKER_LIBRARY_DOCUMENTS)) ?? []
+          const client = worker?.getLanguageClient()
+          if (!client) {
+            throw new Error('the SysML worker is not running')
+          }
+          return client.sendRequest<string[]>(WORKER_LIBRARY_DOCUMENTS)
         },
         // the OXSTS of the model is the document the bridge keeps open in the session
         readOnlyAddresses: {

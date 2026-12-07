@@ -9,6 +9,7 @@ import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import sysmlExamples from '../../../../frontends/sysml/models/examples/manifest.json'
+import { DOCUMENTS } from '../texts'
 import { BUILTIN_LIBRARY_URI, CAN_LIGHT, failing, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing, reportFor, statedCase, validWitness, type StatedCase } from './fake/defaults'
 import { casesListed, editor, results, servedExample, statesOf, test, type Ui } from './harness'
 import { expectFits, THEMES, type Bounds, type Theme } from './layout'
@@ -265,6 +266,21 @@ describe('the documents control', () => {
     await expect.poll(async () => {
       return page.getByRole('group', { name: 'Semantic library, in Semantifyr' }).getByRole('button').allInnerTexts()
     }).toEqual(['Ports.semantifyr'])
+  })
+
+  test('says where the session\'s libraries would be that they could not be listed', async ({ ui }) => {
+    ui.backend.answer('libraries', () => {
+      throw new Error('the libraries are unreadable')
+    })
+    ui.backend.cases = LAMP_CASES
+    const page = await ui.open('/gamma/level-crossing')
+    await casesListed(page)
+    await page.getByRole('button', { name: 'Read-only documents' }).click()
+
+    await expect.poll(async () => {
+      return page.getByText(DOCUMENTS.unlisted.session, { exact: true }).count()
+    }).toBe(1)
+    expect(await page.getByRole('group', { name: 'Semantifyr standard library' }).count()).toBe(0)
   })
 
   test('lists the documents of the selected case and follows the selection', async ({ ui }) => {

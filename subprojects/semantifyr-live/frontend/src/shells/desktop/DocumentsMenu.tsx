@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 
 import type { LiveFlavor } from '../../examples'
-import type { LanguageRuntime, LibraryDocument, LibraryKind } from '../../lib/language/types'
+import type { LanguageRuntime, LibraryDocument, LibraryKind, LibraryListing } from '../../lib/language/types'
 import { fileNameOf, sysmlLibraryPathOf } from '../../lib/session/readOnlyDocuments'
 import { useStore } from '../../lib/stores/useStore'
 import { caseRowOf } from '../../lib/workspace/caseRows'
@@ -109,6 +109,10 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('')
   const libraries = useStore(runtime.libraryDocuments)
+  const unlisted = useStore(runtime.unlistedLibraries)
+  const unlistedNote = (listing: LibraryListing): React.JSX.Element | null => {
+    return unlisted.includes(listing) ? <div className="documents-empty">{DOCUMENTS.unlisted[listing]}</div> : null
+  }
   const hasModelOxsts = flavor.languageId !== 'oxsts'
   const traceViews = traceLanguageOf(flavor.languageId).views
   const viewOf = (id: string): TraceView | undefined => {
@@ -178,6 +182,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                   </Group>
                 )
                 : null}
+              {unlistedNote('standard')}
               {LIBRARY_ORDER.map((kind) => {
                 const files = shown.filter((library) => {
                   return library.kind === kind
@@ -203,6 +208,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                   </Group>
                 )
               })}
+              {unlistedNote('session')}
               {filtered && shown.length === 0 ? <div className="documents-empty">No library file matches.</div> : null}
             </div>
           </Popover.Popup>

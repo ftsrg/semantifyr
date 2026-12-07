@@ -34,6 +34,11 @@ export interface DerivedDocument {
   message?: string | null
 }
 
+// the listings of the library documents a runtime requests
+export type LibraryListing =
+  | 'session'
+  | 'standard'
+
 export interface LibraryDocument {
   kind: LibraryKind
   uri: string
@@ -55,6 +60,7 @@ export interface LanguageRuntime {
   readonly modelOxsts: ReadableStore<DerivedDocument | null>
   // every file of every library the session has
   readonly libraryDocuments: ReadableStore<readonly LibraryDocument[]>
+  readonly unlistedLibraries: ReadableStore<readonly LibraryListing[]>
   readonly api: SemantifyrLiveApi
   // reads a library file by its file URI
   readLibrary: (uri: string) => Promise<string | null>

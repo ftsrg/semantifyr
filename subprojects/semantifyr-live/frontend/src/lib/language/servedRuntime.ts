@@ -30,7 +30,7 @@ import { constantStore, createStore, type ReadableStore } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
 import { libraryDocumentsOf } from './libraries'
-import type { DerivedDocument, LanguageRuntime, LibraryDocument } from './types'
+import type { DerivedDocument, LanguageRuntime, LibraryDocument, LibraryListing } from './types'
 
 const RECONNECT_BACKOFF_MS = [
   1000,
@@ -431,18 +431,28 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
   const api = new SemantifyrLiveApi(client, addNotificationListener)
 
   const libraryDocuments = createStore<readonly LibraryDocument[]>([])
+  const unlistedLibraries = createStore<readonly LibraryListing[]>([])
   const listLibraryDocuments = async (): Promise<void> => {
-    try {
-      const [listed, standard] = await Promise.all([
-        api.libraryDocuments(),
-        options.standardLibraryDocuments?.() ?? [],
-      ])
-      if (listed) {
-        libraryDocuments.set(libraryDocumentsOf(listed, standard))
+    const [listed, standard] = await Promise.allSettled([
+      api.libraryDocuments(),
+      options.standardLibraryDocuments?.() ?? [],
+    ])
+    const failures = [
+      ['session', listed],
+      ['standard', standard],
+    ] as const
+    unlistedLibraries.set(failures.filter(([listing, result]) => {
+      if (result.status === 'rejected') {
+        console.warn(`semantifyr-live: listing the ${listing} library documents failed`, result.reason)
       }
-    } catch (error) {
-      console.warn('semantifyr-live: listing the library documents failed', error)
-    }
+      return result.status === 'rejected'
+    }).map(([listing]) => {
+      return listing
+    }))
+    libraryDocuments.set(libraryDocumentsOf(
+      listed.status === 'fulfilled' ? listed.value : { builtin: [], semantic: [] },
+      standard.status === 'fulfilled' ? standard.value : [],
+    ))
   }
 
   void start()
@@ -454,6 +464,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     derivedDocuments: options.derivedDocuments ?? NO_DERIVED_DOCUMENTS,
     modelOxsts: options.modelOxsts ?? NO_MODEL_OXSTS,
     libraryDocuments,
+    unlistedLibraries,
     api,
     readLibrary: (uri) => {
       return options.readOtherLibrary?.(uri) ?? api.readDocument(uri)
