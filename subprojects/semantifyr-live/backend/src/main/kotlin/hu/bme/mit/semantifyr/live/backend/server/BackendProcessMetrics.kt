@@ -22,7 +22,11 @@ private val backends = Backends.all.map {
     it.id
 } + OTHER
 
-internal fun backendOf(commandLine: String, command: String, arguments: List<String>): String {
+internal fun backendOf(
+    commandLine: String,
+    command: String,
+    arguments: List<String>,
+): String {
     // Theta's launcher execs a JVM, whose command line names the launcher
     if (Backends.Theta.binary in commandLine) {
         return Backends.Theta.id
