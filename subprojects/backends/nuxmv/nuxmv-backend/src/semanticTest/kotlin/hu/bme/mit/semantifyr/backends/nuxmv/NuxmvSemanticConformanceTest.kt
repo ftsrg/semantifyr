@@ -26,6 +26,7 @@ class NuxmvSemanticConformanceTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = SingleBackendPortfolio(NuxmvBackend(), NuxmvConfig.Ic3Invar)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -44,8 +45,7 @@ class NuxmvSemanticConformanceTest {
         fun `OXSTS Semantic Test Suite Passes`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                NuxmvBackend(),
-                NuxmvConfig.Ic3Invar,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(NuxmvSemanticConformanceTest::class.java).resolve("capability-check"),
             )
         }
@@ -57,7 +57,7 @@ class NuxmvSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(NuxmvBackend(), NuxmvConfig.Ic3Invar),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(NuxmvSemanticConformanceTest::class.java),
         )
     }

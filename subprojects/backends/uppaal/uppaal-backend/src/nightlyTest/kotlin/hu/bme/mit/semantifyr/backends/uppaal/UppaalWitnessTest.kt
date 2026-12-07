@@ -28,6 +28,7 @@ class UppaalWitnessTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = BackendVerdictPortfolio(UppaalBackend(), UppaalConfig.Default)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -46,8 +47,7 @@ class UppaalWitnessTest {
         fun `Witnesses Re-verify Through All Backends`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                UppaalBackend(),
-                UppaalConfig.Default,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(UppaalWitnessTest::class.java).resolve("capability-check"),
                 CaseFilter.Matching {
                     it.qualifiedName !in uppaalUndecidedCases && helper.casesExpectingWitness.matches(it)
@@ -62,7 +62,7 @@ class UppaalWitnessTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = BackendVerdictPortfolio(UppaalBackend(), UppaalConfig.Default),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(UppaalWitnessTest::class.java),
             validationPortfolio = Portfolios.AllAgree,
         )

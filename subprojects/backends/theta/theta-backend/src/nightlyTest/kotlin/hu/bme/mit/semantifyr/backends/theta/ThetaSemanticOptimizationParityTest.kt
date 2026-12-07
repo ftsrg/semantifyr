@@ -47,8 +47,7 @@ class ThetaSemanticOptimizationParityTest {
         fun `Without Optimization Every Case Has Its Expected Verdict`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                ThetaBackend(),
-                ThetaConfig.CegarExplPredCombined,
+                portfolio,
                 outputDirectory.resolve("capability-check"),
             )
         }

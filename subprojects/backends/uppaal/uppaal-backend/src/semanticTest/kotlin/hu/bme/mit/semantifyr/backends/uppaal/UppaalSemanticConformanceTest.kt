@@ -27,6 +27,7 @@ class UppaalSemanticConformanceTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = BackendVerdictPortfolio(UppaalBackend(), UppaalConfig.Default)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -45,8 +46,7 @@ class UppaalSemanticConformanceTest {
         fun `OXSTS Semantic Test Suite Passes`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                UppaalBackend(),
-                UppaalConfig.Default,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(UppaalSemanticConformanceTest::class.java).resolve("capability-check"),
                 CaseFilter.Matching {
                     it.qualifiedName !in uppaalUndecidedCases
@@ -61,7 +61,7 @@ class UppaalSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = BackendVerdictPortfolio(UppaalBackend(), UppaalConfig.Default),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(UppaalSemanticConformanceTest::class.java),
         )
     }

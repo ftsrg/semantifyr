@@ -25,6 +25,7 @@ class ThetaWitnessTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -43,8 +44,7 @@ class ThetaWitnessTest {
         fun `Witnesses Re-verify Through All Backends`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                ThetaBackend(),
-                ThetaConfig.CegarExplPredCombined,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(ThetaWitnessTest::class.java).resolve("capability-check"),
                 helper.casesExpectingWitness,
             )
@@ -57,7 +57,7 @@ class ThetaWitnessTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(ThetaWitnessTest::class.java),
             validationPortfolio = Portfolios.AllAgree,
         )
