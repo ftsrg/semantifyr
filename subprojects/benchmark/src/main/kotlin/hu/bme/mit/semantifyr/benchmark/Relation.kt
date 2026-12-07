@@ -74,7 +74,7 @@ private fun halfWidth(values: List<Double>, confidenceLevel: Double): Double {
     return quantile * sqrt(variance / values.size)
 }
 
-internal fun studentQuantile(probability: Double, degreesOfFreedom: Int): Double {
+fun studentQuantile(probability: Double, degreesOfFreedom: Int): Double {
     var low = 0.0
     var high = 1.0
     while (studentDistribution(high, degreesOfFreedom) < probability) {

@@ -9,16 +9,11 @@ package hu.bme.mit.semantifyr.benchmark
 import hu.bme.mit.semantifyr.logging.info
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import org.slf4j.LoggerFactory
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import kotlin.io.path.Path
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlin.time.Duration
 
 private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.BenchmarkRun")
@@ -26,10 +21,10 @@ private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.Be
 @Serializable
 class BenchmarkRun<R> {
     var benchmark = ""
-        internal set
+        private set
 
     var startedAt = ""
-        internal set
+        private set
 
     private val context = mutableMapOf<String, JsonElement>()
 
@@ -60,15 +55,16 @@ class BenchmarkRun<R> {
     }
 
     inline fun <reified C> add(
+        environment: BenchmarkEnvironment,
         configuration: String,
         value: C,
         measured: Measured<R>,
     ) {
-        addEncoded(configuration, benchmarkJson.encodeToJsonElement(serializer<C>(), value), measured)
+        addEncoded(environment, configuration, benchmarkJson.encodeToJsonElement(serializer<C>(), value), measured)
     }
 
-    @PublishedApi
-    internal fun addEncoded(
+    fun addEncoded(
+        environment: BenchmarkEnvironment,
         configuration: String,
         value: JsonElement,
         measured: Measured<R>,
@@ -76,10 +72,10 @@ class BenchmarkRun<R> {
         configurationValues[configuration] = value
         recordedRepetitions += Repetition(configuration, measured.hostState, measured.timeLimit, measured.jvm, measured.calls, measured.failure)
         logger.info { "Repetition ${recordedRepetitions.size}: $configuration" }
-        BenchmarkEnvironment.written(this)
+        environment.written(this)
     }
 
-    internal fun describe(
+    fun describe(
         benchmark: String,
         startedAt: String,
         context: Map<String, JsonElement>,
@@ -163,16 +159,4 @@ data class LoadAverage(
             return LoadAverage(fields[0].toDouble(), fields[1].toDouble(), fields[2].toDouble())
         }
     }
-}
-
-@PublishedApi
-internal val benchmarkJson = Json {
-    prettyPrint = true
-    encodeDefaults = true
-}
-
-internal fun writeAtomically(file: Path, text: String) {
-    val temporaryFile = file.resolveSibling("${file.fileName}.writing")
-    temporaryFile.writeText(text)
-    Files.move(temporaryFile, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }
