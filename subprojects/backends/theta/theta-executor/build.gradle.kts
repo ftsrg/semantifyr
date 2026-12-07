@@ -152,8 +152,8 @@ val writeThetaProperties = tasks.register<WriteProperties>("writeThetaProperties
     destinationFile = layout.buildDirectory.file("generated/theta/theta.properties")
     property(
         "image",
-        libs.versions.theta.map {
-            "ftsrg/theta-xsts-cli:$it"
+        libs.versions.theta.image.zip(libs.versions.theta.asProvider()) { image, version ->
+            "$image:$version"
         },
     )
     outputs.cacheIf {

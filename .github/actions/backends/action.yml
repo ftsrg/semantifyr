@@ -75,4 +75,6 @@ runs:
     - name: Pull the Theta image
       if: ${{ runner.os == 'Linux' }}
       shell: sh
-      run: docker pull "ftsrg/theta-xsts-cli:$(sed -n 's/^theta = "\(.*\)"$/\1/p' gradle/libs.versions.toml)"
+      run: |
+        catalog() { sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" gradle/libs.versions.toml; }
+        docker pull "$(catalog theta-image):$(catalog theta)"
