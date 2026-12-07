@@ -10,7 +10,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-internal class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
+class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
 
     override val process: Process = ProcessBuilder(command).apply(configure).start()
 

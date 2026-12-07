@@ -19,8 +19,8 @@ import java.lang.invoke.MethodHandle
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-// a Cygwin exec runs the new image in a process whose Windows parent has exited, which no walk of the process tree finds but the job holds
-internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
+// a job also holds descendants whose parent has exited, which a walk of the process tree misses
+class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> Unit) : ContainedProcess {
 
     override val process: Process = start(command, configure)
 
@@ -118,7 +118,7 @@ internal class WindowsJobProcess(command: List<String>, configure: ProcessBuilde
     }
 }
 
-internal fun findCommand(
+fun findCommand(
     command: String,
     workingDirectory: File,
     path: String,
