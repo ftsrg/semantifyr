@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.lang.ide.server;
 
+import static hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutorKt.THETA_DEFAULT_IMAGE;
 import static hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutorKt.ThetaExecutorKey;
 import static java.util.Objects.requireNonNullElse;
 
@@ -14,7 +15,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
-import hu.bme.mit.semantifyr.backends.theta.executor.ThetaDefaultImageKt;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
@@ -52,7 +52,7 @@ public class ServerSettings {
             DEFAULT_PORTFOLIO_ID,
             300L,
             new ServerSettingsPayload.Theta(
-                    ThetaExecutorChoice.Auto.getWireName(), ThetaDefaultImageKt.THETA_DEFAULT_IMAGE),
+                    ThetaExecutorChoice.Auto.getWireName(), THETA_DEFAULT_IMAGE),
             new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactsPreset.ALL),
             new ServerSettingsPayload.Optimization(OptimizationLevel.ALL));
 

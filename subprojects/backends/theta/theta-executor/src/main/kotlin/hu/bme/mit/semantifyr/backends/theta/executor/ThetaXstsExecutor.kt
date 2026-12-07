@@ -12,8 +12,23 @@ import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import java.io.File
+import java.util.Properties
 
 const val THETA_BINARY = "theta-xsts-cli"
+
+@JvmField
+val THETA_DEFAULT_IMAGE = readThetaDefaultImage()
+
+private fun readThetaDefaultImage(): String {
+    val properties = Properties()
+    val stream = checkNotNull(ThetaXstsExecutor::class.java.getResourceAsStream("/theta.properties")) {
+        "theta.properties is missing"
+    }
+    stream.use {
+        properties.load(it)
+    }
+    return properties.getProperty("image")
+}
 
 @JvmField
 val ThetaExecutorKey = ExecutorKey(
