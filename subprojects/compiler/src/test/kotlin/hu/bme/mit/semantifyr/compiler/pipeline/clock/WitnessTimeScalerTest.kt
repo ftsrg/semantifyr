@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.compiler.pipeline.inlining
+package hu.bme.mit.semantifyr.compiler.pipeline.clock
 
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.InliningTestBase
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator
