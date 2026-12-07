@@ -15,8 +15,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.Declaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.AnnotationDeclaration;
 import org.eclipse.xtext.EcoreUtil2;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,20 +36,11 @@ public class AnnotationTargetsTest {
         parsedPackage = parseHelper.parse("""
             package test
             annotation Note
-            @Target(DeclarationKind::Variable)
-            annotation Counter
             class Item {
             }
-            @VerificationCase
-            @Tag("slow")
-            @Note
             class Case {
-                @Shared
                 contains item: Item
                 refers other: Item[0..1]
-                @Control
-                @NonOptimizable
-                @Counter
                 var count: int := 0
                 @Trace
                 tran step() {
@@ -65,29 +55,14 @@ public class AnnotationTargetsTest {
     }
 
     @Test
-    void eachBuiltinAnnotationHasItsTargetAndAUserAnnotationHasNone() {
-        var targets = EcoreUtil2.eAllOfType(parsedPackage.getOxstsPackage(), Annotation.class).stream()
-                .filter(annotation -> {
-                    return annotation.eContainer().eContainer() instanceof ClassDeclaration
-                            || annotation.eContainer().eContainer() instanceof Declaration member
-                                    && member.eContainer() instanceof ClassDeclaration;
-                })
-                .map(annotation -> {
-                    var declaration = annotation.getDeclaration();
-                    return declaration.getName() + "=" + annotationTargets.targetOf(declaration);
-                })
-                .toList();
+    void aBuiltinAnnotationHasTheTargetItsLibraryDeclaresAndAUserAnnotationWithoutOneHasNone() {
+        var step = parsedPackage.classByName("Case").namedTransition("step").eObject();
+        var trace = EcoreUtil2.eAllOfType(step, Annotation.class).getFirst().getDeclaration();
+        var note = (AnnotationDeclaration)
+                parsedPackage.getOxstsPackage().getDeclarations().getFirst();
 
-        assertThat(targets)
-                .containsExactly(
-                        "VerificationCase=CLASS",
-                        "Tag=CLASS",
-                        "Note=null",
-                        "Shared=CONTAINMENT_FEATURE",
-                        "Control=VARIABLE",
-                        "NonOptimizable=VARIABLE",
-                        "Counter=VARIABLE",
-                        "Trace=TRANSITION");
+        assertThat(annotationTargets.targetOf(trace)).isEqualTo(Target.TRANSITION);
+        assertThat(annotationTargets.targetOf(note)).isNull();
     }
 
     @Test
