@@ -78,7 +78,7 @@ interface ThetaXstsExecutor : BackendExecutor {
             }
         }
 
-        internal fun autoDetect(shell: ThetaXstsExecutor, docker: ThetaXstsExecutor): ThetaXstsExecutor {
+        fun autoDetect(shell: ThetaXstsExecutor, docker: ThetaXstsExecutor): ThetaXstsExecutor {
             logger.debug { "Auto-detecting Theta executor" }
             val shellAvailability = shell.checkAvailability()
             if (shellAvailability !is AvailabilityReport.Unavailable) {

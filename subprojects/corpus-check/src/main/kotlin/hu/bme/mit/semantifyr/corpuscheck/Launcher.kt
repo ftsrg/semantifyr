@@ -35,7 +35,7 @@ class ProcessLauncher(
         return LauncherRun(process.waitFor(), stdout)
     }
 
-    internal fun command(
+    fun command(
         model: Path,
         artifactDirectory: Path,
     ): List<String> {

@@ -12,7 +12,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import java.util.concurrent.ConcurrentHashMap
 
-internal object DockerContainerTracker {
+object DockerContainerTracker {
 
     private val logger by loggerFactory()
     private val containers = ConcurrentHashMap<DockerClient, MutableSet<String>>()

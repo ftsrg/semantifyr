@@ -10,7 +10,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.utils.process.ContainedProcess
 import java.util.concurrent.ConcurrentHashMap
 
-internal object ShellProcessTracker {
+object ShellProcessTracker {
 
     private val logger by loggerFactory()
     private val processes = ConcurrentHashMap.newKeySet<ContainedProcess>()

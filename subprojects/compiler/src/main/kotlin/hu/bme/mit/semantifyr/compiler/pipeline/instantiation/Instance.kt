@@ -40,7 +40,7 @@ class Instance(
         return slots[feature] ?: emptySet()
     }
 
-    internal fun placeInSlot(feature: FeatureDeclaration, instance: Instance) {
+    fun placeInSlot(feature: FeatureDeclaration, instance: Instance) {
         slots.getOrPut(feature) {
             mutableSetOf()
         }.add(instance)

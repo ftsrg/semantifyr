@@ -59,7 +59,7 @@ class DockerDaemon(
             return DockerClientImpl.getInstance(config, httpClient)
         }
 
-        internal fun linuxContainerAvailability(client: DockerClient): AvailabilityReport {
+        fun linuxContainerAvailability(client: DockerClient): AvailabilityReport {
             val osType = try {
                 client.infoCmd().exec().osType
             } catch (throwable: Throwable) {
