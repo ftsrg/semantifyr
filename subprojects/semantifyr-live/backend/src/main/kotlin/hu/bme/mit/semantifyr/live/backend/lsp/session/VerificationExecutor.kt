@@ -43,7 +43,7 @@ class LiveVerificationExecutor : VerificationExecutor {
         val result = try {
             sessionRequestManager.executeVerification(withServerWitnessUri(sessionDocumentManager, params)).await()
         } catch (e: IllegalStateException) {
-            throw IllegalStateException(sessionDocumentManager.withClientPaths(e.message.orEmpty()), e)
+            throw IllegalStateException(sessionDocumentManager.toClientPaths(e.message.orEmpty()), e)
         }
         return withClientUris(sessionDocumentManager, result)
     }

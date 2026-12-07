@@ -25,7 +25,7 @@ class BackendConfigValidatorTest {
         displayName = "Needs library",
         description = "A flavor that needs a library.",
         language = Language.Oxsts,
-        workspaceLayout = WorkspaceLayout.WithLibrary(Path.of(libraryRelativePath), "Library"),
+        workspaceLayout = WorkspaceLayout.WithLibrary(Path.of(libraryRelativePath)),
         verificationCommand = "oxsts.case.verify",
         discoveryCommand = "oxsts.case.discover",
     )

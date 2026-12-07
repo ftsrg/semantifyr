@@ -47,7 +47,14 @@ vi.mock('../../lib/session/monaco', () => {
       }
       callbacks.onOpen?.()
       return {
-        getLanguageClient: () => undefined,
+        getLanguageClient: () => {
+          return {
+            onNotification: () => {
+              return { dispose: () => {} }
+            },
+            sendNotification: async () => {},
+          }
+        },
         dispose: async () => {},
       }
     },

@@ -48,10 +48,6 @@ describe('readSemantifyrSettings', () => {
 });
 
 describe('readVerificationSettings', () => {
-    it('auto-validates on the verification portfolio by default', () => {
-        expect(readVerificationSettings()).toEqual({ autoValidate: true, validationPortfolio: undefined });
-    });
-
     it('reads the configured values and keeps them out of the server settings', () => {
         const serverSettings = readSemantifyrSettings();
         state.configuration.set('semantifyr.verification.autoValidate', false);

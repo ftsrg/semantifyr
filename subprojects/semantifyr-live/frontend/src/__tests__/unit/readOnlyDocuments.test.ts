@@ -7,8 +7,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { libraryDocumentsOf } from '../../lib/language/libraries'
 
-// Goal: the read-only documents offered are the library documents the servers list, the worker's named as the page reads them
-
 vi.mock('vscode', () => {
   return {}
 })

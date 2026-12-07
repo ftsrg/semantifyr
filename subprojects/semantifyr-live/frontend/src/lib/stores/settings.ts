@@ -96,9 +96,9 @@ export function resolveColorMode(theme: ColorModePreference, system: ResolvedCol
 }
 
 export function createSystemColorModeStore(): ReadableStore<ResolvedColorMode> {
-  const query = typeof window === 'undefined' ? null : window.matchMedia('(prefers-color-scheme: light)')
-  const store = createStore<ResolvedColorMode>(query?.matches ? 'light' : 'dark')
-  query?.addEventListener('change', (event) => {
+  const query = window.matchMedia('(prefers-color-scheme: light)')
+  const store = createStore<ResolvedColorMode>(query.matches ? 'light' : 'dark')
+  query.addEventListener('change', (event) => {
     store.set(event.matches ? 'light' : 'dark')
   })
   return store

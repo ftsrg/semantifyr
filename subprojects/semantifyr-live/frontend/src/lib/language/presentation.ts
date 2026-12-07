@@ -25,14 +25,12 @@ export function presentationOf(languageId: string): LanguagePresentation {
   return texts ? { name: texts.name, server: texts.server } : { name: languageId, server: `the ${languageId} language server` }
 }
 
-// a flavor whose library is its own language's adds none
-export function libraryOf(flavor: Pick<FlavorInfo, 'languageId' | 'library'>): string | null {
-  return flavor.library === flavor.languageId ? null : flavor.library
+export function addedLibraryOf(flavor: Pick<FlavorInfo, 'library' | 'libraryName'>): string | null {
+  return flavor.libraryName === null ? null : flavor.library
 }
 
-export function libraryNameOf(flavor: Pick<FlavorInfo, 'languageId' | 'library'>): string | null {
-  const library = libraryOf(flavor)
-  return library === null ? null : presentationOf(library).name
+export function libraryNameOf(flavor: Pick<FlavorInfo, 'libraryName'>): string | null {
+  return flavor.libraryName
 }
 
 export function hostOf(backendUrl: string): string {

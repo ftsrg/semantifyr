@@ -31,6 +31,7 @@ data class FlavorResponse(
     val description: String,
     val languageId: String,
     val library: String?,
+    val libraryName: String?,
     val fileName: String,
     val verificationCommand: String,
     val discoveryCommand: String,
@@ -45,6 +46,7 @@ data class FlavorResponse(
             description = flavor.description,
             languageId = flavor.language.id,
             library = flavor.library,
+            libraryName = flavor.libraryName,
             fileName = fileName,
             verificationCommand = flavor.verificationCommand,
             discoveryCommand = flavor.discoveryCommand,
@@ -136,9 +138,9 @@ data class SessionInfo(
 @Serializable
 data class AdminWhoamiResponse(
     val user: String?,
-    val grafana: String?,
-    val signIn: String?,
-    val signOut: String?,
+    val grafanaUrl: String?,
+    val signInUrl: String?,
+    val signOutUrl: String?,
 )
 
 @Serializable

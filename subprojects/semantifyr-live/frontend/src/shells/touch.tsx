@@ -20,7 +20,7 @@ const MOZ_SOURCE_MOUSE = 1
 let watching = false
 
 function watchInput(): void {
-  if (watching || typeof window === 'undefined') {
+  if (watching) {
     return
   }
   watching = true

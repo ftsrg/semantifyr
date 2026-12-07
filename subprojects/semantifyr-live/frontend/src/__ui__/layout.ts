@@ -15,15 +15,11 @@ export const THEMES = [
 export type Theme = typeof THEMES[number]
 
 export interface Bounds {
-  // elements drawn opaque, dark in the dark theme and light in the light one; the body if none are named
-  surfaces?: readonly string[]
-  // elements that lie wholly inside the viewport
-  inView?: readonly string[]
-  // elements whose content is not cut
-  whole?: readonly string[]
+  opaqueSurfaces?: readonly string[]
+  insideViewport?: readonly string[]
+  uncut?: readonly string[]
 }
 
-// what does not fit once the page stopped moving: a surface not in the theme, the document scrolling sideways, an element outside the viewport, a cut text
 export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds = {}): Promise<string[]> {
   await expect.poll(async () => {
     return page.evaluate(() => {
@@ -32,9 +28,9 @@ export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds =
       }).length
     })
   }, { message: 'animations still moving' }).toBe(0)
-  return page.evaluate(({ dark, surfaces, inView, whole }) => {
+  return page.evaluate(({ dark, opaqueSurfaces, insideViewport, uncut }) => {
     const found: string[] = []
-    for (const selector of surfaces) {
+    for (const selector of opaqueSurfaces) {
       const element = document.querySelector(selector)
       if (element === null) {
         found.push(`no ${selector}`)
@@ -50,7 +46,7 @@ export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds =
     if (root.scrollWidth > root.clientWidth) {
       found.push(`the page scrolls sideways by ${root.scrollWidth - root.clientWidth} px`)
     }
-    for (const selector of inView) {
+    for (const selector of insideViewport) {
       const elements = [...document.querySelectorAll(selector)]
       if (elements.length === 0) {
         found.push(`no ${selector}`)
@@ -62,7 +58,7 @@ export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds =
         }
       }
     }
-    for (const selector of whole) {
+    for (const selector of uncut) {
       for (const element of document.querySelectorAll(selector)) {
         if (element.scrollWidth > element.clientWidth + 1) {
           found.push(`${selector} "${(element as HTMLElement).innerText}" is cut, ${element.scrollWidth} px in ${element.clientWidth} px`)
@@ -70,7 +66,7 @@ export async function misfits(page: Page | Frame, theme: Theme, bounds: Bounds =
       }
     }
     return found
-  }, { dark: theme === 'dark', surfaces: bounds.surfaces ?? ['body'], inView: bounds.inView ?? [], whole: bounds.whole ?? [] })
+  }, { dark: theme === 'dark', opaqueSurfaces: bounds.opaqueSurfaces ?? ['body'], insideViewport: bounds.insideViewport ?? [], uncut: bounds.uncut ?? [] })
 }
 
 export async function expectFits(page: Page | Frame, theme: Theme, bounds: Bounds = {}): Promise<void> {

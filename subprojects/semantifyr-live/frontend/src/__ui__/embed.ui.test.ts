@@ -9,8 +9,8 @@ import type { FrameLocator, Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { EDITOR_MINIMUM, RESULTS_MINIMUM } from '../shells/embed/height'
-import { CAN_LIGHT, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing } from './fake/defaults'
-import { gate, Held } from './gate'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, CAN_LIGHT, LAMP, LAMP_CASES, lineOf, NEVER_LIT, passing } from './fake/defaults'
+import { gate, CaseGates } from './gate'
 import { LIVE_URL, statesOf, test, type Ui } from './harness'
 import { misfits, THEMES, type Bounds, type Theme } from './layout'
 
@@ -124,6 +124,36 @@ describe('the verifying embed', () => {
     expect(await frame.getByRole('button', { name: 'Verify all', exact: true }).count()).toBe(0)
   })
 
+  test('goes to a definition in a library, read-only, and back to the model', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
+    ui.backend.answer('feature', (request, stated) => {
+      if (request.method !== 'textDocument/definition') {
+        return stated()
+      }
+      const position = { line: lineOf(BUILTIN_LIBRARY, 'annotation Trace'), character: 11 }
+      return [{ uri: BUILTIN_LIBRARY_URI, range: { start: position, end: position } }]
+    })
+    const page = await ui.open('/language/semantic-libraries?view=embed')
+    await expect.poll(async () => {
+      return caseItems(page).count()
+    }).toBe(2)
+    const back = page.getByRole('button', { name: 'Back to the model' })
+
+    await modelEditor(page).locator('.view-line', { hasText: 'class Sensor' }).click()
+    await page.keyboard.press('F12')
+    await expect.poll(async () => {
+      return page.getByText('standard.semantifyr, read-only').count()
+    }).toBe(1)
+    await back.click()
+
+    await expect.poll(async () => {
+      return back.count()
+    }).toBe(0)
+    await expect.poll(async () => {
+      return modelEditor(page).locator('.view-line', { hasText: 'class Sensor' }).count()
+    }).toBe(1)
+  })
+
   test('with frame=fixed reports no height', async ({ ui }) => {
     const page = await ui.host(framing('/language/level-crossing?library=gamma&view=embed&frame=fixed', 'width: 1100px; height: 500px'))
 
@@ -156,11 +186,11 @@ describe('the verifying embed', () => {
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
 
 const EMBED: Bounds = {
-  surfaces: [
+  opaqueSurfaces: [
     '.embed',
     '.monaco-editor',
   ],
-  whole: [
+  uncut: [
     '.strip-bar',
     '.embed-case',
     '.embed-case-verdict',
@@ -168,7 +198,6 @@ const EMBED: Bounds = {
   ],
 }
 
-// the embed is the width of its frame, opaque on a page that shows around it
 async function embedMisfits(page: Page, theme: Theme, bounds = EMBED): Promise<string[]> {
   return [
     ...await misfits(page, theme, bounds),
@@ -240,8 +269,8 @@ for (const theme of THEMES) {
       ui.backend.cases = LAMP_CASES
       const discovery = gate()
       const diagnostics = gate()
-      const queue = new Held()
-      const verification = new Held()
+      const queue = new CaseGates()
+      const verification = new CaseGates()
       ui.backend.answer('discover', async (_request, stated) => {
         await discovery.passed
         return stated()
@@ -321,7 +350,7 @@ for (const theme of THEMES) {
       await shown(unreachable, unreachable.getByRole('list', { name: 'Verification cases' }), 0)
       await expectEmbedFits(unreachable, theme, {
         ...EMBED,
-        surfaces: [
+        opaqueSurfaces: [
           '.embed',
         ],
       })
@@ -366,7 +395,6 @@ const SLIDE: Frame = { name: 'a slide', width: 1137, height: 494, beside: true }
 const ZOOMED_SLIDE: Frame = { name: 'a zoomed slide', width: 850, height: 590, beside: true }
 const NARROW: Frame = { name: 'a narrow frame', width: 420, height: 600, beside: false }
 
-// the embed fills the frame and never grows: the document does not scroll, the open trace and the model show inside it, beside each other or below
 async function frameMisfits(page: Page, theme: Theme, frame: Frame): Promise<string[]> {
   return [
     ...await misfits(page, theme, EMBED),
@@ -439,7 +467,7 @@ for (const theme of THEMES) {
     ]) {
       test(`fills ${frame.name} of ${frame.width} by ${frame.height} at rest, running and with its trace open`, async ({ ui }) => {
         ui.backend.cases = LAMP_CASES
-        const verification = new Held()
+        const verification = new CaseGates()
         ui.backend.answer('verify', verification.verify)
         const page = await framed(ui, theme, frame)
         const cases = caseItems(page)

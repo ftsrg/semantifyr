@@ -71,9 +71,9 @@ class AdminHandler @Inject constructor(
                 call.respond(
                     AdminWhoamiResponse(
                         user = proxyUserResolver.resolve(call.request.local.remoteAddress, call.request.headers),
-                        grafana = config.server.grafanaUrl,
-                        signIn = config.server.signInUrl,
-                        signOut = config.server.signOutUrl,
+                        grafanaUrl = config.server.grafanaUrl,
+                        signInUrl = config.server.signInUrl,
+                        signOutUrl = config.server.signOutUrl,
                     ),
                 )
             }

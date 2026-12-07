@@ -5,7 +5,7 @@
  */
 
 import type { FlavorInfo } from './lib/api/types';
-import { libraryOf, presentationOf } from './lib/language/presentation';
+import { addedLibraryOf, presentationOf } from './lib/language/presentation';
 import { OXSTS_EXTENSION } from './lib/workspace/files';
 import { SYSML_FLAVOR_INFO } from './lib/session/sysmlBridge';
 import { servedExamples, type ExampleLanguage, type ServedExample } from './servedExamples';
@@ -48,7 +48,6 @@ function sourceExamples(language: ExampleLanguage): LiveExample[] {
   });
 }
 
-// a library's examples are the compiled OXSTS of the examples live's menu lists for the library's language
 function compiledExamples(language: ExampleLanguage): LiveExample[] {
   return servedExamples[language].filter((served) => {
     return served.hidden !== true;
@@ -59,7 +58,7 @@ function compiledExamples(language: ExampleLanguage): LiveExample[] {
   });
 }
 
-function blank(code = ''): LiveExample {
+function blankExample(code = ''): LiveExample {
   return { id: 'blank', label: BLANK_MODEL, description: null, code, served: null };
 }
 
@@ -67,12 +66,12 @@ export function bundledExamplesOf(languageId: string, library: string | null): L
   if (library !== null) {
     return [
       ...isExampleLanguage(library) ? compiledExamples(library) : [],
-      blank(),
+      blankExample(),
     ];
   }
   return [
     ...isExampleLanguage(languageId) ? sourceExamples(languageId) : [],
-    blank(languageId === 'gamma' ? 'package model\n' : ''),
+    blankExample(languageId === 'gamma' ? 'package model\n' : ''),
   ];
 }
 
@@ -88,7 +87,7 @@ export function defaultExampleOf(flavor: { examples: readonly LiveExample[] }): 
 }
 
 function withExamples(info: FlavorInfo): LiveFlavor {
-  return { ...info, examples: bundledExamplesOf(info.languageId, libraryOf(info)) };
+  return { ...info, examples: bundledExamplesOf(info.languageId, addedLibraryOf(info)) };
 }
 
 // The served flavors keep the server's order; the client-only SysML flavor comes last.

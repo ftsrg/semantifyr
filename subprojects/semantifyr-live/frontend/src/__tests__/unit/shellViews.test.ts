@@ -330,8 +330,8 @@ describe('the read-only tabs', () => {
 
   it('names a library file under a scheme of its own, whichever address the language gives it', () => {
     const builtin = 'file:///workspace/.semantifyr/builtin/standard.semantifyr'
-    expect(isLibraryFileUri(builtin)).toBe(true)
-    expect(isLibraryFileUri('file:///workspace/snippet.semantifyr')).toBe(false)
+    expect(isLibraryFileUri(builtin, [builtin])).toBe(true)
+    expect(isLibraryFileUri('file:///workspace/snippet.semantifyr', [builtin])).toBe(false)
     expect(serverUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
     const worker = `${window.location.origin}/sysml-worker/library/Kernel%20Libraries/ScalarValues.kerml`
     expect(libraryUriOf(worker)).toBe('live-library:/sysml-library/Kernel%20Libraries/ScalarValues.kerml')

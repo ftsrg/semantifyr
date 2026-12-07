@@ -12,7 +12,7 @@ import { editorKeysOf } from '../__browser__/testBrowser'
 import { problemsLabel } from '../texts'
 import { COUNT_GROUPS, type CountFilter } from '../shells/shellState'
 import { CAN_LIGHT, LAMP_CASES, NEVER_LIT } from './fake/defaults'
-import { Held } from './gate'
+import { CaseGates } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
@@ -36,7 +36,7 @@ async function opened(ui: Ui, address = LEVEL_CROSSING): Promise<Page> {
 describe('the rows', () => {
   test('go from not run through running and queued to their verdicts, and the counts follow', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
-    const held = new Held()
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     expect(await rowStates(page)).toEqual(['not-run', 'not-run'])
@@ -139,7 +139,7 @@ describe('a single run', () => {
 describe('cancelling', () => {
   test('one case from its row cancels that case', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
-    const held = new Held()
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     await results(page).verifyAll.click()
@@ -189,7 +189,7 @@ describe('the case list', () => {
 describe('the selection after a run', () => {
   test('leaves a case the visitor selected during the run alone', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
-    const held = new Held()
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     await results(page).verifyAll.click()

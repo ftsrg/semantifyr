@@ -34,8 +34,7 @@ export interface DerivedDocument {
   message?: string | null
 }
 
-// the listings of the library documents a runtime requests
-export type LibraryListing =
+export type LibrarySource =
   | 'session'
   | 'standard'
 
@@ -60,7 +59,7 @@ export interface LanguageRuntime {
   readonly modelOxsts: ReadableStore<DerivedDocument | null>
   // every file of every library the session has
   readonly libraryDocuments: ReadableStore<readonly LibraryDocument[]>
-  readonly unlistedLibraries: ReadableStore<readonly LibraryListing[]>
+  readonly failedLibrarySources: ReadableStore<readonly LibrarySource[]>
   readonly api: SemantifyrLiveApi
   // reads a library file by its file URI
   readLibrary: (uri: string) => Promise<string | null>
@@ -68,6 +67,7 @@ export interface LanguageRuntime {
   metrics: () => LspMetrics | null
   addProgressListener: (listener: (params: unknown) => void) => () => void
   reconnect: () => void
+  reportFailed: (reason: string) => void
   disconnect: () => Promise<void>
   dispose: () => Promise<void>
 }

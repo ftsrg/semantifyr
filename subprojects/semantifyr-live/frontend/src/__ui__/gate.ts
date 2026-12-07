@@ -21,8 +21,7 @@ export function gate(): Gate {
   return { passed, open }
 }
 
-// the requests of the cases, each waiting for its case's gate or ending as the client cancels it
-export class Held {
+export class CaseGates {
   private readonly gates = new Map<string, Gate>()
   readonly started: string[] = []
 

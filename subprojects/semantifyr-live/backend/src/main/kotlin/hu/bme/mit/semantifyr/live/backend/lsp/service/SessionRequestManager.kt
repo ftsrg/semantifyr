@@ -12,8 +12,7 @@ import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.live.backend.lsp.session.currentSessionScopeElement
-import hu.bme.mit.semantifyr.live.backend.utils.coroutineScopeCancelIndicator
-import hu.bme.mit.semantifyr.logging.mdcContextWith
+import hu.bme.mit.semantifyr.live.backend.utils.CoroutineScopeCancelIndicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -22,6 +21,7 @@ import kotlinx.coroutines.future.asCompletableFuture
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.slf4j.MDCContext
 import org.eclipse.lsp4j.ExecuteCommandParams
 import org.eclipse.xtext.util.CancelIndicator
 import org.eclipse.xtext.xbase.lib.Functions
@@ -70,13 +70,13 @@ class SessionRequestManager @Inject constructor(
         cancellable: Functions.Function1<in CancelIndicator, out V>,
     ): CompletableFuture<V> {
         val previousWrite = pendingWrite?.job
-        val coroutineContext = mdcContextWith() + currentSessionScopeElement()
+        val coroutineContext = MDCContext() + currentSessionScopeElement()
         return sessionRunContext.coroutineScope.future(coroutineContext) {
             joinIgnoringCancellation(previousWrite)
             runInterruptible(dispatcher) {
                 lockProvider.acquireReadLock()
                 try {
-                    cancellable.apply(coroutineScopeCancelIndicator())
+                    cancellable.apply(CoroutineScopeCancelIndicator(this))
                 } finally {
                     lockProvider.releaseReadLock()
                 }
@@ -88,7 +88,7 @@ class SessionRequestManager @Inject constructor(
         nonCancellable: Functions.Function0<out U>,
         cancellable: Functions.Function2<in CancelIndicator, in U, out V>,
     ): CompletableFuture<V> {
-        throw UnsupportedOperationException("A write is a mutation followed by a validation a newer write supersedes")
+        throw UnsupportedOperationException("Use runWrite(mutation, validation)")
     }
 
     @Synchronized
@@ -99,7 +99,7 @@ class SessionRequestManager @Inject constructor(
         val previousWrite = pendingWrite
         previousWrite?.validation?.cancel()
         val validationJob = Job()
-        val coroutineContext = mdcContextWith() + currentSessionScopeElement()
+        val coroutineContext = MDCContext() + currentSessionScopeElement()
         val deferred = sessionRunContext.coroutineScope.async(coroutineContext) {
             joinIgnoringCancellation(previousWrite?.job)
             runInterruptible(workDispatchers.language) {

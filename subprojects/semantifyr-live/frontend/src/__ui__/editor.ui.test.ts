@@ -123,6 +123,9 @@ describe('going to a definition from inside a read-only document', () => {
     ui.backend.cases = LAMP_CASES
     ui.backend.compiled = { status: 'compiled', oxsts: COMPILED_TRACK, message: null }
     ui.backend.texts[STATECHARTS_URI] = STATECHARTS
+    ui.backend.answer('libraries', () => {
+      return { builtin: [BUILTIN_LIBRARY_URI], semantic: [STATECHARTS_URI] }
+    })
     ui.backend.answer('feature', (request, stated) => {
       if (request.method !== 'textDocument/definition') {
         return stated()

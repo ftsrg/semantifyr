@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.live.backend.data.VerificationState
 import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageClient
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
+import hu.bme.mit.semantifyr.live.backend.utils.withSessionIdMdc
 import hu.bme.mit.semantifyr.verifier.ReportKind
 import hu.bme.mit.semantifyr.verifier.VerificationMetrics
 import hu.bme.mit.semantifyr.verifier.VerifierMetrics
@@ -28,12 +29,14 @@ import hu.bme.mit.semantifyr.verifier.fakeVerificationReport
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withContext
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.slf4j.MDC
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -129,6 +132,23 @@ class SessionVerificationManagerTest {
         release.complete(Unit)
         assertThat(newer.await()).isEqualTo(result(kind))
         assertThat(runs.get()).isEqualTo(1)
+    }
+
+    @Test
+    suspend fun `the work logs under the session and verification ids`() {
+        var sessionId: String? = null
+        var verificationId: String? = null
+
+        withContext(withSessionIdMdc("session")) {
+            launch(VerificationKind.Verify, documentUri, 1) {
+                sessionId = MDC.get("sessionId")
+                verificationId = MDC.get("verificationId")
+                result(VerificationKind.Verify)
+            }
+        }.await()
+
+        assertThat(sessionId).isEqualTo("session")
+        assertThat(verificationId).isNotBlank()
     }
 
     @Test

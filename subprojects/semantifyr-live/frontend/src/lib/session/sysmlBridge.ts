@@ -15,6 +15,7 @@ import {
   type WitnessValidationResult,
 } from '@semantifyr/editor-common'
 
+import { ErrorCodes } from 'vscode-jsonrpc'
 import type { FlavorInfo } from '../api/types'
 import { SemantifyrLiveMethods, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../api/lspExtensions'
 import type { CancellationToken, LspClient } from '../verification/runs'
@@ -36,6 +37,7 @@ export const SYSML_FLAVOR_INFO: FlavorInfo = {
   description: 'OMG\'s Systems Modeling Language',
   languageId: 'sysml',
   library: 'sysml',
+  libraryName: null,
   fileName: 'snippet.sysml',
   verificationCommand: VERIFY_COMMAND,
   discoveryCommand: DISCOVER_COMMAND,
@@ -167,6 +169,12 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     return (await executeCommand(workerClient(), 'syside.semantifyr.sysml.oxsts', options.fileUri)) as SysmlMapping
   }
 
+  const ignoreClosedClient = (error: unknown): void => {
+    if (!(error instanceof Error && 'code' in error && error.code === ErrorCodes.ConnectionInactive)) {
+      throw error
+    }
+  }
+
   const syncOxsts = (client: LspClient, text: string): void => {
     if (openedOn !== client) {
       openedOn = client
@@ -174,7 +182,10 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
       version = 1
       void Promise.resolve(client.sendNotification('textDocument/didOpen', {
         textDocument: { uri: SYSML_OXSTS_URI, languageId: 'oxsts', version, text },
-      })).catch(() => {})
+      })).catch((error: unknown) => {
+        openedOn = null
+        ignoreClosedClient(error)
+      })
       return
     }
     if (text === sentText) {
@@ -185,7 +196,7 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     void Promise.resolve(client.sendNotification('textDocument/didChange', {
       textDocument: { uri: SYSML_OXSTS_URI, version },
       contentChanges: [{ text }],
-    })).catch(() => {})
+    })).catch(ignoreClosedClient)
   }
 
   const liftTrace = async (

@@ -7,13 +7,14 @@
 import type { FlavorInfo } from '../../lib/api/types';
 import type { LiveOptions } from '../../lib/workspace/live';
 
-function oxstsFlavor(id: string, displayName: string, library: string | null): FlavorInfo {
+function oxstsFlavor(id: string, displayName: string, library: string | null, libraryName: string | null): FlavorInfo {
   return {
     id,
     displayName,
     description: `${displayName} description`,
     languageId: 'oxsts',
     library,
+    libraryName,
     fileName: 'snippet.semantifyr',
     verificationCommand: 'oxsts.case.verify',
     discoveryCommand: 'oxsts.case.discover',
@@ -23,15 +24,16 @@ function oxstsFlavor(id: string, displayName: string, library: string | null): F
 }
 
 export const servedFlavors: FlavorInfo[] = [
-  oxstsFlavor('oxsts', 'Semantifyr', null),
-  oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'gamma'),
-  oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'sysml'),
+  oxstsFlavor('oxsts', 'Semantifyr', null, null),
+  oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'gamma', 'Gamma'),
+  oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'sysml', 'SysML v2'),
   {
     id: 'gamma',
     displayName: 'Gamma',
     description: 'Gamma description',
     languageId: 'gamma',
     library: 'gamma',
+    libraryName: null,
     fileName: 'snippet.gamma',
     verificationCommand: 'gamma.case.verify',
     discoveryCommand: 'gamma.case.discover',

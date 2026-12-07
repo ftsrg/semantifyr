@@ -89,10 +89,10 @@ export function AdminHeader({ store, settings }: AdminHeaderProps): React.JSX.El
               {paused ? <Icon name="play" size="small" /> : <AdminIcon name="pause" />}
             </button>
           )}
-        {!whoami?.grafana
+        {!whoami?.grafanaUrl
           ? null
           : (
-            <a className="button button-quiet" href={whoami.grafana} target="_blank" rel="noreferrer">
+            <a className="button button-quiet" href={whoami.grafanaUrl} target="_blank" rel="noreferrer">
               Grafana
               <Icon name="external" size="small" />
             </a>
@@ -108,10 +108,10 @@ export function AdminHeader({ store, settings }: AdminHeaderProps): React.JSX.El
                 {' '}
                 <strong>{whoami.user}</strong>
               </span>
-              {whoami.signOut === null
+              {whoami.signOutUrl === null
                 ? null
                 : (
-                  <a className="button button-quiet" href={whoami.signOut}>
+                  <a className="button button-quiet" href={whoami.signOutUrl}>
                     <AdminIcon name="sign-out" />
                     Sign out
                   </a>

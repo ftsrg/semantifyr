@@ -57,8 +57,8 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 rmSync(extensionsDirectory, { recursive: true, force: true });
 
 const LAUNCHER_TIME_MS = 60 * 1000;
-const PROCESS_TREE_TIME_MS = 30 * 1000;
-const KILLED_TREE_TIME_MS = 5 * 1000;
+const SURVIVOR_WAIT_MS = 30 * 1000;
+const KILL_WAIT_MS = 5 * 1000;
 const windows = process.platform === 'win32';
 
 function firstJavaOnPath() {
@@ -194,9 +194,9 @@ async function runVSCode(command: string, args: string[]): Promise<void> {
         });
     });
     const root = child.pid ?? 0;
-    const survivors = await awaitProcessTree(root, PROCESS_TREE_TIME_MS);
+    const survivors = await awaitProcessTree(root, SURVIVOR_WAIT_MS);
     if (survivors.length > 0) {
-        console.error(`still running ${String(PROCESS_TREE_TIME_MS / 1000)} s after VS Code exited, killed: ${survivors.map(({ pid, name }) => {
+        console.error(`still running ${String(SURVIVOR_WAIT_MS / 1000)} s after VS Code exited, killed: ${survivors.map(({ pid, name }) => {
             return `${pid} ${name}`;
         }).join(', ')}`);
         const pids = survivors.map(({ pid }) => {
@@ -209,7 +209,7 @@ async function runVSCode(command: string, args: string[]): Promise<void> {
         } else {
             spawnSync('kill', ['-KILL', ...pids]);
         }
-        await awaitProcessTree(root, KILLED_TREE_TIME_MS);
+        await awaitProcessTree(root, KILL_WAIT_MS);
     }
     running = undefined;
     if (outcome !== 0) {

@@ -36,8 +36,7 @@ interface OpenOptions {
   height?: number
   touch?: boolean
   colorScheme?: 'light' | 'dark'
-  // the page's timers run on a clock the test can move forward
-  clock?: boolean
+  fakeClock?: boolean
   before?: () => void
   held?: { url: string, until: Promise<void> }
 }
@@ -86,7 +85,7 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
       page.on('pageerror', (error) => {
         pageErrors.push(`${page.url()}: ${error.stack ?? error.message}`)
       })
-      if (options.clock) {
+      if (options.fakeClock) {
         await page.clock.install()
       }
       if (options.before) {
@@ -189,7 +188,6 @@ export function editor(page: Page) {
   }
 }
 
-// a list item's state is on the first element inside it that has one
 // Monaco keeps two empty alerts of its own for the screen reader
 export function alerts(page: Page): Locator {
   return page.getByRole('alert').and(page.locator(':not(.monaco-alert)'))

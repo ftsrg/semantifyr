@@ -9,7 +9,7 @@ import { describe, expect } from 'vitest'
 
 import { editorKeysOf } from '../__browser__/testBrowser'
 import { CAN_LIGHT, failing, LAMP, LAMP_CASES, NEVER_LIT, reportFor, statedCase, validWitness } from './fake/defaults'
-import { gate, Held } from './gate'
+import { gate, CaseGates } from './gate'
 import { casesListed, editor, results, sharedLink, statesOf, test, toolbar } from './harness'
 import { expectFits, THEMES, type Bounds } from './layout'
 
@@ -33,19 +33,19 @@ const SURFACES = [
 ]
 
 const DESKTOP: Bounds = {
-  surfaces: SURFACES,
-  inView: [
+  opaqueSurfaces: SURFACES,
+  insideViewport: [
     '.toolbar .button, .toolbar .segmented-option',
     '.results-header .button-primary, .results-header .button-cancel',
   ],
-  whole: WHOLE,
+  uncut: WHOLE,
 }
 
 const WAITING: Bounds = {
-  inView: [
+  insideViewport: [
     '.results-header .button-primary',
   ],
-  whole: WHOLE,
+  uncut: WHOLE,
 }
 
 async function shown(page: Page, target: string | Locator, count = 1): Promise<void> {
@@ -65,8 +65,8 @@ for (const theme of THEMES) {
       ui.backend.cases = LAMP_CASES
       const discovery = gate()
       const diagnostics = gate()
-      const queue = new Held()
-      const verification = new Held()
+      const queue = new CaseGates()
+      const verification = new CaseGates()
       ui.backend.answer('discover', async (_request, stated) => {
         await discovery.passed
         return stated()
@@ -109,7 +109,7 @@ for (const theme of THEMES) {
       }).toEqual(['failed', 'passed'])
       await shown(page, results(page).trace.getByRole('group', { name: 'Views of the trace' }))
       await expectFits(page, theme, DESKTOP)
-      ui.backend.answer('verify', new Held().verify)
+      ui.backend.answer('verify', new CaseGates().verify)
       await results(page).verifyAll.click()
       await shown(page, results(page).rows.getByRole('button', { name: /^Cancel / }), 2)
       await expectFits(page, theme, DESKTOP)
@@ -167,7 +167,7 @@ for (const theme of THEMES) {
 
     test('lays out a connection lost in a run, its cases cancelled while it reconnects', async ({ ui }) => {
       ui.backend.cases = LAMP_CASES
-      const verification = new Held()
+      const verification = new CaseGates()
       ui.backend.answer('verify', verification.verify)
       const page = await ui.open(LEVEL_CROSSING, { colorScheme: theme })
       await casesListed(page)
@@ -191,7 +191,7 @@ for (const theme of THEMES) {
       ui.backend.answer('diagnostics', () => {
         return new Promise(() => {})
       })
-      const starting = await ui.open(LEVEL_CROSSING, { clock: true, colorScheme: theme })
+      const starting = await ui.open(LEVEL_CROSSING, { fakeClock: true, colorScheme: theme })
       await casesListed(starting)
 
       await starting.clock.fastForward('01:01')
@@ -201,7 +201,7 @@ for (const theme of THEMES) {
       ui.backend.answer('discover', () => {
         return new Promise(() => {})
       })
-      const finding = await ui.open(LEVEL_CROSSING, { clock: true, colorScheme: theme })
+      const finding = await ui.open(LEVEL_CROSSING, { fakeClock: true, colorScheme: theme })
       await shown(finding, results(finding).initialization.locator('[aria-current="step"]'), 2)
 
       await finding.clock.fastForward('00:31')
@@ -284,11 +284,11 @@ for (const theme of THEMES) {
         await open()
         await shown(page, popup)
         await expectFits(page, theme, {
-          surfaces: SURFACES,
-          inView: [
+          opaqueSurfaces: SURFACES,
+          insideViewport: [
             popup,
           ],
-          whole: WHOLE,
+          uncut: WHOLE,
         })
         await page.keyboard.press('Escape')
         await shown(page, popup, 0)
@@ -309,11 +309,11 @@ for (const theme of THEMES) {
         })
       }), 'a bar beside the highlighted entry alone').toEqual(expect.arrayContaining(['true true', 'false false']))
       await expectFits(page, theme, {
-        surfaces: SURFACES,
-        inView: [
+        opaqueSurfaces: SURFACES,
+        insideViewport: [
           '[role=menu]',
         ],
-        whole: WHOLE,
+        uncut: WHOLE,
       })
       await page.keyboard.press('Escape')
       await opened(async () => {
@@ -342,7 +342,7 @@ for (const theme of THEMES) {
         statedCase(neverLit!.id, neverLit!.line, reportFor(neverLit!.id, { verdict: 'Inconclusive', backendId: 'theta', seconds: 2.9 }), validWitness(neverLit!.id)),
         canLight!,
       ]
-      const validation = new Held()
+      const validation = new CaseGates()
       ui.backend.answer('validate', async (request, stated) => {
         await validation.wait(request)
         return stated()
@@ -373,11 +373,11 @@ for (const theme of THEMES) {
       await shown(page, '.rail')
       await shown(page, '.results', 0)
       await expectFits(page, theme, {
-        surfaces: SURFACES,
-        inView: [
+        opaqueSurfaces: SURFACES,
+        insideViewport: [
           '.rail .rail-verify',
         ],
-        whole: WHOLE,
+        uncut: WHOLE,
       })
     })
 
@@ -398,11 +398,11 @@ for (const theme of THEMES) {
       })
       await shown(page, page.getByText('Drop to open the file'))
       await expectFits(page, theme, {
-        surfaces: SURFACES,
-        inView: [
+        opaqueSurfaces: SURFACES,
+        insideViewport: [
           '.drop-target',
         ],
-        whole: WHOLE,
+        uncut: WHOLE,
       })
     })
 
@@ -417,7 +417,7 @@ for (const theme of THEMES) {
       const link = await sharedLink(sharer)
       const address = `${link.pathname}${link.search}${link.hash}`
       await sharer.close()
-      const verification = new Held()
+      const verification = new CaseGates()
       ui.backend.answer('verify', verification.verify)
 
       const waiting = await ui.open(address, { colorScheme: theme })
@@ -450,13 +450,13 @@ for (const theme of THEMES) {
       test(`lays out the widest toolbar, the results and a long file name in ${orientation}`, async ({ ui }) => {
         ui.backend.cases = LAMP_CASES
         const tablet: Bounds = {
-          surfaces: SURFACES,
-          inView: [
+          opaqueSurfaces: SURFACES,
+          insideViewport: [
             '.toolbar .button, .toolbar .segmented-option',
             '.results-header .button',
             '.statusbar',
           ],
-          whole: WHOLE,
+          uncut: WHOLE,
         }
         const page = await ui.open('/language/extending-the-library', { width, height, colorScheme: theme })
         await casesListed(page)

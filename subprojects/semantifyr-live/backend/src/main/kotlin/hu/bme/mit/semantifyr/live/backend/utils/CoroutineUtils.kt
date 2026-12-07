@@ -17,7 +17,3 @@ class CoroutineScopeCancelIndicator(
         return !coroutineScope.isActive
     }
 }
-
-fun CoroutineScope.coroutineScopeCancelIndicator(): CoroutineScopeCancelIndicator {
-    return CoroutineScopeCancelIndicator(this)
-}

@@ -565,6 +565,7 @@ export function bindTabbedEditor(options: TabbedEditorOptions): TabbedEditor {
     })
     .catch((error: unknown) => {
       console.warn('semantifyr-live: the editor failed to start', error)
+      live.workspace.get().runtime?.reportFailed('Editor failed to start')
     })
 
   return {

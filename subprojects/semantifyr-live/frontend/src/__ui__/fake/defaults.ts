@@ -22,13 +22,14 @@ export const INFO: InfoResponse = {
   maxSessions: 256,
 }
 
-function oxstsFlavor(id: string, displayName: string, description: string, library: string | null): FlavorInfo {
+function oxstsFlavor(id: string, displayName: string, description: string, library: string | null, libraryName: string | null): FlavorInfo {
   return {
     id,
     displayName,
     description,
     languageId: 'oxsts',
     library,
+    libraryName,
     fileName: 'snippet.semantifyr',
     verificationCommand: 'oxsts.case.verify',
     discoveryCommand: 'oxsts.case.discover',
@@ -40,15 +41,16 @@ function oxstsFlavor(id: string, displayName: string, description: string, libra
 
 export const FLAVORS: FlavorsResponse = {
   flavors: [
-    oxstsFlavor('oxsts', 'Semantifyr', 'Semantifyr\'s language for semantics', null),
-    oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'Gamma\'s semantics', 'gamma'),
-    oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'SysML v2\'s semantics', 'sysml'),
+    oxstsFlavor('oxsts', 'Semantifyr', 'Semantifyr\'s language for semantics', null, null),
+    oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'Gamma\'s semantics', 'gamma', 'Gamma'),
+    oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'SysML v2\'s semantics', 'sysml', 'SysML v2'),
     {
       id: 'gamma',
       displayName: 'Gamma',
       description: 'The Gamma Statechart Composition Framework',
       languageId: 'gamma',
       library: 'gamma',
+      libraryName: null,
       fileName: 'snippet.gamma',
       verificationCommand: 'gamma.case.verify',
       discoveryCommand: 'gamma.case.discover',

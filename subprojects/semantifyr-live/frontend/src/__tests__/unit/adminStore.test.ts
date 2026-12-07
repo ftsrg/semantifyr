@@ -46,7 +46,7 @@ function fakeApi(overrides: Partial<LiveServerApi> = {}): LiveServerApi {
       return Promise.resolve(INFO)
     }),
     fetchAdminWhoami: vi.fn(() => {
-      return Promise.resolve({ user: 'octocat', grafana: null, signIn: null, signOut: null })
+      return Promise.resolve({ user: 'octocat', grafanaUrl: null, signInUrl: null, signOutUrl: null })
     }),
     fetchAdminConfig: vi.fn(() => {
       return Promise.resolve(CONFIG)

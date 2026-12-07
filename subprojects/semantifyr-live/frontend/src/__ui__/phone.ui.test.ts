@@ -8,7 +8,7 @@ import type { Locator, Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
 import { CAN_LIGHT, LAMP_CASES, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
-import { gate, Held } from './gate'
+import { gate, CaseGates } from './gate'
 import { casesListed, editor, results, servedExample, statesOf, test, titleOf } from './harness'
 import { misfits, THEMES, type Theme } from './layout'
 
@@ -175,18 +175,17 @@ describe('touch input', () => {
   })
 })
 
-// the phone fills the viewport with one pane, its bar inside it, and the views of a trace and the lines of each editor fit its width
-async function phoneMisfits(page: Page, theme: Theme, inView: readonly string[] = []): Promise<string[]> {
+async function phoneMisfits(page: Page, theme: Theme, insideViewport: readonly string[] = []): Promise<string[]> {
   const found = await misfits(page, theme, {
-    surfaces: [
+    opaqueSurfaces: [
       'body',
       '.monaco-editor',
     ],
-    inView: [
+    insideViewport: [
       '.phone-bottom',
-      ...inView,
+      ...insideViewport,
     ],
-    whole: [
+    uncut: [
       '.phone-bar',
       '.pane-header .counts',
       '.phone-case',
@@ -232,8 +231,8 @@ describe('the phone\'s layout', () => {
       ui.backend.cases = LAMP_CASES
       const discovery = gate()
       const diagnostics = gate()
-      const queue = new Held()
-      const verification = new Held()
+      const queue = new CaseGates()
+      const verification = new CaseGates()
       ui.backend.answer('discover', async (_request, stated) => {
         await discovery.passed
         return stated()

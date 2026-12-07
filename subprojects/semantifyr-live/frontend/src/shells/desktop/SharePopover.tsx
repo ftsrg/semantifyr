@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { liveEditorUrl } from '@semantifyr/editor-common'
 
-import { libraryOf } from '../../lib/language/presentation'
+import { addedLibraryOf } from '../../lib/language/presentation'
 import type { Live } from '../../lib/workspace/live'
 import { useLive } from '../../lib/workspace/liveContext'
 import { sharedResultsOf } from '../../lib/workspace/sharedResults'
@@ -32,7 +32,7 @@ export async function shareLink(live: Live, withResults = false): Promise<string
   return liveEditorUrl(`${window.location.origin}/`, {
     language: flavor.languageId,
     example: untouched ? document.example.id : undefined,
-    library: libraryOf(flavor) ?? undefined,
+    library: addedLibraryOf(flavor) ?? undefined,
     model: untouched ? undefined : content,
     case: results?.selectedCase ?? undefined,
     verdicts: results === null ? undefined : [...results.verdicts],

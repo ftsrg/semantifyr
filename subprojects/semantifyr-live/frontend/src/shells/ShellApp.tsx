@@ -8,7 +8,7 @@ import type React from 'react'
 import { useEffect, useState } from 'react'
 import { liveEditorUrl, parseLiveEditorUrl } from '@semantifyr/editor-common'
 
-import { libraryOf } from '../lib/language/presentation'
+import { addedLibraryOf } from '../lib/language/presentation'
 import { createModelDocuments } from '../lib/session/monaco'
 import { SYSML_FLAVOR_ID } from '../lib/session/sysmlBridge'
 import { createSettingsStore, createSystemColorModeStore, resolveColorMode, type Settings } from '../lib/stores/settings'
@@ -42,7 +42,7 @@ function useAddress(live: Live): void {
       void liveEditorUrl(window.location.href, {
         language: flavor.languageId,
         example: document.shared ? undefined : document.example.id,
-        library: libraryOf(flavor) ?? undefined,
+        library: addedLibraryOf(flavor) ?? undefined,
         view: address.view ?? undefined,
         frame: address.frame ?? undefined,
       }).then((url) => {

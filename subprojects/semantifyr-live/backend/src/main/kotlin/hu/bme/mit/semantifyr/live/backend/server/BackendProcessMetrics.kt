@@ -16,11 +16,24 @@ import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.jvm.optionals.getOrDefault
 
-private const val OTHER = "other"
+internal const val OTHER = "other"
 
 private val backends = Backends.all.map {
     it.id
 } + OTHER
+
+internal fun backendOf(commandLine: String, command: String, arguments: List<String>): String {
+    // Theta's launcher execs a JVM, whose command line names the launcher
+    if (Backends.Theta.binary in commandLine) {
+        return Backends.Theta.id
+    }
+    val names = (listOf(command) + arguments.take(1)).map {
+        Path.of(it).name
+    }
+    return Backends.all.firstOrNull {
+        it.binary in names
+    }?.id ?: OTHER
+}
 
 class BackendProcessMetrics : MeterBinder {
 
@@ -47,18 +60,11 @@ class BackendProcessMetrics : MeterBinder {
 
     private fun backendOf(process: ProcessHandle): String {
         val info = process.info()
-        // Theta's launcher execs a JVM, whose command line names the launcher
-        if (Backends.Theta.binary in info.commandLine().getOrDefault("")) {
-            return Backends.Theta.id
-        }
-        val command = info.command().getOrDefault("")
-        val arguments = info.arguments().getOrDefault(emptyArray())
-        val names = (listOf(command) + arguments.take(1)).map {
-            Path.of(it).name
-        }
-        return Backends.all.firstOrNull {
-            it.binary in names
-        }?.id ?: OTHER
+        return backendOf(
+            info.commandLine().getOrDefault(""),
+            info.command().getOrDefault(""),
+            info.arguments().getOrDefault(emptyArray()).toList(),
+        )
     }
 
     private fun residentBytes(process: ProcessHandle): Long {

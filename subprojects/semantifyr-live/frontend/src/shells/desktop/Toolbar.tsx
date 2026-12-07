@@ -10,7 +10,7 @@ import { liveEditorUrl, parseLiveEditorUrl } from '@semantifyr/editor-common'
 import { LanguageMark } from '@semantifyr/editor-common/marks'
 
 import { defaultExampleOf, listedExamples, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER, libraryNameOf, libraryOf, presentationOf } from '../../lib/language/presentation'
+import { LANGUAGE_ORDER, libraryNameOf, addedLibraryOf, presentationOf } from '../../lib/language/presentation'
 import type { LanguageUnit } from '../../lib/language/types'
 import { changeSettings } from '../../lib/stores/settings'
 import { useStore } from '../../lib/stores/useStore'
@@ -137,7 +137,7 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
             <Menu.Group>
               <Menu.GroupLabel className="menu-heading">{LIBRARY.heading}</Menu.GroupLabel>
               {flavors.map((candidate) => {
-                const detail = libraryOf(candidate) === null ? null : candidate.description
+                const detail = addedLibraryOf(candidate) === null ? null : candidate.description
                 const current = candidate.id === flavor.id
                 return (
                   <Menu.Item

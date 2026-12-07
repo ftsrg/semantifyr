@@ -21,7 +21,6 @@ import hu.bme.mit.semantifyr.live.backend.lsp.transport.WebSocketLspConnector
 import hu.bme.mit.semantifyr.live.backend.utils.withSessionIdMdc
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
 import io.ktor.server.websocket.WebSocketServerSession
 import io.ktor.websocket.CloseReason
@@ -37,6 +36,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -137,7 +137,7 @@ class SessionManager @Inject constructor(
                     loadLibraryFiles(sessionContext, sessionDocumentManager)
 
                     val connector = WebSocketLspConnector(sessionContext.webSocketSession, sessionLanguageServer, registry)
-                    val launchContext = mdcContextWith() + currentSessionScopeElement()
+                    val launchContext = MDCContext() + currentSessionScopeElement()
                     try {
                         sessionRunContext.coroutineScope.async(launchContext) {
                             logger.info { "Session ${sessionContext.sessionId} started flavor=${flavor.id}" }
@@ -248,11 +248,9 @@ class SessionManager @Inject constructor(
     }
 
     private fun cleanupSessionDirectory(sessionContext: SessionContext) {
-        val dir = sessionContext.workingDirectoryPath
-        try {
-            dir.toFile().deleteRecursively()
-        } catch (e: Throwable) {
-            logger.warn(e) { "Failed to clean up session directory $dir" }
+        val directory = sessionContext.workingDirectoryPath
+        if (!directory.toFile().deleteRecursively()) {
+            logger.warn { "Failed to clean up session directory $directory" }
         }
     }
 

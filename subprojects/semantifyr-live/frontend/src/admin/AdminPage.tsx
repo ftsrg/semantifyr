@@ -34,7 +34,7 @@ function refusal(error: AdminError): { title: string, detail: string } {
 function Refused({ error, store }: { error: AdminError, store: AdminStore }): React.JSX.Element {
   const { title, detail } = refusal(error)
   const signIn = useStore(store.state, (state) => {
-    return state.whoami?.signIn ?? null
+    return state.whoami?.signInUrl ?? null
   })
   return (
     <div className="admin-refused" role="alert">

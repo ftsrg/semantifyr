@@ -7,13 +7,12 @@
 import { decodeCompressedBase64Url, decodeLiveVerdicts, languageOfAddressName, parseLiveEditorUrl, type LiveEditorAddress } from '@semantifyr/editor-common'
 
 import { bundledExamplesOf, defaultExampleOf, findExample, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER, libraryOf } from '../language/presentation'
+import { LANGUAGE_ORDER, addedLibraryOf } from '../language/presentation'
 import type { LanguageRegistry } from '../language/registry'
 import type { DocumentFile } from './files'
 import type { AddressProblem } from './live'
 import { verdictsOf, type SharedResults } from './sharedResults'
 
-// what an address names, from what the page knows before the server answers
 export interface AddressedModel {
   languageId: string
   library: string | null
@@ -78,7 +77,7 @@ export function fixedFrame(address: LiveEditorAddress): boolean {
 
 function flavorOfLanguage(registry: LanguageRegistry, language: string, library: string | null): LiveFlavor | undefined {
   return registry.flavors.find((flavor) => {
-    return flavor.languageId === language && libraryOf(flavor) === library
+    return flavor.languageId === language && addedLibraryOf(flavor) === library
   })
 }
 

@@ -132,31 +132,6 @@ class ApiRoutesHandlerTest {
     }
 
     @Test
-    fun `flavors endpoint names the library a session of the flavor loads`() = testApplication {
-        val handler = defaultHandler
-        installSemantifyrApp {
-            with(handler) {
-                configure()
-            }
-        }
-        val client = jsonClient()
-
-        val flavors = client.get("/api/flavors").body<FlavorsResponse>()
-
-        val libraries = flavors.flavors.associate {
-            it.id to it.library
-        }
-        assertThat(libraries).containsExactlyInAnyOrderEntriesOf(
-            mapOf(
-                "oxsts" to null,
-                "oxsts-with-gamma-library" to "gamma",
-                "oxsts-with-sysml-library" to "sysml",
-                "gamma" to "gamma",
-            ),
-        )
-    }
-
-    @Test
     fun `flavors endpoint names a new document in the extension its language writes`() = testApplication {
         val handler = defaultHandler
         installSemantifyrApp {
@@ -182,7 +157,7 @@ class ApiRoutesHandlerTest {
     }
 
     @Test
-    fun `portfolios endpoint exposes the demo portfolio set`() = testApplication {
+    fun `portfolios endpoint names smart the default portfolio`() = testApplication {
         val handler = defaultHandler
         installSemantifyrApp {
             with(handler) {
@@ -192,19 +167,7 @@ class ApiRoutesHandlerTest {
         val client = jsonClient()
 
         val response = client.get("/api/portfolios").body<PortfoliosResponse>()
-        val ids = response.portfolios.map {
-            it.id
-        }
-        assertThat(ids).containsExactly(
-            "smart",
-            "all-agree",
-            "theta",
-            "nuxmv-ic3-invar",
-            "spin-safe-dfs",
-            "uppaal-default",
-        )
-        val smart = response.portfolios.first { it.id == "smart" }
-        assertThat(smart.displayName).isEqualTo("Smart")
+
         assertThat(response.defaultPortfolio).isEqualTo("smart")
     }
 

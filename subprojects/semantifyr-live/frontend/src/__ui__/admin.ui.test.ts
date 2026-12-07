@@ -51,7 +51,7 @@ function serveAdmin(ui: Ui, refused?: () => boolean): void {
     return refused?.() === true ? { status: 403 } : { status: 200, body }
   }
   ui.backend.rest('GET /api/admin/whoami', () => {
-    const whoami: AdminWhoamiResponse = { user: refused?.() === true ? null : 'admin', grafana: null, signIn: SIGN_IN, signOut: null }
+    const whoami: AdminWhoamiResponse = { user: refused?.() === true ? null : 'admin', grafanaUrl: null, signInUrl: SIGN_IN, signOutUrl: null }
     return { status: 200, body: whoami }
   })
   ui.backend.rest('GET /api/admin/config', () => {
@@ -145,12 +145,12 @@ describe('the admin page', () => {
 })
 
 const ADMIN: Bounds = {
-  inView: [
+  insideViewport: [
     '.admin-header-group',
     '.admin-figure',
     '.admin-panel-header',
   ],
-  whole: [
+  uncut: [
     '.admin-header-group',
     '.admin-figure',
     '.admin-panel-header',

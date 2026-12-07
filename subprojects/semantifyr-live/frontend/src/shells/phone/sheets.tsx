@@ -10,14 +10,14 @@ import { Dialog } from '@base-ui/react/dialog'
 import { LanguageMark } from '@semantifyr/editor-common/marks'
 
 import { listedExamples, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER, libraryNameOf, libraryOf, presentationOf } from '../../lib/language/presentation'
+import { LANGUAGE_ORDER, libraryNameOf, addedLibraryOf, presentationOf } from '../../lib/language/presentation'
 import type { LanguageUnit } from '../../lib/language/types'
 import { changeSettings } from '../../lib/stores/settings'
 import { useStore } from '../../lib/stores/useStore'
 import type { ColorModePreference, ResolvedColorMode } from '../../lib/util/colorMode'
 import type { Live } from '../../lib/workspace/live'
 import { useCurrentVerification, useLive } from '../../lib/workspace/liveContext'
-import { portfolioChoices, portfolioName, type PortfolioChoice } from '../../lib/workspace/portfolioChoices'
+import { portfolioChoices, portfolioNameOf, type PortfolioChoice } from '../../lib/workspace/portfolioChoices'
 import { sharedResultsOf } from '../../lib/workspace/sharedResults'
 import { BLANK_MODEL, DOCUMENTATION, LIBRARY, NO_PROBLEMS, ONE_BACKEND, PROBLEMS, THEMES, VALIDATION } from '../../texts'
 import { Icon, type IconName } from '../../ui/icons'
@@ -87,7 +87,7 @@ function Chooser({ onClose }: { onClose: () => void }): React.JSX.Element | null
     return null
   }
   const unit = registry.unitOf(chosen.id)
-  const libraryDetail = libraryOf(chosen) === null ? null : chosen.description
+  const libraryDetail = addedLibraryOf(chosen) === null ? null : chosen.description
   const presentation = presentationOf(chosen.languageId)
   const examples = listedExamples(chosen)
   const blank = chosen.examples.find((example) => {
@@ -295,7 +295,7 @@ export function MenuSheet({ open, onClose, onPortfolios, colorMode }: SheetProps
       <MenuEntry
         icon="sliders"
         label="Verification"
-        detail={portfolioName(portfolios, live.verificationPortfolioId())}
+        detail={portfolioNameOf(portfolios, live.verificationPortfolioId())}
         onClick={() => {
           onPortfolios('verification')
         }}
@@ -303,7 +303,7 @@ export function MenuSheet({ open, onClose, onPortfolios, colorMode }: SheetProps
       <MenuEntry
         icon="shield-check"
         label="Validation"
-        detail={portfolioName(portfolios, live.validationPortfolioId())}
+        detail={portfolioNameOf(portfolios, live.validationPortfolioId())}
         onClick={() => {
           onPortfolios('validation')
         }}

@@ -243,7 +243,7 @@
         },
         "semantifyr.theta.dockerImage": {
           "type": "string",
-          "markdownDescription": "Docker image reference (repository:tag or @digest) for the Theta image. Only used when `semantifyr.theta.executor` is `docker`. Empty uses the image of the Theta version Semantifyr is built with."
+          "markdownDescription": "Docker image reference (repository:tag or @digest) for the Theta image. Only used when `semantifyr.theta.executor` is `docker`. When empty, the image of the Theta version Semantifyr is built with."
         },
         "semantifyr.artifacts.location": {
           "type": "string",

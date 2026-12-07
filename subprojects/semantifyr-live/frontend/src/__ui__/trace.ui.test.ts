@@ -335,7 +335,6 @@ const ELAPSED = [
   0,
 ] as const
 
-// a switch that lights its lamp, which then breaks, every call recorded and every step timed
 const RECORDED: ReportTrace = {
   variables: [],
   initial: { state: 0, calls: [] },
@@ -362,11 +361,11 @@ const SURFACES = [
 ]
 
 const TRACE_AREA: Bounds = {
-  surfaces: SURFACES,
-  inView: [
+  opaqueSurfaces: SURFACES,
+  insideViewport: [
     '.case-trace',
   ],
-  whole: [
+  uncut: [
     '.step-item',
     '.step-start-line',
     '.step-variable',
@@ -467,8 +466,8 @@ for (const theme of THEMES) {
         return found
       })).toEqual([])
       await expectFits(page, theme, {
-        surfaces: SURFACES,
-        inView: [
+        opaqueSurfaces: SURFACES,
+        insideViewport: [
           '.documents-menu',
         ],
       })

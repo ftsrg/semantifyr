@@ -124,9 +124,9 @@ class AdminHandlerTest {
         assertThat(response.body<AdminWhoamiResponse>()).isEqualTo(
             AdminWhoamiResponse(
                 user = null,
-                grafana = "https://grafana.example/",
-                signIn = "https://auth.example/sign-in",
-                signOut = "https://auth.example/sign-out",
+                grafanaUrl = "https://grafana.example/",
+                signInUrl = "https://auth.example/sign-in",
+                signOutUrl = "https://auth.example/sign-out",
             ),
         )
     }

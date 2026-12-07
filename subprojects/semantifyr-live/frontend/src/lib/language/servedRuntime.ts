@@ -10,6 +10,8 @@ import type { LiveFlavor } from '../../examples'
 import { SemantifyrLiveApi } from '../api/lspExtensions'
 import { connectLanguageClient, initializeMonaco, onDiagnosticsOf, type ReadOnlyAddresses } from '../session/monaco'
 import { wrapClientWithMetrics, type MetricsTracker } from '../session/lspMetrics'
+import { serverUriOfLibrary } from '../session/readOnlyDocuments'
+import { startedClientOf } from '../session/startedClient'
 import { createReconnectController, SessionStartTimeout, type SocketClose } from '../session/reconnectController'
 import {
   connectionConnected,
@@ -30,7 +32,7 @@ import { constantStore, createStore, type ReadableStore } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
 import { libraryDocumentsOf } from './libraries'
-import type { DerivedDocument, LanguageRuntime, LibraryDocument, LibraryListing } from './types'
+import type { DerivedDocument, LanguageRuntime, LibraryDocument, LibrarySource } from './types'
 
 const RECONNECT_BACKOFF_MS = [
   1000,
@@ -73,13 +75,6 @@ interface ServedRuntimeOptions {
 export interface ServedRuntime extends LanguageRuntime {
   servedClient: () => LspClient | undefined
   scheduleReconnect: () => void
-}
-
-interface RawLanguageClient {
-  onNotification: (
-    method: string,
-    listener: (params: unknown) => void,
-  ) => { dispose: () => void } | undefined
 }
 
 function notifyListeners<T extends (...parameters: never[]) => void>(
@@ -174,24 +169,14 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       }
     }
     attachedNotificationDisposables = []
-    const raw = client.getLanguageClient() as unknown as RawLanguageClient | undefined
-    if (!raw) {
-      return
-    }
+    const started = startedClientOf(client)
     for (const [method, listeners] of notificationHandlers) {
-      try {
-        const disposable = raw.onNotification(method, (params) => {
-          const translated = options.translateNotification ? options.translateNotification(method, params) : params
-          notifyListeners(listeners, (listener) => {
-            listener(translated)
-          }, `notification-${method}`)
-        })
-        if (disposable) {
-          attachedNotificationDisposables.push(disposable)
-        }
-      } catch (error) {
-        console.warn(`semantifyr-live: failed to attach notification listener for ${method}`, error)
-      }
+      attachedNotificationDisposables.push(started.onNotification(method, (params: unknown) => {
+        const translated = options.translateNotification ? options.translateNotification(method, params) : params
+        notifyListeners(listeners, (listener) => {
+          listener(translated)
+        }, `notification-${method}`)
+      }))
     }
   }
 
@@ -276,7 +261,14 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       },
       options.sessionKind,
       options.flavor.languageId,
-      options.readOnlyAddresses,
+      {
+        ...options.readOnlyAddresses,
+        libraryFiles: () => {
+          return libraryDocuments.get().map((library) => {
+            return serverUriOfLibrary(library.uri)
+          })
+        },
+      },
     )
     let timeOut = (): void => {}
     const startTimedOut = new Promise<never>((_resolve, reject) => {
@@ -431,7 +423,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
   const api = new SemantifyrLiveApi(client, addNotificationListener)
 
   const libraryDocuments = createStore<readonly LibraryDocument[]>([])
-  const unlistedLibraries = createStore<readonly LibraryListing[]>([])
+  const failedLibrarySources = createStore<readonly LibrarySource[]>([])
   const listLibraryDocuments = async (): Promise<void> => {
     const [listed, standard] = await Promise.allSettled([
       api.libraryDocuments(),
@@ -441,7 +433,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       ['session', listed],
       ['standard', standard],
     ] as const
-    unlistedLibraries.set(failures.filter(([listing, result]) => {
+    failedLibrarySources.set(failures.filter(([listing, result]) => {
       if (result.status === 'rejected') {
         console.warn(`semantifyr-live: listing the ${listing} library documents failed`, result.reason)
       }
@@ -464,7 +456,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     derivedDocuments: options.derivedDocuments ?? NO_DERIVED_DOCUMENTS,
     modelOxsts: options.modelOxsts ?? NO_MODEL_OXSTS,
     libraryDocuments,
-    unlistedLibraries,
+    failedLibrarySources,
     api,
     readLibrary: (uri) => {
       return options.readOtherLibrary?.(uri) ?? api.readDocument(uri)
@@ -486,6 +478,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       }
     },
     reconnect,
+    reportFailed,
     disconnect,
     dispose,
   }

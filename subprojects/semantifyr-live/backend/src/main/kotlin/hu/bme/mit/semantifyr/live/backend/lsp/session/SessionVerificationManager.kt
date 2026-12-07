@@ -24,7 +24,6 @@ import hu.bme.mit.semantifyr.live.backend.utils.withVerificationIdMdc
 import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.verifier.VerifierMetrics
 import io.micrometer.core.instrument.Counter
@@ -38,6 +37,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.job
+import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.eclipse.lsp4j.Location
@@ -124,7 +124,7 @@ class SessionVerificationManager @Inject constructor(
         }
         val verificationId = entry.verificationId
         notifyActiveChanged()
-        val launchContext = mdcContextWith() + currentSessionScopeElement()
+        val launchContext = MDCContext() + currentSessionScopeElement()
 
         val future = sessionRunContext.coroutineScope.future(launchContext) {
             val mdcContext = withVerificationIdMdc(verificationId)

@@ -47,7 +47,7 @@ describe('liveFlavors', () => {
 
   it('gives a served flavor without bundled examples a blank one', () => {
     const flavors = liveFlavors([
-      { ...servedFlavors[0]!, id: 'oxsts-with-another-library', library: 'another' },
+      { ...servedFlavors[0]!, id: 'oxsts-with-another-library', library: 'another', libraryName: 'Another' },
     ]);
 
     expect(flavors[0].examples.map((example) => {

@@ -46,7 +46,6 @@ interface RoutedClient {
   portfolios: (string | undefined)[]
 }
 
-// answers discovery with `cases` and a verify with the result the test registered for the case's line
 function routedClient(cases: VerificationCaseSpecification[]): RoutedClient {
   const routed: RoutedClient = {
     cases,

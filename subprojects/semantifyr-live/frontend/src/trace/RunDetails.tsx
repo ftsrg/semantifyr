@@ -12,7 +12,7 @@ import { useStore } from '../lib/stores/useStore'
 import type { VerificationCaseState } from '../lib/verification/state'
 import { waitedPhrase } from '../lib/workspace/caseRows'
 import { useLive } from '../lib/workspace/liveContext'
-import { portfolioName } from '../lib/workspace/portfolioChoices'
+import { portfolioNameOf } from '../lib/workspace/portfolioChoices'
 
 // a backend is named by the part of its id before the configuration
 function backendNameOf(portfolios: readonly PortfolioInfo[], backendId: string | null | undefined): string | null {
@@ -33,7 +33,7 @@ function runLine(portfolios: readonly PortfolioInfo[], report: VerificationRepor
   return [
     result === undefined ? null : formatSeconds(isoDurationToMs(result.metrics.totalDuration)),
     waitedPhrase(waited),
-    portfolioId === undefined ? null : portfolioName(portfolios, portfolioId),
+    portfolioId === undefined ? null : portfolioNameOf(portfolios, portfolioId),
     backend === null ? null : `decided by ${backend}`,
     result === undefined ? null : soundnessLabel(result.soundness),
   ]
@@ -49,7 +49,7 @@ function validationRunLine(portfolios: readonly PortfolioInfo[], caseState: Veri
 
 function validationLine(portfolios: readonly PortfolioInfo[], caseState: VerificationCaseState, chosen: string | undefined): string {
   if (caseState.validating === true) {
-    return `${caseState.validationServerState === 'Running' ? 'validating' : 'queued'}, ${portfolioName(portfolios, chosen)}`
+    return `${caseState.validationServerState === 'Running' ? 'validating' : 'queued'}, ${portfolioNameOf(portfolios, chosen)}`
   }
   switch (caseState.witnessValidation) {
     case undefined:

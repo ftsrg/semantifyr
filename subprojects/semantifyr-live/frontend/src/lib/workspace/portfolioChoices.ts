@@ -41,7 +41,7 @@ export function portfolioChoices(portfolios: readonly PortfolioInfo[]): Portfoli
   }
 }
 
-export function portfolioName(portfolios: readonly PortfolioInfo[], id: string | undefined): string {
+export function portfolioNameOf(portfolios: readonly PortfolioInfo[], id: string | undefined): string {
   return portfolios.find((portfolio) => {
     return portfolio.id === id
   })?.displayName ?? id ?? ''

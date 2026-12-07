@@ -31,6 +31,7 @@ export interface FlavorInfo {
   description: string
   languageId: string
   library: string | null
+  libraryName: string | null
   fileName: string
   verificationCommand: string
   discoveryCommand: string
@@ -106,9 +107,9 @@ interface AdminVerificationConfigResponse {
 
 export interface AdminWhoamiResponse {
   user: string | null
-  grafana: string | null
-  signIn: string | null
-  signOut: string | null
+  grafanaUrl: string | null
+  signInUrl: string | null
+  signOutUrl: string | null
 }
 
 export interface AdminConfigResponse {

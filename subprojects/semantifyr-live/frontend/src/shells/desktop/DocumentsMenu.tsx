@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 
 import type { LiveFlavor } from '../../examples'
-import type { LanguageRuntime, LibraryDocument, LibraryKind, LibraryListing } from '../../lib/language/types'
+import type { LanguageRuntime, LibraryDocument, LibraryKind, LibrarySource } from '../../lib/language/types'
 import { fileNameOf, sysmlLibraryPathOf } from '../../lib/session/readOnlyDocuments'
 import { useStore } from '../../lib/stores/useStore'
 import { caseRowOf } from '../../lib/workspace/caseRows'
@@ -109,8 +109,8 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('')
   const libraries = useStore(runtime.libraryDocuments)
-  const unlisted = useStore(runtime.unlistedLibraries)
-  const unlistedNote = (listing: LibraryListing): React.JSX.Element | null => {
+  const unlisted = useStore(runtime.failedLibrarySources)
+  const unlistedNote = (listing: LibrarySource): React.JSX.Element | null => {
     return unlisted.includes(listing) ? <div className="documents-empty">{DOCUMENTS.unlisted[listing]}</div> : null
   }
   const hasModelOxsts = flavor.languageId !== 'oxsts'

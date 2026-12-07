@@ -197,7 +197,6 @@ export function createLive(options: LiveOptions): Live {
     return key === null ? undefined : documents.get().get(key)
   }
 
-  // a chosen portfolio the server does not have falls back to the server's default
   const portfolioIdOf = (chosen: string | null): string | undefined => {
     const { portfolios, defaultPortfolioId } = catalog.get()
     const available = portfolios.some((portfolio) => {
@@ -459,9 +458,7 @@ export function createLive(options: LiveOptions): Live {
     runTiming: verification.timing,
     requested,
     start: (location) => {
-      if (typeof window !== 'undefined') {
-        window.addEventListener('online', handleOnline)
-      }
+      window.addEventListener('online', handleOnline)
       requested.set(location)
       void loadCatalog()
     },
@@ -485,9 +482,7 @@ export function createLive(options: LiveOptions): Live {
         clearTimeout(catalogTimer)
         catalogTimer = null
       }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('online', handleOnline)
-      }
+      window.removeEventListener('online', handleOnline)
       verification.dispose()
       stopFollowingRuntime()
       await workspace.get().runtime?.dispose()

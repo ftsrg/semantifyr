@@ -256,11 +256,11 @@ class SessionDocumentManagerTest {
     }
 
     @Test
-    fun `withClientPaths names a plain path and a file URI of a message inside the workspace`(@TempDir temporaryDirectory: Path) {
+    fun `toClientPaths names a plain path and a file URI of a message inside the workspace`(@TempDir temporaryDirectory: Path) {
         val manager = buildManager(Files.createDirectory(temporaryDirectory.resolve("with space")))
         val root = manager.workspaceRoot
 
-        val rewritten = manager.withClientPaths("$root/snippet.oxsts does not validate, see ${root.toUri()}snippet.oxsts")
+        val rewritten = manager.toClientPaths("$root/snippet.oxsts does not validate, see ${root.toUri()}snippet.oxsts")
 
         assertThat(rewritten).isEqualTo("/workspace/snippet.oxsts does not validate, see file:///workspace/snippet.oxsts")
     }
