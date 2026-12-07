@@ -6,6 +6,9 @@
 
 import type React from 'react';
 import { VerdictMark } from '@semantifyr/editor-common/marks';
+import examples from '@site/models/examples/manifest.json';
+import stages from '@site/models/tutorial/manifest.json';
+import type { PageModel } from '../LiveEmbed';
 import styles from './styles.module.css';
 
 const VERDICT_OF = {
@@ -13,9 +16,20 @@ const VERDICT_OF = {
   Failed: 'failed',
 } as const;
 
-export default function CaseVerdict({ name, verdict }: { name: string; verdict: keyof typeof VERDICT_OF }): React.JSX.Element {
-  if (!Object.hasOwn(VERDICT_OF, verdict)) {
-    throw new Error(`The case ${name} has the verdict ${verdict}, not Passed or Failed`);
+const MODELS = [
+  ...stages.models,
+  ...examples.models,
+];
+
+export default function CaseVerdict({ model, name }: { model: PageModel; name: string }): React.JSX.Element {
+  const file = model.file.slice(model.file.lastIndexOf('/') + 1);
+  const verdict = MODELS.find((candidate) => {
+    return candidate.file === file;
+  })?.cases.find((candidate) => {
+    return candidate.name === name;
+  })?.verdict;
+  if (verdict !== 'Passed' && verdict !== 'Failed') {
+    throw new Error(`The case ${name} of ${file} has the verdict ${verdict}, not Passed or Failed`);
   }
   const status = VERDICT_OF[verdict];
   return (

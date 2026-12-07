@@ -59,7 +59,7 @@ A question about the model is asked in a verification case. The following case a
 
 [`@VerificationCase`](../reference/library-and-output/standard-library.md#verificationcase) marks a class that the verifier checks. The case [extends](../reference/classes-and-behaviour/classes.md#inheritance) the light, so it is the light with a [property](../reference/classes-and-behaviour/properties.md#the-verification-property) added, written as `redefine prop` since every class also inherits one, which always holds. `EF` asks whether something can ever happen: whether at least one execution reaches a state where the expression holds.
 
-Press **Open** on the block above. It opens the model in Live, the editor and verifier of Semantifyr in the browser. Every **Open** button on this page does the same. Then press **Verify all** under the editor. The case passes, <CaseVerdict name="LightCanTurnGreen" verdict="Passed" />, and below it Live opens its trace, the execution that the verifier found. In the *Steps* view of the trace, the sensor sees a car in the first step, and the light is green after it.
+Press **Open** on the block above. It opens the model in Live, the editor and verifier of Semantifyr in the browser. Every **Open** button on this page does the same. Then press **Verify all** under the editor. The case passes, <CaseVerdict model={step1} name="LightCanTurnGreen" />, and below it Live opens its trace, the execution that the verifier found. In the *Steps* view of the trace, the sensor sees a car in the first step, and the light is green after it.
 
 The editor checks the model as you type: a misspelled color is underlined with the problem, and `Ctrl+Space` lists what can be written at the cursor.
 
@@ -68,7 +68,7 @@ Now let us give the light the cycle of the running example.
 - The light goes through the whole cycle of the running example.
 - A second case, `LightCanTurnYellow`, shows that it can be yellow.
 
-Verify all, and both cases pass: <CaseVerdict name="LightCanTurnGreen" verdict="Passed" /> and <CaseVerdict name="LightCanTurnYellow" verdict="Passed" />. In which step does the light first turn yellow? Then remove the branch from green to yellow and verify again. `LightCanTurnYellow` fails now, and this time Live shows no trace for it: why not? Put the branch back; the light with its whole cycle is <LiveLink example={step2}>this state of the lesson</LiveLink>.
+Verify all, and both cases pass: <CaseVerdict model={step2} name="LightCanTurnGreen" /> and <CaseVerdict model={step2} name="LightCanTurnYellow" />. In which step does the light first turn yellow? Then remove the branch from green to yellow and verify again. `LightCanTurnYellow` fails now, and this time Live shows no trace for it: why not? Put the branch back; the light with its whole cycle is <LiveLink example={step2}>this state of the lesson</LiveLink>.
 
 `EF` asks whether something can happen. A requirement is different: it must hold in every state of every execution, and `AG` requires that something always holds. The following case requires that the light is never yellow:
 
@@ -119,21 +119,21 @@ The junction has two lights, so its model has two colors and two sensors. Let us
 - In each step the cars come and go, and then one of the lights moves on in its cycle, or nothing changes. For now the lights do not look at each other.
 - The case `NorthCanTurnGreen` asks whether the north light can turn green.
 
-It passes: <CaseVerdict name="NorthCanTurnGreen" verdict="Passed" />.
+It passes: <CaseVerdict model={step3} name="NorthCanTurnGreen" />.
 
 ## Checking the requirements
 
-Now let us write the first requirement of the running example as a case. Add the case `NeverBothGreen`, which requires that the north and the east light are never green at the same time, and verify all. The case fails, <CaseVerdict name="NeverBothGreen" verdict="Failed" />, so read its trace step by step. The verifier may find a different execution from the one below, but it breaks the requirement in the same way:
+Now let us write the first requirement of the running example as a case. Add the case `NeverBothGreen`, which requires that the north and the east light are never green at the same time, and verify all. The case fails, <CaseVerdict model={step3} name="NeverBothGreen" />, so read its trace step by step. The verifier may find a different execution from the one below, but it breaks the requirement in the same way:
 
 <TraceTimeline rows={[{ name: 'north', lamps: ['Red', 'Green', 'Green'] }, { name: 'east', lamps: ['Red', 'Red', 'Green'] }, { name: 'north car', flags: [false, true, true] }, { name: 'east car', flags: [false, false, true] }]} broken="NeverBothGreen" />
 
 Nothing in the model stops a light from turning green while the other one is green. The junction at this point is <LiveLink example={step3}>this state of the lesson</LiveLink>.
 
-Let us make the junction safe. Add a guard to the two branches in which a light turns green, so that `NeverBothGreen` passes. With such a guard both cases pass, <CaseVerdict name="NorthCanTurnGreen" verdict="Passed" /> and <CaseVerdict name="NeverBothGreen" verdict="Passed" />. A guard that never lets a light turn green would also make `NeverBothGreen` pass. Which case shows that your guard is not like that? Compare yours with <LiveLink example={step4}>one solution</LiveLink>.
+Let us make the junction safe. Add a guard to the two branches in which a light turns green, so that `NeverBothGreen` passes. With such a guard both cases pass, <CaseVerdict model={step4} name="NorthCanTurnGreen" /> and <CaseVerdict model={step4} name="NeverBothGreen" />. A guard that never lets a light turn green would also make `NeverBothGreen` pass. Which case shows that your guard is not like that? Compare yours with <LiveLink example={step4}>one solution</LiveLink>.
 
 The second requirement is stricter: a light is green only while the other light is red. Add the case `NorthGreenOnlyWhileEastRed`, which requires it of the north light; "if a, then b" is written `!a || b`. Before you verify, decide whether your guard makes it hold.
 
-With the guard of the linked state, the new case fails: <CaseVerdict name="NorthGreenOnlyWhileEastRed" verdict="Failed" />. If your guard gives another verdict, compare it with that guard. Read the trace to its last state:
+With the guard of the linked state, the new case fails: <CaseVerdict model={step5} name="NorthGreenOnlyWhileEastRed" />. If your guard gives another verdict, compare it with that guard. Read the trace to its last state:
 
 <TraceTimeline rows={[{ name: 'north', lamps: ['Red', 'Red', 'Red', 'Green'] }, { name: 'east', lamps: ['Red', 'Green', 'Yellow', 'Yellow'] }, { name: 'north car', flags: [false, false, false, true] }, { name: 'east car', flags: [false, true, true, true] }]} broken="NorthGreenOnlyWhileEastRed" />
 
@@ -143,6 +143,6 @@ With the guard of the linked state, the new case fails: <CaseVerdict name="North
 
 The problem is in the guard. Find and fix it!
 
-When it is fixed, all three cases pass: <CaseVerdict name="NorthCanTurnGreen" verdict="Passed" />, <CaseVerdict name="NeverBothGreen" verdict="Passed" /> and <CaseVerdict name="NorthGreenOnlyWhileEastRed" verdict="Passed" />. Write the same requirement for the east light, and decide its verdict before you verify it. The junction as this lesson leaves it is <LiveLink example={final}>its final state</LiveLink>.
+When it is fixed, all three cases pass: <CaseVerdict model={final} name="NorthCanTurnGreen" />, <CaseVerdict model={final} name="NeverBothGreen" /> and <CaseVerdict model={final} name="NorthGreenOnlyWhileEastRed" />. Write the same requirement for the east light, and decide its verdict before you verify it. The junction as this lesson leaves it is <LiveLink example={final}>its final state</LiveLink>.
 
 The next lesson, [Semantic Libraries](semantic-libraries.md), writes the lights on a small statechart library, so that a light no longer spells out its own cycle.

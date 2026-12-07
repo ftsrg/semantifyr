@@ -13,7 +13,7 @@ import type { UserThemeConfig } from '@docusaurus/theme-common';
 import type { Config, Plugin } from '@docusaurus/types';
 import { encodeCompressedBase64Url } from '@semantifyr/editor-common';
 import type { PrismTheme } from 'prism-react-renderer';
-import type { ExampleLanguage } from './src/components/LiveEmbed';
+import { PAGE_MODEL_ALIASES, pageModelSources, type PageModelSource } from './src/plugins/pageModels';
 import remarkFences from './src/plugins/remarkFences';
 import servedOxstsExamples from './models/examples/manifest.json';
 import sourceAliases from './source-aliases.json';
@@ -32,40 +32,17 @@ const liveBackendUrl = process.env.SEMANTIFYR_LIVE_URL ?? 'https://live.semantif
 
 const REPOSITORY = path.resolve(__dirname, '../..');
 
-// the pages import the lessons' stages and final states as page models, under these source aliases
-const PAGE_MODEL_ALIASES: readonly (keyof typeof sourceAliases)[] = [
-  '@oxsts-lesson-stages',
-  '@oxsts-examples',
-];
-
 const DOCS = path.resolve(__dirname, 'src/docs');
 
-interface PageModelSource {
-  language: ExampleLanguage;
-  file: string;
-  example?: string;
-}
-
-function pageModelSources(): Record<string, PageModelSource> {
-  const imported = new Set(readdirSync(DOCS, { recursive: true, encoding: 'utf8' }).filter((page) => {
+function pageModelsOfDocs(): Record<string, PageModelSource> {
+  const pages = readdirSync(DOCS, { recursive: true, encoding: 'utf8' }).filter((page) => {
     return /\.mdx?$/.test(page);
-  }).flatMap((page) => {
-    return [...readFileSync(path.join(DOCS, page), 'utf8').matchAll(/(?<=from ')@[a-z-]+\/[a-z0-9-]+(?=')/g)].map((match) => {
-      return match[0];
-    });
-  }));
-  return Object.fromEntries(PAGE_MODEL_ALIASES.flatMap((alias) => {
-    const folder = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases[alias]));
-    return [...imported].filter((address) => {
-      return address.startsWith(`${alias}/`);
-    }).map((address): [string, PageModelSource] => {
-      const name = address.slice(alias.length + 1);
-      const served = alias === '@oxsts-examples' && servedOxstsExamples.models.some((model) => {
-        return model.file === `${name}.semantifyr`;
-      });
-      return [address.slice(1), { language: 'oxsts', file: `${folder}/${name}.semantifyr`, ...(served ? { example: name } : {}) }];
-    });
-  }));
+  }).map((page) => {
+    return readFileSync(path.join(DOCS, page), 'utf8');
+  });
+  return pageModelSources(pages, servedOxstsExamples, (alias) => {
+    return path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases[alias]));
+  });
 }
 
 function pageModelsPlugin(): Plugin {
@@ -73,7 +50,7 @@ function pageModelsPlugin(): Plugin {
   return {
     name: 'page-models',
     async contentLoaded({ actions }) {
-      for (const [address, source] of Object.entries(pageModelSources())) {
+      for (const [address, source] of Object.entries(pageModelsOfDocs())) {
         const file = path.join(REPOSITORY, source.file);
         const model = { ...source, compressedModel: await encodeCompressedBase64Url(readFileSync(file, 'utf8')) };
         const written = await actions.createData(`${address}.js`, [

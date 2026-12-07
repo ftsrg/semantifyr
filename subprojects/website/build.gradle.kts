@@ -142,6 +142,10 @@ tasks.register<PnpmTask>("serve") {
 
 registerPnpmCheck {
     configureSharedInputs()
+    inputs.files(
+        layout.projectDirectory.file("models/examples/manifest.json"),
+        layout.projectDirectory.file("models/tutorial/manifest.json"),
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val extractFences = tasks.register<PnpmTask>("extractFences") {

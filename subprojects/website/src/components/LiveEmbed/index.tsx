@@ -15,6 +15,7 @@ export type ExampleLanguage =
 
 export interface PageModel {
   language: ExampleLanguage;
+  file: string;
   text: string;
   compressedModel: string;
   example?: string;
