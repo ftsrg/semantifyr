@@ -4,17 +4,13 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.theta.execution
+package hu.bme.mit.semantifyr.backends.theta.executor
 
 import com.github.dockerjava.api.command.CreateContainerResponse
 import com.github.dockerjava.api.model.Bind
 import com.github.dockerjava.api.model.HostConfig
 import com.github.dockerjava.api.model.Volume
 import hu.bme.mit.semantifyr.executor.DockerBasedBackendExecutor
-import hu.bme.mit.semantifyr.backends.theta.THETA_DEFAULT_IMAGE
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionResult
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionSpecification
-import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 

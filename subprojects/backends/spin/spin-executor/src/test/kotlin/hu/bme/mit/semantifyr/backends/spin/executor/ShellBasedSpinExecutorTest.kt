@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.spin.execution
+package hu.bme.mit.semantifyr.backends.spin.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

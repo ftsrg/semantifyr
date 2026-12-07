@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.spin
 
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig

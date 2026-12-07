@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.uppaal
+package hu.bme.mit.semantifyr.backends.uppaal.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.backends.uppaal.execution.ShellBasedUppaalExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test

@@ -4,13 +4,11 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.theta
+package hu.bme.mit.semantifyr.backends.theta.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutorKey
-import hu.bme.mit.semantifyr.backends.theta.execution.DockerBasedThetaXstsExecutor
-import hu.bme.mit.semantifyr.backends.theta.execution.ShellBasedThetaXstsExecutor
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import java.io.File

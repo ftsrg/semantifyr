@@ -159,9 +159,9 @@ val generateThetaDefaultImage = tasks.register("generateThetaDefaultImage") {
         true
     }
     doLast {
-        val file = outputDirectory.get().file("hu/bme/mit/semantifyr/backends/theta/ThetaDefaultImage.kt").asFile
+        val file = outputDirectory.get().file("hu/bme/mit/semantifyr/backends/theta/executor/ThetaDefaultImage.kt").asFile
         file.parentFile.mkdirs()
-        file.writeText("package hu.bme.mit.semantifyr.backends.theta\n\nconst val THETA_DEFAULT_IMAGE = \"ftsrg/theta-xsts-cli:${thetaVersion.get()}\"\n")
+        file.writeText("package hu.bme.mit.semantifyr.backends.theta.executor\n\nconst val THETA_DEFAULT_IMAGE = \"ftsrg/theta-xsts-cli:${thetaVersion.get()}\"\n")
     }
 }
 

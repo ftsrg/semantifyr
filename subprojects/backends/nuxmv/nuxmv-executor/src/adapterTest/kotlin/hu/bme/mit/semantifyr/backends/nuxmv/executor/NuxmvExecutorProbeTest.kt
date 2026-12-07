@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.nuxmv
+package hu.bme.mit.semantifyr.backends.nuxmv.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.backends.nuxmv.execution.ShellBasedNuxmvExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test

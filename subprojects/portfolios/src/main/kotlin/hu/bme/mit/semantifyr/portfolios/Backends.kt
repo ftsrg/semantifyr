@@ -7,13 +7,13 @@
 package hu.bme.mit.semantifyr.portfolios
 
 import hu.bme.mit.semantifyr.backend.VerificationBackend
-import hu.bme.mit.semantifyr.backends.nuxmv.NUXMV_BINARY
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NUXMV_BINARY
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
-import hu.bme.mit.semantifyr.backends.spin.SPIN_BINARY
+import hu.bme.mit.semantifyr.backends.spin.executor.SPIN_BINARY
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
-import hu.bme.mit.semantifyr.backends.theta.THETA_BINARY
+import hu.bme.mit.semantifyr.backends.theta.executor.THETA_BINARY
 import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
-import hu.bme.mit.semantifyr.backends.uppaal.UPPAAL_BINARY
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UPPAAL_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 

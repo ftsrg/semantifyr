@@ -4,15 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.spin.execution
+package hu.bme.mit.semantifyr.backends.spin.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
-import hu.bme.mit.semantifyr.backends.spin.SPIN_BINARY
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutionResult
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
-import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 
 class ShellBasedSpinExecutor(
     override val binaryName: String = SPIN_BINARY,

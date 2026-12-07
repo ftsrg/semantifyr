@@ -20,10 +20,10 @@ import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.uppaal.ReplayingUppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionResult
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutorKey
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionResult
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts

@@ -24,9 +24,9 @@ import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutorKey
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.artifacts.UppaalArtifactManager
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser

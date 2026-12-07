@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.theta
+package hu.bme.mit.semantifyr.backends.theta.executor
 
 enum class ThetaExecutorChoice(
     val wireName: String,

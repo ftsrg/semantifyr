@@ -6,6 +6,9 @@
 
 package hu.bme.mit.semantifyr.backends.nuxmv
 
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionResult
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionSpecification
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutor
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 

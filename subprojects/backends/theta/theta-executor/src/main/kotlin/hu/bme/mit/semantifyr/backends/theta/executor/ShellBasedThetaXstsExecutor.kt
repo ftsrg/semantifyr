@@ -4,14 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.theta.execution
+package hu.bme.mit.semantifyr.backends.theta.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
-import hu.bme.mit.semantifyr.backends.theta.THETA_BINARY
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionResult
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutionSpecification
-import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor
 
 class ShellBasedThetaXstsExecutor :
     ShellBasedBackendExecutor(),

@@ -23,10 +23,10 @@ import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutorKey
-import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
 import hu.bme.mit.semantifyr.backends.spin.artifacts.SpinArtifactManager
 import hu.bme.mit.semantifyr.backends.spin.trace.SpinInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.spin.trace.SpinLogVerdictParser

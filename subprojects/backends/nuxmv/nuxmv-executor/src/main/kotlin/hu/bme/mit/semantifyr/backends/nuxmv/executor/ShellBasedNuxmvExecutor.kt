@@ -4,14 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.nuxmv.execution
+package hu.bme.mit.semantifyr.backends.nuxmv.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
-import hu.bme.mit.semantifyr.backends.nuxmv.NUXMV_BINARY
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionResult
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
 
 class ShellBasedNuxmvExecutor :
     ShellBasedBackendExecutor(),

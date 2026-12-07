@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.uppaal
+package hu.bme.mit.semantifyr.backends.uppaal.executor
 
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutorKey
-import hu.bme.mit.semantifyr.backends.uppaal.execution.ShellBasedUppaalExecutor
 import java.io.File
 
 const val UPPAAL_BINARY = "verifyta"

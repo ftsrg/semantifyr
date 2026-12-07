@@ -18,10 +18,10 @@ import com.github.ajalt.clikt.parameters.types.path
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backends.theta.THETA_DEFAULT_IMAGE
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorChoice
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorKey
-import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor
+import hu.bme.mit.semantifyr.backends.theta.executor.THETA_DEFAULT_IMAGE
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig

@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal
 
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup

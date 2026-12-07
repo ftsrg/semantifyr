@@ -19,10 +19,10 @@ import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionResult
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutorKey
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionResult
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionSpecification
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutor
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.ReplayingNuxmvExecutor
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap

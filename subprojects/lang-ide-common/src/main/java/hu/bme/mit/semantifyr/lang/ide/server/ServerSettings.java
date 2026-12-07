@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.lang.ide.server;
 
-import static hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutorKt.ThetaExecutorKey;
+import static hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutorKt.ThetaExecutorKey;
 import static java.util.Objects.requireNonNullElse;
 
 import com.google.gson.Gson;
@@ -14,9 +14,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
-import hu.bme.mit.semantifyr.backends.theta.ThetaDefaultImageKt;
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorChoice;
-import hu.bme.mit.semantifyr.backends.theta.ThetaXstsExecutor;
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaDefaultImageKt;
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice;
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;

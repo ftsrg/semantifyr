@@ -4,14 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.uppaal.execution
+package hu.bme.mit.semantifyr.backends.uppaal.executor
 
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UPPAAL_BINARY
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionResult
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
 
 class ShellBasedUppaalExecutor :
     ShellBasedBackendExecutor(),

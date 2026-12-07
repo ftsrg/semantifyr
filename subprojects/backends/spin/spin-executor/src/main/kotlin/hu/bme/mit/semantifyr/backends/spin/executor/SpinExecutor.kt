@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.spin
+package hu.bme.mit.semantifyr.backends.spin.executor
 
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutorKey
-import hu.bme.mit.semantifyr.backends.spin.execution.ShellBasedSpinExecutor
 import java.io.File
 
 const val SPIN_BINARY = "spin"

@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.backends.nuxmv
+package hu.bme.mit.semantifyr.backends.nuxmv.executor
 
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutorKey
-import hu.bme.mit.semantifyr.backends.nuxmv.execution.ShellBasedNuxmvExecutor
 import java.io.File
 
 const val NUXMV_BINARY = "nuXmv"

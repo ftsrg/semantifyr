@@ -22,9 +22,9 @@ import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutionSpecification
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutor
-import hu.bme.mit.semantifyr.backends.nuxmv.NuxmvExecutorKey
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionSpecification
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutor
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.artifacts.NuxmvArtifactManager
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvLogVerdictParser
