@@ -27,7 +27,7 @@ data class NuxmvArtifacts(
 class NuxmvModelTransformer @Inject constructor(
     private val nuxmvVariableTransformer: NuxmvVariableTransformer,
     private val nuxmvExpressionTransformer: NuxmvExpressionTransformer,
-    private val nuxmvOperationTransformer: NuxmvOperationTransformer,
+    private val nuxmvOperationVisitorFactory: NuxmvOperationVisitor.Factory,
     private val nuxmvPropertyTransformer: NuxmvPropertyTransformer,
     private val nuxmvBranchSeeder: NuxmvBranchSeeder,
     private val nuxmvDeclarationRenderer: NuxmvDeclarationRenderer,
@@ -95,14 +95,14 @@ class NuxmvModelTransformer @Inject constructor(
         return inlinedOxsts.initTransition.branches.mapIndexed { branchIndex, branch ->
             val branchTag = "b$branchIndex"
             val seed = nuxmvBranchSeeder.seedInitBranch(variables, initializedVariables, branchTag)
-            nuxmvOperationTransformer.transform(branch, NuxmvTransitionKind.Init, branchTag, seed)
+            nuxmvOperationVisitorFactory.create(NuxmvTransitionKind.Init, branchTag, seed).transform(branch)
         }
     }
 
     private fun transformTranBranches(inlinedOxsts: InlinedOxsts, clocks: List<VariableDeclaration>): List<NuxmvBranchResult> {
         val seed = waitSeed(clocks)
         return inlinedOxsts.mainTransition.branches.mapIndexed { branchIndex, branch ->
-            nuxmvOperationTransformer.transform(branch, NuxmvTransitionKind.Tran, "b$branchIndex", seed)
+            nuxmvOperationVisitorFactory.create(NuxmvTransitionKind.Tran, "b$branchIndex", seed).transform(branch)
         }
     }
 
