@@ -17,6 +17,7 @@ export interface PageModel {
   language: ExampleLanguage;
   text: string;
   compressedModel: string;
+  example?: string;
 }
 
 interface Props {

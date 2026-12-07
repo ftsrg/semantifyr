@@ -15,6 +15,7 @@ import { encodeCompressedBase64Url } from '@semantifyr/editor-common';
 import type { PrismTheme } from 'prism-react-renderer';
 import type { ExampleLanguage } from './src/components/LiveEmbed';
 import remarkFences from './src/plugins/remarkFences';
+import servedOxstsExamples from './models/examples/manifest.json';
 import sourceAliases from './source-aliases.json';
 import { addressOf, learnParts, sections, SOURCE_CODE, type LearnPart } from './src/map';
 
@@ -42,6 +43,7 @@ const DOCS = path.resolve(__dirname, 'src/docs');
 interface PageModelSource {
   language: ExampleLanguage;
   file: string;
+  example?: string;
 }
 
 function pageModelSources(): Record<string, PageModelSource> {
@@ -57,7 +59,11 @@ function pageModelSources(): Record<string, PageModelSource> {
     return [...imported].filter((address) => {
       return address.startsWith(`${alias}/`);
     }).map((address): [string, PageModelSource] => {
-      return [address.slice(1), { language: 'oxsts', file: `${folder}/${address.slice(alias.length + 1)}.semantifyr` }];
+      const name = address.slice(alias.length + 1);
+      const served = alias === '@oxsts-examples' && servedOxstsExamples.models.some((model) => {
+        return model.file === `${name}.semantifyr`;
+      });
+      return [address.slice(1), { language: 'oxsts', file: `${folder}/${name}.semantifyr`, ...(served ? { example: name } : {}) }];
     });
   }));
 }
