@@ -272,7 +272,7 @@ class SpinBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the Spin log errors the result with it`() {
         val executor = object : SpinExecutor {
-            override fun availability(): AvailabilityReport {
+            override fun checkAvailability(): AvailabilityReport {
                 return AvailabilityReport.Available
             }
 

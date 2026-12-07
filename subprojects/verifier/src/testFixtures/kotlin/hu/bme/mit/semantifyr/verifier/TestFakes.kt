@@ -96,7 +96,7 @@ fun fakeVerificationReport(
 }
 
 class AlwaysAvailableExecutor : BackendExecutor {
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return AvailabilityReport.Available
     }
 }

@@ -223,7 +223,7 @@ class UppaalBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the verifyta log errors the result with it`() {
         val executor = object : UppaalExecutor {
-            override fun availability(): AvailabilityReport {
+            override fun checkAvailability(): AvailabilityReport {
                 return AvailabilityReport.Available
             }
 

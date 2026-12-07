@@ -22,6 +22,6 @@ class UppaalExecutorProbeTest {
         }
         assumeTrue(onPath, "verifyta is not on PATH")
 
-        assertThat(ShellBasedUppaalExecutor().availability()).isEqualTo(AvailabilityReport.Available)
+        assertThat(ShellBasedUppaalExecutor().checkAvailability()).isEqualTo(AvailabilityReport.Available)
     }
 }

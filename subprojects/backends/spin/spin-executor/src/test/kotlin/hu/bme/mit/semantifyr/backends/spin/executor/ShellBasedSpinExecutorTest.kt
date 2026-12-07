@@ -67,7 +67,7 @@ class ShellBasedSpinExecutorTest {
 
         val executor = ShellBasedSpinExecutor(binaryName = spin.absolutePath, compilerName = "semantifyr-missing-compiler")
 
-        val availability = executor.availability()
+        val availability = executor.checkAvailability()
 
         assertThat(availability).isInstanceOf(AvailabilityReport.Unavailable::class.java)
         assertThat((availability as AvailabilityReport.Unavailable).reason).contains("semantifyr-missing-compiler")

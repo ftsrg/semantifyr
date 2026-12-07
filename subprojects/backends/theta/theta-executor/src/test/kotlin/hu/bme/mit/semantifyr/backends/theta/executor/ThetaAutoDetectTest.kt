@@ -16,7 +16,7 @@ class ThetaAutoDetectTest {
     private class FakeThetaExecutor(
         private val availability: AvailabilityReport,
     ) : ThetaXstsExecutor {
-        override fun availability(): AvailabilityReport {
+        override fun checkAvailability(): AvailabilityReport {
             return availability
         }
 

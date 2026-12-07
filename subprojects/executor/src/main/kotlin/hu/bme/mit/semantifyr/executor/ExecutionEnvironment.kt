@@ -48,20 +48,13 @@ class ExecutionEnvironment private constructor(
     }
 
     private fun probe(key: ExecutorKey<*>): AvailabilityReport {
-        val report = probeExecutor(key)
-        if (report is AvailabilityReport.Unavailable) {
-            logger.debug { "${key.name} is unavailable: ${report.reason}" }
-        }
-        return report
-    }
-
-    private fun probeExecutor(key: ExecutorKey<*>): AvailabilityReport {
         val report = try {
-            get(key).availability()
+            get(key).checkAvailability()
         } catch (exception: IllegalStateException) {
             AvailabilityReport.Unavailable("${key.name} could not be started (${exception.message ?: exception::class.simpleName})")
         }
         if (report is AvailabilityReport.Unavailable) {
+            logger.debug { "${key.name} is unavailable: ${report.reason}" }
             return AvailabilityReport.Unavailable(report.reason, key.unavailableHints)
         }
         return report

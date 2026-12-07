@@ -16,7 +16,7 @@ class ShellBasedSpinExecutor(
     SpinExecutor {
 
     // spin preprocesses the model and compiles every search with gcc, so spin alone answers -V yet cannot verify
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         val spin = probeAvailability(listOf("-V"))
         if (spin is AvailabilityReport.Unavailable) {
             return spin

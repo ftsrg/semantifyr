@@ -21,7 +21,7 @@ class ReplayingSpinExecutor(
         SpinExecutor.shell()
     }
 
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return AvailabilityReport.Available
     }
 

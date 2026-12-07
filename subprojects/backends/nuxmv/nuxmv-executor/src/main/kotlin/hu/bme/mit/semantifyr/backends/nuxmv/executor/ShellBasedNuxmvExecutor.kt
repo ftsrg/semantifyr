@@ -14,7 +14,7 @@ class ShellBasedNuxmvExecutor :
     NuxmvExecutor {
     override val binaryName = NUXMV_BINARY
 
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return probeAvailability(probeArgs = listOf("-h"), expectedExitCode = 2)
     }
 

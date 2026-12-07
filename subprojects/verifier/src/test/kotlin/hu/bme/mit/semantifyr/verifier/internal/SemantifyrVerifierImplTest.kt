@@ -493,7 +493,7 @@ class SemantifyrVerifierImplTest {
         request: BackendVerificationRequest,
     ) : VerificationContext<Unit, Unit>("scripted", SoundnessDirection.Exact, request, RejectingVariables()) {
         override val executor = object : BackendExecutor {
-            override fun availability(): AvailabilityReport {
+            override fun checkAvailability(): AvailabilityReport {
                 return AvailabilityReport.Available
             }
         }

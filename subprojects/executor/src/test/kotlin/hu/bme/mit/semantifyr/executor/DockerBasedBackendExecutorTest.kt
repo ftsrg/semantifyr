@@ -41,7 +41,7 @@ class DockerBasedBackendExecutorTest {
 
         repeat(2) {
             executors.forEach {
-                assertThat(it.availability()).isSameAs(report)
+                assertThat(it.checkAvailability()).isSameAs(report)
             }
         }
 

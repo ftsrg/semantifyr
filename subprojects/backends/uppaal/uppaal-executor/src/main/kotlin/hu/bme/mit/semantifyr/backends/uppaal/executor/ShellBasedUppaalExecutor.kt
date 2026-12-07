@@ -14,7 +14,7 @@ class ShellBasedUppaalExecutor :
     UppaalExecutor {
     override val binaryName = UPPAAL_BINARY
 
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return probeAvailability(listOf("-v"))
     }
 

@@ -22,6 +22,6 @@ class ThetaExecutorProbeTest {
         }
         assumeTrue(onPath, "theta-xsts-cli is not on PATH")
 
-        assertThat(ShellBasedThetaXstsExecutor().availability()).isEqualTo(AvailabilityReport.Available)
+        assertThat(ShellBasedThetaXstsExecutor().checkAvailability()).isEqualTo(AvailabilityReport.Available)
     }
 }

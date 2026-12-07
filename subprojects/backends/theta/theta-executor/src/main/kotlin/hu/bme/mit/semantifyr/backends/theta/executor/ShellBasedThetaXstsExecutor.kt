@@ -15,7 +15,7 @@ class ShellBasedThetaXstsExecutor :
 
     override val binaryName = THETA_BINARY
 
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         // The CLI is a JVM; a cold start on a loaded host exceeds the 2s default and AUTO falls back to Docker
         return probeAvailability(probeArgs = listOf("--version"), timeoutSeconds = 10)
     }

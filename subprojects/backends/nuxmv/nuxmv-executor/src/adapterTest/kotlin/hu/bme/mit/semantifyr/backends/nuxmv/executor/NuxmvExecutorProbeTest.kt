@@ -22,6 +22,6 @@ class NuxmvExecutorProbeTest {
         }
         assumeTrue(onPath, "nuXmv is not on PATH")
 
-        assertThat(ShellBasedNuxmvExecutor().availability()).isEqualTo(AvailabilityReport.Available)
+        assertThat(ShellBasedNuxmvExecutor().checkAvailability()).isEqualTo(AvailabilityReport.Available)
     }
 }

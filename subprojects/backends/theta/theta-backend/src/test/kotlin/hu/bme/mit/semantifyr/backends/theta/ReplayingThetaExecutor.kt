@@ -20,7 +20,7 @@ class ReplayingThetaExecutor(
         ThetaXstsExecutor.shell()
     }
 
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return AvailabilityReport.Available
     }
 

@@ -48,6 +48,10 @@ class ShellBasedBackendExecutorTest {
             return runProcess(arguments, workingDirectory, logFile, errorFile)
         }
 
+        override fun checkAvailability(): AvailabilityReport {
+            return probe()
+        }
+
         fun probe(timeoutSeconds: Long = 2): AvailabilityReport {
             return probeAvailability(listOf("-V"), timeoutSeconds)
         }

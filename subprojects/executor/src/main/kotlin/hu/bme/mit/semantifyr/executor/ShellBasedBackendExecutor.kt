@@ -27,26 +27,11 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
 
     protected abstract val binaryName: String
 
-    override fun availability(): AvailabilityReport {
-        return probeAvailability(listOf("-V"))
-    }
-
     protected fun probeAvailability(
         probeArgs: List<String>,
         timeoutSeconds: Long = 2,
         expectedExitCode: Int = 0,
         binary: String = binaryName,
-    ): AvailabilityReport {
-        val report = probe(binary, probeArgs, timeoutSeconds, expectedExitCode)
-        logger.debug { "$binary probe: $report" }
-        return report
-    }
-
-    private fun probe(
-        binary: String,
-        probeArgs: List<String>,
-        timeoutSeconds: Long,
-        expectedExitCode: Int,
     ): AvailabilityReport {
         val probeCommand = (listOf(binary) + probeArgs).joinToString(" ")
         val contained = try {
@@ -55,20 +40,22 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
                 redirectError(ProcessBuilder.Redirect.DISCARD)
             }
         } catch (_: IOException) {
+            logger.debug { "$binary is not on PATH" }
             return AvailabilityReport.Unavailable("$binary is not on PATH")
         }
-        try {
+        val report = try {
             if (!contained.process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                return AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
+                AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
+            } else if (contained.process.exitValue() != expectedExitCode) {
+                AvailabilityReport.Unavailable("$probeCommand exited with code ${contained.process.exitValue()}")
+            } else {
+                AvailabilityReport.Available
             }
-            val exitCode = contained.process.exitValue()
-            if (exitCode != expectedExitCode) {
-                return AvailabilityReport.Unavailable("$probeCommand exited with code $exitCode")
-            }
-            return AvailabilityReport.Available
         } finally {
             contained.destroy()
         }
+        logger.debug { "$binary probe: $report" }
+        return report
     }
 
     protected suspend fun runProcess(

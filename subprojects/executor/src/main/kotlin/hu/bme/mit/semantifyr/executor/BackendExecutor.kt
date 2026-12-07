@@ -8,7 +8,7 @@ package hu.bme.mit.semantifyr.executor
 
 interface BackendExecutor {
 
-    fun availability(): AvailabilityReport
+    fun checkAvailability(): AvailabilityReport
     fun prepare() {
     }
 

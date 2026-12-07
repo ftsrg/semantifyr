@@ -195,7 +195,7 @@ class NuxmvBackendReplayTest {
     @Test
     suspend fun `a rejection of the model in the nuXmv log errors the result with it`() {
         val executor = object : NuxmvExecutor {
-            override fun availability(): AvailabilityReport {
+            override fun checkAvailability(): AvailabilityReport {
                 return AvailabilityReport.Available
             }
 

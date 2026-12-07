@@ -27,6 +27,6 @@ class SpinExecutorProbeTest {
         }
         assumeTrue(onPath, "spin or gcc is not on PATH")
 
-        assertThat(ShellBasedSpinExecutor().availability()).isEqualTo(AvailabilityReport.Available)
+        assertThat(ShellBasedSpinExecutor().checkAvailability()).isEqualTo(AvailabilityReport.Available)
     }
 }

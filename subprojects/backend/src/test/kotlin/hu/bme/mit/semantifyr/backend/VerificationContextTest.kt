@@ -46,7 +46,7 @@ class VerificationContextTest {
     ) : BackendExecutor {
         var preparations = 0
 
-        override fun availability(): AvailabilityReport {
+        override fun checkAvailability(): AvailabilityReport {
             return AvailabilityReport.Available
         }
 

@@ -17,7 +17,7 @@ class ExecutionEnvironmentTest {
     ) : BackendExecutor {
         val probes = AtomicInteger()
 
-        override fun availability(): AvailabilityReport {
+        override fun checkAvailability(): AvailabilityReport {
             probes.incrementAndGet()
             return availability
         }

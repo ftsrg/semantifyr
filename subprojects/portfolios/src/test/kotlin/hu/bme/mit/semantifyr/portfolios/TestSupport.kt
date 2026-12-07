@@ -32,7 +32,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class FakeExecutor(private val availability: AvailabilityReport) : BackendExecutor {
-    override fun availability(): AvailabilityReport {
+    override fun checkAvailability(): AvailabilityReport {
         return availability
     }
 }
