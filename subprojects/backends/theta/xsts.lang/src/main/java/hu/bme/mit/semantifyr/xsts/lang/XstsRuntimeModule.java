@@ -11,7 +11,7 @@ import com.google.inject.name.Names;
 import hu.bme.mit.semantifyr.xsts.lang.resource.XstsResourceDescriptionManager;
 import hu.bme.mit.semantifyr.xsts.lang.scoping.EmptyGlobalScopeProvider;
 import hu.bme.mit.semantifyr.xsts.lang.scoping.XstsLocalScopeProvider;
-import hu.bme.mit.semantifyr.xsts.lang.serializer.SerializerAnalysesPrebuilder;
+import hu.bme.mit.semantifyr.xtext.common.SerializerAnalysesPrebuilder;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
 import org.eclipse.xtext.formatting2.FormatterRequest;
 import org.eclipse.xtext.preferences.MapBasedPreferenceValues;

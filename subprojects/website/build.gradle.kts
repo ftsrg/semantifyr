@@ -63,6 +63,7 @@ dependencies {
         ":utils",
         ":verifier",
         ":xsts.lang",
+        ":xtext-common",
     ).forEach {
         dokka(project(it))
     }

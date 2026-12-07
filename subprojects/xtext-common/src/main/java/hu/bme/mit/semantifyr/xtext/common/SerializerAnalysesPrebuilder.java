@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.oxsts.lang.serializer;
+package hu.bme.mit.semantifyr.xtext.common;
 
 import com.google.inject.Inject;
 import java.util.ArrayDeque;
@@ -21,6 +21,8 @@ import org.eclipse.xtext.serializer.analysis.ISyntacticSequencerPDAProvider.ISyn
 import org.eclipse.xtext.serializer.analysis.ISyntacticSequencerPDAProvider.ISynTransition;
 import org.eclipse.xtext.serializer.analysis.SerializationContextMap;
 
+// Xtext builds these on first use into shared singletons and grammar adapters without synchronization, and publishes
+// some before filling them
 public class SerializerAnalysesPrebuilder {
 
     @Inject

@@ -14,6 +14,7 @@ plugins {
 val metamodel = sourceSets.create("metamodel")
 
 dependencies {
+    api(project(":xtext-common"))
     api(libs.guava)
 
     implementation(libs.slf4j.api)

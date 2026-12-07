@@ -12,7 +12,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.conversion.GammaValueConverter
 import hu.bme.mit.semantifyr.frontends.gamma.lang.naming.GammaQualifiedNameConverter;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.scoping.EmptyGlobalScopeProvider;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.scoping.GammaLocalScopeProvider;
-import hu.bme.mit.semantifyr.frontends.gamma.lang.serializer.SerializerAnalysesPrebuilder;
+import hu.bme.mit.semantifyr.xtext.common.SerializerAnalysesPrebuilder;
 import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
 import org.eclipse.xtext.formatting2.FormatterRequest;

@@ -13,6 +13,7 @@ plugins {
 
 dependencies {
     api(project(":oxsts.model"))
+    api(project(":xtext-common"))
     api(libs.guava)
 
     implementation(project(":utils"))

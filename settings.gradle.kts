@@ -77,6 +77,7 @@ include(
     "benchmark",
     "utils",
     "guice-common",
+    "xtext-common",
     "compiler",
     "verifier",
     "portfolios",
