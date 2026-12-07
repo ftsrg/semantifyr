@@ -12,7 +12,7 @@ import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import kotlinx.coroutines.Dispatchers
 
 @Singleton
-class WorkDispatchers @Inject constructor(
+class WorkDispatcherHolder @Inject constructor(
     backendConfig: BackendConfig,
 ) {
     val language = Dispatchers.IO.limitedParallelism(Runtime.getRuntime().availableProcessors())

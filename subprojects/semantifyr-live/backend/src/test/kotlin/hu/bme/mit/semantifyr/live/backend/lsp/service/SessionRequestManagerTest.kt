@@ -53,7 +53,7 @@ class SessionRequestManagerTest {
 
     private val requestManager = SessionRequestManager(
         sessionRunContext,
-        WorkDispatchers(BackendConfig(verification = VerificationConfig(concurrency = VERIFICATION_PARALLELISM))),
+        WorkDispatcherHolder(BackendConfig(verification = VerificationConfig(concurrency = VERIFICATION_PARALLELISM))),
         mock<LanguageServices> {
             on { operationCanceledManager } doReturn OperationCanceledManager()
             on { commandService } doReturn blockingCommandService

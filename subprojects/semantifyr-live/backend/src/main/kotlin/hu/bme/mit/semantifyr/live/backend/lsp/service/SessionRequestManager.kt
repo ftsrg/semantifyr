@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 @SessionScoped
 class SessionRequestManager @Inject constructor(
     private val sessionRunContext: SessionRunContext,
-    private val workDispatchers: WorkDispatchers,
+    private val workDispatcherHolder: WorkDispatcherHolder,
     private val languageServices: LanguageServices,
     private val sessionLanguageServerAccessFactory: SessionLanguageServerAccessFactory,
 ) : LockingRequestManager(NoopExecutor, languageServices.operationCanceledManager) {
@@ -46,11 +46,11 @@ class SessionRequestManager @Inject constructor(
     private var pendingWrite: PendingWrite? = null
 
     fun executeCommand(params: ExecuteCommandParams): CompletableFuture<Any?> {
-        return runRead(workDispatchers.language, commandOf(params))
+        return runRead(workDispatcherHolder.language, commandOf(params))
     }
 
     fun executeVerification(params: ExecuteCommandParams): CompletableFuture<Any?> {
-        return runRead(workDispatchers.verification, commandOf(params))
+        return runRead(workDispatcherHolder.verification, commandOf(params))
     }
 
     private fun commandOf(params: ExecuteCommandParams): Functions.Function1<CancelIndicator, Any?> {
@@ -61,7 +61,7 @@ class SessionRequestManager @Inject constructor(
     }
 
     override fun <V> runRead(cancellable: Functions.Function1<in CancelIndicator, out V>): CompletableFuture<V> {
-        return runRead(workDispatchers.language, cancellable)
+        return runRead(workDispatcherHolder.language, cancellable)
     }
 
     @Synchronized
@@ -102,7 +102,7 @@ class SessionRequestManager @Inject constructor(
         val coroutineContext = MDCContext() + currentSessionScopeElement()
         val deferred = sessionRunContext.coroutineScope.async(coroutineContext) {
             joinIgnoringCancellation(previousWrite?.job)
-            runInterruptible(workDispatchers.language) {
+            runInterruptible(workDispatcherHolder.language) {
                 lockProvider.acquireWriteLock()
                 try {
                     val result = mutation()
