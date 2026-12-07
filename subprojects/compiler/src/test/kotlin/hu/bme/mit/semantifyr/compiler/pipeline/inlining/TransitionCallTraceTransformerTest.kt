@@ -119,12 +119,12 @@ class TransitionCallTraceTransformerTest {
     }
 
     @Test
-    fun `finalize on an empty transformer returns an empty map`() {
+    fun `removing uncalled tracers on an empty transformer returns an empty map`() {
         val inlinedOxsts = OxstsFactory.createInlinedOxsts().also {
             it.mainTransition = OxstsFactory.createTransitionDeclaration()
         }
 
-        val map = newTransformer(inlinedOxsts).finalize()
+        val map = newTransformer(inlinedOxsts).removeUncalledTracers()
 
         assertThat(inlinedOxsts.variables).isEmpty()
         assertThat(inlinedOxsts.mainTransition.branches).isEmpty()
@@ -165,7 +165,7 @@ class TransitionCallTraceTransformerTest {
     }
 
     @Test
-    fun `finalize returns a map that resolves recorded traces by tracer variable`() {
+    fun `removing uncalled tracers returns a map that resolves recorded traces by tracer variable`() {
         val inlinedOxsts = inlinedOxstsWithOneBranch()
         val transformer = newTransformer(inlinedOxsts)
         val transition = OxstsFactory.createTransitionDeclaration()
@@ -173,7 +173,7 @@ class TransitionCallTraceTransformerTest {
         val operation = transformer.traceTransitionCall(instance, container, transition, emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
         val variable = (operation.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += operation
-        val map = transformer.finalize()
+        val map = transformer.removeUncalledTracers()
 
         val trace = map.getTransitionCallTrace(variable)
         assertThat(trace.transitionDeclaration).isSameAs(transition)
@@ -182,7 +182,7 @@ class TransitionCallTraceTransformerTest {
     }
 
     @Test
-    fun `finalize drops the tracers whose assignment left the model`() {
+    fun `removing uncalled tracers drops the tracers whose assignment left the model`() {
         val inlinedOxsts = inlinedOxstsWithOneBranch()
         val transformer = newTransformer(inlinedOxsts)
         val calledAssignment = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
@@ -192,7 +192,7 @@ class TransitionCallTraceTransformerTest {
         inlinedOxsts.mainTransition.branches.single().steps += calledAssignment
         transformer.resetTracers()
 
-        val map = transformer.finalize()
+        val map = transformer.removeUncalledTracers()
 
         assertThat(inlinedOxsts.variables).containsExactly(calledVariable)
         val assignedVariables = inlinedOxsts.mainTransition.branches.single().steps.map {
@@ -225,7 +225,7 @@ class TransitionCallTraceTransformerTest {
         val operation = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, emptyMap()).tracerAssignment
         val variable = (operation.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += operation
-        val trace = transformer.finalize().getTransitionCallTrace(variable)
+        val trace = transformer.removeUncalledTracers().getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(parameter)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))
@@ -259,7 +259,7 @@ class TransitionCallTraceTransformerTest {
         val operation = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, emptyMap()).tracerAssignment
         val variable = (operation.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += operation
-        val trace = transformer.finalize().getTransitionCallTrace(variable)
+        val trace = transformer.removeUncalledTracers().getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(second)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))

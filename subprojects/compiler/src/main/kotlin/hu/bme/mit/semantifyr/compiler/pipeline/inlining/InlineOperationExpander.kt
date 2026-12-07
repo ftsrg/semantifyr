@@ -338,7 +338,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedFor = OxstsFactory.createSequenceOperation()
 
         for (value in values) {
-            inlinedFor.steps += unrolledBody(operation, value)
+            inlinedFor.steps += unrollBody(operation, value)
         }
 
         if (inlinedFor.steps.isEmpty()) {
@@ -361,7 +361,7 @@ class InlineOperationExpander @Inject constructor(
         val inlinedChoice = OxstsFactory.createChoiceOperation()
 
         for (value in values) {
-            inlinedChoice.branches += unrolledBody(operation, value)
+            inlinedChoice.branches += unrollBody(operation, value)
         }
 
         if (inlinedChoice.branches.isEmpty()) {
@@ -379,11 +379,11 @@ class InlineOperationExpander @Inject constructor(
         return inlinedChoice
     }
 
-    private fun unrolledBody(operation: InlineForOperation, value: Expression): SequenceOperation {
+    private fun unrollBody(operation: InlineForOperation, value: Expression): SequenceOperation {
         val inlinedBody = operation.body.copy()
         expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
         for (localVar in inlinedBody.eAllOfType<LocalVarDeclarationOperation>().toList()) {
-            localVariableManager.renameCopy(localVar)
+            localVariableManager.renameUnrolledLocal(localVar)
         }
         return inlinedBody
     }

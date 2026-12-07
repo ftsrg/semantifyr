@@ -61,7 +61,7 @@ class OxstsInliner @Inject constructor(
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
-        val transitionCallTraces = transitionCallTraceTransformer.finalize()
+        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers()
 
         logger.debug { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)

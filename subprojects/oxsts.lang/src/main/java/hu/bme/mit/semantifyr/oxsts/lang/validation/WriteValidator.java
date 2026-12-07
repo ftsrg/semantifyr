@@ -34,7 +34,7 @@ public class WriteValidator extends ComposedOxstsValidator {
 
     @Check
     public void checkAssignmentTargetIsVariable(AssignmentOperation assignmentOperation) {
-        if (namesUnresolvedElement(assignmentOperation.getReference())) {
+        if (isTargetUnresolved(assignmentOperation.getReference())) {
             return;
         }
         var written = writeTargetAnalysis.writtenDeclaration(assignmentOperation.getReference());
@@ -53,7 +53,7 @@ public class WriteValidator extends ComposedOxstsValidator {
     @Check
     public void checkHavocTargetIsVariable(HavocOperation havocOperation) {
         var reference = havocOperation.getReference();
-        if (reference == null || namesUnresolvedElement(reference)) {
+        if (reference == null || isTargetUnresolved(reference)) {
             return;
         }
         // a havoc names a whole variable
@@ -71,7 +71,7 @@ public class WriteValidator extends ComposedOxstsValidator {
     }
 
     // an unresolved name carries its own linking diagnostic
-    private static boolean namesUnresolvedElement(Expression target) {
+    private static boolean isTargetUnresolved(Expression target) {
         return switch (WriteTargetAnalysis.withoutIndexing(target)) {
             case ElementReference reference ->
                 reference.getElement() == null || reference.getElement().eIsProxy();

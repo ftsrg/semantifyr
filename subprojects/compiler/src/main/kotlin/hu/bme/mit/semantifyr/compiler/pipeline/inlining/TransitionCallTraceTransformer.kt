@@ -164,8 +164,7 @@ class TransitionCallTraceTransformer @Inject constructor(
         }
     }
 
-    // a tracer whose assignment the optimizer removed belongs to a call that cannot execute
-    fun finalize(): TransitionCallTraceMap {
+    fun removeUncalledTracers(): TransitionCallTraceMap {
         val (calledTraces, uncalledTraces) = tracerAssignments.entries.partition {
             EcoreUtil.isAncestor(inlinedOxsts, it.key)
         }

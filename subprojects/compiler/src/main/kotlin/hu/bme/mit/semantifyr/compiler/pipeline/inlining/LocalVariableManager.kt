@@ -22,8 +22,7 @@ class LocalVariableManager {
         return LocalVarNames.inlinedName(localVar, nextIndex++)
     }
 
-    // an unrolled copy of a loop body declares its locals anew, so each copy names them apart
-    fun renameCopy(localVar: LocalVarDeclarationOperation) {
+    fun renameUnrolledLocal(localVar: LocalVarDeclarationOperation) {
         val instanceDomain = instanceDomains[localVar.name]
         localVar.name = allocateInlinedName(localVar)
         if (instanceDomain != null) {
