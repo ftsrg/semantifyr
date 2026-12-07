@@ -10,8 +10,6 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.cli.SMOKE_CASE
 import hu.bme.mit.semantifyr.cli.common.CaseFailureLine
 import hu.bme.mit.semantifyr.cli.common.CasePhase
@@ -22,6 +20,8 @@ import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.cli.runCli
 import hu.bme.mit.semantifyr.cli.smokeModel
 import hu.bme.mit.semantifyr.cli.testModels
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext

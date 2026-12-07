@@ -19,15 +19,14 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
+import hu.bme.mit.semantifyr.backends.uppaal.artifacts.UppaalArtifactManager
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
-import hu.bme.mit.semantifyr.backends.uppaal.artifacts.UppaalArtifactManager
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalTraceParser
@@ -39,6 +38,7 @@ import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalOperationVisit
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalOverApproximationCapabilityChecker
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableKind
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableTransformer
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

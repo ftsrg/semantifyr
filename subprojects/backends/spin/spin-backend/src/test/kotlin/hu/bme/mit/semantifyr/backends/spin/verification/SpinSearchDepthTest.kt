@@ -10,12 +10,12 @@ import com.google.inject.Inject
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backends.spin.ReplayingSpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionResult
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

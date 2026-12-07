@@ -14,8 +14,6 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.spin.ReplayingSpinExecutor
@@ -25,6 +23,8 @@ import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import org.assertj.core.api.Assertions.assertThat

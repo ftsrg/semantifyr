@@ -6,11 +6,11 @@
 
 package hu.bme.mit.semantifyr.backends.spin
 
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionResult
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
-import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
-import hu.bme.mit.semantifyr.backend.CapturedToolOutput
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingSpinExecutor(

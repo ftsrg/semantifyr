@@ -15,13 +15,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactPreset;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPreset;
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
@@ -134,7 +134,10 @@ public class ServerSettings {
         String id = effective.get().portfolio();
         VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
-            LOGGER.warn("Unknown portfolio '{}', falling back to '{}'", id, portfolioProvider.getDefaultPortfolio().getId());
+            LOGGER.warn(
+                    "Unknown portfolio '{}', falling back to '{}'",
+                    id,
+                    portfolioProvider.getDefaultPortfolio().getId());
             return portfolioProvider.getDefaultPortfolio();
         }
         return portfolio;

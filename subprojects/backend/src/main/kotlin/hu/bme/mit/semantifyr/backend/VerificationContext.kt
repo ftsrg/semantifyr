@@ -6,9 +6,9 @@
 
 package hu.bme.mit.semantifyr.backend
 
-import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
+import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory

@@ -11,9 +11,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.StandardPortfolioProvider;
@@ -152,6 +152,7 @@ class ServerSettingsTest {
 
         assertThat(first).isEqualTo(second);
         assertThat(Files.isDirectory(first)).isTrue();
-        assertThat(new ServerSettings(new StandardPortfolioProvider()).resolveArtifactOutputDirectory(null)).isNotEqualTo(first);
+        assertThat(new ServerSettings(new StandardPortfolioProvider()).resolveArtifactOutputDirectory(null))
+                .isNotEqualTo(first);
     }
 }

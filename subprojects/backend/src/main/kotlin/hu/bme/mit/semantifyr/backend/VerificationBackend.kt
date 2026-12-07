@@ -7,12 +7,12 @@
 package hu.bme.mit.semantifyr.backend
 
 import com.google.inject.Injector
-import hu.bme.mit.semantifyr.executor.BackendExecutor
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlatteningInfo
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import kotlinx.serialization.Serializable

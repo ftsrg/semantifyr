@@ -7,8 +7,8 @@
 import com.github.gradle.node.pnpm.task.PnpmTask
 import com.github.gradle.node.task.NodeTask
 import hu.bme.mit.semantifyr.gradle.pnpmVersionOf
-import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import org.apache.tools.ant.taskdefs.condition.Os
 
 plugins {

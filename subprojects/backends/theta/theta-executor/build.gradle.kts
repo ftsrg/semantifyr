@@ -5,8 +5,8 @@
  */
 
 import hu.bme.mit.semantifyr.gradle.javaRuntimeLibrary
-import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.executor")

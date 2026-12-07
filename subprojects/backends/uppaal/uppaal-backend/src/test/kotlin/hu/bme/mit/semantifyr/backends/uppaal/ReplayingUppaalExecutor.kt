@@ -6,10 +6,10 @@
 
 package hu.bme.mit.semantifyr.backends.uppaal
 
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionResult
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
-import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingUppaalExecutor(

@@ -43,7 +43,8 @@ public final class LanguageServerLauncher {
             return;
         }
 
-        throw new IllegalArgumentException("Expected --socket=PORT or --network PORT, got '" + String.join(" ", args) + "'");
+        throw new IllegalArgumentException(
+                "Expected --socket=PORT or --network PORT, got '" + String.join(" ", args) + "'");
     }
 
     private static <T extends LanguageClient> Launcher<T> buildLauncher(

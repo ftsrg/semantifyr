@@ -17,15 +17,14 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
+import hu.bme.mit.semantifyr.backends.nuxmv.artifacts.NuxmvArtifactManager
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionSpecification
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutor
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutorKey
-import hu.bme.mit.semantifyr.backends.nuxmv.artifacts.NuxmvArtifactManager
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvLogVerdictParser
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvTraceParser
@@ -36,6 +35,7 @@ import hu.bme.mit.semantifyr.backends.nuxmv.transformation.NuxmvCapabilityChecke
 import hu.bme.mit.semantifyr.backends.nuxmv.transformation.NuxmvExpressionVisitor
 import hu.bme.mit.semantifyr.backends.nuxmv.transformation.NuxmvModelTransformer
 import hu.bme.mit.semantifyr.backends.nuxmv.transformation.NuxmvOperationVisitor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.warn
 import kotlinx.coroutines.currentCoroutineContext
