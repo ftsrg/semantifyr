@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.live.backend.session
+package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import com.google.inject.AbstractModule
 import com.google.inject.Guice
@@ -18,13 +18,6 @@ import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageServer
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionKind
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScope
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionVerificationManager
-import hu.bme.mit.semantifyr.live.backend.lsp.session.seededKeyProvider
 import hu.bme.mit.semantifyr.live.backend.testing.testFlavor
 import io.ktor.server.websocket.WebSocketServerSession
 import io.ktor.websocket.CloseReason

@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.live.backend.session
+package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.VerificationConfig
-import hu.bme.mit.semantifyr.live.backend.lsp.session.VerificationManager
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CompletableDeferred

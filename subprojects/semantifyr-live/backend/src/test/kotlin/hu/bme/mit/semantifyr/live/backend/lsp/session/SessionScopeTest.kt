@@ -4,14 +4,11 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.live.backend.session
+package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import com.google.inject.Key
 import com.google.inject.Provider
 import hu.bme.mit.semantifyr.guice.common.Seed
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScope
-import hu.bme.mit.semantifyr.live.backend.lsp.session.seededKeyProvider
-import hu.bme.mit.semantifyr.live.backend.lsp.session.withSessionScope
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
