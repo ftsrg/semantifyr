@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.live.backend.integration
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseSpecification
@@ -30,6 +29,7 @@ import hu.bme.mit.semantifyr.live.backend.testing.pickByLabelSuffix
 import hu.bme.mit.semantifyr.live.backend.testing.resultAs
 import hu.bme.mit.semantifyr.live.backend.testing.verifyEndToEnd
 import hu.bme.mit.semantifyr.live.backend.testing.withRealServer
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
 import org.assertj.core.api.Assertions.assertThat

@@ -7,8 +7,8 @@
 package hu.bme.mit.semantifyr.website
 
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
-import hu.bme.mit.semantifyr.corpuscheck.CaseManifest
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest

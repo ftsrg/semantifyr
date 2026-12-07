@@ -158,7 +158,6 @@ testing {
     suites {
         named<JvmTestSuite>("integrationTest") {
             dependencies {
-                implementation(project(":corpus-check"))
                 implementation(project(":logging"))
                 implementation(project(":oxsts.lang.ide"))
                 implementation(libs.kotlinx.coroutines.test)

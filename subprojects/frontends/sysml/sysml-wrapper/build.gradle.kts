@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":logging"))
 }
 
-val sysmlCommit = "9545b5b59e8521a6cf9eca31aeb01bf03e1bf5ae" // feat: the language server lists the library documents of its workspace
+val sysmlCommit = "9545b5b59e8521a6cf9eca31aeb01bf03e1bf5ae"
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 

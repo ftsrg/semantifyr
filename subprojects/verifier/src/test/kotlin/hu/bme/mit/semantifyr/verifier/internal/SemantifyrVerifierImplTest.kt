@@ -61,6 +61,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
+import org.slf4j.MDC
 import java.nio.file.Path
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.exists
@@ -100,6 +101,20 @@ class SemantifyrVerifierImplTest {
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(result.metadata.backendId).isEqualTo("fake-backend")
         assertThat(portfolio.invocations).isEqualTo(1)
+    }
+
+    @Test
+    suspend fun `a backend verifies inside the MDC of its case`(@TempDir output: Path) {
+        var recordedCase: String? = null
+        val recording = FakeBackend("recording") {
+            recordedCase = MDC.get("case")
+            decisiveResult(VerificationVerdict.Passed, "recording")
+        }
+        val case = loadFirstCase()
+
+        build(SingleBackendPortfolio(recording, FakeConfig("recording")), output).verify(case)
+
+        assertThat(recordedCase).isEqualTo(case.qualifiedName)
     }
 
     @Test

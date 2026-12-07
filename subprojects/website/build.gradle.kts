@@ -26,7 +26,6 @@ val webBranding = artifactsOf("web-branding", ":branding")
 
 dependencies {
     testImplementation(project(":compiler"))
-    testImplementation(project(":corpus-check"))
     testImplementation(project(":verifier"))
     testImplementation(testFixtures(project(":oxsts.lang")))
     testImplementation(libs.kotlinx.serialization.json)
@@ -162,16 +161,6 @@ val extractFences = tasks.register<PnpmTask>("extractFences") {
 tasks.named<Test>("test") {
     inputs.files(extractFences).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(layout.projectDirectory.dir("models")).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-testing {
-    suites {
-        named<JvmTestSuite>("integrationTest") {
-            dependencies {
-                implementation(project(":corpus-check"))
-            }
-        }
-    }
 }
 
 tasks.named("integrationTest") {

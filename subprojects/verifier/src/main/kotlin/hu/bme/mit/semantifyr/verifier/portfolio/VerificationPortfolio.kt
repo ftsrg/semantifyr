@@ -218,7 +218,7 @@ private class CaseRun(
 
     private val gates = CopyOnWriteArrayList<GateRun>()
 
-    fun open(stage: String?, legs: List<LegSpecification>): GateRun {
+    fun openGate(stage: String?, legs: List<LegSpecification>): GateRun {
         val gate = GateRun(stage, legs)
         gates += gate
         return gate
@@ -230,9 +230,9 @@ private class CaseRun(
         }
     }
 
-    fun runs(): List<LegRun> {
+    fun legRuns(): List<LegRun> {
         return gates.flatMap {
-            it.runs()
+            it.legRuns()
         }
     }
 }
@@ -243,7 +243,7 @@ private class GateRun(
 ) {
     val ends = AtomicReferenceArray<LegEnd>(legs.size)
 
-    fun runs(): List<LegRun> {
+    fun legRuns(): List<LegRun> {
         return legs.mapIndexed { index, leg ->
             LegRun(leg.name, stage, ends.get(index) ?: LegEnd.NeverStarted)
         }
@@ -354,9 +354,9 @@ abstract class VerificationPortfolio(
         }
         val decided = run.decided.get()
         return if (decided != null) {
-            PortfolioOutcome.Decided(decided, run.runs())
+            PortfolioOutcome.Decided(decided, run.legRuns())
         } else {
-            classify(run.runs(), describedBound(case, window))
+            classify(run.legRuns(), describedBound(case, window))
         }
     }
 
@@ -420,9 +420,9 @@ abstract class VerificationPortfolio(
         val decided = run.decided.get()
 
         return when {
-            decided != null -> PortfolioOutcome.Decided(decided, run.runs())
-            decisive.size >= count -> PortfolioOutcome.NoDecision("$id: firstNDecisive(n=$count) disagreement (${describeVerdicts(decisive)})", run.runs())
-            else -> classify(run.runs(), describedBound(case, window))
+            decided != null -> PortfolioOutcome.Decided(decided, run.legRuns())
+            decisive.size >= count -> PortfolioOutcome.NoDecision("$id: firstNDecisive(n=$count) disagreement (${describeVerdicts(decisive)})", run.legRuns())
+            else -> classify(run.legRuns(), describedBound(case, window))
         }
     }
 
@@ -442,7 +442,7 @@ abstract class VerificationPortfolio(
             race(it, case, window, stage, scope) {
                 null
             }
-        }.runs()
+        }.legRuns()
 
         val decisive = runs.mapNotNull {
             val end = it.end
@@ -531,7 +531,7 @@ abstract class VerificationPortfolio(
         val plans = planStages(stages, available)
         val caseRun = runCase { run ->
             fun endedOnItsOwn(task: PortfolioTask<*>): Boolean {
-                return run.runs().any {
+                return run.legRuns().any {
                     it.legId == task.leg.id && it.end.endedOnItsOwn
                 }
             }
@@ -568,9 +568,9 @@ abstract class VerificationPortfolio(
         }
         val decided = caseRun.decided.get()
         return if (decided != null) {
-            PortfolioOutcome.Decided(decided, caseRun.runs())
+            PortfolioOutcome.Decided(decided, caseRun.legRuns())
         } else {
-            undecided(caseRun.runs())
+            undecided(caseRun.legRuns())
         }
     }
 
@@ -617,7 +617,7 @@ abstract class VerificationPortfolio(
     ) = coroutineScope {
         val legs = scope.legs
         val total = legs.size
-        val gate = run.open(stage, legs)
+        val gate = run.openGate(stage, legs)
         val lock = Any()
         val progressPrefix = if (stage == null) {
             ""

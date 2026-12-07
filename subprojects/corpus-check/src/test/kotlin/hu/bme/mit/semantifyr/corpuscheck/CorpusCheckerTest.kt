@@ -11,6 +11,10 @@ import hu.bme.mit.semantifyr.cli.common.CasePhase
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.jsonLineFormat
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestCase
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestModel
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestVerdict
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
