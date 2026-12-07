@@ -43,7 +43,7 @@ public final class LanguageServerLauncher {
             return;
         }
 
-        runOnStdIo(injector, languageClientClass);
+        throw new IllegalArgumentException("Expected --socket=PORT or --network PORT, got '" + String.join(" ", args) + "'");
     }
 
     private static <T extends LanguageClient> Launcher<T> buildLauncher(
@@ -55,15 +55,6 @@ public final class LanguageServerLauncher {
                 .setOutput(out)
                 .configureGson(CommandGson::configure)
                 .create();
-    }
-
-    private static <T extends LanguageClient> void runOnStdIo(Injector injector, Class<T> languageClientClass)
-            throws ExecutionException, InterruptedException {
-        var languageServer = injector.getInstance(LanguageServerImpl.class);
-
-        var launcher = buildLauncher(languageServer, languageClientClass, System.in, System.out);
-        languageServer.connect(launcher.getRemoteProxy());
-        launcher.startListening().get();
     }
 
     private static <T extends LanguageClient> void runOnPort(Injector injector, Class<T> languageClientClass, int port)
