@@ -22,10 +22,10 @@ class IdempotentBooleanPattern : OptimizationPattern {
         if (element !is BooleanOperator) {
             return false
         }
-        if (!element.left.isPure() || !element.right.isPure()) {
+        if (!OxstsUtils.isPure(element.left) || !OxstsUtils.isPure(element.right)) {
             return false
         }
-        if (!element.left.structurallyEquals(element.right)) {
+        if (!OxstsUtils.structurallyEquals(element.left, element.right)) {
             return false
         }
 

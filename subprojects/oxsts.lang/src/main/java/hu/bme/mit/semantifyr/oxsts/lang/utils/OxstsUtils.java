@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.EcoreUtil2;
 
 public class OxstsUtils {
@@ -199,6 +200,14 @@ public class OxstsUtils {
     public static boolean isWriteExpression(Expression expression) {
         return expression.eContainmentFeature() == OxstsPackage.Literals.ASSIGNMENT_OPERATION__REFERENCE
                 || expression.eContainmentFeature() == OxstsPackage.Literals.HAVOC_OPERATION__REFERENCE;
+    }
+
+    public static boolean isPure(Expression expression) {
+        return !isWriteExpression(expression);
+    }
+
+    public static boolean structurallyEquals(Expression expression, Expression other) {
+        return EcoreUtil.equals(expression, other);
     }
 
     public static boolean isPrimaryOfWrittenExpression(Expression expression) {
