@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
@@ -223,7 +222,7 @@ class CallTargetResolver @Inject constructor(
             return localVariableManager.instanceDomainOf(variable).orEmpty()
         }
 
-        val domain = (variableTypeEvaluator.evaluate(variable) as? ImmutableTypeEvaluation)?.domain ?: return emptySet()
+        val domain = variableTypeEvaluator.evaluate(variable).domain ?: return emptySet()
 
         return candidateInstancesOf(domain, variableAccessExpression, instance)
     }
@@ -238,16 +237,10 @@ class CallTargetResolver @Inject constructor(
         val instances = mutableSetOf<Instance>()
         if (rangeExpr is ArrayLiteral) {
             for (value in rangeExpr.values) {
-                val element = evaluator.evaluate(value)
-                if (element is InstanceEvaluation) {
-                    instances.addAll(element.instances)
-                }
+                instances.addAll(evaluator.evaluateInstancesOrNull(value).orEmpty())
             }
         } else {
-            val evaluation = evaluator.evaluate(rangeExpr)
-            if (evaluation is InstanceEvaluation) {
-                instances.addAll(evaluation.instances)
-            }
+            instances.addAll(evaluator.evaluateInstancesOrNull(rangeExpr).orEmpty())
         }
         return instances
     }
@@ -271,8 +264,7 @@ class CallTargetResolver @Inject constructor(
                 it.member = domain
             }
             val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
-            val evaluation = evaluator.evaluate(navigation)
-            (evaluation as? InstanceEvaluation)?.instances ?: emptySet()
+            evaluator.evaluateInstancesOrNull(navigation).orEmpty()
         }
         is ClassDeclaration -> {
             val rootInstance = instance.parentSequence().last()

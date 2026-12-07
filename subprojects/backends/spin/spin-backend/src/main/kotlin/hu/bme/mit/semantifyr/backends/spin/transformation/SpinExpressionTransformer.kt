@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.transformation.BackendExpressionVisitor
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
@@ -139,7 +138,6 @@ class SpinExpressionTransformer @Inject constructor(
     }
 
     private fun isBooleanTyped(expression: Expression): Boolean {
-        val evaluation = expressionTypeEvaluatorProvider.evaluate(expression) as? ImmutableTypeEvaluation ?: return false
-        return evaluation.domainDeclaration === builtinSymbolResolver.boolDatatype(expression)
+        return expressionTypeEvaluatorProvider.evaluate(expression).domain === builtinSymbolResolver.boolDatatype(expression)
     }
 }
