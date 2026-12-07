@@ -4,14 +4,17 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { FlavorInfo } from '@semantifyr/editor-common';
+import type { FlavorInfo } from '../../lib/api/types';
+import type { LiveOptions } from '../../lib/workspace/live';
 
-function oxstsFlavor(id: string, displayName: string): FlavorInfo {
+function oxstsFlavor(id: string, displayName: string, library: string | null, libraryName: string | null): FlavorInfo {
   return {
     id,
     displayName,
     description: `${displayName} description`,
     languageId: 'oxsts',
+    library,
+    libraryName,
     fileName: 'snippet.semantifyr',
     verificationCommand: 'oxsts.case.verify',
     discoveryCommand: 'oxsts.case.discover',
@@ -21,14 +24,16 @@ function oxstsFlavor(id: string, displayName: string): FlavorInfo {
 }
 
 export const servedFlavors: FlavorInfo[] = [
-  oxstsFlavor('oxsts', 'Semantifyr'),
-  oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library'),
-  oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library'),
+  oxstsFlavor('oxsts', 'Semantifyr', null, null),
+  oxstsFlavor('oxsts-with-gamma-library', 'Semantifyr with the Gamma library', 'gamma', 'Gamma'),
+  oxstsFlavor('oxsts-with-sysml-library', 'Semantifyr with the SysML v2 library', 'sysml', 'SysML v2'),
   {
     id: 'gamma',
     displayName: 'Gamma',
     description: 'Gamma description',
     languageId: 'gamma',
+    library: 'gamma',
+    libraryName: null,
     fileName: 'snippet.gamma',
     verificationCommand: 'gamma.case.verify',
     discoveryCommand: 'gamma.case.discover',
@@ -36,3 +41,18 @@ export const servedFlavors: FlavorInfo[] = [
     validateWitnessByCase: true,
   },
 ];
+
+export const servedServer: NonNullable<LiveOptions['server']> = {
+  fetchFlavors: async () => {
+    return [...servedFlavors];
+  },
+  fetchPortfolios: async () => {
+    return {
+      portfolios: [
+        { id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] },
+        { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+      ],
+      defaultPortfolio: 'smart',
+    };
+  },
+};

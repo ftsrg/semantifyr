@@ -14,6 +14,7 @@ plugins {
 val metamodel = sourceSets.create("metamodel")
 
 dependencies {
+    api(project(":xtext-common"))
     api(libs.guava)
 
     implementation(libs.slf4j.api)
@@ -75,5 +76,5 @@ tasks.clean {
 }
 
 tasks.named("test") {
-    inputs.dir(layout.projectDirectory.dir("../models/corpus")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

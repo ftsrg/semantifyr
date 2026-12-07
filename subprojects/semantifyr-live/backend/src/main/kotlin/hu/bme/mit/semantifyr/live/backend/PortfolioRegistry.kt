@@ -6,33 +6,44 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
+import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
+import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
 import hu.bme.mit.semantifyr.live.backend.data.PortfolioResponse
+import hu.bme.mit.semantifyr.portfolios.Backends
 import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 object PortfolioRegistry {
 
-    data class Entry(val displayName: String, val portfolio: VerificationPortfolio)
-
-    val entries = listOf(
-        Entry("Smart", Portfolios.SmartFull),
-        Entry("All agree", Portfolios.AllAgree),
-        Entry("Theta", Portfolios.ThetaFull),
-        Entry("nuXmv", Portfolios.NuxmvIc3Invar),
-        Entry("Spin", Portfolios.SpinSafeDfs),
-        Entry("Uppaal", Portfolios.UppaalDefault),
+    val portfolios: List<VerificationPortfolio> = listOf(
+        Portfolios.SmartFull,
+        Portfolios.AllAgree,
+        Portfolios.ThetaFull,
+        SingleBackendPortfolio(Backends.Nuxmv.backend, NuxmvConfig.Ic3Invar),
+        SingleBackendPortfolio(Backends.Spin.backend, SpinConfig.SafeDfs),
+        SingleBackendPortfolio(Backends.Uppaal.backend, UppaalConfig.Default),
     )
 
     fun snapshot(environment: ExecutionEnvironment = ExecutionEnvironment.Empty): List<PortfolioResponse> {
-        return entries.map {
-            val available = it.portfolio.availability(environment) is AvailabilityReport.Available
+        return portfolios.map {
+            val backends = Backends.of(it)
             PortfolioResponse(
-                id = it.portfolio.id,
-                displayName = it.displayName,
-                description = it.portfolio.description,
-                available = available,
+                id = it.id,
+                displayName = backends.singleOrNull()?.displayName ?: it.displayName,
+                description = it.description,
+                available = it.availability(environment) is AvailabilityReport.Available,
+                combined = backends.size > 1,
+                backends = backends.map { backend ->
+                    BackendResponse(
+                        id = backend.id,
+                        displayName = backend.displayName,
+                    )
+                },
             )
         }
     }

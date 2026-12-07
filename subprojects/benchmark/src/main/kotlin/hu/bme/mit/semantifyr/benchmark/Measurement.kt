@@ -12,7 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-class Measurement internal constructor(
+class Measurement(
     private val runexec: Runexec,
     timeLimit: Duration?,
     private val directory: Path,
@@ -23,7 +23,7 @@ class Measurement internal constructor(
 
     private val opened = mutableListOf<Instruments>()
 
-    internal var writeFinishedCalls: ((List<Call<Any?>>) -> Unit)? = null
+    var writeFinishedCalls: ((List<Call<Any?>>) -> Unit)? = null
 
     fun warmUp(): Instruments {
         return open(true)
@@ -44,7 +44,7 @@ class Measurement internal constructor(
         return instruments
     }
 
-    internal fun <R> calls(result: R): List<Call<R>> {
+    fun <R> calls(result: R): List<Call<R>> {
         val measurementFailure = opened.firstNotNullOfOrNull {
             it.processes.measurementFailure
         }
@@ -72,7 +72,7 @@ class Measurement internal constructor(
         }
     }
 
-    internal fun failure(throwable: Throwable): Failure {
+    fun failure(throwable: Throwable): Failure {
         val measurementFailure = opened.firstNotNullOfOrNull {
             it.processes.measurementFailure
         }
@@ -83,8 +83,8 @@ class Measurement internal constructor(
     }
 }
 
-class Instruments internal constructor(
-    internal val warmUp: Boolean,
+class Instruments(
+    val warmUp: Boolean,
     runexec: Runexec,
     deadline: TimeMark?,
     directory: Path,
@@ -95,7 +95,7 @@ class Instruments internal constructor(
 }
 
 class Spans {
-    internal val observations = mutableListOf<SpanObservation>()
+    val observations = mutableListOf<SpanObservation>()
 
     fun <T> measure(name: String, block: () -> T): T {
         val mark = TimeSource.Monotonic.markNow()
@@ -105,14 +105,14 @@ class Spans {
     }
 }
 
-class MeasuredProcesses internal constructor(
+class MeasuredProcesses(
     private val runexec: Runexec,
     private val deadline: TimeMark?,
     val directory: Path,
 ) {
-    internal val observations = mutableListOf<ProcessObservation>()
+    val observations = mutableListOf<ProcessObservation>()
 
-    internal var measurementFailure: MeasurementFailedException? = null
+    var measurementFailure: MeasurementFailedException? = null
 
     fun run(
         command: List<String>,
@@ -134,21 +134,10 @@ class MeasuredProcesses internal constructor(
     }
 }
 
-class Measured<R> internal constructor(
-    internal val hostState: HostState,
-    internal val timeLimit: Duration?,
-    internal val jvm: ProcessObservation?,
-    internal val calls: List<Call<R>>,
-    internal val failure: Failure?,
+class Measured<R>(
+    val hostState: HostState,
+    val timeLimit: Duration?,
+    val jvm: ProcessObservation?,
+    val calls: List<Call<R>>,
+    val failure: Failure?,
 )
-
-fun <R> inThisJvm(timeLimit: Duration? = null, call: (Measurement) -> R): Measured<R> {
-    val loadBefore = LoadAverage.now()
-    val measurement = Measurement(BenchmarkEnvironment.runexec, timeLimit, BenchmarkEnvironment.nextDirectory())
-    try {
-        val calls = measurement.calls(call(measurement))
-        return Measured(HostState(loadBefore, LoadAverage.now()), timeLimit, null, calls, null)
-    } catch (throwable: Throwable) {
-        return Measured(HostState(loadBefore, LoadAverage.now()), timeLimit, null, emptyList(), measurement.failure(throwable))
-    }
-}

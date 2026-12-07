@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
@@ -41,7 +41,6 @@ public class ConstantExpressionHintValidationTest {
 
         assertThat(issues).singleElement().satisfies(issue -> {
             assertThat(issue.getSeverity()).isEqualTo(Severity.INFO);
-            assertThat(issue.getMessage()).isEqualTo("The expression is constant, it can be inlined as its value.");
             assertThat(issue.getLineNumber()).isEqualTo(7);
             assertThat(issue.getColumn()).isEqualTo(18);
             assertThat(issue.getLength()).isEqualTo("2 * 3 + 1".length());
@@ -102,6 +101,8 @@ public class ConstantExpressionHintValidationTest {
                 """);
 
         assertThat(issues).singleElement().satisfies(issue -> {
+            assertThat(issue.getLineNumber()).isEqualTo(7);
+            assertThat(issue.getColumn()).isEqualTo(34);
             assertThat(issue.getLength()).isEqualTo("1 + 1".length());
         });
     }
@@ -119,7 +120,7 @@ public class ConstantExpressionHintValidationTest {
         parsedPackage.assertNoValidationErrors();
         return parsedPackage.getIssues().stream()
                 .filter(issue -> {
-                    return OxstsValidator.CONSTANT_EXPRESSION.equals(issue.getCode());
+                    return OxstsIssueCodes.CONSTANT_EXPRESSION.equals(issue.getCode());
                 })
                 .toList();
     }

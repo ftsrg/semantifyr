@@ -7,6 +7,10 @@
 package hu.bme.mit.semantifyr.backends.uppaal
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionResult
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingUppaalExecutor(
     case: String,
@@ -16,8 +20,8 @@ class ReplayingUppaalExecutor(
         UppaalExecutor.shell()
     }
 
-    override fun isAvailable(): Boolean {
-        return true
+    override fun checkAvailability(): AvailabilityReport {
+        return AvailabilityReport.Available
     }
 
     override suspend fun execute(uppaalExecutionSpecification: UppaalExecutionSpecification): UppaalExecutionResult {

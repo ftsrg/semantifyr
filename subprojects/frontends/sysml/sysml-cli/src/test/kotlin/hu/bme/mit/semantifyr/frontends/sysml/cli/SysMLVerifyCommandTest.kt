@@ -10,11 +10,13 @@ import com.github.ajalt.clikt.testing.CliktCommandTestResult
 import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.cli.common.ExitCode
+import hu.bme.mit.semantifyr.cli.common.FakePortfolioProvider
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.assertj.core.api.Assertions.assertThat
@@ -55,8 +57,14 @@ class SysMLVerifyCommandTest {
     """.trimIndent()
 
     private suspend fun verifyTransformed(portfolio: VerificationPortfolio, vararg arguments: String): CliktCommandTestResult {
-        val command = SysMLVerifyCommand(oxstsInjector.getInstance(VerificationCaseDiscoverer::class.java), oxstsInjector, oxstsInjector.getInstance(FileExtensionProvider::class.java), compiler)
-        command.portfolios = listOf(portfolio)
+        val command = SysMLVerifyCommand(
+            oxstsInjector.getInstance(VerificationCaseDiscoverer::class.java),
+            oxstsInjector,
+            oxstsInjector.getInstance(FileExtensionProvider::class.java),
+            compiler,
+            oxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
+            FakePortfolioProvider(portfolio),
+        )
         return command.test(arguments.toList()) {
             command.execute(it)
         }
@@ -71,9 +79,9 @@ class SysMLVerifyCommandTest {
                 writeText(transformed)
             }
         }
-        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Failed)
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Timeout, VerificationVerdict.Failed)
 
-        val result = verifyTransformed(portfolio, "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), model.toString())
+        val result = verifyTransformed(portfolio, "--json", "-d", artifacts.toString(), model.toString())
 
         verify(compiler).compile(eq(model), any())
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(5)
@@ -97,7 +105,7 @@ class SysMLVerifyCommandTest {
         whenever(compiler.compile(any(), any())).thenThrow(IllegalStateException("the model does not transform"))
         val portfolio = fakePortfolio("fixed")
 
-        val result = verifyTransformed(portfolio, "--portfolio", portfolio.id, "-d", directory.resolve("artifacts").toString(), model.toString())
+        val result = verifyTransformed(portfolio, "-d", directory.resolve("artifacts").toString(), model.toString())
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(ExitCode.Compilation.code)
         assertThat(result.stderr).contains("the model does not transform")

@@ -60,7 +60,7 @@ abstract class RootCommand(
         val codes = ExitCode.entries.joinToString("\u0085") {
             "  ${it.code}  ${it.meaning}"
         }
-        return "Exit codes: verify runs every case and exits with the highest code of its cases.\u0085$codes\u0085\u0085Documentation: $DOCUMENTATION_URL"
+        return "Exit codes: verify runs every case and exits with the code of the most serious verdict: failed, then errored, then compilation error, then timeout, then undecided.\u0085$codes\u0085\u0085Documentation: $DOCUMENTATION_URL"
     }
 
     // the logging configuration is loaded before the arguments are parsed

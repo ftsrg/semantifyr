@@ -63,15 +63,6 @@ class SessionDocumentManagerTest {
     }
 
     @Test
-    fun `flushAllToDisk writes the in-memory text to disk`(@TempDir temporaryDirectory: Path) {
-        val manager = buildManager(temporaryDirectory)
-        manager.openByClient("file:///workspace/snippet.semantifyr", "package x")
-        manager.flushAllToDisk()
-        val onDisk = temporaryDirectory.resolve("snippet.semantifyr")
-        assertThat(Files.readString(onDisk)).isEqualTo("package x")
-    }
-
-    @Test
     fun `openByClient stores by server URI, findByClient and findByServer agree`(@TempDir temporaryDirectory: Path) {
         val manager = buildManager(temporaryDirectory)
         val opened = manager.openByClient("file:///workspace/a.semantifyr", "package x")
@@ -158,9 +149,6 @@ class SessionDocumentManagerTest {
 
         val document = manager.openExistingByServer(serverUri)
         assertThat(document.uri).isEqualTo(serverUri)
-        assertThat(Files.readString(target)).isEqualTo("package preexisting")
-
-        manager.flushAllToDisk()
         assertThat(Files.readString(target)).isEqualTo("package preexisting")
     }
 
@@ -265,5 +253,34 @@ class SessionDocumentManagerTest {
         }
         assertThat(hint.severity).isEqualTo(DiagnosticSeverity.Hint)
         assertThat(hint.range).isEqualTo(Range(Position(7, 8), Position(7, 10)))
+    }
+
+    @Test
+    fun `toClientPaths names a plain path and a file URI of a message inside the workspace`(@TempDir temporaryDirectory: Path) {
+        val manager = buildManager(Files.createDirectory(temporaryDirectory.resolve("with space")))
+        val root = manager.workspaceRoot
+
+        val rewritten = manager.toClientPaths("$root/snippet.oxsts does not validate, see ${root.toUri()}snippet.oxsts")
+
+        assertThat(rewritten).isEqualTo("/workspace/snippet.oxsts does not validate, see file:///workspace/snippet.oxsts")
+    }
+
+    @Test
+    fun `the library documents are the loaded libraries of the workspace, not its open documents`(@TempDir temporaryDirectory: Path) {
+        val library = Files.createDirectories(temporaryDirectory.resolve("Library/Nested"))
+        Files.writeString(library.resolve("Ports.semantifyr"), "package ports")
+        Files.writeString(temporaryDirectory.resolve("Library/Statecharts.semantifyr"), "package statecharts")
+        val manager = buildManager(temporaryDirectory)
+        manager.loadBuiltinLibrary()
+        manager.loadLibraryDirectory(temporaryDirectory.resolve("Library"))
+        manager.openByClient("file:///workspace/snippet.semantifyr", "package snippet")
+
+        val documents = manager.libraryDocuments()
+
+        assertThat(documents.builtin).contains("file:///workspace/.semantifyr/builtin/standard.semantifyr")
+        assertThat(documents.semantic).containsExactly(
+            "file:///workspace/Library/Nested/Ports.semantifyr",
+            "file:///workspace/Library/Statecharts.semantifyr",
+        )
     }
 }

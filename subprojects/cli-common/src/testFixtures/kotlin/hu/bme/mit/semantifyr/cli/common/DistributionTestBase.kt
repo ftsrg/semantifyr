@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.cli.common
 
-import hu.bme.mit.semantifyr.backends.theta.ThetaExecutorKey
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.verifier.assumeBackendAvailable
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach

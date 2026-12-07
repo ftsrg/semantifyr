@@ -28,13 +28,13 @@ data class BackendAnswer(
 )
 
 class CellBenchmark : Benchmark<BackendAnswer>() {
-    override fun measure(): BenchmarkRun<BackendAnswer> {
+    override fun measure(environment: BenchmarkEnvironment): BenchmarkRun<BackendAnswer> {
         val run = BenchmarkRun<BackendAnswer>()
         repeat(5) {
-            val measured = inThisJvm {
+            val measured = environment.inThisJvm {
                 BackendAnswer("Passed", null)
             }
-            run.add("crossroads/all", ModelCell("crossroads", emptySet()), measured)
+            run.add(environment, "crossroads/all", ModelCell("crossroads", emptySet()), measured)
         }
         return run
     }

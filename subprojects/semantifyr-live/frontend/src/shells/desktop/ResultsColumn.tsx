@@ -18,26 +18,18 @@ import { openModelOxsts } from '../../lib/workspace/libraryTabs'
 import { useCurrentVerification, useLive } from '../../lib/workspace/liveContext'
 import type { Live } from '../../lib/workspace/live'
 import { secondsToRetry, stepTimeText } from '../../lib/workspace/shellStatus'
-import { noCases, RUNNING_OR_QUEUED, SERVER_NOT_ANSWERING, TRACE_HINTS, VERDICT_WORDS, VERIFY_ALL_HELD } from '../../texts'
+import { noCases, SERVER_NOT_ANSWERING, TRACE_HINTS, VERDICT_WORDS, VERIFY_ALL_HELD } from '../../texts'
 import { Icon } from '../../ui/icons'
 import { ValidationMark } from '../../ui/marks'
 import { documentLabel, useCurrentDocument, useFlavor, useNow } from '../hooks'
 import { useShell } from '../shellContext'
-import { verifyAll, type CountFilter } from '../shellState'
+import { COUNT_GROUPS, verifyAll, type CountFilter } from '../shellState'
 import { clamp, ColumnSplitter, KEYBOARD_STEP, useDrag } from '../splitter'
 import type { TraceSlot } from '../traceSlot'
 import { SharedNotice, useCaseRows } from './keeping'
 import { SettingsPopover } from './SettingsPopover'
 
 import './rerun.css'
-
-const COUNT_GROUPS: readonly { group: CountFilter, status: VerdictStatus, label: string }[] = [
-  { group: 'passed', status: 'passed', label: VERDICT_WORDS.passed },
-  { group: 'failed', status: 'failed', label: VERDICT_WORDS.failed },
-  { group: 'inconclusive', status: 'inconclusive', label: VERDICT_WORDS.inconclusive },
-  { group: 'error', status: 'error', label: VERDICT_WORDS.error },
-  { group: 'waiting', status: 'running', label: RUNNING_OR_QUEUED },
-]
 
 const COLUMN_MINIMUM = 360
 const COLUMN_MAXIMUM = 900
@@ -202,11 +194,11 @@ function Initialization(): React.JSX.Element {
         <LanguageMark languageId={languageId} />
         {`Initializing ${presentation.name}`}
       </div>
-      <ul className="initialization-steps">
+      <ul className="initialization-steps" aria-label="Initialization steps">
         {steps.map((step) => {
-          const state = step.state === 'done' ? 'is-done' : step.state === 'running' ? 'is-current' : step.state === 'failed' ? 'is-failed' : ''
+          const state = step.state === 'done' ? 'is-done' : step.state === 'failed' ? 'is-failed' : ''
           return (
-            <li key={step.id} className={`initialization-step ${state}`}>
+            <li key={step.id} className={`initialization-step ${state}`} aria-current={step.state === 'running' ? 'step' : undefined}>
               {step.state === 'done' ? <Icon name="check" /> : null}
               {step.state === 'failed' ? <Icon name="alert" /> : null}
               {step.state === 'running' ? <VerdictMark status="running" /> : null}
@@ -245,11 +237,10 @@ function CaseRowView({ row, selected, canValidate }: { row: CaseRow, selected: b
   }
   return (
     <div
-      className={caseRowClassName(row, selected)}
+      className={caseRowClassName(row)}
       role="row"
       tabIndex={0}
       aria-selected={selected}
-      data-case={row.id}
       title={`Go to the definition of ${row.name}`}
       onClick={select}
       onKeyDown={(event) => {
@@ -364,7 +355,7 @@ function CaseList({ rows }: { rows: readonly CaseRow[] }): React.JSX.Element {
     <>
       {filter !== null
         ? (
-          <div className="results-notice is-filter">
+          <div className="results-notice is-filter" role="note">
             <span>{`Showing ${shown.length} of ${rows.length}: ${COUNT_GROUPS.find((entry) => {
               return entry.group === filter
             })?.label.toLowerCase() ?? ''}`}</span>
@@ -380,7 +371,7 @@ function CaseList({ rows }: { rows: readonly CaseRow[] }): React.JSX.Element {
           </div>
         )
         : null}
-      <div className="case-list" role="grid" aria-label="Verification cases" style={height > 0 ? { height, maxHeight: 'none' } : undefined} data-testid="case-list">
+      <div className="case-list" role="grid" aria-label="Verification cases" style={height > 0 ? { height, maxHeight: 'none' } : undefined}>
         {shown.map((row) => {
           return <CaseRowView key={row.id} row={row} selected={row.id === selection} canValidate={Boolean(flavor?.validateWitnessCommand)} />
         })}

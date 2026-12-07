@@ -6,10 +6,11 @@
 
 import com.github.gradle.node.pnpm.task.PnpmTask
 import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.backendRunService
 import hu.bme.mit.semantifyr.gradle.readsPackage
 import hu.bme.mit.semantifyr.gradle.registerPnpmCheck
-import hu.bme.mit.semantifyr.gradle.runsWithTheta
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.nodejs")
@@ -18,6 +19,7 @@ plugins {
 val editorCommon = artifactsOf("npm-package", ":semantifyr-editor-common")
 val languageServers = artifactsOf("application-distribution", ":oxsts.lang.ide", ":gamma.lang.ide")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
+val languageConfiguration = artifactsOf("language-configuration", ":oxsts.lang")
 val icons = artifactsOf("vscode-icons", ":branding")
 
 val extensionVersion = version.toString()
@@ -37,6 +39,12 @@ val cloneGrammars = tasks.register<Sync>("cloneGrammars") {
     from(grammars)
 
     into("syntaxes")
+}
+
+val cloneLanguageConfiguration = tasks.register<Sync>("cloneLanguageConfiguration") {
+    from(languageConfiguration)
+
+    into("language")
 }
 
 val cloneLicense = tasks.register("cloneLicense") {
@@ -70,7 +78,7 @@ val bundleExtension = tasks.register<PnpmTask>("bundleExtension") {
     configureSharedInputs()
     inputs.files(cloneDistribution).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneGrammars).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(layout.projectDirectory.file("language-configuration.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(cloneLanguageConfiguration).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneIcons).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(layout.projectDirectory.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(layout.projectDirectory.file("CHANGELOG.md")).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -91,7 +99,8 @@ tasks.register<PnpmTask>("endToEndTest") {
     configureSharedInputs()
     inputs.files(bundleExtension).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(isolated.rootProject.projectDirectory.file("oxsts-test-models/smoke/smoke.semantifyr")).withPathSensitivity(PathSensitivity.RELATIVE)
-    runsWithTheta()
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
+    usesService(backendRunService())
 
     pnpmCommand = listOf("run", "test:end-to-end")
     environment.put(
@@ -118,6 +127,7 @@ tasks.named<Delete>("clean") {
         "icons",
         "bin",
         "syntaxes",
+        "language",
         "LICENSE",
     )
 }
@@ -127,9 +137,4 @@ configurations.consumable("vscodeExtensionElements") {
     outgoing.artifact(vsixFile) {
         builtBy(bundleExtension)
     }
-}
-
-configurations.consumable("languageConfigurationElements") {
-    attributes(semantifyrArtifact("language-configuration"))
-    outgoing.artifact(layout.projectDirectory.file("language-configuration.json"))
 }

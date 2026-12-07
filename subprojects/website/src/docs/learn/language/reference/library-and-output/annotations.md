@@ -41,11 +41,11 @@ class NeverNegative {
 }
 ```
 
-Unlike in a call, leaving out a required parameter is not an error. Arguments must be constants, because an annotation has no instance: an argument that reads a variable or a feature is an error.
+As in a call, every required parameter takes an argument, and an argument beyond the parameters is an error. Arguments must be constants, because an annotation has no instance: an argument that reads a variable or a feature is an error.
 
 ## Standard Annotations
 
-The [standard library](standard-library.md#annotations) declares the standard annotations and describes what each one does. Each applies to one kind of declaration, and using it on another is an error:
+The [standard library](standard-library.md#annotations) declares the standard annotations and describes what each one does. Each names the one kind of declaration it applies to with [`@Target`](standard-library.md#target), and using it on another is an error:
 
 ```oxsts issue=OXSTS.INCORRECT_ANNOTATION_TARGET
 @Trace // an error
@@ -78,4 +78,13 @@ class Counter {
 }
 ```
 
-An annotation you declare can go on any kind of declaration.
+An annotation you declare may go on any declaration. Write `@Target` on it, naming a [`DeclarationKind`](standard-library.md#declarationkind), to allow only that kind; on another kind it is then an error:
+
+```oxsts issue=OXSTS.INCORRECT_ANNOTATION_TARGET
+@Target(DeclarationKind::Transition)
+annotation Step
+
+@Step // an error
+class Machine {
+}
+```

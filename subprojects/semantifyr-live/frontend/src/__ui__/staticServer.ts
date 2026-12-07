@@ -73,7 +73,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   }
   const server = serve()
   await new Promise<void>((started) => {
-    server.listen(Number(process.env.SEMANTIFYR_UI_PORT ?? 0), '127.0.0.1', started)
+    server.listen(0, '127.0.0.1', started)
   })
   project.provide('liveUrl', `http://127.0.0.1:${(server.address() as AddressInfo).port}`)
   return async () => {

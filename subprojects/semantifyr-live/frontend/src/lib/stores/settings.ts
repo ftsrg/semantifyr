@@ -13,18 +13,13 @@ import {
   readPersistedString,
 } from '../util/persistence'
 import type { ColorModePreference, ResolvedColorMode } from '../util/colorMode'
-import { DEFAULT_VALIDATION_PORTFOLIO_ID } from '../verification/runs'
 import { createStore, type ReadableStore, type Store } from './store'
 
 export interface Settings {
   theme: ColorModePreference
   verificationPortfolioId: string | null
-  validationPortfolioId: string
+  validationPortfolioId: string | null
   autoValidate: boolean
-  sidePanelOpen: boolean
-  sidePanelWidth: number
-  resultsPanelOpen: boolean
-  resultsPanelHeight: number
   // the results column of the desktop shell; a size of 0 is the layout's default
   resultsColumnWidth: number
   caseListHeight: number
@@ -36,10 +31,6 @@ const SettingsKeys = {
   verificationPortfolioId: 'semantifyr-verification-portfolio',
   validationPortfolioId: 'semantifyr-validation-portfolio',
   autoValidate: 'semantifyr-auto-validate',
-  sidePanelOpen: 'semantifyr-right-panel-open',
-  sidePanelWidth: 'semantifyr-right-pane-width',
-  resultsPanelOpen: 'semantifyr-verification-panel-open',
-  resultsPanelHeight: 'semantifyr-verification-panel-height',
   resultsColumnWidth: 'semantifyr-results-column-width',
   caseListHeight: 'semantifyr-case-list-height',
   resultsColumnCollapsed: 'semantifyr-results-column-collapsed',
@@ -60,15 +51,12 @@ function readTheme(): ColorModePreference {
 
 function readSettings(): Settings {
   const verificationPortfolioId = readPersistedString(SettingsKeys.verificationPortfolioId, '')
+  const validationPortfolioId = readPersistedString(SettingsKeys.validationPortfolioId, '')
   return {
     theme: readTheme(),
     verificationPortfolioId: verificationPortfolioId === '' ? null : verificationPortfolioId,
-    validationPortfolioId: readPersistedString(SettingsKeys.validationPortfolioId, DEFAULT_VALIDATION_PORTFOLIO_ID),
+    validationPortfolioId: validationPortfolioId === '' ? null : validationPortfolioId,
     autoValidate: readPersistedBool(SettingsKeys.autoValidate, true),
-    sidePanelOpen: readPersistedBool(SettingsKeys.sidePanelOpen, false),
-    sidePanelWidth: readPersistedSize(SettingsKeys.sidePanelWidth, 480),
-    resultsPanelOpen: readPersistedBool(SettingsKeys.resultsPanelOpen, true),
-    resultsPanelHeight: readPersistedSize(SettingsKeys.resultsPanelHeight, 220),
     resultsColumnWidth: readPersistedSize(SettingsKeys.resultsColumnWidth, 0),
     caseListHeight: readPersistedSize(SettingsKeys.caseListHeight, 0),
     resultsColumnCollapsed: readPersistedBool(SettingsKeys.resultsColumnCollapsed, false),
@@ -78,12 +66,8 @@ function readSettings(): Settings {
 function writeSettings(settings: Settings): void {
   persistString(SettingsKeys.theme, settings.theme)
   persistString(SettingsKeys.verificationPortfolioId, settings.verificationPortfolioId ?? '')
-  persistString(SettingsKeys.validationPortfolioId, settings.validationPortfolioId)
+  persistString(SettingsKeys.validationPortfolioId, settings.validationPortfolioId ?? '')
   persistBool(SettingsKeys.autoValidate, settings.autoValidate)
-  persistBool(SettingsKeys.sidePanelOpen, settings.sidePanelOpen)
-  persistSize(SettingsKeys.sidePanelWidth, settings.sidePanelWidth)
-  persistBool(SettingsKeys.resultsPanelOpen, settings.resultsPanelOpen)
-  persistSize(SettingsKeys.resultsPanelHeight, settings.resultsPanelHeight)
   persistSize(SettingsKeys.resultsColumnWidth, settings.resultsColumnWidth)
   persistSize(SettingsKeys.caseListHeight, settings.caseListHeight)
   persistBool(SettingsKeys.resultsColumnCollapsed, settings.resultsColumnCollapsed)
@@ -112,9 +96,9 @@ export function resolveColorMode(theme: ColorModePreference, system: ResolvedCol
 }
 
 export function createSystemColorModeStore(): ReadableStore<ResolvedColorMode> {
-  const query = typeof window === 'undefined' ? null : window.matchMedia('(prefers-color-scheme: light)')
-  const store = createStore<ResolvedColorMode>(query?.matches ? 'light' : 'dark')
-  query?.addEventListener('change', (event) => {
+  const query = window.matchMedia('(prefers-color-scheme: light)')
+  const store = createStore<ResolvedColorMode>(query.matches ? 'light' : 'dark')
+  query.addEventListener('change', (event) => {
     store.set(event.matches ? 'light' : 'dark')
   })
   return store

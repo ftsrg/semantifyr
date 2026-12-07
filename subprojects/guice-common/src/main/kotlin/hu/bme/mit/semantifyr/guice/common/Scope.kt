@@ -17,13 +17,9 @@ import kotlin.coroutines.CoroutineContext
 
 private val NULL_INSTANCE = Any()
 
-internal class InstanceStore {
-    val store = mutableMapOf<Key<*>, Any>()
-}
-
 private class StoreBackedScope(
     private val name: String,
-    private val threadLocal: ThreadLocal<InstanceStore?>,
+    private val threadLocal: ThreadLocal<MutableMap<Key<*>, Any>?>,
 ) : Scope {
     override fun <T : Any> scope(
         key: Key<T>,
@@ -31,13 +27,13 @@ private class StoreBackedScope(
     ) = Provider<T> {
         val current = threadLocal.get() ?: throw OutOfScopeException("$name running without context!")
 
-        synchronized(current.store) {
-            var instance = current.store[key]
+        synchronized(current) {
+            var instance = current[key]
 
             if (instance == null) {
                 instance = unscoped.get()
                 if (!Scopes.isCircularProxy(instance)) {
-                    current.store[key] = instance ?: NULL_INSTANCE
+                    current[key] = instance ?: NULL_INSTANCE
                 }
             }
 
@@ -56,13 +52,13 @@ private class StoreBackedScope(
 }
 
 private class ScopeElement(
-    private val store: InstanceStore,
-    private val threadLocal: ThreadLocal<InstanceStore?>,
+    private val store: MutableMap<Key<*>, Any>,
+    private val threadLocal: ThreadLocal<MutableMap<Key<*>, Any>?>,
     private val elementKey: CoroutineContext.Key<*>,
-) : ThreadContextElement<InstanceStore?> {
+) : ThreadContextElement<MutableMap<Key<*>, Any>?> {
     override val key get() = elementKey
 
-    override fun updateThreadContext(context: CoroutineContext): InstanceStore? {
+    override fun updateThreadContext(context: CoroutineContext): MutableMap<Key<*>, Any>? {
         val previous = threadLocal.get()
         threadLocal.set(store)
         return previous
@@ -70,22 +66,22 @@ private class ScopeElement(
 
     override fun restoreThreadContext(
         context: CoroutineContext,
-        oldState: InstanceStore?,
+        oldState: MutableMap<Key<*>, Any>?,
     ) {
         threadLocal.set(oldState)
     }
 }
 
-private fun newStore(seed: Seed?): InstanceStore {
-    val store = InstanceStore()
+private fun newStore(seed: Seed?): MutableMap<Key<*>, Any> {
+    val store = mutableMapOf<Key<*>, Any>()
     if (seed != null) {
-        store.store.putAll(seed.entries)
+        store.putAll(seed.entries)
     }
     return store
 }
 
 class Seed {
-    internal val entries = mutableMapOf<Key<*>, Any>()
+    val entries = mutableMapOf<Key<*>, Any>()
 
     fun <T : Any> seed(
         key: Key<T>,
@@ -105,7 +101,7 @@ class Seed {
 class ScopeContext(
     private val name: String,
 ) {
-    private val threadLocal = ThreadLocal<InstanceStore?>()
+    private val threadLocal = ThreadLocal<MutableMap<Key<*>, Any>?>()
     private val coroutineKey = NamedCoroutineKey(name)
 
     val scope: Scope = StoreBackedScope(name, threadLocal)

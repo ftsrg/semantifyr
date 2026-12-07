@@ -40,7 +40,7 @@ export type CatalogStatus =
   | 'waiting'
   | 'ready'
 
-export interface Catalog {
+interface Catalog {
   // waiting: the server does not answer, and the page retries
   status: CatalogStatus
   registry: LanguageRegistry | null
@@ -63,13 +63,13 @@ export interface DocumentRecord {
   file: DocumentFile | null
 }
 
-export interface Workspace {
+interface Workspace {
   flavor: LiveFlavor | null
   documentKey: string | null
   runtime: LanguageRuntime | null
 }
 
-export interface RevealRequest {
+interface RevealRequest {
   uri: string
   range: Range
   sequence: number
@@ -83,7 +83,7 @@ export interface AddressProblem {
   exampleId: string
 }
 
-export type SessionKind =
+type SessionKind =
   | 'full'
   | 'embed'
   | 'edit-only'
@@ -146,7 +146,6 @@ export interface Live {
   // a new session for the open document, after the server ended the last one
   restartSession: () => void
   disconnect: () => Promise<void>
-  refreshCases: () => void
   verifyAll: () => void
   verifyCase: (caseId: string) => void
   cancelVerification: () => void
@@ -154,6 +153,7 @@ export interface Live {
   validateWitness: (caseId: string) => void
   selectCase: (caseId: string | null) => void
   verificationPortfolioId: () => string | undefined
+  validationPortfolioId: () => string | undefined
 }
 
 function initializeStepOf(state: InitializationState): InitializationStep | undefined {
@@ -166,7 +166,7 @@ export function documentKey(flavorId: string, exampleId: string, shared: boolean
   return shared ? `${flavorId}#shared` : `${flavorId}#${exampleId}`
 }
 
-export function documentUri(flavor: LiveFlavor): string {
+function documentUri(flavor: LiveFlavor): string {
   return `file:///workspace/${flavor.fileName}`
 }
 
@@ -197,13 +197,20 @@ export function createLive(options: LiveOptions): Live {
     return key === null ? undefined : documents.get().get(key)
   }
 
-  const verificationPortfolioId = (): string | undefined => {
+  const portfolioIdOf = (chosen: string | null): string | undefined => {
     const { portfolios, defaultPortfolioId } = catalog.get()
-    const chosen = settings.get().verificationPortfolioId
     const available = portfolios.some((portfolio) => {
       return portfolio.id === chosen && portfolio.available
     })
     return (available ? chosen : defaultPortfolioId) ?? undefined
+  }
+
+  const verificationPortfolioId = (): string | undefined => {
+    return portfolioIdOf(settings.get().verificationPortfolioId)
+  }
+
+  const validationPortfolioId = (): string | undefined => {
+    return portfolioIdOf(settings.get().validationPortfolioId)
   }
 
   const verification = createVerification({
@@ -213,6 +220,7 @@ export function createLive(options: LiveOptions): Live {
     discoveryRetryMs: options.discoveryRetryMs ?? DISCOVERY_RETRY_MS,
     discoveryTimeoutMs: options.discoveryTimeoutMs ?? DISCOVERY_TIMEOUT_MS,
     portfolioId: verificationPortfolioId,
+    validationPortfolioId,
     current: () => {
       const { flavor, runtime } = workspace.get()
       const record = currentDocument()
@@ -450,9 +458,7 @@ export function createLive(options: LiveOptions): Live {
     runTiming: verification.timing,
     requested,
     start: (location) => {
-      if (typeof window !== 'undefined') {
-        window.addEventListener('online', handleOnline)
-      }
+      window.addEventListener('online', handleOnline)
       requested.set(location)
       void loadCatalog()
     },
@@ -476,9 +482,7 @@ export function createLive(options: LiveOptions): Live {
         clearTimeout(catalogTimer)
         catalogTimer = null
       }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('online', handleOnline)
-      }
+      window.removeEventListener('online', handleOnline)
       verification.dispose()
       stopFollowingRuntime()
       await workspace.get().runtime?.dispose()
@@ -556,9 +560,6 @@ export function createLive(options: LiveOptions): Live {
     disconnect: async () => {
       await workspace.get().runtime?.disconnect()
     },
-    refreshCases: () => {
-      void verification.discover()
-    },
     verifyAll: verification.verifyAll,
     verifyCase: verification.verifyCase,
     cancelVerification: verification.cancel,
@@ -566,5 +567,6 @@ export function createLive(options: LiveOptions): Live {
     validateWitness: verification.validate,
     selectCase: verification.select,
     verificationPortfolioId,
+    validationPortfolioId,
   }
 }

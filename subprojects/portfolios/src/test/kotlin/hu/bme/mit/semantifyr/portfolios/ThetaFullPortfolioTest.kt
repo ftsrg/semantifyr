@@ -8,8 +8,8 @@ package hu.bme.mit.semantifyr.portfolios
 
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import org.assertj.core.api.Assertions.assertThat
@@ -52,7 +52,7 @@ class ThetaFullPortfolioTest {
     }
 
     @Test
-    suspend fun `unavailable Theta executor yields Inconclusive with an explanatory message`(
+    suspend fun `unavailable Theta executor yields Inconclusive naming why it cannot run`(
         @TempDir output: Path,
     ) {
         val portfolio = ThetaFullPortfolio(
@@ -62,6 +62,6 @@ class ThetaFullPortfolioTest {
         val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("fake-unavailable cannot be run")
+        assertThat(result.message).contains("fake is not on PATH")
     }
 }

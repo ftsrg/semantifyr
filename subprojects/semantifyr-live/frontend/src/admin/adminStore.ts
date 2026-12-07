@@ -8,6 +8,7 @@ import {
   ApiError,
   type AdminConfigResponse,
   type AdminStatusResponse,
+  type AdminWhoamiResponse,
   type FlavorInfo,
   type InfoResponse,
   type LiveServerApi,
@@ -15,10 +16,10 @@ import {
 } from '../lib/api'
 import { createStore, type Store } from '../lib/stores/store'
 
-export const REFRESH_INTERVAL_MS = 1000
+const REFRESH_INTERVAL_MS = 1000
 const NOTICE_MS = 4000
 
-export interface AdminData {
+interface AdminData {
   status: AdminStatusResponse
   config: AdminConfigResponse
   info: InfoResponse
@@ -29,9 +30,9 @@ export interface AdminError {
   message: string
 }
 
-export interface AdminState {
+interface AdminState {
   data: AdminData | null
-  user: string | null
+  whoami: AdminWhoamiResponse | null
   flavors: readonly FlavorInfo[]
   portfolios: readonly PortfolioInfo[]
   error: AdminError | null
@@ -66,7 +67,7 @@ function describe(failure: unknown): AdminError {
 export function createAdminStore(api: LiveServerApi, intervalMs: number = REFRESH_INTERVAL_MS): AdminStore {
   const state = createStore<AdminState>({
     data: null,
-    user: null,
+    whoami: null,
     flavors: [],
     portfolios: [],
     error: null,
@@ -134,8 +135,8 @@ export function createAdminStore(api: LiveServerApi, intervalMs: number = REFRES
     state,
     start: () => {
       void refresh()
-      void api.fetchAdminUser().then((user) => {
-        change({ user })
+      void api.fetchAdminWhoami().then((whoami) => {
+        change({ whoami })
       }, () => {})
       void api.fetchFlavors().then((flavors) => {
         change({ flavors })

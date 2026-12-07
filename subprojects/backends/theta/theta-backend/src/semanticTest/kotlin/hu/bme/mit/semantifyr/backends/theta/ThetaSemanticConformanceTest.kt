@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backends.theta
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
 import hu.bme.mit.semantifyr.verifier.VerificationCase
@@ -29,6 +30,7 @@ class ThetaSemanticConformanceTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined)
 
         private val context by lazy {
             helper.semantifyrLoader.startContext()
@@ -46,8 +48,7 @@ class ThetaSemanticConformanceTest {
         fun `OXSTS Semantic Test Suite Passes`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                ThetaBackend(),
-                ThetaConfig.CegarExplPredCombined,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(ThetaSemanticConformanceTest::class.java).resolve("capability-check"),
             )
         }
@@ -83,8 +84,7 @@ class ThetaSemanticConformanceTest {
         private fun approximatedCases(filter: CaseFilter): List<Arguments> {
             return helper.collectApproximatedCasesAsArguments(
                 context,
-                ThetaBackend(),
-                ThetaConfig.CegarExplPredCombined,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(ThetaSemanticConformanceTest::class.java).resolve("lowering-check"),
                 filter,
             )
@@ -97,7 +97,7 @@ class ThetaSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(ThetaSemanticConformanceTest::class.java),
         )
     }
@@ -108,7 +108,7 @@ class ThetaSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(ThetaSemanticConformanceTest::class.java),
             expectedVerdict = VerificationVerdict.Inconclusive,
         )
@@ -117,7 +117,6 @@ class ThetaSemanticConformanceTest {
     @ParameterizedTest
     @MethodSource
     suspend fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(verificationCase: VerificationCase) {
-        val portfolio = SingleBackendPortfolio(ThetaBackend(), ThetaConfig.CegarExplPredCombined)
         assumePortfolioAvailable(portfolio)
         val outcome = helper.runVerificationCase(
             context,

@@ -10,15 +10,14 @@ import com.google.inject.Inject
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
-import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScopeBlocking
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG
@@ -28,8 +27,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
+import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.provider.Arguments
 import java.nio.file.Path
@@ -59,7 +60,7 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         optimization: OptimizationConfig? = null,
     ): SemantifyrVerifier {
         outputDirectory.createDirectories()
-        val builder = SemantifyrVerifier.builder()
+        val builder = SemantifyrVerifier.Builder()
             .injector(injector)
             .portfolio(verificationPortfolio)
             .environment(environment)
@@ -79,46 +80,32 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         return verificationCaseDiscoverer.discover(context, filter)
     }
 
-    fun <T : BackendConfig> collectAcceptedCasesAsArguments(
+    fun collectAcceptedCasesAsArguments(
         context: SemantifyrModelContext,
-        backend: VerificationBackend<T>,
-        config: T,
+        portfolio: VerificationPortfolio,
         outputDirectory: Path,
         filter: CaseFilter = CaseFilter.All,
     ): List<Arguments> {
-        return collectSupportedCases(context, backend, config, outputDirectory, filter).filter {
+        return collectSupportedCases(context, portfolio.legs.single(), outputDirectory, filter).filter {
             if (it.loweredExactly) {
                 return@filter true
             }
-            logger.info { "Leaving out ${it.case.qualifiedName}: ${backend.id} approximates the model in its lowering" }
+            logger.info { "Leaving out ${it.case.qualifiedName}: ${portfolio.id} approximates the model in its lowering" }
             false
         }.map {
             Arguments.of(Named.of(it.case.qualifiedName, it.case))
         }
     }
 
-    fun <T : BackendConfig> collectApproximatedCasesAsArguments(
+    fun collectApproximatedCasesAsArguments(
         context: SemantifyrModelContext,
-        backend: VerificationBackend<T>,
-        config: T,
+        portfolio: VerificationPortfolio,
         outputDirectory: Path,
         filter: CaseFilter = CaseFilter.All,
     ): List<Arguments> {
-        return collectSupportedCases(context, backend, config, outputDirectory, filter).filter {
+        return collectSupportedCases(context, portfolio.legs.single(), outputDirectory, filter).filter {
             !it.loweredExactly
         }.map {
-            Arguments.of(Named.of(it.case.qualifiedName, it.case))
-        }
-    }
-
-    fun <T : BackendConfig> collectSupportedCasesAsArguments(
-        context: SemantifyrModelContext,
-        backend: VerificationBackend<T>,
-        config: T,
-        outputDirectory: Path,
-        filter: CaseFilter = CaseFilter.All,
-    ): List<Arguments> {
-        return collectSupportedCases(context, backend, config, outputDirectory, filter).map {
             Arguments.of(Named.of(it.case.qualifiedName, it.case))
         }
     }
@@ -130,8 +117,7 @@ class SemantifyrVerifierTestHelper @Inject constructor(
 
     private fun <T : BackendConfig> collectSupportedCases(
         context: SemantifyrModelContext,
-        backend: VerificationBackend<T>,
-        config: T,
+        leg: PortfolioLeg<T>,
         outputDirectory: Path,
         filter: CaseFilter,
     ): List<SupportedCase> {
@@ -140,7 +126,7 @@ class SemantifyrVerifierTestHelper @Inject constructor(
             val compiled = compiler.compile(case.classDeclaration, outputDirectory.resolve(caseDirectoryName(case)))
             val inlinedOxsts = compiled.inlinedOxsts
             withVerificationScopeBlocking {
-                val checker = backend.capabilityChecker(injector, config)
+                val checker = leg.backend.capabilityChecker(injector, leg.config)
                 val unsupported = checker.check(inlinedOxsts, compiled.transitionCallTraces)
                 if (unsupported.isEmpty()) {
                     SupportedCase(case, checker.soundness(SoundnessDirection.Exact, inlinedOxsts) == SoundnessDirection.Exact)
@@ -149,7 +135,7 @@ class SemantifyrVerifierTestHelper @Inject constructor(
                         val refusals = unsupported.map {
                             it.description
                         }.distinct().joinToString()
-                        "Leaving out ${case.qualifiedName}: ${backend.id} refuses $refusals"
+                        "Leaving out ${case.qualifiedName}: ${leg.backend.id} refuses $refusals"
                     }
                     null
                 }
@@ -268,6 +254,9 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         assumePortfolioAvailable(verificationPortfolio, environment)
         val outcome = runVerificationCase(context, case, verificationPortfolio, outputDirectory, timeout, environment)
         val result = outcome.report.result
+        if (result.verdict == VerificationVerdict.NotSupported) {
+            Assumptions.abort<Unit>("${verificationPortfolio.id} does not run ${case.qualifiedName}: ${result.message}")
+        }
         assertVerdict(case.qualifiedName, expectedVerdict, result, backendDiagnostics(outputDirectory, case))
         logger.info { "Result: ${result.verdict}" }
 

@@ -5,10 +5,10 @@
  */
 
 plugins {
-    id("hu.bme.mit.semantifyr.jvm")
+    id("hu.bme.mit.semantifyr.executor")
     kotlin("jvm")
 }
 
 dependencies {
-    api(project(":backend"))
+    api(project(":executor"))
 }

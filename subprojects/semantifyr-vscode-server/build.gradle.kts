@@ -17,10 +17,9 @@ val gammaLibrary = isolated.rootProject.projectDirectory.dir("subprojects/fronte
 val sysmlLibrary = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/libraries/default")
 val gammaExamples = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")
 val sysmlExamples = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")
-val oxstsTutorial = artifactsOf("oxsts-tutorial", ":website")
 val oxstsExamples = isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")
 
-val cloneDistribution = tasks.register<Sync>("cloneDistribution") {
+val cloneExtensions = tasks.register<Sync>("cloneExtensions") {
     from(vscodeExtensions)
 
     into("extensions")
@@ -56,7 +55,7 @@ val cloneSysmlExamples = tasks.register<Sync>("cloneSysmlExamples") {
     into("examples/sysml/models")
 }
 
-val cloneExampleModels = tasks.register<Sync>("cloneExampleModels") {
+val cloneOxstsExamples = tasks.register<Sync>("cloneOxstsExamples") {
     from(oxstsExamples) {
         include("*.semantifyr")
     }
@@ -68,13 +67,13 @@ val vscodeServerImageContext = tasks.register<Tar>("vscodeServerImageContext") {
     compression = Compression.GZIP
     useFileSystemPermissions()
     dependsOn(
-        cloneDistribution,
+        cloneExtensions,
         cloneTheta,
         cloneGammaLibrary,
         cloneSysmlLibrary,
         cloneGammaExamples,
         cloneSysmlExamples,
-        cloneExampleModels,
+        cloneOxstsExamples,
     )
     from(layout.projectDirectory) {
         include("Dockerfile")

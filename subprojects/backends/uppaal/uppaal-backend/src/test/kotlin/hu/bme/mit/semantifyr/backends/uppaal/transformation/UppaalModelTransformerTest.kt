@@ -43,7 +43,7 @@ class UppaalModelTransformerTest : UppaalTransformationTestBase() {
 
     private suspend fun ntaOf(model: String): UppaalNta {
         return withTransformer {
-            it.buildNta(parse(model, colors, paints))
+            it.buildNta(parse(model, colors, paints), UppaalEmissionContext())
         }
     }
 
@@ -113,6 +113,26 @@ class UppaalModelTransformerTest : UppaalTransformationTestBase() {
             UppaalVariableDecl("int", "color", "test__colors__Color_eRed"),
             UppaalVariableDecl("int", "paint", "test__paints__Color_eRed"),
         )
+    }
+
+    @Test
+    suspend fun `an enum whose literals no variable holds is declared`() {
+        val declarations = nta(
+            """
+                var counter : int := 0
+                init {
+                }
+                tran {
+                    assume(if test::colors::Color::Green == test::colors::Color::Green then counter < 2 else counter < 3)
+                    counter := counter + 1
+                }
+                prop {
+                    AG counter < 3
+                }
+            """,
+        ).globalDeclarations
+
+        assertThat(declarations.typedefs).containsExactly("// enum test__colors__Color_t", "const int test__colors__Color_eRed = 0;", "const int test__colors__Color_eGreen = 1;")
     }
 
     @Test

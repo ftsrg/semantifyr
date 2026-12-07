@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
@@ -18,7 +17,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.VariableTypeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
@@ -79,7 +79,7 @@ class CallTargetResolver @Inject constructor(
     private val instanceCollector: InstanceCollector,
     private val localVariableManager: LocalVariableManager,
     private val instanceReferenceProvider: InstanceReferenceProvider,
-    private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
+    private val variableTypeEvaluator: VariableTypeEvaluator,
 ) {
 
     fun resolve(callExpression: CallSuffixExpression, instance: Instance): CallTarget {
@@ -162,8 +162,8 @@ class CallTargetResolver @Inject constructor(
         if (OxstsUtils.isLoopVariable(variable)) {
             return false
         }
-        val typeSpecification = variable.typeSpecification ?: return false
-        return multiplicityRangeEvaluator.evaluate(typeSpecification).lowerBound <= 0
+        val type = variableTypeEvaluator.evaluate(variable) as? ImmutableTypeEvaluation ?: return false
+        return type.range.lowerBound <= 0
     }
 
     fun replaceHolder(
@@ -222,7 +222,7 @@ class CallTargetResolver @Inject constructor(
             return localVariableManager.instanceDomainOf(variable).orEmpty()
         }
 
-        val domain = variable.typeSpecification?.domain ?: return emptySet()
+        val domain = variableTypeEvaluator.evaluate(variable).domain ?: return emptySet()
 
         return candidateInstancesOf(domain, variableAccessExpression, instance)
     }
@@ -237,16 +237,10 @@ class CallTargetResolver @Inject constructor(
         val instances = mutableSetOf<Instance>()
         if (rangeExpr is ArrayLiteral) {
             for (value in rangeExpr.values) {
-                val element = evaluator.evaluate(value)
-                if (element is InstanceEvaluation) {
-                    instances.addAll(element.instances)
-                }
+                instances.addAll(evaluator.evaluateInstancesOrNull(value).orEmpty())
             }
         } else {
-            val evaluation = evaluator.evaluate(rangeExpr)
-            if (evaluation is InstanceEvaluation) {
-                instances.addAll(evaluation.instances)
-            }
+            instances.addAll(evaluator.evaluateInstancesOrNull(rangeExpr).orEmpty())
         }
         return instances
     }
@@ -270,8 +264,7 @@ class CallTargetResolver @Inject constructor(
                 it.member = domain
             }
             val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
-            val evaluation = evaluator.evaluate(navigation)
-            (evaluation as? InstanceEvaluation)?.instances ?: emptySet()
+            evaluator.evaluateInstancesOrNull(navigation).orEmpty()
         }
         is ClassDeclaration -> {
             val rootInstance = instance.parentSequence().last()

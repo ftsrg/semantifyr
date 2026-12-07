@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -113,10 +113,12 @@ public class TemporalOperatorPlacementValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
                 .singleElement()
                 .satisfies(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.MISPLACED_TEMPORAL_OPERATOR);
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MISPLACED_TEMPORAL_OPERATOR);
                     assertThat(issue.getOffset()).isEqualTo(source.indexOf(operatorText));
                 });
     }

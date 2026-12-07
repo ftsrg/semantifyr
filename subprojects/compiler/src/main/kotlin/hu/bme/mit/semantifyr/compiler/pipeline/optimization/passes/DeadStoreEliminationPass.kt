@@ -19,8 +19,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Pass
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.PassResult
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.ReachingDefinitionsAnalysis
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
-import hu.bme.mit.semantifyr.compiler.pipeline.utils.writeReference
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
@@ -53,7 +53,7 @@ class DeadStoreEliminationPass @Inject constructor(
         }.filterNot {
             it in exitLiveWrites
         }.filterNot {
-            val variable = evaluator.tryEvaluateTypedOrNull(VariableDeclaration::class.java, it.writeReference())
+            val variable = evaluator.tryEvaluateTypedOrNull(VariableDeclaration::class.java, OxstsUtils.getWrittenReferenceOf(it))
             variable != null && builtinAnnotationHandler.isNonOptimizable(variable)
         }.toList()
 

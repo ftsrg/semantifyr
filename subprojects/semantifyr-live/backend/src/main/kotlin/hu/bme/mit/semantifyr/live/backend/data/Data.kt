@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.live.backend.data
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
-import kotlin.time.Instant
 
 @Serializable
 data class HealthResponse(
@@ -19,7 +18,6 @@ data class HealthResponse(
 @Serializable
 data class InfoResponse(
     val uptime: Duration,
-    val startedAt: Instant,
     val version: String,
     val commit: String,
     val activeSessions: Int,
@@ -32,6 +30,8 @@ data class FlavorResponse(
     val displayName: String,
     val description: String,
     val languageId: String,
+    val library: String?,
+    val libraryName: String?,
     val fileName: String,
     val verificationCommand: String,
     val discoveryCommand: String,
@@ -45,6 +45,8 @@ data class FlavorResponse(
             displayName = flavor.displayName,
             description = flavor.description,
             languageId = flavor.language.id,
+            library = flavor.library,
+            libraryName = flavor.libraryName,
             fileName = fileName,
             verificationCommand = flavor.verificationCommand,
             discoveryCommand = flavor.discoveryCommand,
@@ -56,11 +58,19 @@ data class FlavorResponse(
 }
 
 @Serializable
+data class BackendResponse(
+    val id: String,
+    val displayName: String,
+)
+
+@Serializable
 data class PortfolioResponse(
     val id: String,
     val displayName: String,
     val description: String,
     val available: Boolean,
+    val combined: Boolean,
+    val backends: List<BackendResponse>,
 )
 
 @Serializable
@@ -72,16 +82,6 @@ data class PortfoliosResponse(
 @Serializable
 data class FlavorsResponse(
     val flavors: List<FlavorResponse>,
-)
-
-// each library's files by their path under the library's root
-@Serializable
-data class LibrariesResponse(
-    val builtin: List<String>,
-    // by flavor, the files a session of the flavor has under its Library directory
-    val semantic: Map<String, List<String>>,
-    // the SysML v2 standard library the SysML worker loads
-    val sysml: List<String>,
 )
 
 @Serializable
@@ -137,43 +137,26 @@ data class SessionInfo(
 
 @Serializable
 data class AdminWhoamiResponse(
-    val user: String,
+    val user: String?,
+    val grafanaUrl: String?,
+    val signInUrl: String?,
+    val signOutUrl: String?,
 )
 
 @Serializable
 data class AdminConfigResponse(
-    val server: AdminServerConfigResponse,
     val sessionManager: AdminSessionManagerConfigResponse,
     val verification: AdminVerificationConfigResponse,
-    val portfolios: List<AdminPortfolioResponse>,
-)
-
-@Serializable
-data class AdminServerConfigResponse(
-    val port: Int,
-    val pingPeriod: Duration,
-    val pingTimeout: Duration,
-    val webRootDirectory: String?,
-    val wsHandshakesPerPeriod: Int,
-    val wsHandshakeRatePeriod: Duration,
-    val maxWsFrameSize: Long,
 )
 
 @Serializable
 data class AdminSessionManagerConfigResponse(
     val maxSessionsGlobal: Int,
-    val semanticLibrariesDirectory: String?,
-    val rootWorkDirectory: String,
 )
 
 @Serializable
 data class AdminVerificationConfigResponse(
     val concurrency: Int,
     val timeout: Duration,
-)
-
-@Serializable
-data class AdminPortfolioResponse(
-    val id: String,
-    val backends: List<String>,
+    val maxPendingPerSession: Int,
 )

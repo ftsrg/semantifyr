@@ -7,8 +7,8 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
+import java.math.BigDecimal;
 import org.eclipse.emf.ecore.EObject;
 
 public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionEvaluation> {
@@ -44,6 +44,18 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
             };
         }
 
+        if (left instanceof RealEvaluation(var lValue) && right instanceof RealEvaluation(var rValue)) {
+            var comparison = exactValue(lValue).compareTo(exactValue(rValue));
+            return switch (expression.getOp()) {
+                case LESS -> new BooleanEvaluation(comparison < 0);
+                case LESS_EQ -> new BooleanEvaluation(comparison <= 0);
+                case GREATER -> new BooleanEvaluation(comparison > 0);
+                case GREATER_EQ -> new BooleanEvaluation(comparison >= 0);
+                case EQ -> new BooleanEvaluation(comparison == 0);
+                case NOT_EQ -> new BooleanEvaluation(comparison != 0);
+            };
+        }
+
         if (left instanceof BooleanEvaluation(var lValue) && right instanceof BooleanEvaluation(var rValue)) {
             return switch (expression.getOp()) {
                 case EQ -> new BooleanEvaluation(lValue == rValue);
@@ -65,7 +77,6 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
 
     @Override
     protected ExpressionEvaluation visit(ArithmeticBinaryOperator expression) {
-        // FIXME: real evaluations, auto casting, etc.
         var left = evaluate(expression.getLeft());
         var right = evaluate(expression.getRight());
 
@@ -84,7 +95,55 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
             return integerEvaluation(expression, value);
         }
 
-        throw EvaluationFailureException.at(expression, "Left and right are not integer expressions!");
+        if (isNumber(left) && isNumber(right)) {
+            return realArithmetic(expression, exactValue(left), exactValue(right));
+        }
+
+        throw EvaluationFailureException.at(expression, "Left and right are not numeric expressions!");
+    }
+
+    private static boolean isNumber(ExpressionEvaluation evaluation) {
+        return evaluation instanceof IntegerEvaluation || evaluation instanceof RealEvaluation;
+    }
+
+    // a real literal denotes the decimal it is written as, so reals are evaluated exactly
+    private static BigDecimal exactValue(ExpressionEvaluation evaluation) {
+        return switch (evaluation) {
+            case IntegerEvaluation(int value) -> BigDecimal.valueOf(value);
+            case RealEvaluation(double value) -> exactValue(value);
+            default -> throw new IllegalStateException("Not a numeric evaluation: " + evaluation);
+        };
+    }
+
+    private static BigDecimal exactValue(double value) {
+        return new BigDecimal(Double.toString(value));
+    }
+
+    private static RealEvaluation realArithmetic(
+            ArithmeticBinaryOperator expression, BigDecimal left, BigDecimal right) {
+        BigDecimal value;
+        try {
+            value = switch (expression.getOp()) {
+                case ADD -> left.add(right);
+                case SUB -> left.subtract(right);
+                case MUL -> left.multiply(right);
+                case DIV -> {
+                    if (right.signum() == 0) {
+                        throw EvaluationFailureException.at(expression, "Division by zero!");
+                    }
+                    yield left.divide(right);
+                }
+            };
+        } catch (ArithmeticException _) {
+            throw EvaluationFailureException.at(expression, "The quotient has no finite decimal form!");
+        }
+        var result = value.doubleValue();
+        if (!Double.isFinite(result) || exactValue(result).compareTo(value) != 0) {
+            throw EvaluationFailureException.at(
+                    expression,
+                    "The value " + value.toPlainString() + " lies outside the reals the compiler evaluates!");
+        }
+        return new RealEvaluation(result);
     }
 
     // int is the mathematical integer, so a value the evaluation cannot hold is no value rather than a wrapped one
@@ -202,8 +261,7 @@ public class ConstantExpressionEvaluator extends ExpressionEvaluator<ExpressionE
 
     public ExpressionEvaluation evaluateElement(NamedElement element) {
         if (element.eIsProxy()) {
-            throw new IllegalStateException(
-                    SourceLocation.prefixFor(element) + "Element could not be resolved (unresolved proxy).");
+            throw EvaluationFailureException.at(element, "Element could not be resolved (unresolved proxy).");
         }
 
         return getElementValueEvaluator(element).evaluate(element);

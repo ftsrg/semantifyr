@@ -61,6 +61,6 @@ class Buffer {
 }
 ```
 
-The compiler evaluates multiplicities, feature bindings, the conditions and ranges of `inline` operations, clock bounds, annotation arguments, and the initial values of the variables of classes and the fields of records. The backend evaluates every other expression.
+The compiler evaluates multiplicities, feature bindings, the conditions and ranges of `inline` operations, clock bounds, annotation arguments, the arguments of [`static` parameters](classes-and-behaviour/properties.md#static-parameters), and the initial values of the variables of classes and the fields of records. The backend evaluates every other expression.
 
 An expression that the compiler evaluates cannot read the state, so `inline if (count > 0)` is an error.

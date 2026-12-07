@@ -9,6 +9,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":xtext-common"))
     api(libs.guava)
 
     implementation(libs.reload4j)

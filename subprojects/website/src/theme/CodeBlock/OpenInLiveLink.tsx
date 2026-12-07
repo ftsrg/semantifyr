@@ -7,7 +7,6 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { liveEditorUrl, normalizeBaseUrl } from '@semantifyr/editor-common';
-import { terms } from '@semantifyr/editor-common/terms';
 import { useLiveBackendUrl } from '@site/src/lib/live';
 import styles from './Buttons/styles.module.css';
 
@@ -46,7 +45,7 @@ export default function OpenInLiveLink({ language, code, address }: Props): Reac
       <svg className={styles.controlIcon} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {`Open in ${terms.live.short ?? terms.live.term}`}
+      Open in Live
     </a>
   );
 }

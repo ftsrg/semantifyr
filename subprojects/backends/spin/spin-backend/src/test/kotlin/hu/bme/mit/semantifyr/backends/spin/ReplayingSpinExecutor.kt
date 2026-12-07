@@ -7,6 +7,11 @@
 package hu.bme.mit.semantifyr.backends.spin
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionResult
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingSpinExecutor(
     case: String,
@@ -16,8 +21,8 @@ class ReplayingSpinExecutor(
         SpinExecutor.shell()
     }
 
-    override fun isAvailable(): Boolean {
-        return true
+    override fun checkAvailability(): AvailabilityReport {
+        return AvailabilityReport.Available
     }
 
     override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {

@@ -103,6 +103,7 @@ testing {
                 implementation(libs.assertj.core)
                 implementation.bundle(libs.bundles.mockito)
                 runtimeOnly(libs.slf4j.log4j)
+                runtimeOnly(testFixtures(project(":logging")))
             }
 
             targets.all {

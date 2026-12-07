@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { FlavorInfo } from '@semantifyr/editor-common'
 import { liveFlavors, type LiveFlavor } from '../../examples'
 import { SemantifyrLiveApi, SemantifyrLiveMethods } from '../../lib/api/lspExtensions'
 import type { ActiveVerificationInfo } from '../../lib/api/types'
@@ -19,7 +18,7 @@ import type { LspClient } from '../../lib/verification/runs'
 import { createLive, type Live, type LiveOptions } from '../../lib/workspace/live'
 import { servedFlavors } from '../fixtures/flavors'
 
-export interface FakeModelDocuments extends ModelDocuments {
+interface FakeModelDocuments extends ModelDocuments {
   open: (uri: string, text: string) => void
   edit: (uri: string, text: string) => void
 }
@@ -80,7 +79,7 @@ export function fakeModelDocuments(): FakeModelDocuments {
   }
 }
 
-export interface FakeRuntime extends LanguageRuntime {
+interface FakeRuntime extends LanguageRuntime {
   connect: () => void
   // the model's first diagnostics arrived
   initialized: () => void
@@ -114,6 +113,7 @@ export function fakeRuntime(flavor: LiveFlavor, client: LspClient, initializing 
     derivedDocuments: constantStore([]),
     modelOxsts: constantStore(null),
     libraryDocuments: constantStore([]),
+    failedLibrarySources: constantStore([]),
     readLibrary: async () => {
       return null
     },
@@ -139,6 +139,11 @@ export function fakeRuntime(flavor: LiveFlavor, client: LspClient, initializing 
       }
     },
     reconnect: () => {},
+    reportFailed: (reason) => {
+      connection.update((previous) => {
+        return connectionLost(previous, 'failed', reason)
+      })
+    },
     disconnect: async () => {},
     dispose: async () => {},
     connect: () => {
@@ -210,8 +215,7 @@ export interface TestLive {
   runtime: () => FakeRuntime
 }
 
-// A Live over fake runtimes that answer through the given client; the editor's models are plain text
-export function createTestLive(client: LspClient, served: readonly FlavorInfo[] = servedFlavors, { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'server' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
+export function createTestLive(client: LspClient, server: NonNullable<LiveOptions['server']>, { initializing = false, ...options }: Pick<LiveOptions, 'defaultFlavorId' | 'catalogRetryMs' | 'discoveryRetryMs' | 'discoveryTimeoutMs' | 'initializationTimeoutMs'> & { initializing?: boolean } = {}): TestLive {
   const models = fakeModelDocuments()
   const runtimes: FakeRuntime[] = []
   const live = createLive({
@@ -222,20 +226,7 @@ export function createTestLive(client: LspClient, served: readonly FlavorInfo[] 
     },
     modelDocuments: models,
     discoveryDelayMs: 0,
-    server: {
-      fetchFlavors: async () => {
-        return [...served]
-      },
-      fetchPortfolios: async () => {
-        return {
-          portfolios: [
-            { id: 'smart', displayName: 'Smart full', description: '', available: true },
-            { id: 'theta', displayName: 'Theta', description: '', available: true },
-          ],
-          defaultPortfolio: 'smart',
-        }
-      },
-    },
+    server,
     ...options,
     createRegistry: (flavors) => {
       return fakeRegistry(flavors, (flavor) => {

@@ -9,9 +9,8 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 
 import type { LiveFlavor } from '../../examples'
-import { SYSML_LIBRARY_PREFIX } from '../../lib/language/libraries'
-import type { LanguageRuntime, LibraryDocument, LibraryKind } from '../../lib/language/types'
-import { fileNameOf } from '../../lib/session/readOnlyDocuments'
+import type { LanguageRuntime, LibraryDocument, LibraryKind, LibrarySource } from '../../lib/language/types'
+import { fileNameOf, sysmlLibraryPathOf } from '../../lib/session/readOnlyDocuments'
 import { useStore } from '../../lib/stores/useStore'
 import { caseRowOf } from '../../lib/workspace/caseRows'
 import { OXSTS_EXTENSION } from '../../lib/workspace/files'
@@ -23,7 +22,7 @@ import { DOCUMENTS } from '../../texts'
 import { Icon } from '../../ui/icons'
 
 const LIBRARY_HEADINGS: Readonly<Record<LibraryKind, string>> = {
-  'standard-library': 'SysML v2 standard library',
+  'standard-library': 'SysML library',
   'library': 'Semantifyr standard library',
   'semantic-library': 'Semantic library, in Semantifyr',
 }
@@ -39,7 +38,7 @@ const FILTERED_FROM = 16
 
 // the folder of a file inside its library, empty for one at the library's root
 function folderOf(library: LibraryDocument): string {
-  const path = decodeURIComponent(library.uri.startsWith(SYSML_LIBRARY_PREFIX) ? library.uri.slice(SYSML_LIBRARY_PREFIX.length) : fileNameOf(library.uri))
+  const path = sysmlLibraryPathOf(library.uri) ?? decodeURIComponent(fileNameOf(library.uri))
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
 }
 
@@ -50,13 +49,12 @@ function matches(filter: string, ...texts: string[]): boolean {
   })
 }
 
-function Entry({ label, detail, disabled, document, onOpen }: { label: string, detail: string, disabled?: boolean, document?: string, onOpen: () => void }): React.JSX.Element {
+function Entry({ label, detail, disabled, onOpen }: { label: string, detail: string, disabled?: boolean, onOpen: () => void }): React.JSX.Element {
   return (
     <button
       type="button"
       className={`menu-item${disabled === true ? ' is-disabled' : ''}`}
       disabled={disabled === true}
-      data-document={document}
       onClick={onOpen}
     >
       <Icon name="lock" size="small" />
@@ -87,7 +85,6 @@ function TraceEntry({ view, label, runtime, close }: { view: TraceView | undefin
       label={label}
       detail={source ? source.label : DOCUMENTS.noTrace}
       disabled={!source}
-      document={view.id}
       onOpen={() => {
         if (selected && trace && source && documentKey !== null) {
           void openTraceText(live, runtime, source, { documentKey, caseId: selected.caseInfo.id, view: view.id, shown: trace })
@@ -112,6 +109,10 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('')
   const libraries = useStore(runtime.libraryDocuments)
+  const unlisted = useStore(runtime.failedLibrarySources)
+  const unlistedNote = (listing: LibrarySource): React.JSX.Element | null => {
+    return unlisted.includes(listing) ? <div className="documents-empty">{DOCUMENTS.unlisted[listing]}</div> : null
+  }
   const hasModelOxsts = flavor.languageId !== 'oxsts'
   const traceViews = traceLanguageOf(flavor.languageId).views
   const viewOf = (id: string): TraceView | undefined => {
@@ -140,7 +141,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
       }}
     >
       <Popover.Trigger className="button button-small button-quiet documents-button" title="Read-only documents" aria-label="Read-only documents">
-        <Icon name="book" size="small" />
+        <Icon name="file" size="small" />
         <span className="documents-button-label">Documents</span>
         <Icon name="chevron-down" size="small" />
       </Popover.Trigger>
@@ -173,7 +174,6 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                     <Entry
                       label="Semantifyr model"
                       detail={modelOxstsLabel}
-                      document="model-oxsts"
                       onOpen={() => {
                         openModelOxsts(live, runtime, modelLabel)
                         close()
@@ -182,6 +182,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                   </Group>
                 )
                 : null}
+              {unlistedNote('standard')}
               {LIBRARY_ORDER.map((kind) => {
                 const files = shown.filter((library) => {
                   return library.kind === kind
@@ -197,7 +198,6 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                           key={library.uri}
                           label={decodeURIComponent(fileNameOf(library.uri))}
                           detail={folderOf(library)}
-                          document={kind}
                           onOpen={() => {
                             live.tabs.open(libraryTabOf(library.uri, library.languageId))
                             close()
@@ -208,6 +208,7 @@ export function DocumentsMenu({ runtime, flavor, modelLabel }: { runtime: Langua
                   </Group>
                 )
               })}
+              {unlistedNote('session')}
               {filtered && shown.length === 0 ? <div className="documents-empty">No library file matches.</div> : null}
             </div>
           </Popover.Popup>

@@ -6,7 +6,7 @@
 
 import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.commitHash
-import hu.bme.mit.semantifyr.gradle.runsWithTheta
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.cli")
@@ -17,7 +17,7 @@ plugins {
 }
 
 val frontendDistribution = artifactsOf("web-distribution", ":semantifyr-live-frontend")
-val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-frontend")
+val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-cli")
 val sysmlCompiledSmoke = artifactsOf("compiled-smoke", ":sysml-wrapper")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val gammaLibrary = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/libraries/default")
@@ -103,7 +103,7 @@ val cloneWebDistributions = tasks.register<Sync>("cloneWebDistributions") {
 }
 
 fun JavaExec.servesLive() {
-    runsWithTheta()
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
     inputs.files(cloneSemanticLibraries).withPathSensitivity(PathSensitivity.RELATIVE)
 
     classpath = files(tasks.jar, configurations.runtimeClasspath)

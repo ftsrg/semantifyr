@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backends.spin
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -32,6 +33,8 @@ class SpinSemanticConformanceTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs)
+        private val approximatedPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -50,8 +53,7 @@ class SpinSemanticConformanceTest {
         fun corpusCases(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                SpinBackend(),
-                SpinConfig.SafeDfs,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java).resolve("capability-check"),
             )
         }
@@ -87,8 +89,7 @@ class SpinSemanticConformanceTest {
         private fun approximatedCases(filter: CaseFilter): List<Arguments> {
             return helper.collectApproximatedCasesAsArguments(
                 context,
-                SpinBackend(),
-                SpinConfig.SafeDfs,
+                approximatedPortfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java).resolve("lowering-check"),
                 filter,
             )
@@ -101,7 +102,7 @@ class SpinSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
         )
     }
@@ -112,7 +113,7 @@ class SpinSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs),
+            verificationPortfolio = approximatedPortfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
             expectedVerdict = VerificationVerdict.Inconclusive,
         )
@@ -121,12 +122,11 @@ class SpinSemanticConformanceTest {
     @ParameterizedTest
     @MethodSource
     suspend fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(verificationCase: VerificationCase) {
-        val portfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs)
-        assumePortfolioAvailable(portfolio)
+        assumePortfolioAvailable(approximatedPortfolio)
         val outcome = helper.runVerificationCase(
             context,
             verificationCase,
-            portfolio,
+            approximatedPortfolio,
             SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
             timeout = 1.minutes,
         )

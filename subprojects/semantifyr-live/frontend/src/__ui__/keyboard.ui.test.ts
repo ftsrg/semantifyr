@@ -7,7 +7,8 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { casesListed, test } from './harness'
+import { LAMP_CASES } from './fake/defaults'
+import { casesListed, editor, test } from './harness'
 
 // Goal: a keyboard alone reaches every control of the desktop shell and gets out of every editor, the full editor by the key its name tells
 
@@ -73,6 +74,7 @@ async function tabFromText(page: Page): Promise<string> {
 
 describe('the keyboard', () => {
   test('reaches every control of the desktop shell, leaving the model by the key the editor names', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     const controls = await reachableControls(page)
@@ -105,31 +107,37 @@ describe('the keyboard', () => {
   })
 
   test('leaves a read-only document by Tab', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
-    await page.locator('.documents-group:not([aria-label="Selected case"]):not([aria-label="Model"]) .menu-item').first().click()
+    await page.getByRole('group', { name: /library/ }).getByRole('button').first().click()
     await expect.poll(async () => {
-      return page.locator('.tabs [role="tab"][aria-selected="true"]').count()
+      return editor(page).selectedTab.count()
     }).toBe(1)
-    await page.locator('section.editor .view-lines').first().click()
+    await editor(page).lines.click()
     expect(await focused(page)).toBe('editor')
 
     expect(await tabFromText(page)).toMatch(LEFT)
   })
 
   for (const view of ['embed', 'edit-only']) {
-    test(`leaves the editor of an embed by Tab, in the ${view} view`, async ({ ui }) => {
+    test(`indents by Tab in the editor of an embed, in the ${view} view`, async ({ ui }) => {
       const page = await ui.open(`/language/level-crossing?library=gamma&view=${view}`)
       await expect.poll(async () => {
-        return page.locator('.view-lines').first().innerText()
+        return editor(page).lines.innerText()
       }).toContain('package')
-      // the embed sets the editor's options once its runtime starts, which may follow the first text
+      const line = editor(page).area.locator('.view-line').first()
+      await line.click()
       await expect.poll(async () => {
-        await page.locator('.view-lines').first().click()
-        expect(await focused(page)).toBe('editor')
-        return tabFromText(page)
-      }).toMatch(LEFT)
+        return editorLabel(page)
+      }).toContain('Tab indents')
+      const before = await line.innerText()
+      await page.keyboard.press('Tab')
+      expect(await focused(page)).toBe('editor')
+      await expect.poll(async () => {
+        return line.innerText()
+      }).not.toBe(before)
     })
   }
 })

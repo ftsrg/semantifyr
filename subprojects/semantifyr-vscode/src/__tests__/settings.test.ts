@@ -4,29 +4,26 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLspClient, registerSemantifyrSettingsSync } from '../clients/client-utils.js';
 import { readSemantifyrSettings, readVerificationSettings } from '../clients/settings.js';
 import { resetVscode, state } from './stubs/vscode.js';
 import { LanguageClient } from './stubs/vscode-languageclient-node.js';
 
-interface ContributedSetting {
-    default: unknown;
-}
-
-const contributed = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as {
-    contributes: { configuration: { properties: Record<string, ContributedSetting> } };
-}).contributes.configuration.properties;
-
-function contributedDefaults() {
-    const value = (name: string) => contributed[`semantifyr.${name}`]!.default;
+function configureEverySetting() {
+    state.configuration.set('semantifyr.portfolio', 'theta');
+    state.configuration.set('semantifyr.timeoutSeconds', 42);
+    state.configuration.set('semantifyr.theta.executor', 'docker');
+    state.configuration.set('semantifyr.theta.dockerImage', 'example/theta:1.0');
+    state.configuration.set('semantifyr.artifacts.location', 'workspace');
+    state.configuration.set('semantifyr.artifacts.preset', 'debug');
+    state.configuration.set('semantifyr.optimization.level', 'none');
     return {
-        portfolio: value('portfolio'),
-        timeoutSeconds: value('timeoutSeconds'),
-        theta: { executor: value('theta.executor'), dockerImage: value('theta.dockerImage') },
-        artifacts: { location: value('artifacts.location'), preset: value('artifacts.preset') },
-        optimization: { level: value('optimization.level') },
+        portfolio: 'theta',
+        timeoutSeconds: 42,
+        theta: { executor: 'docker', dockerImage: 'example/theta:1.0' },
+        artifacts: { location: 'workspace', preset: 'debug' },
+        optimization: { level: 'none' },
     };
 }
 
@@ -39,49 +36,35 @@ afterEach(() => {
 });
 
 describe('readSemantifyrSettings', () => {
-    it('falls back to the contributed defaults', () => {
-        expect(readSemantifyrSettings()).toEqual(contributedDefaults());
+    it('reads every setting into the server settings', () => {
+        const expected = configureEverySetting();
+
+        expect(readSemantifyrSettings()).toEqual(expected);
     });
 
-    it('reads the configured values', () => {
-        state.configuration.set('semantifyr.portfolio', 'theta');
-        state.configuration.set('semantifyr.theta.executor', 'docker');
-        state.configuration.set('semantifyr.theta.dockerImage', 'example/theta:1.0');
-
-        expect(readSemantifyrSettings()).toEqual({
-            ...contributedDefaults(),
-            portfolio: 'theta',
-            theta: { executor: 'docker', dockerImage: 'example/theta:1.0' },
-        });
+    it('sends an unset Theta image empty, so the server takes its own', () => {
+        expect(readSemantifyrSettings().theta?.dockerImage).toBe('');
     });
 });
 
 describe('readVerificationSettings', () => {
-    it('auto-validates on the verification portfolio by default', () => {
-        expect(contributed['semantifyr.verification.autoValidate']!.default).toBe(true);
-        expect(contributed['semantifyr.verification.validationPortfolio']!.default).toBe('');
-        expect(readVerificationSettings()).toEqual({ autoValidate: true, validationPortfolio: undefined });
-    });
-
     it('reads the configured values and keeps them out of the server settings', () => {
+        const serverSettings = readSemantifyrSettings();
         state.configuration.set('semantifyr.verification.autoValidate', false);
         state.configuration.set('semantifyr.verification.validationPortfolio', 'all-agree');
 
         expect(readVerificationSettings()).toEqual({ autoValidate: false, validationPortfolio: 'all-agree' });
-        expect(readSemantifyrSettings()).toEqual(contributedDefaults());
+        expect(readSemantifyrSettings()).toEqual(serverSettings);
     });
 });
 
 describe('settings reaching the server', () => {
     it('passes the settings as initialization options', () => {
-        state.configuration.set('semantifyr.portfolio', 'theta');
-        state.configuration.set('semantifyr.theta.dockerImage', 'example/theta:1.0');
+        const expected = configureEverySetting();
 
         const client = createLspClient('/extension/bin/oxsts.lang.ide', 'oxsts') as unknown as LanguageClient;
 
-        expect(client.clientOptions.initializationOptions).toEqual({
-            semantifyr: { ...contributedDefaults(), portfolio: 'theta', theta: { executor: 'auto', dockerImage: 'example/theta:1.0' } },
-        });
+        expect(client.clientOptions.initializationOptions).toEqual({ semantifyr: expected });
         expect(client.clientOptions.documentSelector).toEqual([{ scheme: 'file', language: 'oxsts' }]);
     });
 

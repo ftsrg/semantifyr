@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.backend
 
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
@@ -21,6 +20,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ArgumentTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
@@ -45,8 +46,8 @@ class VerificationContextTest {
     ) : BackendExecutor {
         var preparations = 0
 
-        override fun isAvailable(): Boolean {
-            return true
+        override fun checkAvailability(): AvailabilityReport {
+            return AvailabilityReport.Available
         }
 
         override fun prepare() {
@@ -277,7 +278,7 @@ class VerificationContextTest {
                     tracer to transitionCallTrace(emptyList()),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
@@ -310,7 +311,7 @@ class VerificationContextTest {
                     tracer to transitionCallTrace(emptyList()),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
@@ -348,7 +349,7 @@ class VerificationContextTest {
                     ),
                 ),
             ),
-            capabilityChecker = BackendCapabilityChecker.Unlimited,
+            capabilityChecker = UnlimitedCapabilityChecker,
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)

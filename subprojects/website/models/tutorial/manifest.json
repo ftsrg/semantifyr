@@ -36,14 +36,6 @@
             ]
         },
         {
-            "file": "modeling-and-verification.semantifyr",
-            "cases": [
-                { "name": "NorthCanTurnGreen", "verdict": "Passed" },
-                { "name": "NeverBothGreen", "verdict": "Passed" },
-                { "name": "NorthGreenOnlyWhileEastRed", "verdict": "Passed" }
-            ]
-        },
-        {
             "file": "semantic-libraries-step1.semantifyr",
             "cases": [
                 { "name": "LightCanTurnGreen", "verdict": "Passed" }
@@ -73,16 +65,6 @@
                 { "name": "NorthGreenOnlyWhileEastRed", "verdict": "Passed" },
                 { "name": "PedestriansCanWalk", "verdict": "Passed" },
                 { "name": "WalkOnlyWhileEastRed", "verdict": "Failed" }
-            ]
-        },
-        {
-            "file": "semantic-libraries.semantifyr",
-            "cases": [
-                { "name": "NorthCanTurnGreen", "verdict": "Passed" },
-                { "name": "NeverBothGreen", "verdict": "Passed" },
-                { "name": "NorthGreenOnlyWhileEastRed", "verdict": "Passed" },
-                { "name": "PedestriansCanWalk", "verdict": "Passed" },
-                { "name": "WalkOnlyWhileEastRed", "verdict": "Passed" }
             ]
         },
         {
@@ -126,16 +108,6 @@
             ]
         },
         {
-            "file": "semantic-variants.semantifyr",
-            "cases": [
-                { "name": "NorthCanTurnGreen", "verdict": "Passed" },
-                { "name": "NeverBothGreen", "verdict": "Failed" },
-                { "name": "NorthGreenOnlyWhileEastRed", "verdict": "Failed" },
-                { "name": "PedestriansCanWalk", "verdict": "Passed" },
-                { "name": "WalkOnlyWhileEastRed", "verdict": "Failed" }
-            ]
-        },
-        {
             "file": "extending-the-library-step1.semantifyr",
             "cases": [
                 { "name": "NorthCanTurnGreen", "verdict": "Passed" },
@@ -155,18 +127,6 @@
                 { "name": "PedestriansCanWalk", "verdict": "Passed" },
                 { "name": "WalkOnlyWhileEastRed", "verdict": "Passed" },
                 { "name": "NorthGreenForThreeSteps", "verdict": "Failed" },
-                { "name": "NorthCanTurnYellow", "verdict": "Passed" }
-            ]
-        },
-        {
-            "file": "extending-the-library.semantifyr",
-            "cases": [
-                { "name": "NorthCanTurnGreen", "verdict": "Passed" },
-                { "name": "NeverBothGreen", "verdict": "Passed" },
-                { "name": "NorthGreenOnlyWhileEastRed", "verdict": "Passed" },
-                { "name": "PedestriansCanWalk", "verdict": "Passed" },
-                { "name": "WalkOnlyWhileEastRed", "verdict": "Passed" },
-                { "name": "NorthGreenForThreeSteps", "verdict": "Passed" },
                 { "name": "NorthCanTurnYellow", "verdict": "Passed" }
             ]
         },

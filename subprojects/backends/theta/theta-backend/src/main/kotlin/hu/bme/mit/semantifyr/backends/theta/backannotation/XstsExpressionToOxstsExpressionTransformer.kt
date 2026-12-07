@@ -10,10 +10,7 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaDomainTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.xsts.lang.utils.XstsExpressionVisitor
 import hu.bme.mit.semantifyr.xsts.lang.xsts.ArithmeticBinaryOperator
 import hu.bme.mit.semantifyr.xsts.lang.xsts.ArithmeticOp
@@ -52,26 +49,10 @@ private data class ArrayValue(val elements: Map<BigInteger, XstsValue>, val defa
 // a witness value has no free variables, so it is evaluated as Theta evaluates it and written as a literal
 class XstsExpressionToOxstsExpressionTransformer @Inject constructor(
     private val thetaDomainTransformer: ThetaDomainTransformer,
-    private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
 ) {
 
-    fun transform(expression: XstsExpression, variable: VariableDeclaration): Expression {
-        val value = XstsValueEvaluator.evaluate(expression)
-        if (value !is ArrayValue) {
-            return literal(value)
-        }
-        val typeSpecification = variable.typeSpecification?.takeIf {
-            it.multiplicity != null
-        } ?: error("Theta's output holds an array for the variable ${variable.name}, which is not an array")
-        val slotCount = multiplicityRangeEvaluator.evaluate(typeSpecification).upperBound
-        if (slotCount == RangeEvaluation.INFINITY) {
-            throw UnrepresentableWitnessValueException("Theta's output holds an array for ${variable.name}, whose size is unbounded")
-        }
-        return OxstsFactory.createArrayLiteral().also {
-            for (index in 0..<slotCount) {
-                it.values += literal(value.elements[index.toBigInteger()] ?: value.default)
-            }
-        }
+    fun transform(expression: XstsExpression): Expression {
+        return literal(XstsValueEvaluator.evaluate(expression))
     }
 
     fun transformInteger(expression: XstsExpression): BigInteger {
@@ -90,7 +71,7 @@ class XstsExpressionToOxstsExpressionTransformer @Inject constructor(
             }
             is BooleanValue -> OxstsFactory.createLiteralBoolean(value.value)
             is EnumValue -> OxstsFactory.createElementReference(thetaDomainTransformer.getOriginal(value.literal))
-            is ArrayValue -> error("Theta's output holds an array of arrays, which the Semantifyr Language has not")
+            is ArrayValue -> error("Theta's output holds an array value; the Semantifyr Language has no array values")
         }
     }
 }

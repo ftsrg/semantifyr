@@ -55,6 +55,9 @@ data class ServerConfig(
     val clientAddressHeader: String? = null,
     val userHeader: String? = null,
     val trustedProxies: List<String> = emptyList(),
+    val grafanaUrl: String? = null,
+    val signInUrl: String? = null,
+    val signOutUrl: String? = null,
 ) {
     fun withEnv(env: Map<String, String?>) = copy(
         port = env["SEMANTIFYR_LIVE_PORT"]?.toIntOrNull() ?: port,
@@ -71,6 +74,9 @@ data class ServerConfig(
         }?.filter {
             it.isNotEmpty()
         } ?: trustedProxies,
+        grafanaUrl = env["SEMANTIFYR_LIVE_GRAFANA_URL"] ?: grafanaUrl,
+        signInUrl = env["SEMANTIFYR_LIVE_SIGN_IN_URL"] ?: signInUrl,
+        signOutUrl = env["SEMANTIFYR_LIVE_SIGN_OUT_URL"] ?: signOutUrl,
     )
 
     val webRootPath by lazy {
@@ -109,6 +115,7 @@ data class SessionManagerConfig(
 data class VerificationConfig(
     val concurrency: Int = 4,
     val timeout: Duration = 5.minutes,
+    val maxPendingPerSession: Int = 32,
 ) {
     fun withEnv(env: Map<String, String?>) = copy(
         concurrency = env["SEMANTIFYR_LIVE_VERIFY_CONCURRENCY"]?.toIntOrNull() ?: concurrency,

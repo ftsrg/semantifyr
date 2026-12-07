@@ -93,13 +93,13 @@
   cursor: pointer;
 }
 .admin-session-toggle:hover { background: var(--surface-hover); }
-.admin-session.is-open .admin-session-row { background: var(--surface-selected); }
+.admin-session-row:has(> .admin-session-toggle[aria-expanded="true"]) { background: var(--surface-selected); }
 .admin-session-toggle .tag { justify-self: start; }
 .admin-session-head .admin-session-toggle { padding-top: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-faint); background: transparent; cursor: default; color: var(--text-tertiary); font-size: var(--text-micro); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .admin-session-head .admin-session-action { border-bottom: 1px solid var(--border-faint); align-self: stretch; }
 .admin-session-action { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding-right: var(--space-5); }
 .admin-chevron { display: inline-flex; color: var(--text-tertiary); transition: transform var(--duration-fast); }
-.admin-session.is-open .admin-chevron { transform: rotate(90deg); }
+.admin-session-toggle[aria-expanded="true"] .admin-chevron { transform: rotate(90deg); }
 .admin-flavour { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .admin-flavour-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-identifier, .admin-address, .admin-portfolio { color: var(--text-secondary); font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -11,12 +11,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.ThetaExecutor;
+import hu.bme.mit.semantifyr.portfolios.StandardPortfolioProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -26,7 +26,7 @@ class ServerSettingsTest {
 
     @Test
     void defaultsAreApplied() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.ALL);
@@ -35,7 +35,7 @@ class ServerSettingsTest {
 
     @Test
     void aNestedJsonPayloadOverridesTheSpecifiedFields() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(JsonParser.parseString("""
                 {
                   "portfolio": "theta",
@@ -53,23 +53,22 @@ class ServerSettingsTest {
 
     @Test
     void unspecifiedFieldsKeepTheirValue() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(JsonParser.parseString("{\"timeoutSeconds\": 7}"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(7));
-        // not part of the partial update, so still the default
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
     }
 
     @Test
     void theSemantifyrWrapperIsUnwrapped() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(JsonParser.parseString("{\"semantifyr\": {\"timeoutSeconds\": 11}}"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(11));
     }
 
     @Test
     void anUnknownArtifactsLocationDoesNotFailAndOtherFieldsStillApply() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         assertThatCode(() -> settings.apply(
                         JsonParser.parseString("{\"artifacts\": {\"location\": \"bogus\", \"preset\": \"none\"}}")))
                 .doesNotThrowAnyException();
@@ -78,14 +77,14 @@ class ServerSettingsTest {
 
     @Test
     void aNonObjectPayloadIsIgnored() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(JsonParser.parseString("42"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
     }
 
     @Test
     void aNullOrEmptyPayloadIsIgnored() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply((JsonElement) null);
         settings.apply(JsonParser.parseString("null"));
         settings.apply(JsonParser.parseString("{}"));
@@ -94,27 +93,26 @@ class ServerSettingsTest {
 
     @Test
     void aTypedPayloadAppliesDirectly() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(99));
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("theta");
-        // fields the payload leaves null fall back to the built-in defaults
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.ALL);
     }
 
     @Test
     void applyingAPayloadReplacesAllSettings() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
-        settings.apply(ServerSettingsPayload.withArtifactsLocation(ArtifactsLocation.WORKSPACE));
-        // the second apply omits the portfolio / timeout, so they are back to the defaults
+        settings.apply(new ServerSettingsPayload(
+                null, null, null, new ServerSettingsPayload.Artifacts(ArtifactsLocation.WORKSPACE, null), null));
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
     }
 
     @Test
     void unchangedSettingsShareOneExecutionEnvironment() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         ExecutionEnvironment environment = settings.resolveExecutionEnvironment();
 
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
@@ -124,11 +122,11 @@ class ServerSettingsTest {
 
     @Test
     void changedThetaSettingsBuildANewExecutionEnvironment() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         ExecutionEnvironment environment = settings.resolveExecutionEnvironment();
 
         settings.apply(new ServerSettingsPayload(
-                null, null, new ServerSettingsPayload.Theta(ThetaExecutor.DOCKER, "example:1"), null, null));
+                null, null, new ServerSettingsPayload.Theta("docker", "example:1"), null, null));
         ExecutionEnvironment changed = settings.resolveExecutionEnvironment();
 
         assertThat(changed).isNotSameAs(environment);
@@ -136,14 +134,25 @@ class ServerSettingsTest {
     }
 
     @Test
+    void aBlankDockerImageIsTheDefaultImage() {
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
+        ExecutionEnvironment environment = settings.resolveExecutionEnvironment();
+
+        settings.apply(new ServerSettingsPayload(null, null, new ServerSettingsPayload.Theta(null, ""), null, null));
+
+        assertThat(settings.resolveExecutionEnvironment()).isSameAs(environment);
+    }
+
+    @Test
     void temporaryArtifactsShareOneDirectoryPerServer() {
-        ServerSettings settings = new ServerSettings();
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
 
         Path first = settings.resolveArtifactOutputDirectory(null);
         Path second = settings.resolveArtifactOutputDirectory(null);
 
         assertThat(first).isEqualTo(second);
         assertThat(Files.isDirectory(first)).isTrue();
-        assertThat(new ServerSettings().resolveArtifactOutputDirectory(null)).isNotEqualTo(first);
+        assertThat(new ServerSettings(new StandardPortfolioProvider()).resolveArtifactOutputDirectory(null))
+                .isNotEqualTo(first);
     }
 }

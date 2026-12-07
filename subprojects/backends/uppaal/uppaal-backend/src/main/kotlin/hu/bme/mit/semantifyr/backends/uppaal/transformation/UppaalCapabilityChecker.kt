@@ -11,9 +11,9 @@ import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.UnsupportedConstruct
 import hu.bme.mit.semantifyr.backend.transformation.IntegerRangeChecker
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
@@ -71,12 +71,7 @@ open class UppaalCapabilityChecker @Inject constructor(
 
     private fun describeClockBound(comparison: ComparisonOperator): String? {
         val test = clockTestAnalysis.clockTest(comparison) ?: return null
-        val evaluation = try {
-            constantExpressionEvaluatorProvider.evaluate(test.bound)
-        } catch (_: EvaluationFailureException) {
-            return null
-        }
-        val bound = (evaluation as? IntegerEvaluation)?.value ?: return null
+        val bound = constantExpressionEvaluatorProvider.getEvaluator(test.bound).tryEvaluateTypedOrNull(IntegerEvaluation::class.java, test.bound)?.value ?: return null
         if (bound in -UPPAAL_CLOCK_BOUND_LIMIT..UPPAAL_CLOCK_BOUND_LIMIT) {
             return null
         }

@@ -10,7 +10,7 @@ abstract class Benchmark<R> {
     open fun setUp() {
     }
 
-    abstract fun measure(): BenchmarkRun<R>
+    abstract fun measure(environment: BenchmarkEnvironment): BenchmarkRun<R>
 
     open fun analyze(run: BenchmarkRun<R>) {
     }

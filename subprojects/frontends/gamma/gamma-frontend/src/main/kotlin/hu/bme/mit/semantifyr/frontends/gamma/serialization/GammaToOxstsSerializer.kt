@@ -1147,7 +1147,7 @@ class GammaToOxstsSerializer(
             appendLine("redefine refers event: Event = $eventPath")
             for ((index, argument) in action.arguments.withIndex()) {
                 val parameter = action.event.parameters[index]
-                appendIndent("contains ${markName(parameter.name)}: Argument subsets arguments") {
+                appendIndent("contains argument_${parameter.name}: Argument subsets arguments") {
                     appendLine("redefine refers parameter: Parameter = $eventPath.${markName(parameter.name)}")
                     serialize(argument, "expression")
                 }

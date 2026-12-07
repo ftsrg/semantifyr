@@ -99,7 +99,7 @@ public class ValidateWitnessGammaCommandHandler
                 }
                 var witnessPath = Path.of(URI.create(arguments.witnessUri()));
 
-                var frontend = GammaFrontend.builder()
+                var frontend = new GammaFrontend.Builder()
                         .gammaInjector(gammaInjector)
                         .oxstsInjector(oxstsInjector.get())
                         .portfolio(portfolio)

@@ -22,6 +22,14 @@ class LocalVariableManager {
         return LocalVarNames.inlinedName(localVar, nextIndex++)
     }
 
+    fun renameUnrolledLocal(localVar: LocalVarDeclarationOperation) {
+        val instanceDomain = instanceDomains[localVar.name]
+        localVar.name = allocateInlinedName(localVar)
+        if (instanceDomain != null) {
+            instanceDomains[localVar.name] = instanceDomain
+        }
+    }
+
     fun registerInstanceDomain(localVar: LocalVarDeclarationOperation, instances: Set<Instance>) {
         instanceDomains[localVar.name] = instances
     }

@@ -19,11 +19,12 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Pass
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.PassResult
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Worklist
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.LivenessAnalysis
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.LivenessInfo
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.mayWriteBetween
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableReadExpressions
-import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableWrites
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
@@ -48,8 +49,10 @@ class VariableLivenessPass @Inject constructor(
             return PassResult.Unchanged
         }
         val evaluator = metaCompileTimeExpressionEvaluatorProvider.getEvaluator(input.rootInstance)
+        val liveness = analysisManager.get(LivenessAnalysis::class.java, input)
         val changed = VariableLivenessComputation(
             input.inlinedOxsts,
+            liveness,
             evaluator,
             compilationArtifactManager,
             builtinAnnotationHandler,
@@ -66,6 +69,7 @@ class VariableLivenessPass @Inject constructor(
 
 class VariableLivenessComputation(
     private val inlinedOxsts: InlinedOxsts,
+    liveness: LivenessInfo,
     private val evaluator: MetaCompileTimeExpressionEvaluator,
     private val compilationArtifactManager: CompilationArtifactManager,
     private val builtinAnnotationHandler: BuiltinAnnotationHandler,
@@ -78,22 +82,16 @@ class VariableLivenessComputation(
         data class UnassignedInitialized(override val variable: VariableDeclaration) : WorkItem
     }
 
-    private val variableReads = inlinedOxsts.variableReadExpressions(evaluator).groupBy {
-        evaluator.evaluateTyped(VariableDeclaration::class.java, it)
-    }.mapValuesTo(mutableMapOf()) {
+    private val variableReads = liveness.reads.mapValuesTo(mutableMapOf()) {
         it.value.toMutableList()
     }
-    private val assignedValues: MutableMap<VariableDeclaration, MutableList<Operation>>
+    private val assignedValues = liveness.assignments.mapValuesTo(mutableMapOf()) {
+        it.value.toMutableList()
+    }
 
     private val worklist = Worklist<WorkItem>()
 
     init {
-        val variableWrites = inlinedOxsts.variableWrites(evaluator)
-
-        assignedValues = variableWrites.mapValuesTo(mutableMapOf()) {
-            it.value.toMutableList()
-        }
-
         val allVariables = inlinedOxsts.eAllOfType<VariableDeclaration>().filterNot {
             builtinAnnotationHandler.isNonOptimizable(it) || OxstsUtils.isLoopVariable(it)
         }.toSet()

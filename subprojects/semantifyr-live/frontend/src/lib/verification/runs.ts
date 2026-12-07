@@ -31,18 +31,16 @@ import {
   type VerificationState,
 } from './state'
 
-export const DEFAULT_VALIDATION_PORTFOLIO_ID = 'smart'
-
 // Reuse vscode-jsonrpc's tokens so the language client dispatches $/cancelRequest properly.
 export type CancellationToken = VscodeCancellationToken
-export type CancellationTokenSource = VscodeCancellationTokenSource
+type CancellationTokenSource = VscodeCancellationTokenSource
 
 export function createCancellationTokenSource(): CancellationTokenSource {
   return new VscodeCancellationTokenSource()
 }
 
 export interface LspClient {
-  sendRequest: (method: string, params?: unknown, token?: CancellationToken) => Promise<unknown>
+  sendRequest: <T>(method: string, params?: unknown, token?: CancellationToken) => Promise<T>
   sendNotification: (method: string, params?: unknown) => Promise<void> | void
 }
 

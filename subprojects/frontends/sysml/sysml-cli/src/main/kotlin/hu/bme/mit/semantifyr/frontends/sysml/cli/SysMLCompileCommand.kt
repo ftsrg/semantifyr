@@ -8,15 +8,12 @@ package hu.bme.mit.semantifyr.frontends.sysml.cli
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
-import hu.bme.mit.semantifyr.cli.common.checkInputFile
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -31,9 +28,7 @@ class SysMLCompileCommand @Inject constructor(
 
     override val printHelpOnEmptyArgs = true
 
-    private val model by argument("model path")
-        .path()
-        .help(MODEL_HELP)
+    private val model by sysMLModelArgument()
 
     private val outputPath by option("-o", "--output")
         .path(canBeDir = false)
@@ -45,15 +40,15 @@ class SysMLCompileCommand @Inject constructor(
 
     override suspend fun run() {
         logger.info {
-            "compile model=$model output=$outputPath"
+            "compile model=${model.path} output=$outputPath"
         }
 
-        checkInputFile("Model", model, SYSML_FILE_SUFFIX)
-        val target = outputPath ?: model.resolveSibling("${model.nameWithoutExtension}.${fileExtensionProvider.primaryFileExtension}")
+        model.check()
+        val target = outputPath ?: model.path.resolveSibling("${model.path.nameWithoutExtension}.${fileExtensionProvider.primaryFileExtension}")
 
-        echo("Compiling $model to $target")
+        echo("Compiling ${model.path} to $target")
         try {
-            compiler.compile(model, target)
+            compiler.compile(model.path, target)
         } catch (exception: Exception) {
             throw CommandExit(ExitCode.Compilation, exception.message ?: exception::class.simpleName)
         }

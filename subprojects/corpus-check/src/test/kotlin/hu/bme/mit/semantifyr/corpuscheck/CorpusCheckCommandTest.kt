@@ -11,10 +11,10 @@ import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.jsonLineFormat
-import hu.bme.mit.semantifyr.verifier.CaseManifest
-import hu.bme.mit.semantifyr.verifier.ManifestCase
-import hu.bme.mit.semantifyr.verifier.ManifestModel
-import hu.bme.mit.semantifyr.verifier.ManifestVerdict
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestCase
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestModel
+import hu.bme.mit.semantifyr.verifier.discovery.ManifestVerdict
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -60,7 +60,7 @@ class CorpusCheckCommandTest {
         corpus.resolve("manifest.json").writeText(jsonLineFormat.encodeToString(manifest))
         val outcome = VerifyOutcomeLine("Model.Holds", answer.code, "report.json", 1.seconds, 2.seconds)
         val command = CorpusCheckCommand { _, _, _ ->
-            Launcher { _, _ ->
+            Launcher {
                 LauncherRun(answer.code, jsonLineFormat.encodeToString(outcome))
             }
         }

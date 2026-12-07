@@ -11,7 +11,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import java.util.ArrayList;
+import org.apache.logging.log4j.core.LogEvent;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -46,7 +48,7 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.MEMBER_NOT_IN_ABSTRACT_CLASS, 3);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MEMBER_NOT_IN_ABSTRACT_CLASS, 3);
     }
 
     @Test
@@ -59,7 +61,7 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.MEMBER_NOT_IN_ABSTRACT_CLASS, 3);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MEMBER_NOT_IN_ABSTRACT_CLASS, 3);
     }
 
     @Test
@@ -71,33 +73,15 @@ public class DeclarationValidationTest {
                 abstract prop area(): int
             }
             class Square : Shape {
-                redefine tran grow() { }
+                redefine tran grow() {
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED, "'area'");
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED, 6);
-    }
-
-    @Test
-    void concreteClassRedefiningEveryAbstractMemberPasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            abstract class Shape {
-                abstract tran grow()
-                abstract prop area(): int
-            }
-            abstract class Polygon : Shape {
-                redefine tran grow() { }
-            }
-            class Square : Polygon {
-                redefine prop area(): int { return 4 }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
+        parsedPackage.assertHasValidationIssue(
+                OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED, "'area'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED, 6);
     }
 
     @Test
@@ -114,7 +98,7 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.ABSTRACT_VERIFICATION_CASE, 3);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.ABSTRACT_VERIFICATION_CASE, 3);
     }
 
     @Test
@@ -149,12 +133,16 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.REDEFINED_NOT_FOUND_ISSUE + "@5",
-                        OxstsValidator.REDEFINED_NOT_FOUND_ISSUE + "@6",
-                        OxstsValidator.REDEFINED_NOT_FOUND_ISSUE + "@7");
+                        OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE + "@5",
+                        OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE + "@6",
+                        OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE + "@7");
     }
 
     @Test
@@ -193,7 +181,7 @@ public class DeclarationValidationTest {
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertNoValidationErrors();
         assertThat(parsedPackage.getIssues()).singleElement().satisfies(issue -> {
-            assertThat(issue.getCode()).isEqualTo(OxstsValidator.ELEMENT_SHADOWED);
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.ELEMENT_SHADOWED);
             assertThat(issue.getSeverity()).isEqualTo(Severity.WARNING);
             assertThat(issue.getLineNumber()).isEqualTo(6);
         });
@@ -261,11 +249,13 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.ELEMENT_SHADOWED + "@4",
-                        OxstsValidator.ELEMENT_SHADOWED + "@7",
-                        OxstsValidator.ELEMENT_SHADOWED + "@10");
+                        OxstsIssueCodes.ELEMENT_SHADOWED + "@4",
+                        OxstsIssueCodes.ELEMENT_SHADOWED + "@7",
+                        OxstsIssueCodes.ELEMENT_SHADOWED + "@10");
     }
 
     @Test
@@ -281,12 +271,16 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.ANONYMOUS_ABSTRACT_MEMBER + "@3",
-                        OxstsValidator.ANONYMOUS_ABSTRACT_MEMBER + "@4",
-                        OxstsValidator.ANONYMOUS_ABSTRACT_MEMBER + "@5");
+                        OxstsIssueCodes.ANONYMOUS_ABSTRACT_MEMBER + "@3",
+                        OxstsIssueCodes.ANONYMOUS_ABSTRACT_MEMBER + "@4",
+                        OxstsIssueCodes.ANONYMOUS_ABSTRACT_MEMBER + "@5");
     }
 
     @Test
@@ -309,10 +303,14 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.DUPLICATE_NAME_ISSUE + "@4", OxstsValidator.DUPLICATE_NAME_ISSUE + "@10");
+                        OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4", OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@10");
     }
 
     @Test
@@ -332,10 +330,14 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .extracting(issue -> issue.getCode() + "@" + issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.DUPLICATE_NAME_ISSUE + "@4", OxstsValidator.DUPLICATE_NAME_ISSUE + "@7");
+                        OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@4", OxstsIssueCodes.DUPLICATE_NAME_ISSUE + "@7");
     }
 
     @Test
@@ -348,8 +350,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsValidator.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(2, 3);
     }
 
@@ -365,8 +371,12 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
-                .filteredOn(issue -> OxstsValidator.DUPLICATE_NAME_ISSUE.equals(issue.getCode()))
-                .extracting(issue -> issue.getLineNumber())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
                 .containsExactlyInAnyOrder(3, 4);
     }
 
@@ -374,18 +384,30 @@ public class DeclarationValidationTest {
     void duplicateEnumLiteralsAreRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            enum Color { Red, Green, Red }
+            enum Color {
+                Red,
+                Green,
+                Red,
+            }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_NAME_ISSUE, "'Red'");
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(3, 5);
     }
 
     @Test
     void duplicateInnerFeaturesAreRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item {
+            }
             class Inner {
                 refers target: Item[0..1]
             }
@@ -400,7 +422,14 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.DUPLICATE_NAME_ISSUE, "'target'");
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.DUPLICATE_NAME_ISSUE.equals(issue.getCode());
+                })
+                .extracting(issue -> {
+                    return issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(11, 12);
     }
 
     @Test
@@ -411,7 +440,7 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.DATA_TYPE_NOT_IN_BUILTIN_ISSUE, 2);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.DATA_TYPE_NOT_IN_BUILTIN_ISSUE, 2);
     }
 
     @Test
@@ -434,14 +463,15 @@ public class DeclarationValidationTest {
     void containerWithoutOppositeIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Parent { }
+            class Parent {
+            }
             class Child {
                 container parent: Parent[1]
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_OPPOSITE, "must have an opposite");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_OPPOSITE, 5);
     }
 
     @Test
@@ -458,7 +488,15 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_OPPOSITE, "Expected feature to have opposite");
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(
+                        OxstsIssueCodes.INCORRECT_OPPOSITE + "@4", OxstsIssueCodes.INCORRECT_OPPOSITE + "@7");
     }
 
     @Test
@@ -474,8 +512,7 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INCORRECT_OPPOSITE, "Containment's opposite must be container");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_OPPOSITE, 3);
     }
 
     @Test
@@ -491,36 +528,44 @@ public class DeclarationValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INCORRECT_OPPOSITE, "Container's opposite must be containment");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_OPPOSITE, 6);
     }
 
     @Test
-    void variableWithoutATypeIsRejected() {
+    void variableWithoutATypeTakesTheTypeOfItsInitialValue() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Holder {
                 var count := 0
+                redefine tran {
+                    count := true
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.VARIABLE_WITH_IMPLICIT_TYPE, 3);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
     }
 
     @Test
     void callingAVariableIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var count: int := 0
-                var result: int := 0
-                redefine tran { result := count() }
-            }
-            """, CheckMode.ALL);
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return parseHelper.parse("""
+                    package test
+                    class Holder {
+                        var count: int := 0
+                        var result: int := 0
+                        redefine tran {
+                            result := count()
+                        }
+                    }
+                    """, CheckMode.ALL);
+        });
 
+        assertThat(loggedErrors).isEmpty();
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_CALLED_ELEMENT, "cannot be called");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, 6);
     }
 
     @Test
@@ -529,11 +574,13 @@ public class DeclarationValidationTest {
             package test
             class Holder {
                 refers limit: int = 3
-                redefine tran { limit := 4 }
+                redefine tran {
+                    limit := 4
+                }
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_ASSIGNMENT, "Only a variable can be assigned");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_ASSIGNMENT, 5);
     }
 }

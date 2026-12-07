@@ -10,7 +10,6 @@ import com.google.inject.Inject
 import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -31,7 +30,6 @@ class Server @Inject constructor(
     private val config: BackendConfig,
     private val serverStatus: ServerStatus,
     private val sessionManager: SessionManager,
-    private val executors: SharedExecutorProvider,
     private val apiRoutesHandler: ApiRoutesHandler,
     private val webSocketHandler: WebSocketHandler,
     private val adminHandler: AdminHandler,
@@ -51,21 +49,7 @@ class Server @Inject constructor(
 
     override fun close() {
         logger.info { "Shutting down server" }
-        try {
-            ktorServer.stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
-        } catch (_: Throwable) {
-            // best-effort
-        }
-        try {
-            sessionManager.close()
-        } catch (_: Throwable) {
-            // best-effort
-        }
-        try {
-            executors.close()
-        } catch (_: Throwable) {
-            // best-effort
-        }
+        ktorServer.stopAfterSessions(sessionManager)
     }
 
     private fun createKtorServer(): EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration> {
@@ -107,5 +91,13 @@ class Server @Inject constructor(
                 configure()
             }
         }
+    }
+}
+
+fun EmbeddedServer<*, *>.stopAfterSessions(sessionManager: SessionManager) {
+    try {
+        sessionManager.close()
+    } finally {
+        stop(gracePeriodMillis = 1000, timeoutMillis = 5000)
     }
 }

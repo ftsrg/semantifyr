@@ -18,6 +18,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.InstanceIdMapping
 import hu.bme.mit.semantifyr.compiler.pipeline.context.RecordField
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.ConstantExpressionEvaluationTransformer
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeWriter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
@@ -34,7 +35,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -89,6 +89,7 @@ class OxstsFlattener @Inject constructor(
     private val arrayFlatteningPass: ArrayFlatteningPass,
     private val recordFlatteningPass: RecordFlatteningPass,
     private val localVariableManager: LocalVariableManager,
+    private val inferredTypeWriter: InferredTypeWriter,
 ) {
 
     private val logger by loggerFactory()
@@ -148,7 +149,7 @@ class OxstsFlattener @Inject constructor(
         rewriteStaticExpressions(inlinedOxsts, instanceTree, variableInstanceDomain, flattenedEvaluationTransformer)
         compilationArtifactManager.commitStep(CompilationPass.StaticExpressionRewriting)
 
-        logger.info { "Running post-flattening optimizers" }
+        logger.debug { "Running post-flattening optimizers" }
         val optimization = flattenedPhaseOptimizer.optimize(inlinedCompilationContext)
 
         val instanceIdMapping = flattenedEvaluationTransformer.buildMapping()
@@ -291,6 +292,7 @@ class OxstsFlattener @Inject constructor(
         variableInstanceDomain: MutableMap<VariableDeclaration, Set<Instance>>,
     ): VariableDeclaration {
         val actualVariable = domainVariable.copy()
+        inferredTypeWriter.writeInferredType(actualVariable, domainVariable)
         val declaredDomain = actualVariable.typeSpecification.domain
 
         when (declaredDomain) {

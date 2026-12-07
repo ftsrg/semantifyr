@@ -24,7 +24,7 @@ import { ValidationMark } from '../../ui/marks'
 import { addressProblemText } from '../desktop/AddressError'
 import { shareLink } from '../desktop/SharePopover'
 import { useFlavor } from '../hooks'
-import { BackToModel, ModelEditor } from '../modelEditor'
+import { ModelEditor } from '../modelEditor'
 import { useShell } from '../shellContext'
 import { verifyAll } from '../shellState'
 import { clamp, ColumnSplitter, useDrag } from '../splitter'
@@ -32,7 +32,7 @@ import { StatusContent, useStatusLine } from '../statusLine'
 import { EditControl } from '../touch'
 import type { TraceSlot } from '../traceSlot'
 import { AddressModel } from './AddressModel'
-import { reportHeight, reportShown } from './height'
+import { EDITOR_MINIMUM, reportHeight, reportShown, RESULTS_MINIMUM } from './height'
 
 import './embed.css'
 
@@ -146,7 +146,7 @@ function CaseLine({ row, open, onToggle }: { row: CaseRow, open: boolean, onTogg
     }
     : {}
   return (
-    <div className={`embed-case status-${row.status}${open ? ' is-open' : ''}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} data-case={row.id} {...interactive}>
+    <div className={`embed-case status-${row.status}${row.outdated ? ' is-outdated' : ''}${row.hasTrace ? ' has-trace' : ''}`} {...interactive}>
       <VerdictMark status={row.status} label={row.word} />
       <span className="case-name">{breakable(row.name)}</span>
       <span className="embed-case-verdict">
@@ -185,11 +185,11 @@ function useCasesListed(): boolean {
 function CaseTraceArea({ caseState, row, flavor, slot, growing }: { caseState: VerificationCaseState, row: CaseRow, flavor: LiveFlavor, slot: TraceSlot | undefined, growing: boolean }): React.JSX.Element {
   const Slot = slot
   return (
-    <div className={`embed-trace status-${row.status}${row.outdated ? ' is-outdated' : ''}`} aria-label={`Trace of ${row.name}`}>
+    <div className={`embed-trace status-${row.status}${row.outdated ? ' is-outdated' : ''}`} role="region" aria-label={`Trace of ${row.name}`}>
       {growing
         ? null
         : (
-          <div className="embed-trace-title" data-testid="trace-title">
+          <div className="embed-trace-title">
             <span className="section-label">Trace</span>
             <VerdictMark status={row.status} label={row.word} />
             <span className="case-name">{breakable(row.name)}</span>
@@ -217,6 +217,33 @@ function FixedTrace({ slot }: { slot: TraceSlot | undefined }): React.JSX.Elemen
   return row.hasTrace ? <CaseTraceArea caseState={caseState} row={row} flavor={flavor} slot={slot} growing={false} /> : null
 }
 
+function BackToModel(): React.JSX.Element | null {
+  const live = useLive()
+  const label = useStore(live.tabs.state, (state) => {
+    return state.tabs.find((tab) => {
+      return tab.id === state.active
+    })?.label ?? null
+  })
+  if (label === null) {
+    return null
+  }
+  return (
+    <div className="back-to-model">
+      <Icon name="lock" />
+      <span>{`${label}, read-only`}</span>
+      <button
+        type="button"
+        className="button-link"
+        onClick={() => {
+          live.tabs.show(null)
+        }}
+      >
+        Back to the model
+      </button>
+    </div>
+  )
+}
+
 function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace: boolean }): React.JSX.Element {
   const live = useLive()
   const flavor = useFlavor(live)
@@ -236,12 +263,12 @@ function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace
     return <div className="embed-initializing">{noCases(flavor.languageId)}</div>
   }
   return (
-    <>
+    <div className="embed-cases" role="list" aria-label="Verification cases">
       {verification.cases.map((caseState) => {
         const row = caseRowOf(caseState)
         const open = row.hasTrace && selection === row.id
         return (
-          <div key={row.id} className="embed-case-group">
+          <div key={row.id} className="embed-case-group" role="listitem">
             <CaseLine
               row={row}
               open={open}
@@ -253,7 +280,7 @@ function Cases({ slot, inlineTrace }: { slot: TraceSlot | undefined, inlineTrace
           </div>
         )
       })}
-    </>
+    </div>
   )
 }
 
@@ -267,25 +294,20 @@ function Strip({ slot, fixed }: { slot: TraceSlot | undefined, fixed: boolean })
     return state.steps.length === 0 || !isInitialized(state)
   })
   return (
-    <div className="embed-strip">
+    <div className="embed-strip" role="region" aria-label="Results">
       {initializing && catalog !== 'waiting' ? <div className="progress-indeterminate" /> : null}
       <div className="strip-bar">
         <VerifyButton />
-        <span className={`strip-status is-${line.status.kind}`} role="status" data-testid="status-message">
+        <span className={`strip-status is-${line.status.kind}`} role="status">
           <StatusContent line={line} />
         </span>
         <OpenInLive />
       </div>
-      <div className="embed-cases" data-testid="case-list">
-        <Cases slot={slot} inlineTrace={!fixed} />
-      </div>
+      <Cases slot={slot} inlineTrace={!fixed} />
       {fixed ? <FixedTrace slot={slot} /> : null}
     </div>
   )
 }
-
-const EDITOR_MINIMUM = 280
-const RESULTS_MINIMUM = 320
 
 // in a frame too narrow for both minimums the even split stays
 function resultsWidth(embed: HTMLElement, wanted: number): number | null {
@@ -345,7 +367,8 @@ function useReportedHeight(reported: boolean): React.RefObject<HTMLDivElement | 
     }
     let last = -1
     const observer = new ResizeObserver((entries) => {
-      const height = Math.ceil(entries.at(-1)?.borderBoxSize[0]?.blockSize ?? 0)
+      const sizes = entries.at(-1)?.borderBoxSize
+      const height = Math.ceil(sizes?.[0]?.blockSize ?? element.getBoundingClientRect().height)
       if (height !== last) {
         last = height
         reportHeight(height)
@@ -390,13 +413,12 @@ export default function EmbedShell({ colorMode, trace }: Props): React.JSX.Eleme
       ref={root}
       className={`embed${editOnly ? ' is-edit-only' : ''}${fixed ? ' is-fixed' : ''}`}
       data-language={languageId}
-      data-testid="embed-shell"
       style={split === null ? undefined : { '--embed-results-width': `${split}px` } as React.CSSProperties}
     >
       <AddressError />
       <BackToModel />
-      <div className="embed-editor" style={fitted && contentHeight !== null ? { height: contentHeight } : undefined}>
-        {languageId === undefined ? <AddressModel /> : <ModelEditor colorMode={colorMode} verdictMarks={!editOnly} tabLeaves onShown={reportShown} {...(fitted ? { onContentHeight: fit } : {})} {...(openAt ? { openAt } : {})} />}
+      <div className="embed-editor" role="region" aria-label="Editor" style={fitted && contentHeight !== null ? { height: contentHeight } : undefined}>
+        {languageId === undefined ? <AddressModel /> : <ModelEditor colorMode={colorMode} verdictMarks={!editOnly} onShown={reportShown} {...(fitted ? { onContentHeight: fit } : {})} {...(openAt ? { openAt } : {})} />}
         <EditControl className="embed-edit-control" />
       </div>
       {editOnly ? null : <Strip slot={trace} fixed={fixed} />}

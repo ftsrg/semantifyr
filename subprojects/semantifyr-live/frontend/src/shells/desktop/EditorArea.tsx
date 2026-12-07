@@ -126,33 +126,6 @@ function Tabs({ flavor, modelLabel, runtime }: { flavor: LiveFlavor, modelLabel:
   )
 }
 
-function ReadOnlyBanner(): React.JSX.Element | null {
-  const live = useLive()
-  const banner = useStore(live.tabs.state, (state) => {
-    return state.tabs.find((tab) => {
-      return tab.id === state.active
-    })?.banner ?? null
-  })
-  if (banner === null) {
-    return null
-  }
-  return (
-    <div className="readonly-banner">
-      <Icon name="lock" />
-      <span>{`Read-only. ${banner}`}</span>
-      <button
-        type="button"
-        className="button-link"
-        onClick={() => {
-          live.tabs.show(null)
-        }}
-      >
-        Back to the model
-      </button>
-    </div>
-  )
-}
-
 function EditorHost({ document, flavor, colorMode }: { document: DocumentRecord, flavor: LiveFlavor, colorMode: ResolvedColorMode }): React.JSX.Element {
   const live = useLive()
   const shell = useShell()
@@ -181,7 +154,7 @@ function EditorHost({ document, flavor, colorMode }: { document: DocumentRecord,
     }
   }, [live, shell, flavor.languageId])
 
-  return <div ref={hostReference} className="editor-host" data-testid="editor-host" />
+  return <div ref={hostReference} className="editor-host" />
 }
 
 // while the server does not answer, the model the address names is shown as text; it knows no language yet
@@ -196,7 +169,7 @@ function WaitingModel(): React.JSX.Element | null {
   }
   return (
     <div className="editor-scroll">
-      <div className="code" data-language={model.languageId} data-testid="waiting-model">
+      <div className="code" data-language={model.languageId}>
         {model.text.replace(/\n+$/, '').split('\n').map((line, index) => {
           const indent = /^ */.exec(line)?.[0].length ?? 0
           return (
@@ -236,9 +209,8 @@ export function EditorArea({ colorMode }: { colorMode: ResolvedColorMode }): Rea
   }, [runtime])
 
   return (
-    <section className={`editor${readOnly ? ' is-readonly' : ''}`} data-language={flavor?.languageId} {...drop.handlers}>
+    <section className={`editor${readOnly ? ' is-readonly' : ''}`} data-language={flavor?.languageId} aria-label="Editor" {...drop.handlers}>
       {flavor && document && modelLabel !== null ? <Tabs flavor={flavor} modelLabel={modelLabel} runtime={runtime} /> : <div className="tabs" />}
-      <ReadOnlyBanner />
       <div className="editor-body">
         {flavor && document ? <EditorHost key={flavor.languageId} document={document} flavor={flavor} colorMode={colorMode} /> : <WaitingModel />}
         {drop.dragging ? <DropTarget /> : null}

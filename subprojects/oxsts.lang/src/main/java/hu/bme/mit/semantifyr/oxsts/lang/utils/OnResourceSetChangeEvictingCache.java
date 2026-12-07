@@ -209,10 +209,6 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
             return type == getClass() || type == OnResourceSetChangeEvictingCache.class || type == CacheAdapter.class;
         }
 
-        public boolean isIgnoreNotifications() {
-            return ignoreNotificationCounter.get() > 0;
-        }
-
         @Override
         protected boolean resolve() {
             return false;

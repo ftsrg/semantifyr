@@ -15,7 +15,6 @@ import hu.bme.mit.semantifyr.backend.transformation.WholeDelayLowering
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
@@ -78,8 +77,7 @@ class SpinCapabilityChecker @Inject constructor(
         if (EcoreUtil2.getContainerOfType(expression, TemporalOperator::class.java) == null) {
             return null
         }
-        val evaluation = expressionTypeEvaluatorProvider.evaluate(expression) as? ImmutableTypeEvaluation
-        if (evaluation?.domainDeclaration === builtinSymbolResolver.boolDatatype(expression)) {
+        if (expressionTypeEvaluatorProvider.evaluate(expression).domain === builtinSymbolResolver.boolDatatype(expression)) {
             return null
         }
         return "non-boolean if-then-else inside a property"

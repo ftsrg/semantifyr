@@ -7,6 +7,10 @@
 package hu.bme.mit.semantifyr.backends.nuxmv.trace
 
 private val SOURCE_ERROR = Regex("^(TYPE ERROR )?file .+: line \\d+ ?: ")
+private const val COMMAND_ERROR = "Error: "
+private const val OUT_OF_MEMORY = "### Out of memory"
+private const val SCRIPT_ABORT = "aborting 'source "
+private val WARNING = Regex("^(WARNING|Warning):|^at line \\d+ ")
 
 class NuxmvLogVerdictParser {
 
@@ -40,6 +44,27 @@ class NuxmvLogVerdictParser {
             return null
         }
         return messages.joinToString("; ")
+    }
+
+    fun failureLineOf(lines: Sequence<String>): String? {
+        val messages = lines.map {
+            it.trim()
+        }.filter {
+            it.isNotEmpty() && !WARNING.containsMatchIn(it)
+        }.toList()
+        val error = messages.firstOrNull {
+            it.startsWith(COMMAND_ERROR) || it.startsWith(OUT_OF_MEMORY)
+        }
+        if (error != null) {
+            return error.removePrefix("### ")
+        }
+        val abort = messages.indexOfFirst {
+            it.startsWith(SCRIPT_ABORT)
+        }
+        if (abort <= 0) {
+            return null
+        }
+        return messages.first()
     }
 
     private fun isRejectionLine(line: String): Boolean {

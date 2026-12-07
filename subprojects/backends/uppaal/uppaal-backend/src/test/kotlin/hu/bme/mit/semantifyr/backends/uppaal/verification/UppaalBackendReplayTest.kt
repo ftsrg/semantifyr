@@ -11,18 +11,21 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.boolean
 import hu.bme.mit.semantifyr.backend.enumeration
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
 import hu.bme.mit.semantifyr.backends.uppaal.ReplayingUppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionResult
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutorKey
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionResult
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
+import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import org.assertj.core.api.Assertions.assertThat
@@ -215,5 +218,71 @@ class UppaalBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).isEqualTo("uppaal:default does not support boundedness.semantifyr:54: an assignment of 1073741824 outside the declared range (\$\$root\$\$x)")
+    }
+
+    @Test
+    suspend fun `a rejection of the model in the verifyta log errors the result with it`() {
+        val executor = object : UppaalExecutor {
+            override fun checkAvailability(): AvailabilityReport {
+                return AvailabilityReport.Available
+            }
+
+            override suspend fun execute(uppaalExecutionSpecification: UppaalExecutionSpecification): UppaalExecutionResult {
+                uppaalExecutionSpecification.logFile!!.writeText("[error] unknown identifier")
+                return UppaalExecutionResult(1)
+            }
+        }
+        val environment = ExecutionEnvironment.builder().put(UppaalExecutorKey) {
+            executor
+        }.build()
+        val artifactDirectory = cleanArtifactDirectory("Rejected")
+        val compilation = models.compileFlattened("control_flow", "ChoiceBound", artifactDirectory)
+        val request = BackendVerificationRequest(compilation.inlinedOxsts, artifactDirectory, transitionCallTraces = compilation.transitionCallTraces)
+
+        val result = UppaalBackend().verify(injector, UppaalConfig.Default, request, environment)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        assertThat(result.message).isEqualTo("verifyta rejected the model: [error] unknown identifier")
+    }
+
+    @Test
+    suspend fun `a run out of memory is Errored with verifyta's message`() {
+        val result = verify(
+            "OutOfMemory",
+            models.parse(
+                """
+                    inlined oxsts of semantifyr::Anything
+                    var first : int := 0
+                    var second : int := 0
+                    var third : int := 0
+                    init {
+                    }
+                    tran {
+                        choice {
+                            if (first < 1000) {
+                                first := first + 1
+                            }
+                        } or {
+                            if (second < 1000) {
+                                second := second + 1
+                            }
+                        } or {
+                            if (third < 1000) {
+                                third := third + 1
+                            }
+                        }
+                    }
+                    prop {
+                        AG first >= 0
+                    }
+                """,
+            ),
+            TransitionCallTraceMap(emptyMap()),
+        )
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        val failure = UppaalLogVerdictParser().failureLineOf(CapturedToolOutput("uppaal", "OutOfMemory").lines("verifyta.out"))
+        assertThat(failure).isNotNull()
+        assertThat(result.message).contains(failure)
     }
 }

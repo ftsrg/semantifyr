@@ -10,12 +10,13 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.FakeExecutorKey
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -54,7 +55,7 @@ private class RecordingBackend(
 ) : VerificationBackend<FakeConfig>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
     override val id = "fake"
 
@@ -97,7 +98,7 @@ private class StagedPortfolio(
 
     override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
         val anyAvailable = stages.tasks.any {
-            it.leg.isAvailable(environment)
+            environment.availability(it.leg.backend.executorKey).isUsable
         }
         return if (anyAvailable) {
             AvailabilityReport.Available
@@ -128,8 +129,8 @@ private class StagedPortfolio(
 
 private val UnavailableExecutorKey = ExecutorKey<BackendExecutor>(name = "unavailable") {
     object : BackendExecutor {
-        override fun isAvailable(): Boolean {
-            return false
+        override fun checkAvailability(): AvailabilityReport {
+            return AvailabilityReport.Unavailable("unavailable is absent")
         }
     }
 }
@@ -227,6 +228,32 @@ class VerificationPortfolioStagedTest {
         assertThat(outcome.orFail().metadata.backendId).isEqualTo("gamma")
         assertThat(currentTime).isEqualTo(15_000)
         assertThat(backend.cancellations).containsExactlyInAnyOrder("beta@10s", "alpha@15s")
+    }
+
+    @Test
+    fun `after a trusted answer no leg of any gate starts`() = runTest {
+        val backend = recording(
+            "alpha" to Answer(1.seconds, VerificationVerdict.Passed),
+        )
+        val (alpha, beta, gamma) = tasks(backend, "alpha", "beta", "gamma")
+        val portfolio = portfolio {
+            stage("first", within(10.seconds)) {
+                legs(alpha, gamma)
+            }
+            stage("last") {
+                legs(beta, gamma)
+            }
+        }
+
+        val outcome = portfolio.run(LimitedConcurrencyGate(1), 60.seconds)
+
+        assertThat(outcome.orFail().metadata.backendId).isEqualTo("alpha")
+        assertThat(backend.starts).containsExactly("alpha@0s")
+        assertThat(
+            outcome.runs.single {
+                it.legId == "fake:gamma"
+            }.end,
+        ).isEqualTo(LegEnd.NeverStarted)
     }
 
     @Test

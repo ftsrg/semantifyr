@@ -3,41 +3,41 @@
         {
             "file": "level_crossing.sysml",
             "cases": [
-                { "name": "BarrierDownWhileTrainInCrossing", "verdict": "Failed", "tier": "Integration" },
-                { "name": "TwoTrainsCanBeInTheCrossing", "verdict": "Passed", "tier": "Integration" }
+                { "name": "BarrierDownWhileTrainInCrossing", "verdict": "Failed" },
+                { "name": "TwoTrainsCanBeInTheCrossing", "verdict": "Passed" }
             ]
         },
         {
             "file": "landing_gear.sysml",
             "cases": [
-                { "name": "GearCanBeRetracted", "verdict": "Passed", "tier": "Integration" },
-                { "name": "BayClosedInCruise", "verdict": "Passed", "tier": "Integration" },
-                { "name": "GearMovesOnlyWithDoorsOpen", "verdict": "Failed", "tier": "Integration" }
+                { "name": "GearCanBeRetracted", "verdict": "Passed" },
+                { "name": "BayClosedInCruise", "verdict": "Passed" },
+                { "name": "GearMovesOnlyWithDoorsOpen", "verdict": "Failed" }
             ]
         },
         {
             "file": "crossroads.sysml",
             "cases": [
-                { "name": "PoliceCanInterrupt", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LightACanBlink", "verdict": "Passed", "tier": "Integration" },
-                { "name": "RoadBCanGetGreen", "verdict": "Passed", "tier": "Integration" },
-                { "name": "NeverBothGreen", "verdict": "Passed", "tier": "Integration" }
+                { "name": "PoliceCanInterrupt", "verdict": "Passed" },
+                { "name": "LightACanBlink", "verdict": "Passed" },
+                { "name": "RoadBCanGetGreen", "verdict": "Passed" },
+                { "name": "NeverBothGreen", "verdict": "Passed" }
             ]
         },
         {
-            "file": "compressedspacecraft.sysml",
+            "file": "spacecraft.sysml",
             "cases": [
-                { "name": "TransmissionCanStart", "verdict": "Passed", "tier": "Integration" },
-                { "name": "ChargeNeverBelow40", "verdict": "Passed", "tier": "Integration" },
-                { "name": "CanTransmitWhileRecharging", "verdict": "Passed", "tier": "Integration" }
+                { "name": "TransmissionCanStart", "verdict": "Passed" },
+                { "name": "ChargeNeverBelow40", "verdict": "Passed" },
+                { "name": "CanTransmitWhileRecharging", "verdict": "Passed" }
             ]
         },
         {
             "file": "room.sysml",
             "cases": [
-                { "name": "LampLitReachable", "verdict": "Passed", "tier": "Integration" },
-                { "name": "LampNeverLitViolated", "verdict": "Failed", "tier": "Integration" },
-                { "name": "LampLitOnlyWhileSwitchOnViolated", "verdict": "Failed", "tier": "Integration" }
+                { "name": "LampLitReachable", "verdict": "Passed" },
+                { "name": "LampNeverLitViolated", "verdict": "Failed" },
+                { "name": "LampLitOnlyWhileSwitchOnViolated", "verdict": "Failed" }
             ]
         }
     ]

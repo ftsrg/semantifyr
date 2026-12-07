@@ -15,12 +15,12 @@ export type CloudLook =
   | 'lost'
   | 'failure'
 
-export type ConnectionAction =
+type ConnectionAction =
   | 'disconnect'
   | 'reconnect'
   | 'restart'
 
-export interface ConnectionView {
+interface ConnectionView {
   look: CloudLook
   // the word beside the cloud when the connection failed
   reason: string | null
@@ -71,7 +71,7 @@ export function connectionView(
       return {
         look: 'lost',
         reason: null,
-        title: 'Connection lost, reconnecting',
+        title: `${connection.reason ?? 'Connection lost'}, reconnecting`,
         heading: 'Connection lost',
         detail: `The page is reconnecting to ${host}; your model stays on screen.`,
         action: 'reconnect',

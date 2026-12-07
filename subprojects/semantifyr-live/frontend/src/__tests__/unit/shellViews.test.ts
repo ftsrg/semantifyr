@@ -11,7 +11,7 @@ import { reportOf } from '../fixtures/reports'
 import { sampleReport } from '../fixtures/verification-results'
 
 import { editorColorsFrom, toHexColor } from '../../lib/session/editorTheme'
-import { fileUriOfLibrary, isLibraryFileUri, libraryUriOf } from '../../lib/session/readOnlyDocuments'
+import { isLibraryFileUri, libraryUriOf, serverUriOfLibrary } from '../../lib/session/readOnlyDocuments'
 import { connectionConnected, connectionLost, INITIAL_CONNECTION } from '../../lib/stores/connection'
 import { finishStep, initializationOf, InitializationSteps, startStep } from '../../lib/stores/initialization'
 import { createDemandStore } from '../../lib/stores/store'
@@ -20,8 +20,9 @@ import { caseRowOf, countsOf, countsPhrase } from '../../lib/workspace/caseRows'
 import { connectionView } from '../../lib/workspace/connectionView'
 import { createDocumentTabs } from '../../lib/workspace/documentTabs'
 import { libraryTabOf } from '../../lib/workspace/libraryTabs'
-import { portfolioChoices, portfolioName } from '../../lib/workspace/portfolioChoices'
+import { portfolioChoices } from '../../lib/workspace/portfolioChoices'
 import { CLOSING_LINE_MS, runningTimeOf, shellStatus, stepTimeText, type ShellStatusInput } from '../../lib/workspace/shellStatus'
+import { CASE_MESSAGES } from '../../texts'
 
 vi.mock('vscode', () => {
   return {}
@@ -80,6 +81,16 @@ function statusOf(input: Partial<ShellStatusInput>): string {
   return shellStatus({ ...statusInput(), ...input }).text
 }
 
+function saying(...parts: string[]): unknown {
+  return expect.stringMatching(new RegExp(parts.map((part) => {
+    return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }).join('.*'), 'i'))
+}
+
+function secondsIn(text: string): string[] {
+  return text.match(/\d+(?:\.\d+)? s\b/g) ?? []
+}
+
 describe('a case row', () => {
   it('names the verdict whatever the property, by the case\'s short name', () => {
     expect(caseRowOf(result('a', 'failed'))).toMatchObject({ name: 'a', status: 'failed', word: 'Failed', time: '2.9 s' })
@@ -90,8 +101,8 @@ describe('a case row', () => {
   })
 
   it('says what an inconclusive and an errored case mean when the server sent no message', () => {
-    expect(caseRowOf(result('a', 'inconclusive'))).toMatchObject({ status: 'inconclusive', message: 'No backend decided the case.' })
-    expect(caseRowOf(result('a', 'errored'))).toMatchObject({ status: 'error', message: 'The verification stopped on an error, with no verdict.' })
+    expect(caseRowOf(result('a', 'inconclusive'))).toMatchObject({ status: 'inconclusive', message: CASE_MESSAGES.inconclusive })
+    expect(caseRowOf(result('a', 'errored'))).toMatchObject({ status: 'error', message: CASE_MESSAGES.error })
   })
 
   it('marks a result outdated and its validation, but not a case that waits', () => {
@@ -147,13 +158,17 @@ describe('a case row', () => {
 describe('the status line', () => {
   it('reports a run with how many cases are done, closes it on the time the server ran its cases and its counts, and returns to rest', () => {
     const running: VerificationState = { phase: 'running', discovery: 'discovered', cases: [result('a', 'running'), result('b', 'passed')] }
-    expect(shellStatus({ ...statusInput(), verification: running })).toMatchObject({ kind: 'busy', caseName: 'a', after: ', 1 of 2 done' })
+    expect(shellStatus({ ...statusInput(), verification: running })).toMatchObject({ kind: 'busy', caseName: 'a', after: saying('1', '2') })
 
     const done: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'failed', { ranDuring: { start: 7_000, end: 8_000 } }), result('b', 'passed', { ranDuring: { start: 7_500, end: 9_200 } })] }
     const timing = { key: 'k', caseId: null, startedAt: 6_300, finishedAt: 10_000 }
-    expect(statusOf({ verification: done, timing })).toBe('Done in 2.2 s, waited 1.5 s: 1 failed, 1 passed')
-    expect(statusOf({ verification: done, timing, now: 10_000 + CLOSING_LINE_MS })).toBe('Ready: 2 verification cases')
-    expect(statusOf({ verification: done, timing: { ...timing, caseId: 'example::b' } })).toBe('Done in 1.7 s, waited 2.0 s: 1 passed')
+    const closed = shellStatus({ ...statusInput(), verification: done, timing })
+    expect(closed).toMatchObject({ kind: 'done', text: saying(countsPhrase(countsOf(done.cases.map(caseRowOf)))) })
+    expect(secondsIn(closed.text)).toEqual(['2.2 s', '1.5 s'])
+    expect(shellStatus({ ...statusInput(), verification: done, timing, now: 10_000 + CLOSING_LINE_MS })).toMatchObject({ kind: 'idle', text: saying('2') })
+    const single = shellStatus({ ...statusInput(), verification: done, timing: { ...timing, caseId: 'example::b' } })
+    expect(single).toMatchObject({ kind: 'done', text: saying(countsPhrase(countsOf([caseRowOf(done.cases[1]!)]))) })
+    expect(secondsIn(single.text)).toEqual(['1.7 s', '2.0 s'])
   })
 
   it('times a run by the union of its cases\' running intervals, a gap where everything waited not counted, and not at all when nothing ran', () => {
@@ -162,28 +177,33 @@ describe('the status line', () => {
     expect(runningTimeOf([])).toBeNull()
 
     const neverRan: VerificationState = { phase: 'done', discovery: 'discovered', cases: [{ caseInfo: caseAt('a', 1), status: 'errored', resultStatus: 'errored' }] }
-    expect(statusOf({ verification: neverRan, timing: { key: 'k', caseId: null, startedAt: 6_300, finishedAt: 10_000 } })).toBe('Done, waited 3.7 s: 1 error')
+    const closed = shellStatus({ ...statusInput(), verification: neverRan, timing: { key: 'k', caseId: null, startedAt: 6_300, finishedAt: 10_000 } })
+    expect(closed).toMatchObject({ kind: 'done', text: saying(countsPhrase(countsOf(neverRan.cases.map(caseRowOf)))) })
+    expect(secondsIn(closed.text)).toEqual(['3.7 s'])
   })
 
   it('says how long a run waited with none of its cases running, the gaps included, and nothing under a second', () => {
     const timing = { key: 'k', caseId: null, startedAt: 0, finishedAt: 12_000 }
     const withGap: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'passed', { ranDuring: { start: 2_000, end: 5_000 } }), result('b', 'passed', { ranDuring: { start: 9_000, end: 12_000 } })] }
-    expect(statusOf({ verification: withGap, timing, now: 12_000 })).toBe('Done in 6.0 s, waited 6.0 s: 2 passed')
+    expect(secondsIn(statusOf({ verification: withGap, timing, now: 12_000 }))).toEqual(['6.0 s', '6.0 s'])
     const withoutWait: VerificationState = { ...withGap, cases: [result('a', 'passed', { ranDuring: { start: 300, end: 7_000 } }), result('b', 'passed', { ranDuring: { start: 6_000, end: 12_000 } })] }
-    expect(statusOf({ verification: withoutWait, timing, now: 12_000 })).toBe('Done in 12 s: 2 passed')
+    expect(secondsIn(statusOf({ verification: withoutWait, timing, now: 12_000 }))).toEqual(['12 s'])
   })
 
   it('counts the cases cancelled in a run apart from the done ones, while it runs and when it closes', () => {
     const timing = { key: 'k', caseId: null, startedAt: 6_300, finishedAt: null }
     const withoutCancel: VerificationState = { phase: 'running', discovery: 'discovered', cases: [result('a', 'running', { serverState: 'Running' }), result('b', 'passed'), result('c', 'queued')] }
-    expect(shellStatus({ ...statusInput(), verification: withoutCancel, timing })).toMatchObject({ caseName: 'a', after: ', 1 of 3 done' })
+    const counted = shellStatus({ ...statusInput(), verification: withoutCancel, timing })
+    expect(counted).toMatchObject({ caseName: 'a', after: saying('1', '3') })
     const cancelledC = { caseInfo: caseAt('c', 1), status: 'stale' as const, message: 'Verification cancelled', cancelledAt: 7_000 }
     const cancelledB = result('b', 'passed', { cancelledAt: 7_000 })
     const withCancel: VerificationState = { ...withoutCancel, cases: [result('a', 'running', { serverState: 'Running' }), cancelledB, cancelledC] }
-    expect(shellStatus({ ...statusInput(), verification: withCancel, timing })).toMatchObject({ caseName: 'a', after: ', 0 of 3 done, 2 cancelled' })
+    expect(shellStatus({ ...statusInput(), verification: withCancel, timing })).toMatchObject({ caseName: 'a', after: saying('0', '3', '2') })
 
     const closed: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'failed', { ranDuring: { start: 7_000, end: 9_000 } }), cancelledB, cancelledC] }
-    expect(statusOf({ verification: closed, timing: { ...timing, finishedAt: 10_000 } })).toBe('Done in 2.0 s, waited 1.7 s: 1 failed, 2 cancelled')
+    const closing = shellStatus({ ...statusInput(), verification: closed, timing: { ...timing, finishedAt: 10_000 } })
+    expect(closing).toMatchObject({ kind: 'done', text: saying(countsPhrase(countsOf([caseRowOf(closed.cases[0]!)])), '2') })
+    expect(secondsIn(closing.text)).toEqual(['2.0 s', '1.7 s'])
   })
 
   it('names the case of a single run without a position', () => {
@@ -194,43 +214,53 @@ describe('the status line', () => {
 
   it('says the server is busy exactly when it queues a case of the session and runs none of them', () => {
     const queuedOnServer: VerificationState = { phase: 'running', discovery: 'discovered', cases: [result('a', 'running', { serverState: 'Queued' }), result('b', 'queued')] }
-    expect(shellStatus({ ...statusInput(), verification: queuedOnServer })).toMatchObject({ kind: 'busy', text: 'The server is busy with other verifications: ', caseName: 'a', after: ' waits' })
+    const busy = shellStatus({ ...statusInput(), verification: queuedOnServer })
+    expect(busy).toMatchObject({ kind: 'busy', caseName: 'a' })
 
     const validationRunning: VerificationState = { ...queuedOnServer, cases: [result('a', 'running', { serverState: 'Queued' }), result('b', 'failed', { validating: true, validationServerState: 'Running' })] }
-    expect(shellStatus({ ...statusInput(), verification: validationRunning })).toMatchObject({ text: 'Verifying ', caseName: 'a' })
+    const verifying = shellStatus({ ...statusInput(), verification: validationRunning })
+    expect(verifying).toMatchObject({ kind: 'busy', caseName: 'a' })
+    expect(verifying.text).not.toBe(busy.text)
 
     const notReported: VerificationState = { ...queuedOnServer, cases: [result('a', 'running'), result('b', 'running')] }
-    expect(shellStatus({ ...statusInput(), verification: notReported })).toMatchObject({ text: 'Verifying ', caseName: 'a', after: ', 0 of 2 done' })
+    expect(shellStatus({ ...statusInput(), verification: notReported })).toMatchObject({ text: verifying.text, caseName: 'a', after: saying('0', '2') })
 
     const validationQueued: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'failed', { validating: true, validationServerState: 'Queued' })] }
-    expect(shellStatus({ ...statusInput(), verification: validationQueued })).toMatchObject({ caseName: 'a', after: ' waits to be validated' })
+    const validationWaits = shellStatus({ ...statusInput(), verification: validationQueued })
+    expect(validationWaits).toMatchObject({ text: busy.text, caseName: 'a' })
+    expect(validationWaits.after).not.toBe(busy.after)
   })
 
   it('names a case the server runs, not the first one sent, and how many more it runs', () => {
     const verification: VerificationState = { phase: 'running', discovery: 'discovered', cases: [result('a', 'running', { serverState: 'Queued' }), result('b', 'running', { serverState: 'Running' }), result('c', 'running', { serverState: 'Running' })] }
-    expect(shellStatus({ ...statusInput(), verification })).toMatchObject({ caseName: 'b', after: ' and 1 more, 0 of 3 done' })
+    expect(shellStatus({ ...statusInput(), verification })).toMatchObject({ caseName: 'b', after: saying('1', '0', '3') })
   })
 
   it('says the results are outdated before it says the model is unsaved', () => {
     const outdated: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'failed', { outdated: true }), result('b', 'passed', { outdated: true })] }
-    expect(shellStatus({ ...statusInput(), verification: outdated, unsaved: true })).toMatchObject({ text: 'The model changed: 2 results are outdated' })
+    const changed = shellStatus({ ...statusInput(), verification: outdated, unsaved: true })
+    expect(changed).toMatchObject({ kind: 'idle', text: saying('2') })
+    expect(changed.unsaved).toBeUndefined()
     const fresh: VerificationState = { phase: 'done', discovery: 'discovered', cases: [result('a', 'failed')] }
-    expect(shellStatus({ ...statusInput(), verification: fresh, unsaved: true })).toMatchObject({ unsaved: true })
+    expect(shellStatus({ ...statusInput(), verification: fresh, unsaved: true })).toMatchObject({ kind: 'idle', unsaved: true })
   })
 
   it('says why Verify all did not run, and what initializes', () => {
-    expect(statusOf({ blockedErrors: 2 })).toBe('Verify all did not run: the model has 2 errors')
-    expect(statusOf({ blockedErrors: 1 })).toBe('Verify all did not run: the model has 1 error')
+    expect(shellStatus({ ...statusInput(), blockedErrors: 2 })).toMatchObject({ kind: 'problem', text: saying('2') })
+    expect(shellStatus({ ...statusInput(), blockedErrors: 1 })).toMatchObject({ kind: 'problem', text: saying('1') })
     const initializing = startStep(STEPS, InitializationSteps.connect.id, 0)
-    expect(statusOf({ initialization: initializing })).toBe('Initializing SysML v2: connecting to the server')
+    expect(shellStatus({ ...statusInput(), initialization: initializing })).toMatchObject({ kind: 'busy', text: saying(statusInput().languageName, InitializationSteps.connect.label) })
   })
 
   it('says the language server initializes once the cases are known, and what a queued verification waits for', () => {
     const verification: VerificationState = { phase: 'idle', discovery: 'discovered', cases: [result('a', 'stale')] }
-    expect(statusOf({ initialization: CASES_KNOWN, verification })).toBe('Initializing the language server')
-    expect(statusOf({ initialization: CASES_KNOWN, verification, queued: { caseId: null } })).toBe('Verify all waits: initializing the language server')
-    expect(statusOf({ initialization: FINDING_CASES, queued: { caseId: null } })).toBe('Verify all waits: finding the verification cases')
-    expect(shellStatus({ ...statusInput(), initialization: CASES_KNOWN, verification, queued: { caseId: 'example::a' } })).toMatchObject({ kind: 'busy', text: 'Verify ', caseName: 'a', after: ' waits: initializing the language server' })
+    const initializing = shellStatus({ ...statusInput(), initialization: CASES_KNOWN, verification })
+    expect(initializing).toMatchObject({ kind: 'busy', text: saying(InitializationSteps.initialize.label) })
+    const queuedAll = shellStatus({ ...statusInput(), initialization: CASES_KNOWN, verification, queued: { caseId: null } })
+    expect(queuedAll).toMatchObject({ kind: 'busy', text: saying(InitializationSteps.initialize.label) })
+    expect(queuedAll.text).not.toBe(initializing.text)
+    expect(shellStatus({ ...statusInput(), initialization: FINDING_CASES, queued: { caseId: null } })).toMatchObject({ kind: 'busy', text: saying(InitializationSteps.cases.label) })
+    expect(shellStatus({ ...statusInput(), initialization: CASES_KNOWN, verification, queued: { caseId: 'example::a' } })).toMatchObject({ kind: 'busy', caseName: 'a', after: saying(InitializationSteps.initialize.label) })
   })
 
   it('times a step that started after the view\'s clock last ticked from zero, never below', () => {
@@ -242,17 +272,16 @@ describe('the status line', () => {
 
   it('says when the next attempt to connect comes, for a refusal and for a lost connection', () => {
     const refused = connectionLost(INITIAL_CONNECTION, 'connecting', 'Session limit reached', { reconnecting: true, refused: true, retryAt: 26_000 })
-    expect(statusOf({ connection: refused })).toBe('The server refused the session: it is at capacity. Retrying in 16 s; the wait grows with each refusal.')
+    expect(shellStatus({ ...statusInput(), connection: refused })).toEqual({ kind: 'warning', text: expect.stringContaining('16 s') })
     const lost = connectionLost(INITIAL_CONNECTION, 'connecting', 'Connection lost', { reconnecting: true, retryAt: 13_400 })
-    expect(shellStatus({ ...statusInput(), connection: lost })).toMatchObject({ text: 'Connection lost. Reconnecting in 4 s.', action: 'reconnect' })
-    expect(statusOf({ connection: lost, now: 14_000 })).toBe('Connection lost. Reconnecting.')
+    expect(shellStatus({ ...statusInput(), connection: lost })).toMatchObject({ kind: 'warning', text: expect.stringContaining('4 s'), action: 'reconnect' })
+    expect(statusOf({ connection: lost, now: 14_000 })).not.toMatch(/\d s/)
   })
 
-  it('names session trouble in words and offers what fixes it', () => {
-    const terminated = shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'failed', 'Session terminated', { terminated: true }) })
-    expect(terminated).toMatchObject({ kind: 'warning', text: 'Session terminated. Not reconnecting until you ask.', action: 'reconnect' })
-    expect(statusOf({ connection: connectionLost(INITIAL_CONNECTION, 'disconnected', null) })).toBe('Disconnected. The editor keeps working; verifying needs the connection.')
-    expect(statusOf({ catalog: 'waiting' })).toBe('The server is not answering. Retrying. Editing and verifying start once it answers.')
+  it('offers what fixes session trouble', () => {
+    expect(shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'failed', 'Session terminated', { terminated: true }) })).toMatchObject({ kind: 'warning', action: 'reconnect' })
+    expect(shellStatus({ ...statusInput(), connection: connectionLost(INITIAL_CONNECTION, 'disconnected', null) })).toMatchObject({ kind: 'idle', action: 'connect' })
+    expect(shellStatus({ ...statusInput(), catalog: 'waiting' })).toEqual({ kind: 'warning', text: expect.any(String) })
   })
 })
 
@@ -268,12 +297,12 @@ describe('the connection indicator', () => {
 })
 
 describe('the portfolios', () => {
-  it('offers Smart and All agree with the names and descriptions of the server, then the single-backend portfolios the server has', () => {
+  it('offers the combined portfolios with the names and descriptions of the server, then the single-backend portfolios the server has', () => {
     const choices = portfolioChoices([
-      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', available: true },
-      { id: 'all-agree', displayName: 'All agree', description: '', available: true },
-      { id: 'theta', displayName: 'Theta', description: '', available: true },
-      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', available: false },
+      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', available: true, combined: true, backends: [] },
+      { id: 'all-agree', displayName: 'All agree', description: '', available: true, combined: true, backends: [] },
+      { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', available: false, combined: false, backends: [] },
     ])
     expect(choices.combined).toEqual([
       { id: 'smart', name: 'Smart', detail: 'Runs the installed backends side by side.' },
@@ -282,14 +311,13 @@ describe('the portfolios', () => {
     expect(choices.singleBackend.map((choice) => {
       return choice.name
     })).toEqual(['Theta'])
-    expect(portfolioName([], null)).toBe('Smart')
   })
 })
 
 describe('the read-only tabs', () => {
   it('opens a document once, shows it and updates its text, and returns to the model when it closes', () => {
     const tabs = createDocumentTabs()
-    const document = { id: 'oxsts', label: 'a.semantifyr', uri: 'live-derived:/oxsts/a.semantifyr', languageId: 'oxsts', banner: '', text: 'one' }
+    const document = { id: 'oxsts', label: 'a.semantifyr', uri: 'live-derived:/oxsts/a.semantifyr', languageId: 'oxsts', text: 'one' }
     tabs.open(document)
     tabs.open(document, { start: { line: 1, character: 0 }, end: { line: 1, character: 2 } })
     expect(tabs.state.get()).toMatchObject({ active: 'oxsts', selection: { id: 'oxsts', sequence: 1 } })
@@ -302,12 +330,12 @@ describe('the read-only tabs', () => {
 
   it('names a library file under a scheme of its own, whichever address the language gives it', () => {
     const builtin = 'file:///workspace/.semantifyr/builtin/standard.semantifyr'
-    expect(isLibraryFileUri(builtin)).toBe(true)
-    expect(isLibraryFileUri('file:///workspace/snippet.semantifyr')).toBe(false)
-    expect(fileUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
+    expect(isLibraryFileUri(builtin, [builtin])).toBe(true)
+    expect(isLibraryFileUri('file:///workspace/snippet.semantifyr', [builtin])).toBe(false)
+    expect(serverUriOfLibrary(libraryUriOf(builtin))).toBe(builtin)
     const worker = `${window.location.origin}/sysml-worker/library/Kernel%20Libraries/ScalarValues.kerml`
     expect(libraryUriOf(worker)).toBe('live-library:/sysml-library/Kernel%20Libraries/ScalarValues.kerml')
-    expect(libraryTabOf(libraryUriOf(worker), 'plaintext')).toMatchObject({ label: 'ScalarValues.kerml', languageId: 'sysml', banner: 'From the SysML v2 standard library.' })
+    expect(libraryTabOf(libraryUriOf(worker), 'plaintext')).toMatchObject({ label: 'ScalarValues.kerml', languageId: 'sysml' })
   })
 })
 

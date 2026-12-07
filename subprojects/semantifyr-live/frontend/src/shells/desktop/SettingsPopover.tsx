@@ -11,7 +11,7 @@ import { Popover } from '@base-ui/react/popover'
 import { changeSettings } from '../../lib/stores/settings'
 import { useStore } from '../../lib/stores/useStore'
 import { ONE_BACKEND, VALIDATION } from '../../texts'
-import { portfolioChoices, portfolioName, type PortfolioChoice } from '../../lib/workspace/portfolioChoices'
+import { portfolioChoices, portfolioNameOf, type PortfolioChoice } from '../../lib/workspace/portfolioChoices'
 import { useLive } from '../../lib/workspace/liveContext'
 import { Icon } from '../../ui/icons'
 
@@ -22,7 +22,7 @@ type PortfolioKind =
 function PortfolioItem({ choice, checked, onChoose }: { choice: PortfolioChoice, checked: boolean, onChoose: () => void }): React.JSX.Element {
   return (
     <button type="button" className="menu-item portfolio-item" role="menuitemradio" aria-checked={checked} onClick={onChoose}>
-      <span className={`radio${checked ? ' is-checked' : ''}`} />
+      <span className="radio" />
       <span className="menu-item-label">{choice.name}</span>
       {choice.detail !== null ? <span className="menu-item-detail">{choice.detail}</span> : null}
     </button>
@@ -35,7 +35,7 @@ export function SettingsPopover(): React.JSX.Element {
   const { portfolios } = useStore(live.catalog)
   const settings = useStore(live.settings)
   const verificationId = live.verificationPortfolioId() ?? null
-  const validationId = settings.validationPortfolioId
+  const validationId = live.validationPortfolioId() ?? null
   const current = kind === 'verification' ? verificationId : validationId
   const choices = portfolioChoices(portfolios)
 
@@ -54,7 +54,7 @@ export function SettingsPopover(): React.JSX.Element {
         }}
       >
         <span className="settings-kind-label">{label}</span>
-        <span className="settings-kind-value">{portfolioName(portfolios, id)}</span>
+        <span className="settings-kind-value">{portfolioNameOf(portfolios, id ?? undefined)}</span>
       </button>
     )
   }

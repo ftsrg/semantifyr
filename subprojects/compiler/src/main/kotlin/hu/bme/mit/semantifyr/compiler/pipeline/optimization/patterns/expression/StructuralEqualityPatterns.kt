@@ -17,19 +17,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import org.eclipse.emf.ecore.EObject
-import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.xtext.EcoreUtil2
 
-internal fun Expression.structurallyEquals(other: Expression): Boolean {
-    return EcoreUtil.equals(this, other)
-}
-
-internal fun Expression.isPure(): Boolean {
-    return !OxstsUtils.isWriteExpression(this)
-}
-
 private fun Expression.isErasable(): Boolean {
-    return isPure() && !mayHaveNoValue()
+    return OxstsUtils.isPure(this) && !mayHaveNoValue()
 }
 
 class SelfArithmeticPattern : OptimizationPattern {
@@ -45,7 +36,7 @@ class SelfArithmeticPattern : OptimizationPattern {
         if (!element.left.isErasable() || !element.right.isErasable()) {
             return false
         }
-        if (!element.left.structurallyEquals(element.right)) {
+        if (!OxstsUtils.structurallyEquals(element.left, element.right)) {
             return false
         }
 
@@ -66,7 +57,7 @@ class SelfComparisonPattern : OptimizationPattern {
         if (!element.left.isErasable() || !element.right.isErasable()) {
             return false
         }
-        if (!element.left.structurallyEquals(element.right)) {
+        if (!OxstsUtils.structurallyEquals(element.left, element.right)) {
             return false
         }
 

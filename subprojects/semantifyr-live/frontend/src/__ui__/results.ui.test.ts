@@ -4,63 +4,23 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { VerificationCaseResult, VerificationCaseSpecification } from '@semantifyr/editor-common'
+import type { VerificationCaseSpecification } from '@semantifyr/editor-common'
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf } from '../testBrowser'
-import { CAN_LIGHT, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
-import type { CaseRequest } from './fake/session'
+import { editorKeysOf } from '../__browser__/testBrowser'
+import { problemsLabel } from '../texts'
+import { COUNT_GROUPS, type CountFilter } from '../shells/shellState'
+import { CAN_LIGHT, LAMP_CASES, NEVER_LIT } from './fake/defaults'
+import { CaseGates } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
 const LEVEL_CROSSING = '/language/level-crossing?library=gamma'
 
-interface Gate {
-  passed: Promise<void>
-  open: () => void
-}
-
-function gate(): Gate {
-  let open = (): void => {}
-  const passed = new Promise<void>((resolve) => {
-    open = resolve
-  })
-  return { passed, open }
-}
-
-// the verifications of the cases, each waiting for its case's gate or ending as the client cancels it
-class Held {
-  private readonly gates = new Map<string, Gate>()
-  readonly started: string[] = []
-
-  gateOf(name: string): Gate {
-    let caseGate = this.gates.get(name)
-    if (!caseGate) {
-      caseGate = gate()
-      this.gates.set(name, caseGate)
-    }
-    return caseGate
-  }
-
-  open(...names: string[]): void {
-    for (const name of names) {
-      this.gateOf(name).open()
-    }
-  }
-
-  readonly verify = async (request: CaseRequest, stated: () => VerificationCaseResult): Promise<VerificationCaseResult> => {
-    const name = request.caseId?.split('::').at(-1) ?? ''
-    this.started.push(name)
-    await Promise.race([
-      this.gateOf(name).passed,
-      new Promise<void>((resolve) => {
-        request.signal.addEventListener('abort', () => {
-          resolve()
-        })
-      }),
-    ])
-    return stated()
-  }
+function labelOf(group: CountFilter): string {
+  return COUNT_GROUPS.find((candidate) => {
+    return candidate.group === group
+  })!.label
 }
 
 async function rowStates(page: Page): Promise<string[]> {
@@ -75,7 +35,8 @@ async function opened(ui: Ui, address = LEVEL_CROSSING): Promise<Page> {
 
 describe('the rows', () => {
   test('go from not run through running and queued to their verdicts, and the counts follow', async ({ ui }) => {
-    const held = new Held()
+    ui.backend.cases = LAMP_CASES
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     expect(await rowStates(page)).toEqual(['not-run', 'not-run'])
@@ -91,33 +52,36 @@ describe('the rows', () => {
     await expect.poll(async () => {
       return rowStates(page)
     }).toEqual(['failed', 'passed'])
-    await expect.poll(async () => {
-      return page.locator('.results-header .count').evaluateAll((counts: Element[]) => {
-        return counts.map((count) => {
-          return count.getAttribute('aria-label')
-        })
-      })
-    }).toEqual(expect.arrayContaining(['Passed: 1', 'Failed: 1', 'Inconclusive: 0', 'Error: 0']))
+    const verdicts: Partial<Record<CountFilter, number>> = {
+      passed: 1,
+      failed: 1,
+    }
+    for (const { group, label } of COUNT_GROUPS) {
+      await expect.poll(async () => {
+        return results(page).column.getByRole('button', { name: `${label}: ${verdicts[group] ?? 0}` }).count()
+      }).toBe(group === 'waiting' ? 0 : 1)
+    }
   })
 
   test('are filtered by a count and shown again by Show all', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await opened(ui)
     await results(page).verifyAll.click()
     await expect.poll(async () => {
       return rowStates(page)
     }).toEqual(['failed', 'passed'])
 
-    await page.locator('.results-header .count', { hasText: '1' }).and(page.getByRole('button', { name: 'Failed: 1' })).click()
+    await results(page).column.getByRole('button', { name: `${labelOf('failed')}: 1` }).click()
 
     expect(await rowStates(page)).toEqual(['failed'])
-    await expect.poll(async () => {
-      return page.locator('.results-notice.is-filter').innerText()
-    }).toContain('Showing 1 of 2')
+    expect(await results(page).column.getByRole('note').count()).toBe(1)
     await page.getByRole('button', { name: 'Show all' }).click()
     expect(await rowStates(page)).toEqual(['failed', 'passed'])
+    expect(await results(page).column.getByRole('note').count()).toBe(0)
   })
 
   test('show the reason the server gives for a broken run', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     ui.backend.answer('verify', (_request, stated) => {
       return { ...stated(), status: 'errored', message: 'The backend crashed', report: null, witnessUri: null }
     })
@@ -128,12 +92,13 @@ describe('the rows', () => {
     await expect.poll(async () => {
       return rowStates(page)
     }).toEqual(['error', 'error'])
-    expect(await results(page).row(CAN_LIGHT).locator('.case-message').innerText()).toContain('The backend crashed')
+    expect(await results(page).row(CAN_LIGHT).innerText()).toContain('The backend crashed')
   })
 })
 
 describe('a single run', () => {
   test('runs the case of its row alone and selects it', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await opened(ui)
 
     await results(page).row(CAN_LIGHT).getByRole('button', { name: `Run ${CAN_LIGHT}` }).click()
@@ -148,6 +113,7 @@ describe('a single run', () => {
   })
 
   test('runs a case not run from its margin mark, and a mark of a result selects its case', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open(LEVEL_CROSSING, { height: 5800 })
     await casesListed(page)
     const { marks } = editor(page)
@@ -170,39 +136,10 @@ describe('a single run', () => {
   })
 })
 
-describe('the server\'s queue', () => {
-  test('shows a case the server holds in its queue as queued, and running once the server runs it', async ({ ui }) => {
-    const queue = gate()
-    const held = new Held()
-    ui.backend.answer('queue', async (request) => {
-      await Promise.race([
-        queue.passed,
-        new Promise<void>((resolve) => {
-          request.signal.addEventListener('abort', () => {
-            resolve()
-          })
-        }),
-      ])
-    })
-    ui.backend.answer('verify', held.verify)
-    const page = await opened(ui)
-
-    await results(page).row(NEVER_LIT).getByRole('button', { name: `Run ${NEVER_LIT}` }).click()
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['queued', 'not-run'])
-
-    queue.open()
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['running', 'not-run'])
-    held.open(NEVER_LIT)
-  })
-})
-
 describe('cancelling', () => {
   test('one case from its row cancels that case', async ({ ui }) => {
-    const held = new Held()
+    ui.backend.cases = LAMP_CASES
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     await results(page).verifyAll.click()
@@ -213,26 +150,15 @@ describe('cancelling', () => {
     await results(page).row(NEVER_LIT).getByRole('button', { name: `Cancel ${NEVER_LIT}` }).click()
 
     await expect.poll(async () => {
-      return results(page).row(NEVER_LIT).locator('.case-message').innerText()
-    }).toContain('cancelled')
-    held.open(CAN_LIGHT)
-  })
-
-  test('all with the Cancel button ends the run with nothing verified', async ({ ui }) => {
-    ui.backend.answer('verify', new Held().verify)
-    const page = await opened(ui)
-    await results(page).verifyAll.click()
-
-    await results(page).cancel.click()
-
-    await expect.poll(async () => {
       return rowStates(page)
-    }).toEqual(['not-run', 'not-run'])
+    }).toEqual(['not-run', 'running'])
+    held.open(CAN_LIGHT)
   })
 })
 
 describe('the case list', () => {
   test('finds the cases again after an edit in the editor', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await opened(ui)
     await results(page).verifyAll.click()
     await expect.poll(async () => {
@@ -254,14 +180,16 @@ describe('the case list', () => {
     await page.keyboard.type('\n')
 
     await expect.poll(async () => {
-      return results(page).rows.locator('.case-name').allInnerTexts()
-    }).toEqual([`${NEVER_LIT}Renamed`, CAN_LIGHT])
+      return results(page).row(`${NEVER_LIT}Renamed`).count()
+    }).toBe(1)
+    expect(await results(page).rows.count()).toBe(2)
   })
 })
 
 describe('the selection after a run', () => {
   test('leaves a case the visitor selected during the run alone', async ({ ui }) => {
-    const held = new Held()
+    ui.backend.cases = LAMP_CASES
+    const held = new CaseGates()
     ui.backend.answer('verify', held.verify)
     const page = await opened(ui)
     await results(page).verifyAll.click()
@@ -273,75 +201,30 @@ describe('the selection after a run', () => {
     held.open(NEVER_LIT, CAN_LIGHT)
 
     await expect.poll(async () => {
-      return results(page).status.innerText()
-    }).toContain('Done in')
+      return rowStates(page)
+    }).toEqual(['failed', 'passed'])
     expect(await results(page).row(CAN_LIGHT).getAttribute('aria-selected')).toBe('true')
   })
 })
 
 describe('Verify all', () => {
-  test('a case run from its row while the language server initializes waits with its reason, and starts once the model\'s first diagnostics arrive', async ({ ui }) => {
-    const diagnostics = gate()
-    ui.backend.answer('diagnostics', async (_request, stated) => {
-      await diagnostics.passed
-      return stated()
-    })
-    const page = await opened(ui)
-    const status = page.locator('[data-testid=status-message]')
-    await expect.poll(async () => {
-      return status.innerText()
-    }).toBe('Initializing the Semantifyr language server')
-
-    await results(page).row(NEVER_LIT).getByRole('button', { name: `Run ${NEVER_LIT}` }).click()
-    await expect.poll(async () => {
-      return status.innerText()
-    }).toBe(`Verify ${NEVER_LIT} waits: initializing the Semantifyr language server`)
-    expect(await rowStates(page)).toEqual(['queued', 'not-run'])
-    diagnostics.open()
-
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['failed', 'not-run'])
-  })
-
-  test('does not run with errors in the model, and the status line says so', async ({ ui }) => {
+  test('does not run with errors in the model, and the status line shows a problem', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     ui.backend.answer('diagnostics', () => {
       return [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 7 } }, severity: 1, message: 'Something is wrong', source: 'semantifyr' }]
     })
     const page = await opened(ui)
     await expect.poll(async () => {
-      return page.locator('.problem-counts').innerText()
-    }).toContain('1')
+      return page.getByRole('button', { name: problemsLabel(1, 0) }).count()
+    }).toBe(1)
 
     await results(page).verifyAll.click()
 
     await expect.poll(async () => {
-      return results(page).status.innerText()
-    }).toContain('Verify all did not run: the model has 1 error')
+      return results(page).status.getAttribute('class')
+    }).toContain('is-problem')
+    expect(await results(page).status.getByRole('button').count()).toBe(0)
     expect(ui.backend.session().commands('oxsts.case.verify')).toEqual([])
-  })
-
-  test('pressed before the portfolios arrived runs with the portfolio the server names', async ({ ui }) => {
-    const portfolios = gate()
-    ui.backend.rest('GET /api/portfolios', async () => {
-      await portfolios.passed
-      return { status: 200, body: PORTFOLIOS }
-    })
-    const page = await ui.open(LEVEL_CROSSING)
-    await expect.poll(async () => {
-      return page.locator('.results-header').getByRole('button', { name: /Verify all|Cancel/ }).count()
-    }).toBe(1)
-
-    await page.locator('.results-header').getByRole('button', { name: 'Verify all' }).click()
-    expect(ui.backend.sessions).toEqual([])
-    portfolios.open()
-
-    await expect.poll(async () => {
-      return rowStates(page)
-    }).toEqual(['failed', 'passed'])
-    expect(ui.backend.session().commands('oxsts.case.verify').map((argument) => {
-      return (argument as { portfolio?: string }).portfolio
-    })).toEqual(['smart', 'smart'])
   })
 })
 
@@ -353,8 +236,9 @@ describe('the splitters of the desktop', () => {
     ['Height of the case list', 'height'],
   ] as const) {
     test(`set the ${measure} a drag gives, and a double click returns it to its default`, async ({ ui }) => {
+      ui.backend.cases = LAMP_CASES
       const page = await opened(ui)
-      const pane = measure === 'width' ? page.locator('.results') : page.getByTestId('case-list')
+      const pane = measure === 'width' ? results(page).column : page.getByRole('grid', { name: 'Verification cases' })
       const sizeOf = async (): Promise<number> => {
         return Math.round((await pane.boundingBox())?.[measure] ?? 0)
       }

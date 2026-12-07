@@ -20,7 +20,7 @@ import { Icon } from '../../ui/icons'
 import { ValidationMark } from '../../ui/marks'
 import { addressProblemText } from '../desktop/AddressError'
 import { documentLabel, useCurrentDocument, useFlavor, useNow } from '../hooks'
-import { BackToModel, ModelEditor } from '../modelEditor'
+import { ModelEditor } from '../modelEditor'
 import { useShell } from '../shellContext'
 import { EditControl, useTouchInput } from '../touch'
 import type { TraceSlot } from '../traceSlot'
@@ -94,7 +94,6 @@ export function ModelPane({ colorMode, hidden }: { colorMode: ResolvedColorMode,
   return (
     <section className={`pane pane-model${editing ? ' is-editing' : ''}`} data-language={flavor?.languageId} aria-label="Model" hidden={hidden}>
       <ModelBar />
-      <BackToModel />
       <div className="pane-editor">
         <ModelEditor colorMode={colorMode} verdictMarks wrapping />
       </div>
@@ -164,9 +163,9 @@ function Initialization(): React.JSX.Element {
       </div>
       <ul className="phone-init-steps">
         {steps.map((step) => {
-          const state = step.state === 'done' ? 'is-done' : step.state === 'running' ? 'is-current' : step.state === 'failed' ? 'is-failed' : ''
+          const state = step.state === 'done' ? 'is-done' : step.state === 'failed' ? 'is-failed' : ''
           return (
-            <li key={step.id} className={`phone-init-step ${state}`}>
+            <li key={step.id} className={`phone-init-step ${state}`} aria-current={step.state === 'running' ? 'step' : undefined}>
               {step.state === 'done' ? <Icon name="check" /> : null}
               {step.state === 'failed' ? <Icon name="alert" /> : null}
               {step.state === 'running' ? <VerdictMark status="running" /> : null}
@@ -195,40 +194,35 @@ function CaseRowView({ row, selected, onOpen }: { row: CaseRow, selected: boolea
   const live = useLive()
   const waiting = row.waiting
   return (
-    <div
-      className={`phone-case status-${row.status}${row.outdated ? ' is-outdated' : ''}${selected ? ' is-selected' : ''}`}
-      role="button"
-      tabIndex={0}
-      data-case={row.id}
-      onClick={() => {
-        onOpen(row)
-      }}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault()
+    <div className={`phone-case status-${row.status}${row.outdated ? ' is-outdated' : ''}`} role="listitem">
+      <button
+        type="button"
+        className="phone-case-open"
+        aria-label={`Open ${row.name}`}
+        aria-current={selected ? 'true' : undefined}
+        onClick={() => {
           onOpen(row)
-        }
-      }}
-    >
-      <VerdictMark status={row.status} label={row.word} />
-      <div className="phone-case-main">
-        <div className="case-name">{row.name}</div>
-        <div className="phone-case-outcome">
-          {row.validation !== null ? <ValidationMark state={row.validation} detail={row.validationMessage} /> : null}
-          <span className="verdict-word">{row.word}</span>
-          {row.time !== null ? <span className="case-time">{row.time}</span> : null}
-          {row.outdated ? <span className="outdated-tag">Outdated</span> : null}
+        }}
+      >
+        <VerdictMark status={row.status} label={row.word} />
+        <div className="phone-case-main">
+          <div className="case-name">{row.name}</div>
+          <div className="phone-case-outcome">
+            {row.validation !== null ? <ValidationMark state={row.validation} detail={row.validationMessage} /> : null}
+            <span className="verdict-word">{row.word}</span>
+            {row.time !== null ? <span className="case-time">{row.time}</span> : null}
+            {row.outdated ? <span className="outdated-tag">Outdated</span> : null}
+          </div>
+          {row.message !== null ? <div className="case-message">{row.message}</div> : null}
         </div>
-        {row.message !== null ? <div className="case-message">{row.message}</div> : null}
-      </div>
+      </button>
       <span className="phone-case-side">
         <button
           type="button"
           className="phone-case-run"
           title={waiting ? 'Cancel this case' : 'Run this case'}
           aria-label={`${waiting ? 'Cancel' : 'Run'} ${row.name}`}
-          onClick={(event) => {
-            event.stopPropagation()
+          onClick={() => {
             if (waiting) {
               live.cancelCase(row.id)
             } else {
@@ -286,7 +280,7 @@ export function ResultsPane({ onPane }: { onPane: (pane: Pane) => void }): React
               <div className="pane-header">
                 <Counts counts={countsOf(rows)} />
               </div>
-              <div role="list" aria-label="Verification cases" data-testid="case-list">
+              <div role="list" aria-label="Verification cases">
                 {rows.map((row) => {
                   return <CaseRowView key={row.id} row={row} selected={row.id === selection} onOpen={open} />
                 })}

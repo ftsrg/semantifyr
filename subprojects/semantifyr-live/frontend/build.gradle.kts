@@ -24,30 +24,25 @@ val sysmlCli = artifactsOf("application-distribution", ":sysml-cli")
 val webBranding = artifactsOf("web-branding", ":branding")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
-val languageConfiguration = artifactsOf("language-configuration", ":semantifyr-vscode")
+val languageConfiguration = artifactsOf("language-configuration", ":oxsts.lang")
 
 val importedDirectory = layout.buildDirectory.dir("imported").get()
 val importedSnippetsDirectory = importedDirectory.dir("snippets")
-val importedVscodeDirectory = importedDirectory.dir("vscode")
+val importedLanguageDirectory = importedDirectory.dir("language")
 val publicDirectory = importedDirectory.dir("public")
 
-val gammaExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")) {
+val gammaExamplesDirectory = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")
+val gammaExamples = fileTree(gammaExamplesDirectory) {
     include("*.gamma")
 }
-val sysmlExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")) {
+val sysmlExamplesDirectory = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")
+val sysmlExamples = fileTree(sysmlExamplesDirectory) {
     include("*.sysml")
-    exclude("Verification.sysml")
 }
-val oxstsExamples = files(
-    listOf(
-        "subprojects/website/models/examples",
-        "subprojects/website/models/tutorial",
-    ).map {
-        fileTree(isolated.rootProject.projectDirectory.dir(it)) {
-            include("*.semantifyr")
-        }
-    },
-)
+val oxstsExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")) {
+    include("*.semantifyr")
+    include("manifest.json")
+}
 
 val compiledExamplesDirectory = layout.buildDirectory.dir("compiled-examples").get()
 
@@ -118,12 +113,18 @@ val sysmlCompiledExamples = compileExamples("sysml", sysmlExamples, sysmlCli, "*
 
 val cloneGammaExamples = tasks.register<Sync>("cloneGammaExamples") {
     from(gammaExamples)
+    from(gammaExamplesDirectory) {
+        include("manifest.json")
+    }
     from(gammaCompiledExamples)
     into(importedSnippetsDirectory.dir("gamma"))
 }
 
 val cloneSysmlExamples = tasks.register<Sync>("cloneSysmlExamples") {
     from(sysmlExamples)
+    from(sysmlExamplesDirectory) {
+        include("manifest.json")
+    }
     from(sysmlCompiledExamples)
     into(importedSnippetsDirectory.dir("sysml"))
 }
@@ -133,7 +134,7 @@ val cloneOxstsExamples = tasks.register<Sync>("cloneOxstsExamples") {
     into(importedSnippetsDirectory.dir("oxsts"))
 }
 
-val cloneVscodeLanguageAssets = tasks.register<Sync>("cloneVscodeLanguageAssets") {
+val cloneLanguageAssets = tasks.register<Sync>("cloneLanguageAssets") {
     from(languageConfiguration)
     from(grammars) {
         into("syntaxes")
@@ -142,7 +143,7 @@ val cloneVscodeLanguageAssets = tasks.register<Sync>("cloneVscodeLanguageAssets"
         include("sysml.tmLanguage.json")
         into("syntaxes")
     }
-    into(importedVscodeDirectory)
+    into(importedLanguageDirectory)
 }
 
 val cloneSysmlWorker = tasks.register<Sync>("cloneSysmlWorker") {
@@ -160,7 +161,7 @@ fun PnpmTask.configureSharedInputs() {
     inputs.files(cloneGammaExamples).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneSysmlExamples).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneOxstsExamples).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(cloneVscodeLanguageAssets).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(cloneLanguageAssets).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneBrandingAssets).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -212,27 +213,6 @@ tasks.register<PnpmTask>("integrationTest") {
     }
 }
 
-fun PnpmTask.runsInBrowser(
-    browser: String,
-    suite: String,
-    configuration: String,
-) {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-
-    readsPackage()
-    configureSharedInputs()
-    inputs.file(layout.projectDirectory.file(configuration)).withPathSensitivity(PathSensitivity.RELATIVE)
-
-    val report = "build/test-results/$suite-$browser.xml"
-    pnpmCommand = listOf("run", suite, "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=$report")
-    environment.put("TEST_BROWSER", browser)
-
-    outputs.file(layout.projectDirectory.file(report))
-    outputs.cacheIf {
-        true
-    }
-}
-
 listOf(
     "chromium",
     "firefox",
@@ -242,24 +222,23 @@ listOf(
         it.uppercase()
     }
 
-    val screenTest = tasks.register<PnpmTask>("screenTest$taskSuffix") {
-        runsInBrowser(browser, "screens", "vitest.screen.config.ts")
-        val screensDirectory = layout.buildDirectory.dir("screens/$browser")
-        outputs.dir(screensDirectory)
-        doFirst {
-            screensDirectory.get().asFile.deleteRecursively()
-        }
-    }
+    tasks.register<PnpmTask>("uiTest$taskSuffix") {
+        group = LifecycleBasePlugin.VERIFICATION_GROUP
 
-    val applicationTest = tasks.register<PnpmTask>("applicationTest$taskSuffix") {
-        runsInBrowser(browser, "ui", "vitest.ui.config.ts")
+        readsPackage()
+        configureSharedInputs()
+        inputs.file(layout.projectDirectory.file("vitest.ui.config.ts")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(pnpmAssemble).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(cloneSysmlWorker).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
 
-    tasks.register("uiTest$taskSuffix") {
-        group = LifecycleBasePlugin.VERIFICATION_GROUP
-        dependsOn(screenTest, applicationTest)
+        val report = "build/test-results/ui-$browser.xml"
+        pnpmCommand = listOf("run", "ui", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=$report")
+        environment.put("TEST_BROWSER", browser)
+
+        outputs.file(layout.projectDirectory.file(report))
+        outputs.cacheIf {
+            true
+        }
     }
 }
 

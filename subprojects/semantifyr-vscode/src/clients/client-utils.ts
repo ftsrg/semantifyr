@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { workspace } from "vscode";
+import { commands, Uri, ViewColumn, window, workspace } from "vscode";
 import * as net from "net";
 import { spawn } from "child_process";
 import { LanguageClient, type LanguageClientOptions, type Middleware, type ServerOptions, type StreamInfo } from "vscode-languageclient/node";
@@ -20,7 +20,17 @@ function serverNameOf(language: string): string {
     return SERVER_NAMES[language] ?? `${language} language server`;
 }
 
-function buildClientOptions(language: string, middleware: Middleware): LanguageClientOptions {
+const middleware: Middleware = {
+    window: {
+        showDocument: async (params) => {
+            await window.showTextDocument(Uri.parse(params.uri), { viewColumn: ViewColumn.Beside, preview: false });
+            await commands.executeCommand("workbench.action.files.setActiveEditorReadonlyInSession");
+            return { success: true };
+        },
+    },
+};
+
+function buildClientOptions(language: string): LanguageClientOptions {
     return {
         documentSelector: [{ scheme: "file", language: language }],
         synchronize: {
@@ -46,7 +56,7 @@ export function registerSemantifyrSettingsSync(client: LanguageClient) {
     return subscription;
 }
 
-export function createRemoteLspClient(port: number, language: string, middleware: Middleware = {}): LanguageClient {
+export function createRemoteLspClient(port: number, language: string): LanguageClient {
     const serverOptions: ServerOptions = () => {
         return new Promise((resolve, reject) => {
             const socket = net.connect(port, "127.0.0.1", () => {
@@ -65,11 +75,11 @@ export function createRemoteLspClient(port: number, language: string, middleware
         `${language}LSP`,
         serverNameOf(language),
         serverOptions,
-        buildClientOptions(language, middleware)
+        buildClientOptions(language)
     );
 }
 
-export function createLspClient(lspExecutable: string, language: string, middleware: Middleware = {}): LanguageClient {
+export function createLspClient(lspExecutable: string, language: string): LanguageClient {
     const serverOptions: ServerOptions = () => new Promise<StreamInfo>((resolve, reject) => {
         const server = net.createServer((socket) => {
             resolve({ reader: socket, writer: socket });
@@ -100,6 +110,6 @@ export function createLspClient(lspExecutable: string, language: string, middlew
         `${language}LSP`,
         serverNameOf(language),
         serverOptions,
-        buildClientOptions(language, middleware)
+        buildClientOptions(language)
     );
 }

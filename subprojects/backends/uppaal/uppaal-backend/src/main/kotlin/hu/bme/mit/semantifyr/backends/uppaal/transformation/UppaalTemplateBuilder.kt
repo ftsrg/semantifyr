@@ -15,7 +15,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 
 class UppaalTemplateBuilder @Inject constructor(
-    private val uppaalOperationTransformer: UppaalOperationTransformer,
+    private val uppaalOperationVisitorFactory: UppaalOperationVisitor.Factory,
 ) {
 
     fun build(inlinedOxsts: InlinedOxsts, context: UppaalEmissionContext): UppaalTemplate {
@@ -46,12 +46,11 @@ class UppaalTemplateBuilder @Inject constructor(
             return
         }
         for (branch in branches) {
-            uppaalOperationTransformer.transform(
+            uppaalOperationVisitorFactory.create(
                 context,
                 UppaalModelTransformer.STARTING_LOCATION_ID,
                 UppaalModelTransformer.STABLE_LOCATION_ID,
-                branch,
-            )
+            ).transform(branch)
         }
     }
 
@@ -60,12 +59,11 @@ class UppaalTemplateBuilder @Inject constructor(
         branches: List<SequenceOperation>,
     ) {
         for (branch in branches) {
-            uppaalOperationTransformer.transform(
+            uppaalOperationVisitorFactory.create(
                 context,
                 UppaalModelTransformer.STABLE_LOCATION_ID,
                 UppaalModelTransformer.STABLE_LOCATION_ID,
-                branch,
-            )
+            ).transform(branch)
         }
     }
 }

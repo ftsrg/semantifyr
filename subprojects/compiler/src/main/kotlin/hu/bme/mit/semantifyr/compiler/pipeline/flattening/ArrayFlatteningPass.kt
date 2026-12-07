@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.flattening
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalVariableManager
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
@@ -18,7 +19,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
@@ -564,16 +564,11 @@ class ArrayFlatteningPass @Inject constructor(
         }
     }
 
-    private fun evaluateConstantInteger(expression: EObject?): Int? {
+    private fun evaluateConstantInteger(expression: Expression?): Int? {
         if (expression == null) {
             return null
         }
-        return try {
-            val evaluation = constantExpressionEvaluatorProvider.evaluate(expression as Expression) as? IntegerEvaluation
-            evaluation?.value
-        } catch (_: EvaluationFailureException) {
-            null
-        }
+        return constantExpressionEvaluatorProvider.getEvaluator(expression).tryEvaluateTypedOrNull(IntegerEvaluation::class.java, expression)?.value
     }
 
     private fun insertSlotsAndRemoveOriginal(

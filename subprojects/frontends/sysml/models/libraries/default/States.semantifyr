@@ -10,11 +10,11 @@ abstract class StateNode {
 
     abstract prop isActive(): bool
 
-    abstract tran enter(commonState: StateNode)
-    abstract tran exit(commonState: StateNode)
+    abstract tran enter(static commonState: StateNode)
+    abstract tran exit(static commonState: StateNode)
 
-    abstract tran performOutgoing(transition: Transition)
-    abstract tran findCommonState(transition: Transition, candidate: AbstractState[0..1])
+    abstract tran performOutgoing(static transition: Transition)
+    abstract tran findCommonState(transition: Transition, static candidate: AbstractState[0..1])
 }
 
 abstract class AbstractState : StateNode {
@@ -34,22 +34,22 @@ abstract class AbstractState : StateNode {
     abstract tran assumeNoTransitionEnabled()
     abstract tran deferTransitions()
     abstract tran activateRecursive()
-    abstract tran deactivateRecursive(deactivate: bool)
+    abstract tran deactivateRecursive(static deactivate: bool)
     abstract tran sendTimeSignals()
 
-    abstract tran enterRecursive(commonState: StateNode, child: AbstractState[0..1])
-    abstract tran exitRecursive(commonState: StateNode, child: AbstractState[0..1])
+    abstract tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1])
+    abstract tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1])
 
     abstract tran activate()
 
     abstract tran setActiveState(state: AbstractState[0..1])
 
     // a transition exits and enters up to the closest common ancestor of its source and target, not up to the state declaring it
-    redefine tran performOutgoing(transition: Transition) {
+    redefine tran performOutgoing(static transition: Transition) {
         inline transition.to.findCommonState(transition, parent)
     }
 
-    redefine tran findCommonState(transition: Transition, candidate: AbstractState[0..1]) {
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
         inline if (candidate == parent) {
             inline transition.performWithin(candidate as AbstractState)
         } else {
@@ -131,7 +131,7 @@ class State : AbstractState {
         inline start.enter(self)
     }
 
-    redefine tran deactivateRecursive(_deactivate: bool) {
+    redefine tran deactivateRecursive(static _deactivate: bool) {
         inline for (state in states) {
             inline state.deactivateRecursive(true)
         }
@@ -150,7 +150,7 @@ class State : AbstractState {
         }
     }
 
-    redefine tran enterRecursive(commonState: StateNode, child: AbstractState[0..1]) {
+    redefine tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
         inline if (parent != nothing) {
             inline if (commonState != parent) {
                 inline parent?.enterRecursive(commonState, self)
@@ -160,12 +160,12 @@ class State : AbstractState {
         }
     }
     @Trace
-    redefine tran enter(commonState: StateNode) {
+    redefine tran enter(static commonState: StateNode) {
         inline enterRecursive(commonState)
         inline activateRecursive()
     }
 
-    redefine tran exitRecursive(commonState: StateNode, child: AbstractState[0..1]) {
+    redefine tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
         inline if (parent != nothing) {
             inline deactivate()
 
@@ -175,7 +175,7 @@ class State : AbstractState {
         }
     }
     @Trace
-    redefine tran exit(commonState: StateNode) {
+    redefine tran exit(static commonState: StateNode) {
         inline deactivateRecursive(false)
         inline exitRecursive(commonState)
     }
@@ -251,7 +251,7 @@ class Transition {
         inline from.performOutgoing(self)
     }
 
-    tran performWithin(commonState: StateNode) {
+    tran performWithin(static commonState: StateNode) {
         inline from.exit(commonState)
         inline action.main()
         inline to.enter(commonState)
@@ -312,7 +312,7 @@ class ParallelState : AbstractState {
         }
     }
 
-    redefine tran deactivateRecursive(_deactivate: bool) {
+    redefine tran deactivateRecursive(static _deactivate: bool) {
         inline for (state in states) {
             inline state.deactivateRecursive(true)
         }
@@ -329,7 +329,7 @@ class ParallelState : AbstractState {
     }
 
     // entering one region enters the whole parallel state
-    redefine tran enterRecursive(commonState: StateNode, child: AbstractState[0..1]) {
+    redefine tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
         inline if (commonState != parent) {
             inline parent?.enterRecursive(commonState, self)
         }
@@ -346,13 +346,13 @@ class ParallelState : AbstractState {
         }
     }
     @Trace
-    redefine tran enter(commonState: StateNode) {
+    redefine tran enter(static commonState: StateNode) {
         inline enterRecursive(commonState)
         inline activateRecursive()
     }
 
     // leaving one region leaves the whole parallel state
-    redefine tran exitRecursive(commonState: StateNode, child: AbstractState[0..1]) {
+    redefine tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
         inline for (state in states) {
             inline if (state != child) {
                 inline state.deactivateRecursive(true)
@@ -366,7 +366,7 @@ class ParallelState : AbstractState {
         }
     }
     @Trace
-    redefine tran exit(commonState: StateNode) {
+    redefine tran exit(static commonState: StateNode) {
         inline exitRecursive(commonState)
     }
 
@@ -410,21 +410,21 @@ class EntryState : StateNode {
         return false
     }
 
-    redefine tran enter(commonState: StateNode) {
+    redefine tran enter(static commonState: StateNode) {
         inline for choice (transition in outgoingTransitions) {
             assume(transition.guard.isOpen())
             inline transition.performTransition()
         }
     }
 
-    redefine tran exit(commonState: StateNode) {
+    redefine tran exit(static commonState: StateNode) {
     }
 
-    redefine tran performOutgoing(transition: Transition) {
+    redefine tran performOutgoing(static transition: Transition) {
         inline transition.performWithin(transition.parentState)
     }
 
-    redefine tran findCommonState(transition: Transition, candidate: AbstractState[0..1]) {
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
     }
 }
 
@@ -436,7 +436,7 @@ class DoneState : StateNode {
     }
 
     // reaching done ends an exhibited state's performance and leaves any other state without an active substate
-    redefine tran enter(commonState: StateNode) {
+    redefine tran enter(static commonState: StateNode) {
         inline if (commonState != owner) {
             inline owner.enterRecursive(commonState)
         }
@@ -444,13 +444,13 @@ class DoneState : StateNode {
         inline owner.complete()
     }
 
-    redefine tran exit(commonState: StateNode) {
+    redefine tran exit(static commonState: StateNode) {
     }
 
-    redefine tran performOutgoing(transition: Transition) {
+    redefine tran performOutgoing(static transition: Transition) {
     }
 
-    redefine tran findCommonState(transition: Transition, candidate: AbstractState[0..1]) {
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
         inline if (candidate == owner) {
             inline transition.performWithin(owner)
         } else {

@@ -17,17 +17,16 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutionSpecification
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutor
-import hu.bme.mit.semantifyr.backends.spin.SpinExecutorKey
-import hu.bme.mit.semantifyr.backends.spin.SpinReplaySpecification
 import hu.bme.mit.semantifyr.backends.spin.artifacts.SpinArtifactManager
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
 import hu.bme.mit.semantifyr.backends.spin.trace.SpinInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.spin.trace.SpinLogVerdictParser
 import hu.bme.mit.semantifyr.backends.spin.trace.SpinTraceParser
@@ -36,6 +35,7 @@ import hu.bme.mit.semantifyr.backends.spin.transformation.SpinArtifacts
 import hu.bme.mit.semantifyr.backends.spin.transformation.SpinCapabilityChecker
 import hu.bme.mit.semantifyr.backends.spin.transformation.SpinModelTransformer
 import hu.bme.mit.semantifyr.backends.spin.transformation.SpinOperationVisitor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.warn
 import kotlinx.coroutines.currentCoroutineContext
@@ -108,17 +108,18 @@ class SpinVerificationContext @AssistedInject constructor(
     }
 
     override suspend fun run(artifacts: SpinArtifacts): SpinVerdict? {
-        search(artifacts, statementMerging = true, artifactManager.logFile)
-        val logFile = if (exceedsMergeLimit(artifactManager.logFile) || exceedsMergeLimit(artifactManager.errorFile)) {
+        var logFile = artifactManager.logFile
+        var errorFile = artifactManager.errorFile
+        var exitCode = search(artifacts, statementMerging = true, logFile, errorFile)
+        if (exceedsMergeLimit(logFile) || exceedsMergeLimit(errorFile)) {
             logger.info {
                 "[$backendId] spin cannot merge the statements of a step (merge requires more than 256 bups), searching again without statement merging"
             }
-            search(artifacts, statementMerging = false, artifactManager.unmergedLogFile)
-            artifactManager.unmergedLogFile
-        } else {
-            artifactManager.logFile
+            logFile = artifactManager.unmergedLogFile
+            errorFile = artifactManager.unmergedErrorFile
+            exitCode = search(artifacts, statementMerging = false, logFile, errorFile)
         }
-        checkRejection(logFile)
+        checkRejection(logFile, errorFile)
 
         val summary = logFile.takeIf {
             it.exists()
@@ -127,9 +128,14 @@ class SpinVerificationContext @AssistedInject constructor(
         } ?: return null
 
         val verdict = summary.toVerdict()
+        if (verdict == null) {
+            failureLineOf(logFile)?.let {
+                error("Spin exited with code $exitCode: $it")
+            }
+        }
         if (verdict == null && summary.reportedNoErrors) {
             logger.warn {
-                "[$backendId] pan reported no errors but the search was not exhaustive, treating the run as inconclusive. SpinConfig.maxSearchDepth raises pan's depth bound."
+                "[$backendId] pan reported no errors but the search was not exhaustive, treating the run as inconclusive."
             }
         }
         return verdict
@@ -139,29 +145,35 @@ class SpinVerificationContext @AssistedInject constructor(
         artifacts: SpinArtifacts,
         statementMerging: Boolean,
         logFile: File,
-    ) {
+        errorFile: File,
+    ): Int {
         val spec = SpinExecutionSpecification(
             workingDirectory = artifactManager.modelFile.parentFile,
             modelFileName = artifactManager.modelFile.name,
             extraArguments = config.extraArguments,
             logFile = logFile,
-            errorFile = artifactManager.errorFile,
-            maxSearchDepth = config.maxSearchDepth,
+            errorFile = errorFile,
             statementMerging = statementMerging,
             vectorSize = artifacts.vectorSize,
         )
 
         val result = executor.execute(spec)
 
-        // Spin returns 1 on counterexample; treat non-crash exits as valid and rely on output parsing.
+        // spin exits 0 after a search, a violation included, and 1 on its own errors, which the output names
         if (result.exitCode != 0 && result.exitCode != 1) {
-            checkRejection(logFile)
-            error("spin execution failed with exit code ${result.exitCode}")
+            checkRejection(logFile, errorFile)
+            val failure = failureLineOf(logFile)
+            val message = "Spin exited with code ${result.exitCode}"
+            if (failure == null) {
+                error(message)
+            }
+            error("$message: $failure")
         }
+        return result.exitCode
     }
 
-    private fun checkRejection(logFile: File) {
-        val rejection = listOf(logFile, artifactManager.errorFile).filter {
+    private fun checkRejection(logFile: File, errorFile: File) {
+        val rejection = listOf(logFile, errorFile).filter {
             it.exists()
         }.firstNotNullOfOrNull { file ->
             file.useLines {
@@ -169,6 +181,14 @@ class SpinVerificationContext @AssistedInject constructor(
             }
         } ?: return
         error("Spin rejected the model: $rejection")
+    }
+
+    private fun failureLineOf(logFile: File): String? {
+        return logFile.takeIf {
+            it.exists()
+        }?.useLines {
+            spinLogVerdictParser.failureLineOf(it)
+        }
     }
 
     private fun exceedsMergeLimit(file: File): Boolean {
@@ -201,11 +221,16 @@ class SpinVerificationContext @AssistedInject constructor(
             workingDirectory = artifactManager.modelFile.parentFile,
             modelFileName = artifactManager.modelFile.name,
             logFile = artifactManager.replayLogFile,
-            errorFile = artifactManager.errorFile,
+            errorFile = artifactManager.replayErrorFile,
         )
         val replayResult = executor.replayTrail(replaySpec)
         if (replayResult.exitCode != 0 && replayResult.exitCode != 1) {
-            throw WitnessFailedException("Spin's replay of its trail failed with exit code ${replayResult.exitCode}")
+            val failure = failureLineOf(artifactManager.replayLogFile)
+            val message = "Spin's trail replay exited with code ${replayResult.exitCode}"
+            if (failure == null) {
+                throw WitnessFailedException(message)
+            }
+            throw WitnessFailedException("$message: $failure")
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }

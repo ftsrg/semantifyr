@@ -21,7 +21,7 @@ abstract class ContextSource<V>(
 ) {
     abstract fun record(): V
 
-    internal fun recordAsJson(): JsonElement {
+    fun recordAsJson(): JsonElement {
         return benchmarkJson.encodeToJsonElement(serializer, record())
     }
 }

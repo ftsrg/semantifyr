@@ -47,10 +47,4 @@ abstract class BackendCapabilityChecker {
     protected open fun loweringSoundness(inlinedOxsts: InlinedOxsts): SoundnessDirection {
         return SoundnessDirection.Exact
     }
-
-    object Unlimited : BackendCapabilityChecker() {
-        override fun describeUnsupported(element: EObject): String? {
-            return null
-        }
-    }
 }

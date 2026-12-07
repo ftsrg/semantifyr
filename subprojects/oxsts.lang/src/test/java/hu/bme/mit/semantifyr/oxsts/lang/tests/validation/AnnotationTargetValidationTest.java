@@ -6,13 +6,12 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.validation;
 
-import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -24,18 +23,17 @@ public class AnnotationTargetValidationTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void builtinAnnotationsOnTheirTargetsPass() {
-        var parsedPackage =
-                parseHelper.parse(testModel(getClass(), "annotations_on_targets.semantifyr"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
     void builtinAnnotationsOffTheirTargetsAreRejected() {
-        var parsedPackage =
-                parseHelper.parse(testModel(getClass(), "annotations_off_targets.semantifyr"), CheckMode.ALL);
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item {
+            }
+            @Control
+            class Holder {
+                @Shared
+                refers other: Item[0..1]
+            }
+            """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
         assertThat(parsedPackage.getIssues())
@@ -46,17 +44,41 @@ public class AnnotationTargetValidationTest {
                     return issue.getCode() + "@" + issue.getLineNumber();
                 })
                 .containsExactlyInAnyOrder(
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@11",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@13",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@15",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@17",
-                        OxstsValidator.INCORRECT_ANNOTATION_TARGET + "@21");
-        parsedPackage.assertHasValidationIssue(
-                OxstsValidator.INCORRECT_ANNOTATION_TARGET, "@Shared applies to containment features only");
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@4",
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@6");
     }
 
     @Test
-    void userAnnotationsMayGoAnywhere() {
+    void aUserAnnotationWithATargetIsCheckedLikeAStandardOne() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            @Target(DeclarationKind::Transition)
+            annotation Step
+            @Step
+            class Holder {
+                @Step
+                tran step() {
+                }
+                @Target(DeclarationKind::Class)
+                var count: int := 0
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@4",
+                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@9");
+    }
+
+    @Test
+    void userAnnotationsWithoutATargetMayGoAnywhere() {
         var parsedPackage = parseHelper.parse("""
             package test
             annotation Note

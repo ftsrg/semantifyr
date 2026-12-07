@@ -68,10 +68,9 @@ describe(`live deployment at ${url}`, () => {
     expect((await fetch(`${api.httpBase}/sysml-worker/library/Verification.sysml`)).ok).toBe(true);
   });
 
-  // the backend answers 403 without a signed-in user, the proxy in front of a deployment 401
   it('refuses the admin API to a caller who is not signed in', async () => {
     const response = await fetch(`${api.httpBase}/api/admin/status`);
-    expect([401, 403]).toContain(response.status);
+    expect(response.status).toBe(403);
   });
 
   async function verifySmokeModel(portfolio: string) {

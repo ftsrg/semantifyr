@@ -8,10 +8,10 @@ package hu.bme.mit.semantifyr.frontends.gamma
 
 import com.google.inject.Inject
 import com.google.inject.Injector
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ExecutionTrace
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration
@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.ReportTrace
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
 import hu.bme.mit.semantifyr.verifier.boundedDirectoryName
@@ -40,6 +41,7 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeText
 import kotlin.time.Duration
+import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
 private const val MAX_GAMMA_CASE_DIRECTORY_LENGTH = 32
@@ -65,7 +67,7 @@ class GammaVerificationResult(
 )
 
 enum class GammaVariant(
-    internal val resourcePrefix: String,
+    val resourcePrefix: String,
 ) {
     Default("default"),
 }
@@ -75,9 +77,9 @@ class GammaFrontendConfig(
     val oxstsInjector: Injector,
     val portfolio: VerificationPortfolio,
     val environment: ExecutionEnvironment,
-    val timeout: Duration?,
-    val maxConcurrency: Int?,
-    val optimization: OptimizationConfig?,
+    val verifierFactory: SemantifyrVerifierFactory,
+    val timeout: Duration,
+    val optimization: OptimizationConfig,
     val artifacts: ArtifactConfig,
     val outputDirectory: Path,
 )
@@ -98,7 +100,7 @@ class GammaFrontend @Inject private constructor(
     val outputDirectory: Path
         get() = gammaFrontendConfiguration.outputDirectory
 
-    val timeout: Duration?
+    val timeout: Duration
         get() = gammaFrontendConfiguration.timeout
 
     suspend fun verify(
@@ -206,27 +208,17 @@ class GammaFrontend @Inject private constructor(
         outputPath: Path,
         portfolioOverride: VerificationPortfolio = gammaFrontendConfiguration.portfolio,
     ): SemantifyrVerifier {
-        val verifierBuilder = SemantifyrVerifier.builder()
-            .injector(gammaFrontendConfiguration.oxstsInjector)
-            .portfolio(portfolioOverride)
-            .artifacts(gammaFrontendConfiguration.artifacts)
-            .outputDirectory(outputPath)
-            .environment(gammaFrontendConfiguration.environment)
-
-        gammaFrontendConfiguration.timeout?.let {
-            verifierBuilder.timeout(it)
-        }
-        gammaFrontendConfiguration.maxConcurrency?.let {
-            verifierBuilder.maxConcurrency(it)
-        }
-        gammaFrontendConfiguration.optimization?.let {
-            verifierBuilder.optimization(it)
-        }
-
-        return verifierBuilder.build()
+        return gammaFrontendConfiguration.verifierFactory.create(
+            portfolioOverride,
+            gammaFrontendConfiguration.environment,
+            gammaFrontendConfiguration.timeout.toJavaDuration(),
+            gammaFrontendConfiguration.artifacts,
+            outputPath,
+            gammaFrontendConfiguration.optimization,
+        )
     }
 
-    class Builder internal constructor() {
+    class Builder {
         private val logger by loggerFactory()
 
         private var variant = GammaVariant.Default
@@ -235,9 +227,9 @@ class GammaFrontend @Inject private constructor(
         private var oxstsInjector: Injector? = null
         private var portfolio: VerificationPortfolio? = null
         private var environment = ExecutionEnvironment.Empty
-        private var timeout: Duration? = null
-        private var maxConcurrency: Int? = null
-        private var optimization: OptimizationConfig? = null
+        private var verifierFactory: SemantifyrVerifierFactory? = null
+        private var timeout = SemantifyrVerifier.DEFAULT_TIMEOUT
+        private var optimization = SemantifyrVerifier.DEFAULT_OPTIMIZATION
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
 
@@ -280,8 +272,8 @@ class GammaFrontend @Inject private constructor(
             return timeout(timeout.toKotlinDuration())
         }
 
-        fun maxConcurrency(limit: Int): Builder {
-            this.maxConcurrency = limit
+        fun verifierFactory(factory: SemantifyrVerifierFactory): Builder {
+            this.verifierFactory = factory
             return this
         }
 
@@ -331,8 +323,8 @@ class GammaFrontend @Inject private constructor(
                 oxstsInjector = effectiveOxstsInjector,
                 portfolio = resolvedPortfolio,
                 environment = environment,
+                verifierFactory = verifierFactory ?: effectiveOxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
                 timeout = timeout,
-                maxConcurrency = maxConcurrency,
                 optimization = optimization,
                 artifacts = resolvedArtifacts,
                 outputDirectory = resolvedOutputDirectory,
@@ -367,10 +359,5 @@ class GammaFrontend @Inject private constructor(
 
     companion object {
         private const val GAMMA_TRACE_FILE_NAME = "trace.get"
-
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
-        }
     }
 }

@@ -17,10 +17,11 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationStatus
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.VerificationConfig
 import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
+import hu.bme.mit.semantifyr.live.backend.data.VerificationState
 import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageClient
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
+import hu.bme.mit.semantifyr.live.backend.utils.withSessionIdMdc
 import hu.bme.mit.semantifyr.verifier.ReportKind
 import hu.bme.mit.semantifyr.verifier.VerificationMetrics
 import hu.bme.mit.semantifyr.verifier.VerifierMetrics
@@ -28,13 +29,14 @@ import hu.bme.mit.semantifyr.verifier.fakeVerificationReport
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withContext
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.slf4j.MDC
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -47,26 +49,24 @@ class SessionVerificationManagerTest {
 
     private val witnessUri = "file:///workspace/.artifacts/snippet.CaseA/witness.semantifyr"
 
-    private val executorProvider = SharedExecutorProvider()
-
     private val registry = SimpleMeterRegistry()
 
-    private val manager = SessionVerificationManager(
-        BackendConfig(verification = VerificationConfig(concurrency = 1)),
-        VerificationManager(BackendConfig(verification = VerificationConfig(concurrency = 1)), SimpleMeterRegistry()),
-        mock<SessionContext> {
-            on { sessionId } doReturn "session"
-        },
-        SessionRunContext(executorProvider),
-        SessionClient().apply {
-            attach(mock<SessionLanguageClient>())
-        },
-        registry,
-    )
+    private var manager = managerOf(VerificationConfig(concurrency = 1))
 
-    @AfterEach
-    fun closeExecutor() {
-        executorProvider.close()
+    private fun managerOf(verification: VerificationConfig): SessionVerificationManager {
+        val config = BackendConfig(verification = verification)
+        return SessionVerificationManager(
+            config,
+            VerificationManager(config, SimpleMeterRegistry()),
+            mock<SessionContext> {
+                on { sessionId } doReturn "session"
+            },
+            SessionRunContext(),
+            SessionClient().apply {
+                attach(mock<SessionLanguageClient>())
+            },
+            registry,
+        )
     }
 
     private suspend fun launch(
@@ -132,6 +132,23 @@ class SessionVerificationManagerTest {
         release.complete(Unit)
         assertThat(newer.await()).isEqualTo(result(kind))
         assertThat(runs.get()).isEqualTo(1)
+    }
+
+    @Test
+    suspend fun `the work logs under the session and verification ids`() {
+        var sessionId: String? = null
+        var verificationId: String? = null
+
+        withContext(withSessionIdMdc("session")) {
+            launch(VerificationKind.Verify, documentUri, 1) {
+                sessionId = MDC.get("sessionId")
+                verificationId = MDC.get("verificationId")
+                result(VerificationKind.Verify)
+            }
+        }.await()
+
+        assertThat(sessionId).isEqualTo("session")
+        assertThat(verificationId).isNotBlank()
     }
 
     @Test
@@ -276,5 +293,70 @@ class SessionVerificationManagerTest {
         }.await()
 
         assertThat(registry.find("semantifyr.live.verification.phase").timers()).isEmpty()
+    }
+
+    @Test
+    suspend fun `a request beyond the pending cap is refused with an error and counted`() {
+        manager = managerOf(VerificationConfig(concurrency = 1, maxPendingPerSession = 2))
+        val release = occupyGate()
+        val queued = launch(VerificationKind.Verify, documentUri, 1) {
+            result(VerificationKind.Verify)
+        }
+        val runs = AtomicInteger()
+        val refused = launch(VerificationKind.Verify, documentUri, 2) {
+            runs.incrementAndGet()
+            result(VerificationKind.Verify)
+        }.await() as VerificationCaseResult
+
+        assertThat(refused.status()).isEqualTo(VerificationStatus.ERRORED)
+        assertThat(registry.get("semantifyr.live.verifications.rejected").tag("kind", "verify").counter().count()).isEqualTo(1.0)
+        release.complete(Unit)
+        assertThat(queued.await()).isEqualTo(result(VerificationKind.Verify))
+        assertThat(runs.get()).isZero()
+    }
+
+    @Test
+    suspend fun `a superseding request is admitted at the cap`() {
+        manager = managerOf(VerificationConfig(concurrency = 1, maxPendingPerSession = 2))
+        val release = occupyGate()
+        val older = launch(VerificationKind.Verify, documentUri, 1) {
+            result(VerificationKind.Verify)
+        }
+        val newer = launch(VerificationKind.Verify, documentUri, 1) {
+            result(VerificationKind.Verify)
+        }
+
+        assertSuperseded(VerificationKind.Verify, older.await())
+        release.complete(Unit)
+        assertThat(newer.await()).isEqualTo(result(VerificationKind.Verify))
+    }
+
+    @Test
+    suspend fun `more cases than permits all finish and the surplus waits for a permit`() {
+        manager = managerOf(VerificationConfig(concurrency = 2))
+        val running = AtomicInteger()
+        val twoRunning = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val futures = (1..3).map { line ->
+            launch(VerificationKind.Verify, documentUri, line) {
+                running.incrementAndGet()
+                if (running.get() == 2) {
+                    twoRunning.complete(Unit)
+                }
+                release.await()
+                result(VerificationKind.Verify)
+            }
+        }
+        twoRunning.await()
+
+        assertThat(
+            manager.active().map {
+                it.state
+            },
+        ).containsExactlyInAnyOrder(VerificationState.Running, VerificationState.Running, VerificationState.Queued)
+        release.complete(Unit)
+        for (future in futures) {
+            assertThat(future.await()).isEqualTo(result(VerificationKind.Verify))
+        }
     }
 }

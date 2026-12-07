@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import { readFileSync } from 'node:fs';
 import type { Plugin, Rollup } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -13,16 +14,22 @@ import { LIVE_URL, PAGE_DESCRIPTION, PRODUCT_NAME, SHORT_NAME } from './src/text
 
 const backendProxyTarget = process.env.VITE_BACKEND_PROXY_TARGET ?? 'http://localhost:18080';
 
+const tokens = readFileSync(new URL('../../semantifyr-editor-common/src/look/tokens.css', import.meta.url), 'utf8');
+const THEME_COLOR = /:root\[data-theme="dark"\][^}]*--surface-chrome:\s*(#[0-9a-f]{6})/.exec(tokens)?.[1];
+if (THEME_COLOR === undefined) {
+  throw new Error('tokens.css has no dark --surface-chrome colour for the theme colour');
+}
+
 const CARD = `${LIVE_URL}/social-card.png`;
 
-function liveTexts(): Plugin {
+const liveTexts = (): Plugin => {
   return {
     name: 'live-texts',
     enforce: 'post',
     transformIndexHtml: {
       order: 'pre',
       handler: (html, context) => {
-        const texts = html.replaceAll('%LIVE_NAME%', PRODUCT_NAME).replaceAll('%LIVE_CARD%', CARD);
+        const texts = html.replaceAll('%LIVE_NAME%', PRODUCT_NAME).replaceAll('%LIVE_CARD%', CARD).replaceAll('%LIVE_THEME_COLOR%', THEME_COLOR);
         return context.server === undefined ? texts : withHead(texts, PRODUCT_NAME, PAGE_DESCRIPTION);
       },
     },
@@ -39,7 +46,7 @@ function liveTexts(): Plugin {
       }
     },
   };
-}
+};
 
 export default defineConfig({
   define: {
@@ -61,8 +68,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#1e1e1e',
-        background_color: '#1e1e1e',
+        theme_color: THEME_COLOR,
+        background_color: THEME_COLOR,
         icons: [
           { src: 'logo-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'logo-512.png', sizes: '512x512', type: 'image/png' },

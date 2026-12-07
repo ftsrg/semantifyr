@@ -8,25 +8,12 @@ export type {
   ActiveVerificationInfo,
   AdminConfigResponse,
   AdminLoadResponse,
-  AdminPortfolioResponse,
-  AdminServerConfigResponse,
-  AdminSessionManagerConfigResponse,
   AdminStatusResponse,
-  AdminVerificationConfigResponse,
+  AdminWhoamiResponse,
   FlavorInfo,
   InfoResponse,
   PortfolioInfo,
   SessionInfo,
-  VerificationKind,
-  VerificationState,
 } from './types'
 
 export { ApiError, createApi, type LiveServerApi } from './rest'
-
-export {
-  SemantifyrLiveApi,
-  SemantifyrLiveMethods,
-  type CancelVerificationParams,
-  type NotificationListenerRegistrar,
-  type VerificationsChangedParams,
-} from './lspExtensions'

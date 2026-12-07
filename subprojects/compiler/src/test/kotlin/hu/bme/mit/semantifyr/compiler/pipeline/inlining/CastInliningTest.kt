@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
+import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator
@@ -122,29 +123,6 @@ class CastInliningTest : InliningTestBase() {
     }
 
     @Test
-    fun `narrowing cast that respects the lattice is accepted`() {
-        prepare(
-            "Case",
-            """
-                package inlining::tests::narrowing_cast
-                @VerificationCase
-                class Case {
-                    var anything: any := 0
-                    redefine tran {
-                        var number: int := 0
-                        number := anything as int
-                    }
-                    redefine prop {
-                        return EF true
-                    }
-                }
-            """,
-        ) {
-            inlineAll(it)
-        }
-    }
-
-    @Test
     fun `incorrect narrowing cast is rejected at inline time`() {
         prepare(
             "Case",
@@ -169,4 +147,192 @@ class CastInliningTest : InliningTestBase() {
         }
     }
 
+    @Test
+    fun `a cast of a compile-time value of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_constant
+                @VerificationCase
+                class Case {
+                    var count: int := 0
+                    tran take(static anything: any) {
+                        count := anything as int
+                    }
+                    redefine tran {
+                        inline take(true)
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of a data feature whose value is of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_data_feature
+                @VerificationCase
+                class Case {
+                    refers anything: any = true
+                    var count: int := 0
+                    redefine tran {
+                        count := anything as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an instance feature to a class its instance is not is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_instance_feature
+                class Base {
+                }
+                class Left : Base {
+                }
+                class Right : Base {
+                }
+                @VerificationCase
+                class Case {
+                    contains left: Left[1]
+                    refers base: Base = left
+                    redefine tran {
+                        var narrowed: Right[0..1] := nothing
+                        narrowed := base as Right
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of a feature that holds no instance to a class of exactly one is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_empty_feature
+                class Base {
+                }
+                class Left : Base {
+                }
+                @VerificationCase
+                class Case {
+                    refers base: Base[0..1] = nothing
+                    redefine tran {
+                        var narrowed: Left[0..1] := nothing
+                        narrowed := base as Left
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an array feature to another length is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_array_of_another_length
+                @VerificationCase
+                class Case {
+                    refers values: int[2] = [1, 2]
+                    redefine tran {
+                        var narrowed: int := 0
+                        narrowed := values as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an array feature to an element type one of its elements is not is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_array_with_another_element
+                @VerificationCase
+                class Case {
+                    refers values: any[1] = [true]
+                    redefine tran {
+                        var narrowed: int := 0
+                        narrowed := values as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an instance feature to the class of its instance is erased`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_fitting_instance_feature
+                class Base {
+                }
+                class Left : Base {
+                }
+                @VerificationCase
+                class Case {
+                    contains left: Left[1]
+                    refers base: Base = left
+                    redefine tran {
+                        var narrowed: Left[0..1] := nothing
+                        narrowed := base as Left
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            val inlined = inlineAll(it).inlinedOxsts
+            assertThat(inlined.eAllOfType<CastExpression>().toList()).isEmpty()
+        }
+    }
+
+    private fun assertCastRefused(prepared: Prepared) {
+        val prefix = SourceLocation.prefixFor(prepared.inlinedOxsts.classDeclaration.eAllOfType<CastExpression>().single())
+        assertThat(prefix).isNotEmpty()
+        assertThatThrownBy {
+            inlineAll(prepared)
+        }.isInstanceOf(IllegalStateException::class.java)
+            .hasMessageStartingWith(prefix)
+    }
 }

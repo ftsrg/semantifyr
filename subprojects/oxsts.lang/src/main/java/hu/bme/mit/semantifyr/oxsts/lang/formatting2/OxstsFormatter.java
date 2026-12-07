@@ -349,7 +349,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void format(SequenceOperation sequenceOperation, IFormattableDocument document) {
-        // do not add new line before sequences
         formatSemicolonedLine(sequenceOperation, document);
         formatCurlyBrackets(sequenceOperation, document);
 
@@ -413,7 +412,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
         document.append(regionFor(inlineFor).keyword("inline"), this::oneSpace);
         document.surround(regionFor(inlineFor).keyword("for"), this::oneSpace);
-        document.surround(regionFor(inlineFor).keyword("seq"), this::oneSpace);
         document.surround(regionFor(inlineFor).keyword("else"), this::oneSpace);
 
         document.surround(regionFor(inlineFor).keyword("in"), this::oneSpace);
@@ -462,6 +460,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     protected void format(ParameterDeclaration parameterDeclaration, IFormattableDocument document) {
         document.set(previousHiddenRegion(parameterDeclaration), this::optionalNewLine);
         document.set(nextHiddenRegion(parameterDeclaration), this::noSpace);
+        document.append(regionFor(parameterDeclaration).keyword("static"), this::oneSpace);
         formatTypeColon(parameterDeclaration, document);
 
         document.format(parameterDeclaration.getTypeSpecification());

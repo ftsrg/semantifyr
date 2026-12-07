@@ -10,6 +10,8 @@ import type { LiveFlavor } from '../../examples'
 import { SemantifyrLiveApi } from '../api/lspExtensions'
 import { connectLanguageClient, initializeMonaco, onDiagnosticsOf, type ReadOnlyAddresses } from '../session/monaco'
 import { wrapClientWithMetrics, type MetricsTracker } from '../session/lspMetrics'
+import { serverUriOfLibrary } from '../session/readOnlyDocuments'
+import { startedClientOf } from '../session/startedClient'
 import { createReconnectController, SessionStartTimeout, type SocketClose } from '../session/reconnectController'
 import {
   connectionConnected,
@@ -29,7 +31,8 @@ import {
 import { constantStore, createStore, type ReadableStore } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
-import type { DerivedDocument, LanguageRuntime, LibraryDocument } from './types'
+import { libraryDocumentsOf } from './libraries'
+import type { DerivedDocument, LanguageRuntime, LibraryDocument, LibrarySource } from './types'
 
 const RECONNECT_BACKOFF_MS = [
   1000,
@@ -45,9 +48,8 @@ const SESSION_START_TIMEOUT_MS = 30000
 
 const NO_DERIVED_DOCUMENTS = constantStore<readonly DerivedDocument[]>([])
 const NO_MODEL_OXSTS = constantStore<DerivedDocument | null>(null)
-const NO_LIBRARY_DOCUMENTS = constantStore<readonly LibraryDocument[]>([])
 
-export interface ServedRuntimeOptions {
+interface ServedRuntimeOptions {
   backendUrl: string
   // the model's document, whose first diagnostics end the initialization of the language server
   documentUri: string
@@ -60,7 +62,7 @@ export interface ServedRuntimeOptions {
   steps: readonly InitializationStepDefinition[]
   derivedDocuments?: ReadableStore<readonly DerivedDocument[]>
   modelOxsts?: ReadableStore<DerivedDocument | null>
-  libraryDocuments?: ReadableStore<readonly LibraryDocument[]>
+  standardLibraryDocuments?: () => Promise<readonly string[]>
   // reads the library files the session does not serve, the rest through the session
   readOtherLibrary?: (uri: string) => Promise<string | null> | undefined
   readOnlyAddresses?: ReadOnlyAddresses
@@ -73,13 +75,6 @@ export interface ServedRuntimeOptions {
 export interface ServedRuntime extends LanguageRuntime {
   servedClient: () => LspClient | undefined
   scheduleReconnect: () => void
-}
-
-interface RawLanguageClient {
-  onNotification: (
-    method: string,
-    listener: (params: unknown) => void,
-  ) => { dispose: () => void } | undefined
 }
 
 function notifyListeners<T extends (...parameters: never[]) => void>(
@@ -174,24 +169,14 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       }
     }
     attachedNotificationDisposables = []
-    const raw = client.getLanguageClient() as unknown as RawLanguageClient | undefined
-    if (!raw) {
-      return
-    }
+    const started = startedClientOf(client)
     for (const [method, listeners] of notificationHandlers) {
-      try {
-        const disposable = raw.onNotification(method, (params) => {
-          const translated = options.translateNotification ? options.translateNotification(method, params) : params
-          notifyListeners(listeners, (listener) => {
-            listener(translated)
-          }, `notification-${method}`)
-        })
-        if (disposable) {
-          attachedNotificationDisposables.push(disposable)
-        }
-      } catch (error) {
-        console.warn(`semantifyr-live: failed to attach notification listener for ${method}`, error)
-      }
+      attachedNotificationDisposables.push(started.onNotification(method, (params: unknown) => {
+        const translated = options.translateNotification ? options.translateNotification(method, params) : params
+        notifyListeners(listeners, (listener) => {
+          listener(translated)
+        }, `notification-${method}`)
+      }))
     }
   }
 
@@ -276,12 +261,19 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       },
       options.sessionKind,
       options.flavor.languageId,
-      options.readOnlyAddresses,
+      {
+        ...options.readOnlyAddresses,
+        libraryFiles: () => {
+          return libraryDocuments.get().map((library) => {
+            return serverUriOfLibrary(library.uri)
+          })
+        },
+      },
     )
     let timeOut = (): void => {}
     const startTimedOut = new Promise<never>((_resolve, reject) => {
       timeOut = () => {
-        reject(new SessionStartTimeout(`The server did not start the session within ${SESSION_START_TIMEOUT_MS / 1000} s.`))
+        reject(new SessionStartTimeout(`The server did not start the session within ${SESSION_START_TIMEOUT_MS / 1000} s`))
       }
     })
     const startTimer = setTimeout(timeOut, SESSION_START_TIMEOUT_MS)
@@ -301,6 +293,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     languageClient = connected
     attachNotificationHandlers(connected)
     await options.afterConnect?.()
+    void listLibraryDocuments()
   }
 
   const start = async (): Promise<void> => {
@@ -427,9 +420,34 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     options.onDispose?.()
   }
 
-  void start()
-
   const api = new SemantifyrLiveApi(client, addNotificationListener)
+
+  const libraryDocuments = createStore<readonly LibraryDocument[]>([])
+  const failedLibrarySources = createStore<readonly LibrarySource[]>([])
+  const listLibraryDocuments = async (): Promise<void> => {
+    const [listed, standard] = await Promise.allSettled([
+      api.libraryDocuments(),
+      options.standardLibraryDocuments?.() ?? [],
+    ])
+    const failures = [
+      ['session', listed],
+      ['standard', standard],
+    ] as const
+    failedLibrarySources.set(failures.filter(([listing, result]) => {
+      if (result.status === 'rejected') {
+        console.warn(`semantifyr-live: listing the ${listing} library documents failed`, result.reason)
+      }
+      return result.status === 'rejected'
+    }).map(([listing]) => {
+      return listing
+    }))
+    libraryDocuments.set(libraryDocumentsOf(
+      listed.status === 'fulfilled' ? listed.value : { builtin: [], semantic: [] },
+      standard.status === 'fulfilled' ? standard.value : [],
+    ))
+  }
+
+  void start()
 
   return {
     flavor: options.flavor,
@@ -437,7 +455,8 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
     initialization,
     derivedDocuments: options.derivedDocuments ?? NO_DERIVED_DOCUMENTS,
     modelOxsts: options.modelOxsts ?? NO_MODEL_OXSTS,
-    libraryDocuments: options.libraryDocuments ?? NO_LIBRARY_DOCUMENTS,
+    libraryDocuments,
+    failedLibrarySources,
     api,
     readLibrary: (uri) => {
       return options.readOtherLibrary?.(uri) ?? api.readDocument(uri)
@@ -459,6 +478,7 @@ export function createServedRuntime(options: ServedRuntimeOptions): ServedRuntim
       }
     },
     reconnect,
+    reportFailed,
     disconnect,
     dispose,
   }

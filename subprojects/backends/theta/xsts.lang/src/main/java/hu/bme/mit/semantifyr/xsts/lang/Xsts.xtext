@@ -206,9 +206,14 @@ XorOperator returns Expression:
 ;
 
 AndOperator returns Expression:
-    EqualityOperator (
-        {BooleanOperator.left=current} op=AndOp right=EqualityOperator
+    NotOperator (
+        {BooleanOperator.left=current} op=AndOp right=NotOperator
     )*
+;
+
+NotOperator returns Expression:
+    NegationOperator
+    | EqualityOperator
 ;
 
 enum ComparisonOp:
@@ -256,13 +261,12 @@ MultiplicativeOperator returns Expression:
 ;
 
 UnaryOperator returns Expression:
-	NegationOperator
-	| ArithmeticUnaryOperator
+	ArithmeticUnaryOperator
 	| PostfixUnaryExpression
 ;
 
 NegationOperator:
-	'!' body=UnaryOperator
+	'!' body=EqualityOperator
 ;
 
 enum UnaryOp:

@@ -14,7 +14,7 @@ import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.Language
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SharedExecutorProvider
+import hu.bme.mit.semantifyr.live.backend.lsp.service.WorkDispatcherHolder
 import hu.bme.mit.semantifyr.live.backend.lsp.session.VerificationExecutor
 import hu.bme.mit.semantifyr.live.backend.lsp.session.VerificationManager
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -30,7 +30,7 @@ class LiveLanguageServiceRegistry @Inject constructor(
     backendConfig: BackendConfig,
     verificationManager: VerificationManager,
     verificationExecutor: VerificationExecutor,
-    sharedExecutorProvider: SharedExecutorProvider,
+    workDispatcherHolder: WorkDispatcherHolder,
     registry: MeterRegistry,
 ) : LanguageServiceRegistry {
 
@@ -39,7 +39,7 @@ class LiveLanguageServiceRegistry @Inject constructor(
             bind(BackendConfig::class.java).toInstance(backendConfig)
             bind(VerificationManager::class.java).toInstance(verificationManager)
             bind(VerificationExecutor::class.java).toInstance(verificationExecutor)
-            bind(SharedExecutorProvider::class.java).toInstance(sharedExecutorProvider)
+            bind(WorkDispatcherHolder::class.java).toInstance(workDispatcherHolder)
             bind(MeterRegistry::class.java).toInstance(registry)
         }
     }

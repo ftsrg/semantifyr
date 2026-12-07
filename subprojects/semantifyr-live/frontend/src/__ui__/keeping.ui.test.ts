@@ -7,9 +7,10 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf, TEST_BROWSER } from '../testBrowser'
-import { lineOf, passing } from './fake/defaults'
-import { casesListed, editor, editorWorkerLoaded, results, statesOf, test } from './harness'
+import { editorKeysOf, TEST_BROWSER } from '../__browser__/testBrowser'
+import { exampleTitle, LANGUAGES } from '../texts'
+import { LAMP_CASES, lineOf, passing } from './fake/defaults'
+import { casesListed, editor, editorWorkerLoaded, results, sharedLink, statesOf, test, toolbar } from './harness'
 
 const MINE = `package mine
 
@@ -102,7 +103,7 @@ async function openFile(page: Page, name: string, text: string): Promise<void> {
   await page.evaluate(({ name: fileName, text: fileText }) => {
     (window as unknown as { disk: Disk }).disk.opened = { name: fileName, text: fileText }
   }, { name, text })
-  await page.locator('.toolbar').getByRole('button', { name: 'Open' }).click()
+  await toolbar(page).bar.getByRole('button', { name: 'Open' }).click()
 }
 
 async function typeAtTheEnd(page: Page, text: string): Promise<void> {
@@ -112,11 +113,12 @@ async function typeAtTheEnd(page: Page, text: string): Promise<void> {
 }
 
 const unsavedMark = (page: Page) => {
-  return page.locator('.unsaved-mark')
+  return page.getByRole('img', { name: 'Unsaved changes' })
 }
 
 describe('opening a file', () => {
   test('through Open takes the picked file as the model, named by the file', async ({ ui, skip }) => {
+    ui.backend.cases = LAMP_CASES
     skip(TEST_BROWSER !== 'chromium', NO_PICKERS)
     const page = await ui.open('/language/level-crossing', { before: stubPickers })
     await casesListed(page)
@@ -128,17 +130,19 @@ describe('opening a file', () => {
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('mine.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('mine.semantifyr', LANGUAGES.oxsts!.name))
     await expect.poll(async () => {
-      return results(page).rows.locator('.case-name').allInnerTexts()
-    }).toEqual(['SwitchCanTurnOn'])
+      return results(page).row('SwitchCanTurnOn').count()
+    }).toBe(1)
+    expect(await results(page).rows.count()).toBe(1)
   })
 
   test('through Open, where the browser has no file picker, takes the file chosen in the file dialog', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/level-crossing', { before: withFileDialog })
     await casesListed(page)
 
-    await page.locator('.toolbar').getByRole('button', { name: 'Open' }).click()
+    await toolbar(page).bar.getByRole('button', { name: 'Open' }).click()
     await page.evaluate((text) => {
       const transfer = new DataTransfer()
       transfer.items.add(new File([text], 'mine.semantifyr'))
@@ -149,10 +153,11 @@ describe('opening a file', () => {
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('mine.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('mine.semantifyr', LANGUAGES.oxsts!.name))
   })
 
   test('by a drop opens the dropped file in its language', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
     ui.backend.cases = []
@@ -161,19 +166,24 @@ describe('opening a file', () => {
       const transfer = new DataTransfer()
       transfer.items.add(new File(['package dropped\n'], 'dropped.semantifyr'))
       const target = document.querySelector('section.editor') ?? document.body
-      for (const type of ['dragenter', 'dragover', 'drop']) {
+      for (const type of [
+        'dragenter',
+        'dragover',
+        'drop',
+      ]) {
         target.dispatchEvent(new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true }))
       }
     })
 
     await expect.poll(async () => {
       return page.title()
-    }).toBe('dropped.semantifyr - Semantifyr - Semantifyr Live')
+    }).toBe(exampleTitle('dropped.semantifyr', LANGUAGES.oxsts!.name))
   })
 })
 
 describe('saving', () => {
   test('with Ctrl+S from inside the editor writes the edits back into the opened file', async ({ ui, skip }) => {
+    ui.backend.cases = LAMP_CASES
     skip(TEST_BROWSER !== 'chromium', NO_PICKERS)
     const page = await ui.open('/language/level-crossing', { before: stubPickers })
     await casesListed(page)
@@ -184,7 +194,7 @@ describe('saving', () => {
     await expect.poll(async () => {
       return unsavedMark(page).count()
     }).toBe(1)
-    await page.keyboard.press('Control+s')
+    await page.keyboard.press(`${(await editorKeysOf(page)).command}+s`)
 
     await expect.poll(async () => {
       return (await diskOf(page)).writes.map((write) => {
@@ -195,6 +205,7 @@ describe('saving', () => {
   })
 
   test('with Save as asks for a place under the suggested name and saves there', async ({ ui, skip }) => {
+    ui.backend.cases = LAMP_CASES
     skip(TEST_BROWSER !== 'chromium', NO_PICKERS)
     const page = await ui.open('/language/modeling-and-verification', { before: stubPickers })
     await casesListed(page)
@@ -212,12 +223,13 @@ describe('saving', () => {
   })
 
   test('downloads under the model\'s name where the browser has no save dialog', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification', { before: withoutPickers })
     await casesListed(page)
     await typeAtTheEnd(page, '\n// edited\n')
 
     const download = page.waitForEvent('download')
-    await page.locator('.toolbar').getByRole('button', { name: 'Save', exact: true }).click()
+    await toolbar(page).bar.getByRole('button', { name: 'Save', exact: true }).click()
 
     expect((await download).suggestedFilename()).toBe('modeling-and-verification.semantifyr')
   })
@@ -225,6 +237,7 @@ describe('saving', () => {
 
 describe('leaving the page', () => {
   test('with edits not saved to a file brings the browser\'s warning, and without them none', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
     await editorWorkerLoaded(page)
@@ -254,14 +267,14 @@ describe('leaving the page', () => {
 
 describe('a share link with results', () => {
   test('opens with the sharer\'s verdicts', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/level-crossing?library=gamma')
     await casesListed(page)
     await results(page).verifyAll.click()
     await expect.poll(async () => {
       return statesOf(results(page).rows, 'status-')
     }).toEqual(['failed', 'passed'])
-    await page.locator('.toolbar').getByRole('button', { name: 'Share' }).click()
-    const link = new URL(await page.locator('.share-popover .field .mono').innerText())
+    const link = await sharedLink(page)
     let release = (): void => {}
     const released = new Promise<void>((resolve) => {
       release = resolve
@@ -274,7 +287,7 @@ describe('a share link with results', () => {
     const receiver = await ui.open(`${link.pathname}${link.search}${link.hash}`)
 
     await expect.poll(async () => {
-      return receiver.locator('.results .case-row .shared-tag').count()
+      return results(receiver).column.getByRole('row', { name: /\bShared\b/ }).count()
     }).toBe(2)
     expect(await statesOf(results(receiver).rows, 'status-')).toEqual(['failed', 'passed'])
     release()

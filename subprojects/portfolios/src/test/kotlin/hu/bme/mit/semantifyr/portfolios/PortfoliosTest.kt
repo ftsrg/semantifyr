@@ -6,31 +6,29 @@
 
 package hu.bme.mit.semantifyr.portfolios
 
-import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.Test
 
 class PortfoliosTest {
 
     @Test
     fun `every portfolio lists its legs`() {
-        for (portfolio in Portfolios.all) {
+        for (portfolio in StandardPortfolioProvider().portfolios) {
             assertThat(portfolio.legs).describedAs(portfolio.id).isNotEmpty
         }
     }
 
     @Test
-    fun `a single-backend portfolio lists its configuration as its leg`() {
-        assertThat(Portfolios.UppaalDefault.legs).extracting(
-            {
-                it.id
-            },
-            {
-                it.config.soundness
-            },
-        ).containsExactly(
-            tuple("uppaal:default", SoundnessDirection.UnderApproximating),
-        )
+    fun `every backend a portfolio runs is registered`() {
+        for (portfolio in StandardPortfolioProvider().portfolios) {
+            val backendIds = portfolio.legs.map {
+                it.backend.id
+            }
+            assertThat(
+                Backends.of(portfolio).map {
+                    it.id
+                },
+            ).describedAs(portfolio.id).containsExactlyInAnyOrderElementsOf(backendIds.distinct())
+        }
     }
 }

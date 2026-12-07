@@ -9,8 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import CodeBlock from '@theme/CodeBlock';
 import { useColorMode } from '@docusaurus/theme-common';
 import { liveEditorUrl, liveExampleUrl, normalizeBaseUrl, type LiveEditorLines, type LiveEditorView, type LiveEmbedMessage } from '@semantifyr/editor-common';
-import type { ExampleLanguage } from '@semantifyr/editor-common/examples';
-import { terms } from '@semantifyr/editor-common/terms';
+import type { ExampleLanguage } from './index';
 import { FenceContext } from '@site/src/lib/fence';
 import { useLiveBackendUrl } from '@site/src/lib/live';
 import OpenInLiveLink from '@site/src/theme/CodeBlock/OpenInLiveLink';
@@ -61,7 +60,7 @@ function EmbedFrame({ url, initialHeight, onShown }: FrameProps): React.JSX.Elem
     };
   }, [url, onShown]);
 
-  return <iframe ref={frame} className={styles.frame} style={{ height }} src={url} title={terms.live.term} allow="clipboard-write" />;
+  return <iframe ref={frame} className={styles.frame} style={{ height }} src={url} title="Semantifyr Live" allow="clipboard-write" />;
 }
 
 function OpenIcon(): React.JSX.Element {
@@ -153,7 +152,7 @@ export function EmbeddedExample({ model, example, shown, lines, language, view }
           ? null
           : (
             <>
-              <span className={styles.loadingLabel} role="status">{phase === 'loading' ? 'Opening the editor' : `${terms.live.term} is not answering`}</span>
+              <span className={styles.loadingLabel} role="status">{phase === 'loading' ? 'Opening the editor' : 'Semantifyr Live is not answering'}</span>
               {phase === 'unanswered' ? <OpenInLiveLink language={language} code={model} address={address} /> : null}
             </>
           ),

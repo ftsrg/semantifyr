@@ -11,8 +11,8 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -509,21 +509,6 @@ class VerificationPortfolioTest {
     }
 
     @Test
-    fun `firstDecisive cancels remaining jobs once a verdict is reached`() = runTest {
-        val winner = FakeBackend.delayed("winner", 10, VerificationVerdict.Passed)
-        val laggard = FakeBackend.delayed("laggard", 10_000, VerificationVerdict.Passed)
-
-        val outcome = portfolio.runFirstDecisive(noopGate) {
-            enqueue(winner)
-            enqueue(laggard)
-        }
-
-        val result = outcome.orFail("expected decisive")
-        assertThat(result.metadata.backendId).isEqualTo("winner")
-        assertThat(laggard.cancellations.get()).isEqualTo(1)
-    }
-
-    @Test
     suspend fun `all reports AllNotSupported when every job is NotSupported`() {
         val first = FakeBackend.verdict("first", VerificationVerdict.NotSupported)
         val second = FakeBackend.verdict("second", VerificationVerdict.NotSupported)
@@ -706,7 +691,7 @@ class VerificationPortfolioTest {
     }
 
     @Test
-    fun `a decided gate returns how each of its legs ended`() = runTest {
+    fun `a decision cancels the losing leg, which the gate reports as cut`() = runTest {
         val winner = FakeBackend.delayed("winner", 10, VerificationVerdict.Passed)
         val laggard = FakeBackend.delayed("laggard", 10_000, VerificationVerdict.Passed)
 
@@ -723,6 +708,7 @@ class VerificationPortfolioTest {
         ).containsExactly("winner", "laggard")
         assertThat((outcome.runs[0].end as LegEnd.Finished).result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(outcome.runs[1].end).isEqualTo(LegEnd.Cut)
+        assertThat(laggard.cancellations.get()).isEqualTo(1)
     }
 
     @Test

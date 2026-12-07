@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScope
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.live.backend.lsp.session.seededKeyProvider
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
 
 class LiveLanguageServerModule : AbstractModule() {
 
@@ -38,8 +39,8 @@ class LiveLanguageServerModule : AbstractModule() {
 
     @Provides
     @Singleton
-    fun provideServerSettings(config: BackendConfig): ServerSettings {
-        return ServerSettings().apply {
+    fun provideServerSettings(config: BackendConfig, portfolioProvider: PortfolioProvider): ServerSettings {
+        return ServerSettings(portfolioProvider).apply {
             apply(
                 ServerSettingsPayload(
                     null,

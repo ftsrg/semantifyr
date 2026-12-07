@@ -8,8 +8,6 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
@@ -28,22 +26,20 @@ import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationCase
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.portfolios.Portfolios
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 
 class GammaVerifyCommand(
     private val gammaInjector: Injector,
     private val oxstsInjector: Injector,
+    private val verifierFactory: SemantifyrVerifierFactory,
+    portfolioProvider: PortfolioProvider,
 ) : SuspendingCliktCommand("verify") {
     private val logger by loggerFactory()
 
-    internal var portfolios: List<VerificationPortfolio> = Portfolios.all
-
     override val printHelpOnEmptyArgs = true
 
-    private val model by argument("model path")
-        .path()
-        .help("A Gamma model file, ending in .gamma or .gcd.")
+    private val model by gammaModelArgument()
 
     private val caseNames by option("--case-name")
         .multiple()
@@ -53,9 +49,7 @@ class GammaVerifyCommand(
         .path(mustExist = true, canBeFile = false)
         .help("The directory whose Gamma files, in it and below it, the model's imports resolve in; by default the Gamma files of the model's own directory, and none below it.")
 
-    private val backendOptions by BackendOptionGroup {
-        portfolios
-    }
+    private val backendOptions by BackendOptionGroup(portfolioProvider)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -67,19 +61,20 @@ class GammaVerifyCommand(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=$model portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=${model.path} portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
-        checkGammaModel(model)
+        model.check()
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
-        val gammaModel = readGammaModel(gammaInjector, model, workspace)
+        val gammaModel = model.read(gammaInjector, workspace)
         val cases = selectCases(gammaInjector.getInstance(GammaVerificationCaseDiscoverer::class.java).discover(gammaModel))
 
-        val frontend = GammaFrontend.builder()
+        val frontend = GammaFrontend.Builder()
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)
+            .verifierFactory(verifierFactory)
             .portfolio(portfolio)
             .environment(backendOptions.resolved)
             .timeout(backendOptions.timeout)
@@ -88,11 +83,13 @@ class GammaVerifyCommand(
             .optimization(compilationOptions.resolved)
             .build()
 
-        val exitCode = cases.maxOf { case ->
-            verifyCase(output, case.qualifiedName) {
-                frontend.verify(case).outcome
-            }
-        }
+        val exitCode = ExitCode.worst(
+            cases.map { case ->
+                verifyCase(output, case.qualifiedName) {
+                    frontend.verify(case).outcome
+                }
+            },
+        )
         if (exitCode != ExitCode.Success) {
             throw CommandExit(exitCode)
         }

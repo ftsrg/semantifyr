@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import vscode, { commands, type ExtensionContext, Location, Position, Range, Uri, ViewColumn, window } from "vscode";
+import vscode, { commands, type ExtensionContext, Location, Position, Range } from "vscode";
 import path from "path";
-import type { LanguageClient, Middleware } from "vscode-languageclient/node";
+import type { LanguageClient } from "vscode-languageclient/node";
 import type { NavigateToParams } from "@semantifyr/editor-common";
 import { createRemoteLspClient, createLspClient, registerSemantifyrSettingsSync } from "./client-utils.js";
 import { executablePostfix } from "../runner-utils.js";
@@ -15,30 +15,14 @@ import type { WitnessView } from "../witness.js";
 
 let client: LanguageClient;
 
-const modelProducingCommands = [
-    'oxsts.class.inline',
-    'oxsts.inlined.compile',
-];
-
-const middleware: Middleware = {
-    executeCommand: async (command, commandArguments, next) => {
-        const result: unknown = await next(command, commandArguments);
-        if (modelProducingCommands.includes(command) && typeof result === 'string') {
-            await window.showTextDocument(Uri.parse(result), { viewColumn: ViewColumn.Beside, preview: false });
-            await commands.executeCommand('workbench.action.files.setActiveEditorReadonlyInSession');
-        }
-        return result;
-    },
-};
-
 export async function startOxstsClient(context: ExtensionContext, witnesses: WitnessView) {
     const oxstsIdeExecutable = path.join(context.extensionPath, 'bin', 'oxsts.lang.ide', 'bin', `oxsts.lang.ide${executablePostfix}`);
 
     if (process.env.DEBUG_OXSTS_LSP) {
         const port = Number(process.env.DEBUG_OXSTS_LSP)
-        client = createRemoteLspClient(port, "oxsts", middleware);
+        client = createRemoteLspClient(port, "oxsts");
     } else {
-        client = createLspClient(oxstsIdeExecutable, "oxsts", middleware);
+        client = createLspClient(oxstsIdeExecutable, "oxsts");
     }
 
     client.onNotification('workspace/navigateTo', (params: NavigateToParams) => {

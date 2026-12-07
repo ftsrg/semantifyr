@@ -25,7 +25,7 @@ export interface CursorPosition {
   column: number
 }
 
-export interface TabbedEditorOptions {
+interface TabbedEditorOptions {
   host: HTMLElement
   live: Live
   document: { uri: string, languageId: string, text: string }
@@ -45,11 +45,9 @@ export interface TabbedEditorOptions {
   openAt?: LiveEditorLines
   // called once the model is shown, scrolled to its lines
   onShown?: () => void
-  // Tab moves the focus out of the model too, as in an embed
-  tabLeaves?: boolean
 }
 
-export interface TabbedEditor {
+interface TabbedEditor {
   dispose: () => Promise<void>
 }
 
@@ -71,12 +69,12 @@ interface Place {
 }
 
 // the key of the editor's Toggle Tab Key Moves Focus
-export function tabFocusKey(): string {
+function tabFocusKey(): string {
   return navigator.userAgent.includes('Macintosh') ? 'Control+Shift+M' : 'Control+M'
 }
 
 function readOnlyMessageOf(modelLocked: boolean): { value: string } {
-  return { value: modelLocked ? 'Press Edit to change the model.' : 'Read-only. Back to the model to edit.' }
+  return { value: modelLocked ? 'Press Edit to change the model.' : 'Read-only.' }
 }
 
 function toMonacoRange(range: Range): { startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number } {
@@ -184,9 +182,9 @@ export function bindTabbedEditor(options: TabbedEditorOptions): TabbedEditor {
     const takesText = (target: TextModel): boolean => {
       return target === model ? !modelLocked() : !(options.touchInput?.get() ?? false)
     }
-    // Tab leaves an embed and a document that takes no typing; the full editor's model keeps Tab for indenting and names the key that frees it
+    // Tab leaves a document that takes no typing; the model keeps Tab for indenting and names the key that frees it
     const keyboardOptionsOf = (target: TextModel): monacoEditor.IEditorOptions => {
-      if (options.tabLeaves === true || target !== model || modelLocked()) {
+      if (target !== model || modelLocked()) {
         return { tabFocusMode: true, ariaLabel: 'Editor content' }
       }
       return { tabFocusMode: false, ariaLabel: `Editor content. Tab indents; ${tabHint(tabFocusKey())}.` }
@@ -567,6 +565,7 @@ export function bindTabbedEditor(options: TabbedEditorOptions): TabbedEditor {
     })
     .catch((error: unknown) => {
       console.warn('semantifyr-live: the editor failed to start', error)
+      live.workspace.get().runtime?.reportFailed('Editor failed to start')
     })
 
   return {

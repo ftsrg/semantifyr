@@ -26,6 +26,7 @@ jobs:
   dependencies:
     name: Submit the Dependency Graph
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -43,6 +44,7 @@ jobs:
     name: Deploy Website
     needs: ci
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write

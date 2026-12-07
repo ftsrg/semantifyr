@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { liveEditorUrl } from '@semantifyr/editor-common'
 
-import { libraryOf } from '../../lib/workspace/address'
+import { addedLibraryOf } from '../../lib/language/presentation'
 import type { Live } from '../../lib/workspace/live'
 import { useLive } from '../../lib/workspace/liveContext'
 import { sharedResultsOf } from '../../lib/workspace/sharedResults'
@@ -32,7 +32,7 @@ export async function shareLink(live: Live, withResults = false): Promise<string
   return liveEditorUrl(`${window.location.origin}/`, {
     language: flavor.languageId,
     example: untouched ? document.example.id : undefined,
-    library: libraryOf(flavor.id),
+    library: addedLibraryOf(flavor) ?? undefined,
     model: untouched ? undefined : content,
     case: results?.selectedCase ?? undefined,
     verdicts: results === null ? undefined : [...results.verdicts],
@@ -124,7 +124,7 @@ export function SharePopover(): React.JSX.Element {
                   choose(true)
                 }}
               >
-                <span className={`radio${withResults ? ' is-checked' : ''}`} />
+                <span className="radio" />
                 <span>With results</span>
                 <span className="share-option-detail">
                   {available ? 'Carries the model, the selected case and each verdict. The receiver sees your verdicts while the run reproduces them.' : 'No result to carry yet; verify the cases first.'}
@@ -139,7 +139,7 @@ export function SharePopover(): React.JSX.Element {
                   choose(false)
                 }}
               >
-                <span className={`radio${withResults ? '' : ' is-checked'}`} />
+                <span className="radio" />
                 <span>Model only</span>
                 <span className="share-option-detail">A shorter link; the receiver presses Verify all.</span>
               </button>

@@ -19,15 +19,14 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutionSpecification
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutor
-import hu.bme.mit.semantifyr.backends.uppaal.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.artifacts.UppaalArtifactManager
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecification
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
+import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalInlinedOxstsWitnessTransformer
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalTraceParser
@@ -39,6 +38,7 @@ import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalOperationVisit
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalOverApproximationCapabilityChecker
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableKind
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableTransformer
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -121,8 +121,10 @@ class UppaalVerificationContext @AssistedInject constructor(
 
     override suspend fun run(artifacts: UppaalArtifacts): UppaalVerdict? {
         val workingDir = artifactManager.modelFile.parentFile
-        val params = config.parameters.takeIf { it.isNotBlank() }?.split(" ") ?: emptyList()
-        val command = params + symbolicTraceFlag() + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
+        val arguments = config.parameters.takeIf {
+            it.isNotBlank()
+        }?.split(" ") ?: emptyList()
+        val command = arguments + symbolicTraceFlag() + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
 
         val spec = UppaalExecutionSpecification(
             workingDirectory = workingDir,
@@ -144,11 +146,25 @@ class UppaalVerificationContext @AssistedInject constructor(
             checkRejection()
         }
 
-        if (result.exitCode != 0 && result.exitCode != 1) {
-            error("verifyta execution failed with exit code ${result.exitCode}")
+        val unexpectedExit = result.exitCode != 0 && result.exitCode != 1
+        if (verdict != null && !unexpectedExit) {
+            return verdict
         }
-
-        return verdict
+        val failure = listOf(artifactManager.errorFile, artifactManager.logFile).filter {
+            it.exists()
+        }.firstNotNullOfOrNull { file ->
+            file.useLines {
+                uppaalLogVerdictParser.failureLineOf(it)
+            }
+        }
+        if (failure == null && !unexpectedExit) {
+            return null
+        }
+        val message = "verifyta exited with code ${result.exitCode}"
+        if (failure == null) {
+            error(message)
+        }
+        error("$message: $failure")
     }
 
     // Uppaal's concrete trace rounds its delays and fails on long runs of small ones

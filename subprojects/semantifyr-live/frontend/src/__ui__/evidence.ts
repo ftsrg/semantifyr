@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { BrowserContext } from 'playwright'
 
-import { TEST_BROWSER } from '../testBrowser'
+import { TEST_BROWSER } from '../__browser__/testBrowser'
 
 const EVIDENCE = resolve(import.meta.dirname, '../../build/evidence')
 

@@ -47,7 +47,7 @@ export function wrapClientWithMetrics(client: LspClient): LspClient & MetricsTra
   }
 
   return {
-    sendRequest: async (method: string, params?: unknown, token?: CancellationToken): Promise<unknown> => {
+    sendRequest: async <T>(method: string, params?: unknown, token?: CancellationToken): Promise<T> => {
       const start = performance.now()
       requestCount++
       try {
@@ -55,8 +55,8 @@ export function wrapClientWithMetrics(client: LspClient): LspClient & MetricsTra
         // and lsp4j rejects the array with "Expected END_ARRAY but was NULL".
         const result =
           token === undefined
-            ? await client.sendRequest(method, params)
-            : await client.sendRequest(method, params, token)
+            ? await client.sendRequest<T>(method, params)
+            : await client.sendRequest<T>(method, params, token)
         const elapsed = Math.round(performance.now() - start)
         lastResponseTimeMs = elapsed
         totalSuccessResponseTimeMs += elapsed

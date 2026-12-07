@@ -7,7 +7,7 @@
 import type { CompiledOxstsResult } from '@semantifyr/editor-common'
 import type { BrowserContext, Request, Route, WebSocketRoute } from 'playwright'
 
-import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, LAMP, LAMP_CASES, LIBRARIES, PORTFOLIOS, type StatedCase } from './defaults'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, FLAVORS, INFO, PORTFOLIOS, type StatedCase } from './defaults'
 import { FakeSession, type Answers } from './session'
 
 export type RestAnswer =
@@ -49,9 +49,9 @@ export class FakeBackend {
   readonly sessions: FakeSession[] = []
   readonly problems: string[] = []
   readonly restCalls: RestCall[] = []
-  cases: readonly StatedCase[] = LAMP_CASES
+  cases: readonly StatedCase[] = []
   texts: Record<string, string> = { [BUILTIN_LIBRARY_URI]: BUILTIN_LIBRARY }
-  compiled: CompiledOxstsResult = { status: 'compiled', oxsts: LAMP, message: null }
+  compiled: CompiledOxstsResult | null = null
   answers: Partial<Answers> = {}
   connect: (session: FakeSession) => Connect = () => {
     return 'accept'
@@ -76,12 +76,6 @@ export class FakeBackend {
         return { status: 200, body: PORTFOLIOS }
       },
     ],
-    [
-      'GET /api/libraries',
-      () => {
-        return { status: 200, body: LIBRARIES }
-      },
-    ],
   ])
 
   answer<Kind extends keyof Answers>(kind: Kind, handler: Answers[Kind]): void {
@@ -101,7 +95,9 @@ export class FakeBackend {
     return session
   }
 
-  openSession(matches: (session: FakeSession) => boolean = () => true): Promise<FakeSession> {
+  openSession(matches: (session: FakeSession) => boolean = () => {
+    return true
+  }): Promise<FakeSession> {
     return waitFor(() => {
       return this.sessions.findLast((session) => {
         return session.closed === null && matches(session)

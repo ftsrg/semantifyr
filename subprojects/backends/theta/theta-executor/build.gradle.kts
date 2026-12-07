@@ -6,9 +6,10 @@
 
 import hu.bme.mit.semantifyr.gradle.javaRuntimeLibrary
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
-    id("hu.bme.mit.semantifyr.jvm")
+    id("hu.bme.mit.semantifyr.executor")
     kotlin("jvm")
 }
 
@@ -50,7 +51,7 @@ val thetaZ3LegacyLibraryFiles = configurations.resolvable("thetaZ3LegacyLibraryF
 }
 
 dependencies {
-    api(project(":backend"))
+    api(project(":executor"))
 
     implementation(project(":logging"))
 
@@ -147,6 +148,23 @@ dependencies {
     )
 }
 
+val writeThetaProperties = tasks.register<WriteProperties>("writeThetaProperties") {
+    destinationFile = layout.buildDirectory.file("generated/theta/theta.properties")
+    property(
+        "image",
+        libs.versions.theta.image.zip(libs.versions.theta.asProvider()) { image, version ->
+            "$image:$version"
+        },
+    )
+    outputs.cacheIf {
+        true
+    }
+}
+
+tasks.processResources {
+    from(writeThetaProperties)
+}
+
 val scriptsDirectory = layout.projectDirectory.dir("scripts")
 
 tasks.test {
@@ -184,6 +202,10 @@ val prepareThetaXstsCli = tasks.register<Sync>("prepareThetaXstsCli") {
     from(scriptsDirectory)
 
     into(thetaXstsCliDirectory)
+}
+
+tasks.named<Test>("adapterTest") {
+    withDirectoryOnPath(files(prepareThetaXstsCli))
 }
 
 configurations.consumable("thetaXstsCliElements") {

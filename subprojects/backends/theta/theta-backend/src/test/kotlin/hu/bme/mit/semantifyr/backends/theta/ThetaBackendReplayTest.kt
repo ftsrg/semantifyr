@@ -11,14 +11,17 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.CapturedToolOutput
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.enumeration
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.integer
 import hu.bme.mit.semantifyr.backend.witness.Fraction
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
+import hu.bme.mit.semantifyr.backends.theta.trace.ThetaLogVerdictParser
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +138,32 @@ class ThetaBackendReplayTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness!!.initializedState.values).isEmpty()
+    }
+
+    @Test
+    suspend fun `a run that crashes after its verdict is Errored with Theta's exception`() {
+        val initialViolation = models.parse(
+            """
+                inlined oxsts of semantifyr::Anything
+                var x : int := 0
+                init {
+                    x := 1
+                }
+                tran {
+                    x := x + 1
+                }
+                prop {
+                    AG (x != 1)
+                }
+            """,
+        )
+
+        val result = verify("BoundedInitialViolation", initialViolation, TransitionCallTraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
+        val failure = ThetaLogVerdictParser().failureLineOf(CapturedToolOutput("theta", "BoundedInitialViolation").lines("theta.out"))
+        assertThat(failure).isNotNull()
+        assertThat(result.message).contains(failure)
     }
 
     @Test

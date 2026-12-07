@@ -8,6 +8,7 @@ import com.github.gradle.node.pnpm.task.PnpmTask
 import com.github.gradle.node.task.NodeTask
 import hu.bme.mit.semantifyr.gradle.pnpmVersionOf
 import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 import org.apache.tools.ant.taskdefs.condition.Os
 
 plugins {
@@ -21,23 +22,34 @@ dependencies {
     implementation(project(":logging"))
 }
 
-testing {
-    suites {
-        named<JvmTestSuite>("integrationTest") {
-            dependencies {
-                implementation(testFixtures(project(":oxsts.lang")))
-            }
-        }
-    }
-}
-
-val sysmlCommit = "569fe43143fe23f96eb668dc9e87af2d5b9cf8c7" // feat: a transition whose first names the entry action of its state is initial
+val sysmlCommit = "9545b5b59e8521a6cf9eca31aeb01bf03e1bf5ae"
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 
 node {
     nodeProjectDir = sysmlDirectory
     pnpmVersion = pnpmVersionOf(sysmlDirectory.file("package.json")).orElse(pnpmVersionOf(isolated.rootProject.projectDirectory.file("package.json")))
+}
+
+val nodeDirectory = tasks.nodeSetup.flatMap {
+    it.nodeDir.locationOnly.map { directory ->
+        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+            directory
+        } else {
+            directory.dir("bin")
+        }
+    }
+}
+
+configurations.consumable("nodeDirectoryElements") {
+    attributes(semantifyrArtifact("node-directory"))
+    outgoing.artifact(nodeDirectory) {
+        builtBy(tasks.nodeSetup)
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    withDirectoryOnPath(files(nodeDirectory).builtBy(tasks.nodeSetup))
 }
 
 val checkoutSysml = tasks.register<Exec>("checkoutSysml") {
@@ -118,6 +130,8 @@ val collectExtension = tasks.register<Sync>("collectExtension") {
     into(sysideVsixDirectory)
 }
 
+val languageServerDirectory = sysmlDirectory.dir("packages/syside-languageserver")
+
 val cliBundleDirectory = layout.buildDirectory.dir("cli-bundle")
 
 val bundleCli = tasks.register<Sync>("bundleCli") {
@@ -125,6 +139,9 @@ val bundleCli = tasks.register<Sync>("bundleCli") {
     from(sysmlDirectory.dir("SysML-v2-Release/sysml.library")) {
         include("**/*.sysml")
         include("**/*.kerml")
+        into("sysml.library")
+    }
+    from(languageServerDirectory.file("library/Verification.sysml")) {
         into("sysml.library")
     }
     into(cliBundleDirectory)
@@ -140,8 +157,6 @@ val assembleLanguageServer = tasks.register<PnpmTask>("assembleLanguageServer") 
 
     pnpmCommand = listOf("-r", "assemble")
 }
-
-val languageServerDirectory = sysmlDirectory.dir("packages/syside-languageserver")
 
 val bundleWorker = tasks.register<PnpmTask>("bundleWorker") {
     dependsOn(tasks.pnpmInstall)

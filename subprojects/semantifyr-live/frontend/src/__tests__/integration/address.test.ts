@@ -7,8 +7,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encodeCompressedBase64Url } from '@semantifyr/editor-common'
 
-import type { LspClient } from '../../lib/verification/runs'
-import { servedFlavors } from '../fixtures/flavors'
+import { servedServer } from '../fixtures/flavors'
+import { clientOf } from '../helpers/client'
 import { createTestLive, type TestLive } from '../helpers/live'
 
 vi.mock('vscode', () => {
@@ -19,12 +19,12 @@ vi.mock('../../lib/session/monaco', () => {
   return {}
 })
 
-const silent: LspClient = {
+const silent = clientOf({
   sendRequest: async () => {
     return null
   },
   sendNotification: () => {},
-}
+})
 
 describe('a page that moves to another address in place', () => {
   let open: TestLive | null = null
@@ -35,7 +35,7 @@ describe('a page that moves to another address in place', () => {
   })
 
   it('opens the model the new address names', async () => {
-    open = createTestLive(silent, servedFlavors)
+    open = createTestLive(silent, servedServer)
     open.live.start('/language/modeling-and-verification')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()

@@ -176,8 +176,8 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
             case FeatureDeclaration _ -> Modality.COMPILE_TIME;
             case ClassDeclaration _ -> Modality.COMPILE_TIME;
             case RecordDeclaration _ -> Modality.COMPILE_TIME;
-            // FIXME: this is not always the case!
-            case ParameterDeclaration _ -> Modality.COMPILE_TIME;
+            case ParameterDeclaration parameter when parameter.isStatic() -> Modality.COMPILE_TIME;
+            case ParameterDeclaration _ -> Modality.RUNTIME;
             // `inline for` substitutes its loop variable before the body is evaluated.
             case VariableDeclaration variable
             when variable.eContainer() instanceof InlineForOperation forOperation

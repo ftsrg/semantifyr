@@ -132,6 +132,26 @@ class OxstsHoverTest extends OxstsLanguageServerTest {
     }
 
     @Test
+    void hoverOnACallShowsWhichParametersAreStatic() throws Exception {
+        var contents = hover("""
+                tran repeat(color: LightColor, static times: int) {
+                    inline light.blink(color, times)
+                }
+
+                tran blinkRed() {
+                    inline rep<|>eat(LightColor::Red, 2)
+                }
+                """);
+
+        assertThat(contents).isEqualTo("""
+                `example::crossing::Crossing`
+
+                ```oxsts
+                tran repeat(color: LightColor, static times: int)
+                ```""");
+    }
+
+    @Test
     void hoverOnAnEnumLiteralShowsItsEnum() throws Exception {
         var contents = hover("""
                 tran switchToGreen() {

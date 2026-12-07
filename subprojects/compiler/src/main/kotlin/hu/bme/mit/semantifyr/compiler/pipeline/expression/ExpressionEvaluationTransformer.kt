@@ -73,9 +73,7 @@ open class ConstantExpressionEvaluationTransformer : ExpressionEvaluationTransfo
     }
 
     override fun visit(evaluation: RealEvaluation): Expression {
-        return OxstsFactory.createLiteralReal().also {
-            it.value = evaluation.value
-        }
+        return OxstsFactory.createLiteralReal(evaluation.value)
     }
 
     override fun visit(evaluation: StringEvaluation): Expression {

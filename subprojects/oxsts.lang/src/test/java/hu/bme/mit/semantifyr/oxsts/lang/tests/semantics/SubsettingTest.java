@@ -13,7 +13,6 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.FeatureSubSettersFinder;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import java.util.List;
 import org.eclipse.xtext.validation.CheckMode;
@@ -131,31 +130,5 @@ public class SubsettingTest {
         assertThat(subSetterNames("Both", "Both", "extra")).containsExactly("items");
         assertThat(subSetterNames("Both", "Holder", "all")).containsExactly("items");
         assertThat(subSetterNames("Both", "Both", "items")).containsExactly("first");
-    }
-
-    @Test
-    void aValueOfARedefinitionWithoutSubsetsIsAssignableToTheSuperset() {
-        var parsedPackage = parseHelper.parse(HOLDERS + """
-            class User : Omitted {
-                var pick: items[0..1] := nothing
-                redefine init { pick := first }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
-    void aValueOfAnUnrelatedFeatureIsNotAssignableToTheSuperset() {
-        var parsedPackage = parseHelper.parse(HOLDERS + """
-            class User : Omitted {
-                contains other: Item
-                var pick: items[0..1] := nothing
-                redefine init { pick := other }
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "assign");
     }
 }

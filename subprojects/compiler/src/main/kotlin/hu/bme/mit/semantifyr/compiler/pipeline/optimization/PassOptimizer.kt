@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import kotlin.time.TimeSource.Monotonic.markNow
 
@@ -78,9 +77,9 @@ class PassOptimizer<T>(
         }
 
         val total = totalMark.elapsedNow()
-        logger.info { "Optimizer fixpoint: $round round(s), $total total, changed=$changed" }
+        logger.debug { "Optimizer fixpoint: $round round(s), $total total, changed=$changed" }
         for (passStats in stats.values.sortedByDescending { it.duration }) {
-            logger.info {
+            logger.debug {
                 "  ${passStats.name}: ${passStats.duration} total, ${passStats.runs} run(s), ${passStats.firings} firing(s)"
             }
         }

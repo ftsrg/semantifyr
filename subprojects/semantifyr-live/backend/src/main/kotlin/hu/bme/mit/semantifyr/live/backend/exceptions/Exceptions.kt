@@ -25,3 +25,8 @@ class SyntaxErrorException(
     message: String,
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
+
+class SessionTerminatedException(
+    message: String,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)

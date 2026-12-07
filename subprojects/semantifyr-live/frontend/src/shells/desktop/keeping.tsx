@@ -54,7 +54,7 @@ export function OpenButton(): React.JSX.Element {
 export function UnsavedMark(): React.JSX.Element | null {
   const live = useLive()
   const unsaved = useStore(live.unsaved)
-  return unsaved ? <span className="unsaved-mark" title="Unsaved changes" /> : null
+  return unsaved ? <span className="unsaved-mark" title="Unsaved changes" role="img" aria-label="Unsaved changes" /> : null
 }
 
 // Ctrl+S saves, and leaving with edits that no file holds brings the browser's warning
@@ -140,7 +140,7 @@ export function useFileDrop(): {
 
 export function DropTarget(): React.JSX.Element {
   return (
-    <div className="drop-target" data-testid="drop-target">
+    <div className="drop-target">
       <div className="drop-file">
         <Icon name="file" size="small" />
       </div>
@@ -170,7 +170,7 @@ export function SharedNotice({ rows, results, running }: { rows: readonly CaseRo
         ? `All ${compared} ${compared === 1 ? 'result' : 'results'} came out as shared.`
         : `${differing} of ${compared} ${compared === 1 ? 'result' : 'results'} came out differently from the shared one.`
   return (
-    <div className="results-notice is-shared" data-testid="shared-notice">
+    <div className="results-notice is-shared" role="note">
       <Icon name="link" />
       <span>{`Opened from a shared link. ${text}`}</span>
     </div>

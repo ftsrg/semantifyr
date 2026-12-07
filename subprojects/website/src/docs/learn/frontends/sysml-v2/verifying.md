@@ -6,7 +6,7 @@ description: Verify a SysML v2 model in Live or on your machine, and write its v
 
 import CodeBlock from '@theme/CodeBlock';
 import { selectDeclarations } from '@site/src/components/LiveEmbed';
-import room from '@served-examples/sysml/room';
+import room from '@sysml-examples/room.sysml';
 
 # Verifying SysML v2 Models
 
@@ -26,12 +26,12 @@ In VS Code, see [Try in VS Code](../../start/vscode.md). To install either, see 
 
 Requirements use three calculation definitions, which Semantifyr recognizes by their names:
 
-<CodeBlock language="sysmlv2">{selectDeclarations(room.text, ['import', 'eventually', 'mustAlways', 'isStateActive'])}</CodeBlock>
+<CodeBlock language="sysmlv2">{selectDeclarations(room, ['import', 'eventually', 'mustAlways', 'isStateActive'])}</CodeBlock>
 
 `eventually` (short name `EF`) states that some execution reaches a situation, `mustAlways` (short name `AG`) that every execution stays in one, and `isStateActive` asks whether a state is active.
 
 A verification case is a `verification def` whose subject is the system under verification and whose objective is a requirement over it:
 
-<CodeBlock language="sysmlv2">{selectDeclarations(room.text, ['LampLitReachable'])}</CodeBlock>
+<CodeBlock language="sysmlv2">{selectDeclarations(room, ['LampLitReachable'])}</CodeBlock>
 
 To build a model and its cases step by step, see [Lesson: A Switch and a Lamp](./lesson.md).

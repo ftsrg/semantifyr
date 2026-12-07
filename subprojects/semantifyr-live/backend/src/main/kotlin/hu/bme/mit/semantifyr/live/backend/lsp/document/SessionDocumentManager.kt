@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.document
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.live.backend.exceptions.WorkspaceUriException
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
+import hu.bme.mit.semantifyr.live.backend.lsp.service.LibraryDocuments
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionScoped
 import hu.bme.mit.semantifyr.logging.error
@@ -79,15 +80,14 @@ class SessionDocumentManager @Inject constructor(
     }
 
     fun openByServer(serverUri: String, text: String): SessionDocument {
-        val diskPath = resolveWithinWorkspace(serverUri)
-        diskPath.toFile().parentFile.mkdirs()
+        resolveWithinWorkspace(serverUri)
         openDocuments.remove(serverUri)?.let {
             it.unload()
             resourceSet.resources.remove(it.resource)
         }
         val emfUri = EmfURI.createURI(serverUri)
         val resource = resourceSet.createResource(emfUri) as XtextResource
-        val document = SessionDocument(serverUri, emfUri, resource, diskPath, text)
+        val document = SessionDocument(serverUri, emfUri, resource, text)
         openDocuments[serverUri] = document
         return document
     }
@@ -132,12 +132,6 @@ class SessionDocumentManager @Inject constructor(
         return true
     }
 
-    fun flushAllToDisk() {
-        for (document in openDocuments.values.toList()) {
-            document.flushToDisk()
-        }
-    }
-
     fun validateAll(client: LanguageClient, cancelIndicator: CancelIndicator) {
         for (document in openDocuments.values.toList()) {
             validateAndPublish(document, client, cancelIndicator)
@@ -155,6 +149,23 @@ class SessionDocumentManager @Inject constructor(
                 loadLibraryFile(it)
             }
         }
+    }
+
+    fun loadBuiltinLibrary() {
+        languageServices.builtinLibrary.loadLibrary(resourceSet)
+    }
+
+    fun libraryDocuments(): LibraryDocuments {
+        val (builtin, semantic) = resourceSet.resources.map {
+            it.uri.toString()
+        }.filter {
+            !openDocuments.containsKey(it)
+        }.map {
+            toClientUri(it)
+        }.sorted().partition {
+            it.startsWith(BUILTIN_CLIENT_PREFIX)
+        }
+        return LibraryDocuments(builtin, semantic)
     }
 
     fun referenceResourceAccess(): IReferenceFinder.IResourceAccess {
@@ -195,6 +206,10 @@ class SessionDocumentManager @Inject constructor(
 
     fun serverToClient(serverUri: String): String {
         return serverUri.replace(serverPrefix, CLIENT_PREFIX)
+    }
+
+    fun toClientPaths(text: String): String {
+        return serverToClient(text).replace(workspaceRoot.toString(), "/workspace")
     }
 
     fun toClientUri(serverUri: String): String {

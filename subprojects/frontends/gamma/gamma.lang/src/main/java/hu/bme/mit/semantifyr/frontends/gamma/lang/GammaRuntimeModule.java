@@ -12,7 +12,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.conversion.GammaValueConverter
 import hu.bme.mit.semantifyr.frontends.gamma.lang.naming.GammaQualifiedNameConverter;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.scoping.EmptyGlobalScopeProvider;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.scoping.GammaLocalScopeProvider;
-import hu.bme.mit.semantifyr.frontends.gamma.lang.serializer.SerializerGrammarAnalyses;
+import hu.bme.mit.semantifyr.xtext.common.SerializerAnalysesPrebuilder;
 import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting2.FormatterPreferenceKeys;
 import org.eclipse.xtext.formatting2.FormatterRequest;
@@ -46,8 +46,8 @@ public class GammaRuntimeModule extends AbstractGammaRuntimeModule {
     }
 
     @SuppressWarnings("unused")
-    public void configureSerializerGrammarAnalyses(Binder binder) {
-        binder.bind(SerializerGrammarAnalyses.class).asEagerSingleton();
+    public void configureSerializerAnalysesPrebuilder(Binder binder) {
+        binder.bind(SerializerAnalysesPrebuilder.class).asEagerSingleton();
     }
 
     @SuppressWarnings("unused")

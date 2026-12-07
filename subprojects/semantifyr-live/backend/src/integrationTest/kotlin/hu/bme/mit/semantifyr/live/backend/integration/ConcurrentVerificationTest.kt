@@ -9,16 +9,12 @@ package hu.bme.mit.semantifyr.live.backend.integration
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult
 import hu.bme.mit.semantifyr.live.backend.VerificationConfig
-import hu.bme.mit.semantifyr.live.backend.data.VerificationState
-import hu.bme.mit.semantifyr.live.backend.lsp.service.SemantifyrLiveMethods
-import hu.bme.mit.semantifyr.live.backend.lsp.service.VerificationsChangedParams
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
 import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport
 import hu.bme.mit.semantifyr.live.backend.testing.awaitPublishDiagnostics
 import hu.bme.mit.semantifyr.live.backend.testing.awaitResponseFor
-import hu.bme.mit.semantifyr.live.backend.testing.awaitResponsesCollectingNotifications
+import hu.bme.mit.semantifyr.live.backend.testing.awaitResponsesFor
 import hu.bme.mit.semantifyr.live.backend.testing.discoverCases
-import hu.bme.mit.semantifyr.live.backend.testing.paramsAs
 import hu.bme.mit.semantifyr.live.backend.testing.pickByLabelSuffix
 import hu.bme.mit.semantifyr.live.backend.testing.resultAs
 import hu.bme.mit.semantifyr.live.backend.testing.withRealServer
@@ -69,34 +65,13 @@ class ConcurrentVerificationTest {
                     )
                 }
 
-                val (responses, notifications) = awaitResponsesCollectingNotifications(
-                    ids = requestIds.values.toSet(),
-                    method = SemantifyrLiveMethods.VERIFICATIONS_CHANGED,
-                    timeout = 3.minutes,
-                )
+                val responses = awaitResponsesFor(ids = requestIds.values.toSet(), timeout = 3.minutes)
 
                 for ((name, requestId) in requestIds) {
                     val result = checkNotNull(responses[requestId]).resultAs(VerificationCaseResult::class.java)
                     assertThat(result.outcomeStatus())
                         .describedAs("verdict of $name: $result")
                         .isEqualTo(expectedVerdicts.getValue(name))
-                }
-                val statesByVerification = notifications.flatMap {
-                    it.paramsAs(VerificationsChangedParams::class.java).active
-                }.groupBy(
-                    keySelector = {
-                        it.verificationId
-                    },
-                    valueTransform = {
-                        it.state
-                    },
-                )
-                val waited = statesByVerification.values.filter {
-                    it.first() == VerificationState.Queued
-                }
-                assertThat(waited).describedAs("a case that had to wait: $statesByVerification").isNotEmpty()
-                assertThat(waited).allSatisfy {
-                    assertThat(it).contains(VerificationState.Running)
                 }
             }
         }

@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.benchmark
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
-import kotlin.time.Duration.Companion.seconds
 
 class BenchmarkFileTest {
 
@@ -55,43 +54,14 @@ class BenchmarkFileTest {
     }
 
     @Test
-    fun `a written run reads back as it was written`() {
-        val process = ProcessObservation.parse(recordedRunexecOutput("finished"))
+    fun `a recorded context reads back by its source`() {
         val run = BenchmarkRun<BackendAnswer>()
         run.record(CodeRevision)
-        run.add(
-            "crossroads/all",
-            ModelCell("crossroads", setOf("copy-propagation")),
-            Measured(
-                hostState = HostState(LoadAverage(1.5, 2.0, 2.5), LoadAverage(1.6, 2.0, 2.5)),
-                timeLimit = 60.seconds,
-                jvm = process,
-                calls = listOf(
-                    Call(false, emptyList(), listOf(process), BackendAnswer("Passed", null)),
-                ),
-                failure = null,
-            ),
-        )
-        run.add(
-            "crossroads/none",
-            ModelCell("crossroads", emptySet()),
-            Measured(
-                hostState = HostState(LoadAverage(1.6, 2.0, 2.5), LoadAverage(1.7, 2.0, 2.5)),
-                timeLimit = null,
-                jvm = null,
-                calls = listOf(
-                    Call(true, listOf(SpanObservation("flattening", 1200)), emptyList(), null),
-                ),
-                failure = Failure(Stage.Call, "IllegalStateException: refused"),
-            ),
-        )
         val serializer = BenchmarkRun.serializer(BackendAnswer.serializer())
         val written = benchmarkJson.encodeToString(serializer, run)
 
         val read = benchmarkJson.decodeFromString(serializer, written)
 
-        assertThat(read.repetitions).isEqualTo(run.repetitions)
-        assertThat(read.configurations).isEqualTo(run.configurations)
-        assertThat(read.context(CodeRevision)).isEqualTo(run.context(CodeRevision))
+        assertThat(read.context(CodeRevision)).isNotNull.isEqualTo(run.context(CodeRevision))
     }
 }

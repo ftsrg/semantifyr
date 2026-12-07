@@ -67,7 +67,7 @@ class SysMLv2Compiler(
             Files.copy(source, temporary)
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
+            deleteTemporary(temporary)
         }
     }
 
@@ -118,24 +118,9 @@ class SysMLv2Compiler(
             )
             Files.move(temporary, outputPath, StandardCopyOption.ATOMIC_MOVE)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
+            deleteTemporary(temporary)
         }
         return outputPath
-    }
-
-    fun validate(sourcePath: Path) {
-        require(Files.isRegularFile(sourcePath)) {
-            "SysML v2 source does not exist or is not a regular file: $sourcePath"
-        }
-
-        logger.info { "Validating SysMLv2 source '$sourcePath' via bundled CLI '$cliPath'" }
-
-        runCli(
-            "SysML v2 validation of '$sourcePath'",
-            "validate",
-            sourcePath.toString(),
-            sysmlLibraryPath.toString(),
-        )
     }
 
     private fun compileIntoCache(sourcePath: Path, entry: Path) {
@@ -155,8 +140,16 @@ class SysMLv2Compiler(
             moveIntoPlace(nameMapPath(temporary), nameMapPath(entry))
             moveIntoPlace(temporary, entry)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
-            runCatching { Files.deleteIfExists(nameMapPath(temporary)) }
+            deleteTemporary(temporary)
+            deleteTemporary(nameMapPath(temporary))
+        }
+    }
+
+    private fun deleteTemporary(path: Path) {
+        try {
+            Files.deleteIfExists(path)
+        } catch (exception: IOException) {
+            logger.debug(exception) { "Could not delete the temporary file '$path'" }
         }
     }
 

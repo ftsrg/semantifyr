@@ -9,8 +9,11 @@ services:
     environment:
       TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?CF_TUNNEL_TOKEN is not set}
     restart: unless-stopped
+    pids_limit: 256
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
       edge:
         # Caddy trusts CF-Connecting-IP from this address only; Docker hands every other container the lowest free address, so a pin at the top of the subnet cannot be taken by one started in parallel

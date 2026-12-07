@@ -12,15 +12,17 @@ import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import kotlinx.coroutines.delay
 import java.nio.file.Paths
@@ -94,7 +96,9 @@ fun fakeVerificationReport(
 }
 
 class AlwaysAvailableExecutor : BackendExecutor {
-    override fun isAvailable(): Boolean = true
+    override fun checkAvailability(): AvailabilityReport {
+        return AvailabilityReport.Available
+    }
 }
 
 val FakeExecutorKey = ExecutorKey<AlwaysAvailableExecutor>(name = "fake") {
@@ -112,7 +116,7 @@ class FakeBackend(
 ) : VerificationBackend<FakeConfig>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
     override val executorKey = FakeExecutorKey
 

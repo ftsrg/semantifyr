@@ -10,14 +10,14 @@ import { liveEditorUrl, parseLiveEditorUrl } from '@semantifyr/editor-common'
 import { LanguageMark } from '@semantifyr/editor-common/marks'
 
 import { defaultExampleOf, listedExamples, type LiveExample, type LiveFlavor } from '../../examples'
-import { LANGUAGE_ORDER, presentationOf } from '../../lib/language/presentation'
+import { LANGUAGE_ORDER, libraryNameOf, addedLibraryOf, presentationOf } from '../../lib/language/presentation'
 import type { LanguageUnit } from '../../lib/language/types'
 import { changeSettings } from '../../lib/stores/settings'
 import { useStore } from '../../lib/stores/useStore'
 import { documentKey, type Live } from '../../lib/workspace/live'
 import { useLive } from '../../lib/workspace/liveContext'
 import type { ColorModePreference } from '../../lib/util/colorMode'
-import { BLANK_MODEL, LIBRARY, libraryButton, libraryOf, SHARED_MODEL, THEMES } from '../../texts'
+import { BLANK_MODEL, LIBRARY, libraryButton, SHARED_MODEL, THEMES } from '../../texts'
 import { Icon, type IconName } from '../../ui/icons'
 import { Logo } from '../../ui/marks'
 import { useAddressedModel, useCurrentDocument, useFlavor } from '../hooks'
@@ -66,7 +66,6 @@ function WaitingLanguageSwitch(): React.JSX.Element {
               className="segmented-option"
               data-language={languageId}
               aria-pressed={model.languageId === languageId}
-              title={presentation.detail}
               onClick={() => {
                 if (model.languageId !== languageId) {
                   openWaitingAddress(live, languageId, undefined, undefined)
@@ -106,7 +105,7 @@ function LanguageSwitch(): React.JSX.Element | null {
               className="segmented-option"
               data-language={unit.id}
               aria-pressed={flavor?.languageId === unit.id}
-              title={presentation.detail}
+              title={first?.description}
               onClick={() => {
                 if (first && flavor?.languageId !== unit.id) {
                   live.selectModel(first.id, defaultExampleOf(first)?.id ?? '')
@@ -128,8 +127,8 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
   const live = useLive()
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet flavour-button" title={LIBRARY.heading}>
-        {libraryButton(flavor.id)}
+      <Menu.Trigger className="button button-quiet flavour-button" title={LIBRARY.heading} aria-label={`${LIBRARY.heading}: ${libraryButton(libraryNameOf(flavor))}`}>
+        {libraryButton(libraryNameOf(flavor))}
         <Icon name="chevron-down" size="small" />
       </Menu.Trigger>
       <Menu.Portal>
@@ -138,21 +137,22 @@ function FlavourMenu({ flavor, flavors }: { flavor: LiveFlavor, flavors: readonl
             <Menu.Group>
               <Menu.GroupLabel className="menu-heading">{LIBRARY.heading}</Menu.GroupLabel>
               {flavors.map((candidate) => {
-                const text = libraryOf(candidate.id)
+                const detail = addedLibraryOf(candidate) === null ? null : candidate.description
                 const current = candidate.id === flavor.id
                 return (
                   <Menu.Item
                     key={candidate.id}
-                    className={`menu-item${current ? ' is-current' : ''}`}
+                    className="menu-item"
+                    aria-current={current}
                     onClick={() => {
                       if (!current) {
                         live.selectModel(candidate.id, defaultExampleOf(candidate)?.id ?? '')
                       }
                     }}
                   >
-                    <span className={`radio${current ? ' is-checked' : ''}`} />
-                    <span className="menu-item-label">{text.label}</span>
-                    {text.detail === null ? null : <span className="menu-item-detail">{text.detail}</span>}
+                    <span className="radio" />
+                    <span className="menu-item-label">{libraryNameOf(candidate) ?? LIBRARY.none}</span>
+                    {detail === null ? null : <span className="menu-item-detail">{detail}</span>}
                   </Menu.Item>
                 )
               })}
@@ -180,7 +180,6 @@ function LanguageIntro({ languageId }: { languageId: string }): React.JSX.Elemen
     <div className="language-intro">
       <LanguageMark languageId={languageId} />
       <span className="language-intro-name">{`${presentation.name} examples`}</span>
-      <span className="language-intro-detail">{presentation.detail}</span>
     </div>
   )
 }
@@ -191,7 +190,7 @@ function WaitingExampleMenu(): React.JSX.Element {
   const triggerLabel = model.example?.label ?? SHARED_MODEL
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel}>
+      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel} aria-label={`Example: ${triggerLabel}`}>
         <span className="example-label">{triggerLabel}</span>
         <span className="chevron">
           <Icon name="chevron-down" size="small" />
@@ -209,9 +208,10 @@ function WaitingExampleMenu(): React.JSX.Element {
               return (
                 <Menu.Item
                   key={example.id}
-                  className={`menu-item${current ? ' is-current' : ''}`}
+                  className="menu-item"
+                  aria-current={current}
                   onClick={() => {
-                    openWaitingAddress(live, model.languageId, example.id, model.library)
+                    openWaitingAddress(live, model.languageId, example.id, model.library ?? undefined)
                   }}
                 >
                   <span>{current ? <span className="check"><Icon name="check" size="small" /></span> : null}</span>
@@ -251,7 +251,7 @@ function ExampleMenu(): React.JSX.Element | null {
   const triggerLabel = document.file?.name ?? (document.shared ? SHARED_MODEL : document.example.label)
   return (
     <Menu.Root>
-      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel}>
+      <Menu.Trigger className="button button-quiet example-button" title={triggerLabel} aria-label={`Example: ${triggerLabel}`}>
         <span className="example-label">{triggerLabel}</span>
         <span className="chevron">
           <Icon name="chevron-down" size="small" />
@@ -287,7 +287,8 @@ function ExampleMenu(): React.JSX.Element | null {
               return (
                 <Menu.Item
                   key={example.id}
-                  className={`menu-item${current ? ' is-current' : ''}`}
+                  className="menu-item"
+                  aria-current={current}
                   onClick={() => {
                     live.selectModel(flavor.id, example.id)
                   }}
@@ -304,7 +305,8 @@ function ExampleMenu(): React.JSX.Element | null {
                 <>
                   <Menu.Separator className="menu-divider" />
                   <Menu.Item
-                    className={`menu-item${blank.id === currentId ? ' is-current' : ''}`}
+                    className="menu-item"
+                    aria-current={blank.id === currentId}
                     onClick={() => {
                       live.selectModel(flavor.id, blank.id)
                     }}

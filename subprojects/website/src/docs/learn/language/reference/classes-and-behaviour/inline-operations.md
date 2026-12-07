@@ -11,7 +11,7 @@ The compiler [expands](../../compilation/index.mdx#inlining) inline operations b
 
 ## Inline Call
 
-Call a transition with `inline`. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
+Call a transition with `inline`; a transition has no value, so `inline` is the only way to call it. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
 
 ```oxsts
 class Counter {
@@ -76,13 +76,13 @@ class Swapper {
 }
 ```
 
-A constant, a feature, or an instance passed as an argument is substituted into the body, so an `inline if` or an `inline for` in the body can use it. A step of this counter increments `value` three times:
+A [`static` parameter](properties.md#static-parameters) takes a constant, a feature, or an instance, which is substituted into the body, so an `inline if` or an `inline for` in the body can use it. A step of this counter increments `value` three times:
 
 ```oxsts
 class Counter {
   var value: int := 0
 
-  tran increment(times: int) {
+  tran increment(static times: int) {
     inline for (index in 1..times) {
       value := value + 1
     }
@@ -121,7 +121,7 @@ class Frozen : Counter {
 
 ## `inline for` (sequence)
 
-`inline for` repeats its body for each instance of a feature, or for each value of a range, one after the other. `inline for seq` means the same. A step of `Counters` increments `first` and then `second`:
+`inline for` repeats its body for each instance of a feature, or for each value of a range, one after the other. A step of `Counters` increments `first` and then `second`:
 
 ```oxsts
 class Counter {
@@ -145,7 +145,7 @@ class Counters {
 }
 ```
 
-The instances come in the order their features are declared. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`.
+The instances come in the order their features are declared. A feature bound to an array of instances, as in `refers picked: Counter[0..*] = [second, first]`, gives the instances in the array's order, each once. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`.
 
 ## `inline for choice`
 

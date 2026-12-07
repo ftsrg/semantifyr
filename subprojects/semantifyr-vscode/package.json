@@ -46,7 +46,7 @@
     "dist/extension.cjs",
     "bin",
     "syntaxes/*.json",
-    "language-configuration.json",
+    "language/language-configuration.json",
     "icons/icon.png",
     "icons/semantifyr-file-icon.png",
     "icons/gamma-file-icon.png",
@@ -141,7 +141,7 @@
           "Semantifyr Language",
           "oxsts"
         ],
-        "configuration": "./language-configuration.json",
+        "configuration": "./language/language-configuration.json",
         "icon": {
           "light": "./icons/semantifyr-file-icon.png",
           "dark": "./icons/semantifyr-file-icon.png"
@@ -158,7 +158,7 @@
           "Gamma",
           "gamma"
         ],
-        "configuration": "./language-configuration.json",
+        "configuration": "./language/language-configuration.json",
         "icon": {
           "light": "./icons/gamma-file-icon.png",
           "dark": "./icons/gamma-file-icon.png"
@@ -243,8 +243,7 @@
         },
         "semantifyr.theta.dockerImage": {
           "type": "string",
-          "default": "ftsrg/theta-xsts-cli:8.6.0",
-          "markdownDescription": "Docker image reference (repository:tag or @digest) for the Theta image. Only used when `semantifyr.theta.executor` is `docker`."
+          "markdownDescription": "Docker image reference (repository:tag or @digest) for the Theta image. Only used when `semantifyr.theta.executor` is `docker`. When empty, the image of the Theta version Semantifyr is built with."
         },
         "semantifyr.artifacts.location": {
           "type": "string",
@@ -258,20 +257,11 @@
         "semantifyr.artifacts.preset": {
           "type": "string",
           "default": "all",
-          "enum": [
-            "none",
-            "all",
-            "debug"
-          ],
           "markdownDescription": "Which artifacts are written: `none`, `all` (the models, the witness, the trace, the mapping and the report), or `debug`, which also writes the model after every compiler pass and is slow."
         },
         "semantifyr.optimization.level": {
           "type": "string",
           "default": "all",
-          "enum": [
-            "none",
-            "all"
-          ],
           "markdownDescription": "Compiler optimization preset. `none` turns off the optional passes, while the simplification after each inline expansion and the normalization of the property still run; `all` enables the default bundle."
         }
       }
@@ -283,7 +273,7 @@
     "lint": "eslint --format json --output-file build/eslint.json || eslint",
     "test": "vitest run --reporter=default --reporter=junit --outputFile.junit=build/test-results/unit.xml",
     "test:watch": "vitest",
-    "test:end-to-end": "node src/__end-to-end__/run.mjs",
+    "test:end-to-end": "node src/__end-to-end__/run.ts",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test",
     "assemble": "node esbuild.mjs",
     "assemble:watch": "node esbuild.mjs --watch",
@@ -303,6 +293,7 @@
     "@vscode/vsce": "^4.1.1",
     "concurrently": "^10.0.7",
     "esbuild": "^0.28.2",
+    "ovsx": "^1.3.0",
     "vitest": "^5.1.2",
     "vscode-jsonrpc": "^10.0.1",
     "vscode-languageserver-protocol": "^3.18.6"

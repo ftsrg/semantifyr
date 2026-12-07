@@ -18,7 +18,7 @@ dependencies {
 
     api(project(":verifier"))
 
-    implementation(project(":portfolios"))
+    api(project(":portfolios"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 

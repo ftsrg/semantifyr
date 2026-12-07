@@ -8,10 +8,12 @@ package hu.bme.mit.semantifyr.cli.common
 
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.fakeMetadata
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 fun fakePortfolio(id: String, vararg verdicts: VerificationVerdict): SingleBackendPortfolio<FakeConfig> {
     val remaining = ArrayDeque(verdicts.toList())
@@ -19,6 +21,13 @@ fun fakePortfolio(id: String, vararg verdicts: VerificationVerdict): SingleBacke
         BackendVerificationResult(verdict = remaining.removeFirst(), metadata = fakeMetadata(id))
     }
     return SingleBackendPortfolio(backend, FakeConfig(id))
+}
+
+class FakePortfolioProvider(
+    portfolio: VerificationPortfolio,
+) : PortfolioProvider {
+    override val portfolios = listOf(portfolio)
+    override val defaultPortfolio = portfolio
 }
 
 inline fun <reified T> jsonLines(output: String): List<T> {

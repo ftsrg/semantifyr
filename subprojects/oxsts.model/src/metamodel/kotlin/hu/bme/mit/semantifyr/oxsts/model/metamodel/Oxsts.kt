@@ -142,8 +142,6 @@ object Oxsts : MetaPackage(
         val typeSpecification by contains { TypeSpecification }
     }
 
-    object TargetDeclaration : MetaClass(ClassDeclaration)
-
     object RecordDeclaration : MetaClass(Namespace, TopLevelDeclaration, TypeDeclaration) {
         val members by contains(MANY) { Declaration }
     }
@@ -168,6 +166,7 @@ object Oxsts : MetaPackage(
     }
 
     object ParameterDeclaration : MetaClass(NamedElement) {
+        val static by attribute(EBoolean, ONE, default = false)
         val typeSpecification by contains { TypeSpecification }
     }
 
@@ -282,10 +281,6 @@ object Oxsts : MetaPackage(
 
     object LiteralReal : MetaClass(LiteralExpression) {
         val value by attribute(EDouble, ONE)
-    }
-
-    object FunctionDeclaration : MetaClass(ParametricDeclaration, TopLevelDeclaration) {
-        val returnType by refers { TypeDeclaration }
     }
 
     object ParametricDeclaration : AbstractMetaClass(Declaration, Namespace) {

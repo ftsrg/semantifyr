@@ -8,10 +8,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { liveExampleUrl } from '@semantifyr/editor-common'
-import { servedExamples } from '@semantifyr/editor-common/examples'
 import { describe, expect, it } from 'vitest'
 
 import { examplePages } from '../../examplePages'
+import { servedExamples } from '../../servedExamples'
 
 const TEMPLATE = readFileSync(resolve(import.meta.dirname, '../../../index.html'), 'utf-8')
 
@@ -40,21 +40,24 @@ describe('an example\'s page', () => {
   it('is written for every served example at its address', () => {
     expect(pages.map((page) => {
       return page.fileName
-    })).toEqual(servedExamples.map((example) => {
-      return `${new URL(liveExampleUrl('https://live.example/', example.language, example.id)).pathname.slice(1)}/index.html`
+    })).toEqual(Object.entries(servedExamples).flatMap(([language, examples]) => {
+      return examples.map((example) => {
+        return `${new URL(liveExampleUrl('https://live.example/', language, example.id)).pathname.slice(1)}/index.html`
+      })
     }))
   })
 
-  it('names its model in its title and its description', () => {
-    const crossroads = pages.find((page) => {
-      return page.fileName === 'sysml/crossroads/index.html'
-    })!
-    const head = headOf(crossroads.source)
-
-    expect(head.title).toBe('Crossroads - SysML v2 - Semantifyr Live')
-    expect(head.descriptions).toEqual([
-      'Crossroads, in SysML v2. Two traffic lights at a crossroads, cycled by one controller and interrupted by the police. Verify it in your browser and read its traces.',
-      'Crossroads, in SysML v2. Two traffic lights at a crossroads, cycled by one controller and interrupted by the police. Verify it in your browser and read its traces.',
-    ])
+  it('names its served example\'s label and description in its head', () => {
+    const entries = Object.values(servedExamples).flat()
+    pages.forEach((page, index) => {
+      const example = entries[index]!
+      const head = headOf(page.source)
+      expect(head.title).toContain(example.label)
+      expect(head.descriptions).toHaveLength(2)
+      for (const description of head.descriptions) {
+        expect(description).toContain(example.label)
+        expect(description).toContain(example.description ?? '')
+      }
+    })
   })
 })

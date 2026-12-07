@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { deploymentLinks, filterSessions, sessionsPerFlavor } from '../../admin/adminView'
+import { filterSessions, sessionsPerFlavor } from '../../admin/adminView'
 import type { FlavorInfo } from '../../lib/api'
 import { servedFlavors } from '../fixtures/flavors'
 import { fakeSession } from '../fixtures/sessions'
@@ -55,21 +55,5 @@ describe('the per-flavour count', () => {
     expect(counts.get('sysml')).toBe(1)
     expect(counts.get('oxsts-with-sysml-library')).toBe(1)
     expect(counts.get('gamma')).toBeUndefined()
-  })
-})
-
-describe('the deployment links', () => {
-  it('points Grafana and the sign-out at the sibling hosts', () => {
-    const links = deploymentLinks({ protocol: 'https:', hostname: 'live.semantifyr.org', origin: 'https://live.semantifyr.org' })
-    expect(links.grafana).toBe('https://grafana.semantifyr.org/')
-    expect(links.signOut).toBe('https://auth.semantifyr.org/oauth2/sign_out?rd=https%3A%2F%2Flive.semantifyr.org')
-  })
-
-  it('has none for a host without siblings', () => {
-    for (const hostname of ['localhost', '127.0.0.1', 'live.local']) {
-      const links = deploymentLinks({ protocol: 'http:', hostname, origin: `http://${hostname}` })
-      expect(links.grafana, hostname).toBeNull()
-      expect(links.signOut, hostname).toBeNull()
-    }
   })
 })

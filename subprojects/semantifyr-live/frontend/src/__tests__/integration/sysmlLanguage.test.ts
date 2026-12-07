@@ -43,7 +43,14 @@ vi.mock('../../lib/session/monaco', () => {
       workers.sockets.push(`${flavorId} ${sessionLanguage}`)
       await workers.connecting
       return {
-        getLanguageClient: () => undefined,
+        getLanguageClient: () => {
+          return {
+            onNotification: () => {
+              return { dispose: () => {} }
+            },
+            sendNotification: async () => {},
+          }
+        },
         dispose: async () => {},
       }
     },

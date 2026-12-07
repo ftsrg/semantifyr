@@ -25,16 +25,7 @@ export const reachableCase: VerificationCaseSpecification = {
 };
 
 export const counterexample: ReportTrace = {
-    transitions: [
-        {
-            transition: 'lamp::Lamp::toggle',
-            parameters: [{ parameter: 'brightness', type: { kind: 'datatype', name: 'semantifyr::int' } }],
-        },
-    ],
-    variables: [
-        { variable: 'root.lamp.on', type: { kind: 'datatype', name: 'semantifyr::bool' }, slot: null },
-        { variable: 'root.lamp.brightness', type: { kind: 'datatype', name: 'semantifyr::int' }, slot: null },
-    ],
+    variables: [],
     initial: { state: 0, calls: [] },
     states: [
         { values: { 'root.lamp.on': false, 'root.lamp.brightness': 0 } },
@@ -52,35 +43,14 @@ export const counterexample: ReportTrace = {
 
 function reportOf(verdict: ReportVerdict, trace: ReportTrace | null, message: string | null): VerificationReport {
     return {
-        kind: 'run',
         verificationCase: 'lamp::Safe',
         portfolioId: 'theta',
-        optimization: { enabled: [] },
-        timeout: 'PT5M',
         result: {
-            metadata: { backendId: 'theta-cegar-expl', startedAt: '2026-11-15T10:00:00Z' },
+            metadata: { backendId: 'theta-cegar-expl' },
             verdict,
             soundness: 'Exact',
-            isTrusted: true,
             metrics: {
                 totalDuration: 'PT1S',
-                backend: null,
-                verifier: {
-                    compilationDuration: 'PT0S',
-                    compilation: {
-                        createDuration: 'PT0S',
-                        instantiationDuration: 'PT0S',
-                        inliningDuration: 'PT0S',
-                        flatteningDuration: 'PT0S',
-                        inliningOptimization: { duration: 'PT0S', passes: [], analyses: [] },
-                        flatteningOptimization: { duration: 'PT0S', passes: [], analyses: [] },
-                        inputSize: { variables: 0, operations: 0, expressions: 0 },
-                        inlinedSize: { variables: 0, operations: 0, expressions: 0 },
-                        flattenedSize: { variables: 0, operations: 0, expressions: 0 },
-                    },
-                    backAnnotationDuration: 'PT0S',
-                    portfolioDuration: 'PT0S',
-                },
             },
             message,
         },
@@ -102,7 +72,6 @@ export function validationReport(): VerificationReport {
     const report = reportOf('Passed', null, null);
     return {
         ...report,
-        kind: 're-check',
         result: {
             ...report.result,
             metadata: { ...report.result.metadata, backendId: 'spin-safe-dfs' },

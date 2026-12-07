@@ -14,8 +14,6 @@ class DistributionTest : DistributionTestBase("semantifyr-sysml") {
 
     @Test
     fun `the smoke model is verified and its trace written`() {
-        assumeNodeOnPath()
-
         val run = run(
             "verify", "--json", "--theta-executor", "shell", "--portfolio", "theta-bounded-bmc", "-d", "artifacts", "--case-name", "semantifyr::sysml::model::SwitchOnReachable",
             smokeModel.toAbsolutePath().toString(),

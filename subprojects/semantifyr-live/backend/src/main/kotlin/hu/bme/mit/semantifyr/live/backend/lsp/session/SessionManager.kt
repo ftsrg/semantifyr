@@ -13,26 +13,37 @@ import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.WorkspaceLayout
 import hu.bme.mit.semantifyr.live.backend.data.SessionInfo
 import hu.bme.mit.semantifyr.live.backend.exceptions.SessionLimitReachedException
+import hu.bme.mit.semantifyr.live.backend.exceptions.SessionTerminatedException
 import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SessionLanguageServer
 import hu.bme.mit.semantifyr.live.backend.lsp.transport.WebSocketLspConnector
-import hu.bme.mit.semantifyr.live.backend.utils.MdcContext
-import hu.bme.mit.semantifyr.live.backend.utils.currentMdcContextBlocking
+import hu.bme.mit.semantifyr.live.backend.utils.withSessionIdMdc
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import io.ktor.server.websocket.WebSocketServerSession
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.close
 import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class SessionManager @Inject constructor(
@@ -104,7 +115,7 @@ class SessionManager @Inject constructor(
         val sessionContext = createSessionContext(webSocketSession, remoteIp, flavor, kind, languageId)
         val injector = languageServiceRegistry.injectorFor(flavor)
         withSessionScope(sessionContext) {
-            withContext(MdcContext("sessionId" to sessionContext.sessionId)) {
+            withContext(withSessionIdMdc(sessionContext.sessionId)) {
                 val sessionRunContext = injector.getInstance(SessionRunContext::class.java)
                 val sessionDocumentManager = injector.getInstance(SessionDocumentManager::class.java)
                 val sessionLanguageServer = injector.getInstance(SessionLanguageServer::class.java)
@@ -126,12 +137,17 @@ class SessionManager @Inject constructor(
                     loadLibraryFiles(sessionContext, sessionDocumentManager)
 
                     val connector = WebSocketLspConnector(sessionContext.webSocketSession, sessionLanguageServer, registry)
-                    val launchContext = currentMdcContextBlocking() + currentSessionScopeElement()
+                    val launchContext = MDCContext() + currentSessionScopeElement()
                     try {
                         sessionRunContext.coroutineScope.async(launchContext) {
                             logger.info { "Session ${sessionContext.sessionId} started flavor=${flavor.id}" }
                             connector.run()
                         }.await()
+                    } catch (e: CancellationException) {
+                        if (active.terminatedByAdministrator && currentCoroutineContext().isActive) {
+                            throw SessionTerminatedException("Session terminated by an administrator")
+                        }
+                        throw e
                     } finally {
                         sessionRunContext.coroutineScope.cancel()
                     }
@@ -140,6 +156,7 @@ class SessionManager @Inject constructor(
                     sessionDocumentManager.unloadAll()
                     cleanupSessionDirectory(sessionContext)
                     logger.info { "Ended session=${sessionContext.sessionId} for ip=$remoteIp" }
+                    active.ended.complete()
                 }
             }
         }
@@ -149,6 +166,7 @@ class SessionManager @Inject constructor(
         val active = activeSessions[sessionId]
         if (active != null) {
             logger.info { "Admin cancels sessionId=$sessionId" }
+            active.terminatedByAdministrator = true
             active.sessionRunContext.coroutineScope.cancel()
             return true
         }
@@ -168,6 +186,19 @@ class SessionManager @Inject constructor(
 
     override fun close() {
         logger.info { "Closing session manager" }
+        val closed = runBlocking {
+            withTimeoutOrNull(CLOSE_TIMEOUT) {
+                for (active in activeSessions.values) {
+                    launch {
+                        active.sessionContext.webSocketSession.close(CloseReason(CloseReason.Codes.GOING_AWAY, "Server restarting"))
+                        active.ended.join()
+                    }
+                }
+            }
+        }
+        if (closed == null) {
+            logger.warn { "Sessions still open after $CLOSE_TIMEOUT, cancelling them" }
+        }
         for (active in activeSessions.values) {
             active.sessionRunContext.coroutineScope.cancel()
         }
@@ -210,18 +241,21 @@ class SessionManager @Inject constructor(
     }
 
     private fun loadLibraryFiles(sessionContext: SessionContext, sessionDocumentManager: SessionDocumentManager) {
+        sessionDocumentManager.loadBuiltinLibrary()
         val layout = sessionContext.flavor.workspaceLayout as? WorkspaceLayout.WithLibrary ?: return
         val libraryDir = sessionContext.workingDirectoryPath.resolve(layout.workspaceTargetName)
         sessionDocumentManager.loadLibraryDirectory(libraryDir)
     }
 
     private fun cleanupSessionDirectory(sessionContext: SessionContext) {
-        val dir = sessionContext.workingDirectoryPath
-        try {
-            dir.toFile().deleteRecursively()
-        } catch (e: Throwable) {
-            logger.warn(e) { "Failed to clean up session directory $dir" }
+        val directory = sessionContext.workingDirectoryPath
+        if (!directory.toFile().deleteRecursively()) {
+            logger.warn { "Failed to clean up session directory $directory" }
         }
+    }
+
+    companion object {
+        private val CLOSE_TIMEOUT = 3.seconds
     }
 }
 
@@ -231,4 +265,9 @@ private class ActiveSession(
     val sessionDocumentManager: SessionDocumentManager,
     val sessionVerificationManager: SessionVerificationManager,
     val sessionInfoBuilder: SessionInfoBuilder,
-)
+) {
+    @Volatile
+    var terminatedByAdministrator = false
+
+    val ended = Job()
+}

@@ -25,7 +25,7 @@ class BackendConfigValidatorTest {
         displayName = "Needs library",
         description = "A flavor that needs a library.",
         language = Language.Oxsts,
-        workspaceLayout = WorkspaceLayout.WithLibrary(Path.of(libraryRelativePath), "Library"),
+        workspaceLayout = WorkspaceLayout.WithLibrary(Path.of(libraryRelativePath)),
         verificationCommand = "oxsts.case.verify",
         discoveryCommand = "oxsts.case.discover",
     )
@@ -97,13 +97,14 @@ class BackendConfigValidatorTest {
     @Test
     fun `non-positive limits are rejected`(@TempDir tmp: Path) {
         val config = baseConfig(tmp).copy(
-            verification = VerificationConfig(concurrency = 0),
+            verification = VerificationConfig(concurrency = 0, maxPendingPerSession = 0),
             sessionManager = SessionManagerConfig(rootWorkDirectory = tmp.toString(), maxSessionsGlobal = 0),
         )
         assertThatThrownBy {
             BackendConfigValidator.validate(config, flavors = emptyList())
         }.isInstanceOf(InvalidConfigurationException::class.java)
             .hasMessageContaining("concurrency")
+            .hasMessageContaining("maxPendingPerSession")
             .hasMessageContaining("maxSessionsGlobal")
     }
 

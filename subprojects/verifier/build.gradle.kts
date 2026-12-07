@@ -24,6 +24,7 @@ dependencies {
 
     testFixturesApi(libs.junit.params)
     testFixturesImplementation(project(":logging"))
+    testFixturesImplementation(testFixtures(project(":backend")))
     testFixturesImplementation(libs.assertj.core)
     testFixturesImplementation(libs.junit.api)
     testFixturesImplementation(libs.kotlinx.coroutines.core)

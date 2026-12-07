@@ -116,4 +116,48 @@ class UppaalLogVerdictParserTest {
         assertThat(rejection).isNull()
     }
 
+    @Test
+    fun `running out of memory names verifyta's message, not its progress`() {
+        val failure = parser.failureLineOf(sequenceOf(" -- Throughput: 548172 states/sec, Load: 29510 states\u001B[K\rOut of memory."))
+
+        assertThat(failure).isEqualTo("Out of memory.")
+    }
+
+    @Test
+    fun `a model file verifyta cannot parse names the parser's message`() {
+        val failure = parser.failureLineOf(
+            sequenceOf(
+                "model.xml:1: parser error : Document is empty",
+                "garbage<nta",
+                "^",
+                "EXCEPTION: Unexpected end.",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("model.xml:1: parser error : Document is empty")
+    }
+
+    @Test
+    fun `a model file verifyta cannot read names verifyta's message`() {
+        val failure = parser.failureLineOf(sequenceOf("Error reading 'model.xml': No such file or directory"))
+
+        assertThat(failure).isEqualTo("Error reading 'model.xml': No such file or directory")
+    }
+
+    @Test
+    fun `a verification that answered has no failure`() {
+        val failure = parser.failureLineOf(
+            sequenceOf(
+                "Options for the verification:",
+                "  Generating shortest trace",
+                "  Seed is 1793408921",
+                "\u001B[2K",
+                "Verifying formula 1 at model.q:1",
+                "\u001B[2K -- Formula is satisfied.",
+            ),
+        )
+
+        assertThat(failure).isNull()
+    }
+
 }

@@ -32,6 +32,7 @@ ktor = "3.6.1"
 micrometer = "1.18.0"
 dokka = "2.3.0"
 theta = "8.6.0"
+theta-image = "ftsrg/theta-xsts-cli"
 z3 = "4.14.0"
 mathsat5 = "5.6.11-sosy1"
 cvc5 = "1.4.2"
@@ -79,6 +80,7 @@ clikt-core = { group = "com.github.ajalt.clikt", name = "clikt-core", version.re
 mordant-core = { group = "com.github.ajalt.mordant", name = "mordant-core", version.ref = "mordant" }
 kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-slf4j = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -94,6 +96,7 @@ ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref =
 ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty", version.ref = "ktor" }
 ktor-server-websockets = { group = "io.ktor", name = "ktor-server-websockets", version.ref = "ktor" }
 ktor-server-auth = { group = "io.ktor", name = "ktor-server-auth", version.ref = "ktor" }
+ktor-server-compression = { group = "io.ktor", name = "ktor-server-compression", version.ref = "ktor" }
 ktor-server-cors = { group = "io.ktor", name = "ktor-server-cors", version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation", version.ref = "ktor" }
 ktor-server-rate-limit = { group = "io.ktor", name = "ktor-server-rate-limit", version.ref = "ktor" }
@@ -131,6 +134,7 @@ ktor-server = [
     "ktor-server-websockets",
     "ktor-server-auth",
     "ktor-server-cors",
+    "ktor-server-compression",
     "ktor-server-content-negotiation",
     "ktor-server-rate-limit",
     "ktor-server-metrics-micrometer",

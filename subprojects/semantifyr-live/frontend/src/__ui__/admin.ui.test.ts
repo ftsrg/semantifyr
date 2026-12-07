@@ -7,42 +7,26 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import type { AdminConfigResponse, AdminStatusResponse } from '../lib/api/types'
+import type { AdminConfigResponse, AdminStatusResponse, AdminWhoamiResponse } from '../lib/api/types'
 import { fakeSession } from '../__tests__/fixtures/sessions'
 import type { RestAnswer } from './fake/backend'
 import { test, type Ui } from './harness'
+import { expectFits, THEMES, type Bounds } from './layout'
 
 const CONFIG: AdminConfigResponse = {
-  server: {
-    port: 8080,
-    pingPeriod: 'PT15S',
-    pingTimeout: 'PT15S',
-    webRootDirectory: '/srv/web',
-    wsHandshakesPerPeriod: 30,
-    wsHandshakeRatePeriod: 'PT1M',
-    maxWsFrameSize: 10485760,
-  },
   sessionManager: {
     maxSessionsGlobal: 256,
-    semanticLibrariesDirectory: '/srv/libraries',
-    rootWorkDirectory: '/srv/work',
   },
   verification: {
     concurrency: 4,
     timeout: 'PT5M',
+    maxPendingPerSession: 32,
   },
-  portfolios: [
-    {
-      id: 'smart',
-      backends: [
-        'theta',
-        'spin',
-      ],
-    },
-  ],
 }
 
 const RUNNING = 'verification-3'
+
+const SIGN_IN = 'https://auth.example/sign-in'
 
 function status(): AdminStatusResponse {
   return {
@@ -67,7 +51,8 @@ function serveAdmin(ui: Ui, refused?: () => boolean): void {
     return refused?.() === true ? { status: 403 } : { status: 200, body }
   }
   ui.backend.rest('GET /api/admin/whoami', () => {
-    return answer({ user: 'admin' })
+    const whoami: AdminWhoamiResponse = { user: refused?.() === true ? null : 'admin', grafanaUrl: null, signInUrl: SIGN_IN, signOutUrl: null }
+    return { status: 200, body: whoami }
   })
   ui.backend.rest('GET /api/admin/config', () => {
     return answer(CONFIG)
@@ -88,7 +73,7 @@ function serveAdmin(ui: Ui, refused?: () => boolean): void {
 }
 
 function sessionRows(page: Page) {
-  return page.locator('.admin-sessions .admin-session-row').filter({ has: page.getByRole('button', { name: 'Kill', exact: true }) })
+  return page.getByRole('region', { name: 'Sessions' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Kill', exact: true }) })
 }
 
 function deleted(ui: Ui): string[] {
@@ -129,7 +114,7 @@ describe('the admin page', () => {
     serveAdmin(ui)
     const page = await opened(ui)
 
-    await sessionRows(page).nth(1).locator('.admin-session-toggle').click()
+    await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
     await page.getByRole('list', { name: 'Verifications' }).getByRole('button', { name: 'Cancel' }).first().click()
 
     await expect.poll(async () => {
@@ -137,7 +122,7 @@ describe('the admin page', () => {
     }).toEqual([`/api/admin/verifications/${RUNNING}`])
   })
 
-  test('says a refusal of the admin API in words, and tries again when asked', async ({ ui }) => {
+  test('shows a refusal of the admin API, links to sign-in, and tries again when asked', async ({ ui }) => {
     let refused = true
     serveAdmin(ui, () => {
       return refused
@@ -145,8 +130,11 @@ describe('the admin page', () => {
     const page = await ui.open('/admin')
 
     await expect.poll(async () => {
-      return page.getByTestId('admin-refused').innerText()
-    }).toContain('Not signed in')
+      return page.getByRole('alert').count()
+    }).toBe(1)
+    await expect.poll(async () => {
+      return page.getByRole('link', { name: 'Sign in' }).getAttribute('href')
+    }).toBe(SIGN_IN)
     refused = false
     await page.getByRole('button', { name: 'Try again' }).click()
 
@@ -155,3 +143,78 @@ describe('the admin page', () => {
     }).toBe(status().sessions.length)
   })
 })
+
+const ADMIN: Bounds = {
+  insideViewport: [
+    '.admin-header-group',
+    '.admin-figure',
+    '.admin-panel-header',
+  ],
+  uncut: [
+    '.admin-header-group',
+    '.admin-figure',
+    '.admin-panel-header',
+  ],
+}
+
+for (const theme of THEMES) {
+  describe(`the admin page's layout in the ${theme} theme`, () => {
+    test('lays out the sessions, an open one, a filter with and without matches and a paused refresh', async ({ ui }) => {
+      serveAdmin(ui)
+      const page = await ui.open('/admin', { colorScheme: theme })
+      await expect.poll(async () => {
+        return sessionRows(page).count()
+      }).toBe(status().sessions.length)
+
+      await expectFits(page, theme, ADMIN)
+      await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
+      await expect.poll(async () => {
+        return page.getByRole('button', { expanded: true }).count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+      await page.getByLabel('Filter sessions').fill('gamma')
+      await expect.poll(async () => {
+        return sessionRows(page).count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+      await page.getByLabel('Filter sessions').fill('nothing here')
+      await expect.poll(async () => {
+        return page.getByRole('region', { name: 'Sessions' }).getByRole('status').count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+      await page.getByRole('button', { name: 'Pause auto-refresh' }).click()
+      await expect.poll(async () => {
+        return page.getByRole('button', { name: 'Resume auto-refresh' }).count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+    })
+
+    test('lays out a server without sessions', async ({ ui }) => {
+      serveAdmin(ui)
+      ui.backend.rest('GET /api/admin/status', () => {
+        return { status: 200, body: { ...status(), sessions: [] } }
+      })
+      const page = await ui.open('/admin', { colorScheme: theme })
+
+      await expect.poll(async () => {
+        return page.getByRole('region', { name: 'Sessions' }).count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+    })
+
+    test('lays out an open session at a tablet\'s width', async ({ ui }) => {
+      serveAdmin(ui)
+      const page = await ui.open('/admin', { width: 768, height: 1024, colorScheme: theme })
+      await expect.poll(async () => {
+        return sessionRows(page).count()
+      }).toBe(status().sessions.length)
+
+      await sessionRows(page).nth(1).getByRole('button', { expanded: false }).click()
+
+      await expect.poll(async () => {
+        return page.getByRole('list', { name: 'Verifications' }).count()
+      }).toBe(1)
+      await expectFits(page, theme, ADMIN)
+    })
+  })
+}

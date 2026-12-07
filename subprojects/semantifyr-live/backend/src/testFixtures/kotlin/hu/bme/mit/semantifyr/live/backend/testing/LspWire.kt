@@ -266,27 +266,22 @@ suspend fun DefaultClientWebSocketSession.awaitResponseCollectingNotifications(
     return response to collected
 }
 
-suspend fun DefaultClientWebSocketSession.awaitResponsesCollectingNotifications(
+suspend fun DefaultClientWebSocketSession.awaitResponsesFor(
     ids: Set<Int>,
-    method: String,
     timeout: Duration = 30.seconds,
-): Pair<Map<Int, JsonObject>, List<JsonObject>> {
+): Map<Int, JsonObject> {
     val responses = mutableMapOf<Int, JsonObject>()
-    val collected = mutableListOf<JsonObject>()
     withTimeout(timeout) {
         while (responses.size < ids.size) {
             val frame = incoming.receive() as? Frame.Text ?: continue
-            val obj = gson.fromJson(frame.readText(), JsonObject::class.java)
-            val id = obj.idAsInt()
-            if (id in ids && obj.lspMethod() == null) {
-                responses[checkNotNull(id)] = obj
+            val message = gson.fromJson(frame.readText(), JsonObject::class.java)
+            val id = message.idAsInt()
+            if (id in ids && message.lspMethod() == null) {
+                responses[checkNotNull(id)] = message
                 continue
             }
-            if (obj.lspMethod() == method) {
-                collected += obj
-            }
-            ackIfRequest(obj)
+            ackIfRequest(message)
         }
     }
-    return responses to collected
+    return responses
 }

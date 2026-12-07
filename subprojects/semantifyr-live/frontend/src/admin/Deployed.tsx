@@ -73,21 +73,19 @@ export function Deployed({ store }: { store: AdminStore }): React.JSX.Element | 
           <dl>
             <Fact label="Sessions" value={String(config.sessionManager.maxSessionsGlobal)} />
             <Fact label="Verifier concurrency" value={String(config.verification.concurrency)} />
+            <Fact label="Pending per session" value={String(config.verification.maxPendingPerSession)} />
             <Fact label="Verifier time" value={formatIsoDuration(config.verification.timeout)} />
           </dl>
         </Group>
         <Group title="Portfolios">
           <ul className="admin-rows">
             {portfolios.map((portfolio) => {
-              const backends = config.portfolios.find((candidate) => {
-                return candidate.id === portfolio.id
-              })?.backends ?? []
               return (
                 <li key={portfolio.id} className={`admin-row${portfolio.available ? '' : ' is-unavailable'}`}>
                   <span className="admin-row-name" title={portfolio.id}>{portfolio.displayName}</span>
                   <span className="admin-backends">
-                    {backends.map((backend) => {
-                      return <span key={backend} className="tag">{backend}</span>
+                    {portfolio.backends.map((backend) => {
+                      return <span key={backend.id} className="tag">{backend.displayName}</span>
                     })}
                   </span>
                   <span className="admin-row-meta">{portfolio.available ? '' : 'unavailable'}</span>

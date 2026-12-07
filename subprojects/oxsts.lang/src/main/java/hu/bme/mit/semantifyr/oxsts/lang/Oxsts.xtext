@@ -105,7 +105,7 @@ TopLevelDeclaration returns Declaration:
     |
         {AnnotationDeclaration.annotation=current}
         'annotation' name=Identifier
-        ('(' (parameters += ParameterDeclaration (',' parameters += ParameterDeclaration)* ','?)? ')')?
+        ('(' (parameters += AnnotationParameterDeclaration (',' parameters += AnnotationParameterDeclaration)* ','?)? ')')?
         ';'?
     |
         {FeatureDeclaration.annotation=current}
@@ -350,7 +350,7 @@ InlineForOperation:
 ;
 
 InlineSeqFor:
-    'inline' 'for' 'seq'? '(' loopVariable=LoopVariable 'in' rangeExpression=Expression ')' body=SequenceOperation
+    'inline' 'for' '(' loopVariable=LoopVariable 'in' rangeExpression=Expression ')' body=SequenceOperation
     ('else' else=SequenceOperation)?
 ;
 
@@ -379,6 +379,10 @@ DefiniteMultiplicity:
 ;
 
 ParameterDeclaration:
+    static?='static'? name=Identifier ':' typeSpecification=TypeSpecification
+;
+
+AnnotationParameterDeclaration returns ParameterDeclaration:
     name=Identifier ':' typeSpecification=TypeSpecification
 ;
 

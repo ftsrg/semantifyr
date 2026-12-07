@@ -33,8 +33,6 @@ export interface VerificationTestControllerConfig {
 
 const rediscoveryDelayMs = 500;
 
-const artifactsDirectoryName = '.artifacts';
-
 export class VerificationTestController {
 
     protected readonly client: LanguageClient;
@@ -95,7 +93,7 @@ export class VerificationTestController {
 
     protected scheduleDocumentTests(event: TextDocumentChangeEvent) {
         const document = event.document;
-        if (document.languageId !== this.config.languageId || isGeneratedArtifact(document.uri)) {
+        if (document.languageId !== this.config.languageId) {
             return;
         }
         const key = document.uri.toString();
@@ -184,10 +182,6 @@ export class VerificationTestController {
     }
 
     protected async refreshDocumentUriTests(uri: Uri) {
-        if (isGeneratedArtifact(uri)) {
-            this.controller.items.delete(uri.toString());
-            return;
-        }
         const documentTestItem = this.getDocumentTestItem(uri);
 
         const verificationCases = await discoverVerificationCases(this.client, this.config.discoverCommand, uri.toString());
@@ -359,8 +353,4 @@ export class VerificationTestController {
             return await validateWitness(this.client, command, location, { token, ...(portfolio === undefined ? {} : { portfolio }) });
         };
     }
-}
-
-function isGeneratedArtifact(uri: Uri): boolean {
-    return uri.path.split('/').includes(artifactsDirectoryName);
 }

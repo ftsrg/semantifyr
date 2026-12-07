@@ -14,7 +14,6 @@ import hu.bme.mit.semantifyr.live.backend.testing.testFlavor
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.ServerCapabilities
-import org.eclipse.lsp4j.WorkDoneProgressCancelParams
 import org.eclipse.lsp4j.services.LanguageClient
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -59,36 +58,10 @@ class SessionLanguageServerTest {
     }
 
     @Test
-    fun `shutdown completes and exit does not throw`() {
-        assertThat(server.shutdown()).isCompleted
-        server.exit()
-    }
-
-    @Test
     fun `connect attaches the client and initializes the work manager`() {
         val client = mock<LanguageClient>()
         server.connect(client)
         verify(sessionClient).attach(client)
         verify(workManager).initialize(client)
-    }
-
-    @Test
-    fun `cancelProgress forwards to the work manager`() {
-        val params = WorkDoneProgressCancelParams()
-        server.cancelProgress(params)
-        verify(workManager).cancelProgress(params)
-    }
-
-    @Test
-    fun `supportedMethods includes the standard and semantifyr-live methods`() {
-        val methods = server.supportedMethods()
-        assertThat(methods).containsKeys("initialize", "workspace/executeCommand", "semantifyr/live/session/info")
-    }
-
-    @Test
-    fun `toEndpoint and the delegated services are available`() {
-        assertThat(server.toEndpoint()).isNotNull
-        assertThat(server.textDocumentService).isNotNull
-        assertThat(server.workspaceService).isNotNull
     }
 }

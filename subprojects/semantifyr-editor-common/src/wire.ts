@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-export interface Position {
+interface Position {
     line: number;
     character: number;
 }
@@ -51,46 +51,24 @@ export const VerificationStatus = {
 
 export type VerificationStatus = (typeof VerificationStatus)[keyof typeof VerificationStatus];
 
-export interface PassStats {
-    name: string;
-    duration: string;
-    runs: number;
-    firings: number;
-}
+type ResultStatus = Exclude<VerificationStatus, typeof VerificationStatus.Cancelled>;
 
-export interface AnalysisStats {
-    name: string;
-    duration: string;
-    computations: number;
-}
+type Verdict = "passed" | "failed" | "inconclusive" | "error";
 
-export interface OptimizationStats {
-    duration: string;
-    passes: PassStats[];
-    analyses: AnalysisStats[];
+export function verdictOfStatus(status: ResultStatus): Verdict {
+    switch (status) {
+        case VerificationStatus.Passed:
+            return "passed";
+        case VerificationStatus.Failed:
+            return "failed";
+        case VerificationStatus.Errored:
+            return "error";
+        case VerificationStatus.Inconclusive:
+        case VerificationStatus.Timeout:
+        case VerificationStatus.NotSupported:
+            return "inconclusive";
+    }
 }
-
-export interface ModelSize {
-    variables: number;
-    operations: number;
-    expressions: number;
-}
-
-export interface CompilationMetrics {
-    createDuration: string;
-    instantiationDuration: string;
-    inliningDuration: string;
-    flatteningDuration: string;
-    inliningOptimization: OptimizationStats;
-    flatteningOptimization: OptimizationStats;
-    inputSize: ModelSize;
-    inlinedSize: ModelSize;
-    flattenedSize: ModelSize;
-}
-
-export type ReportKind =
-    | "run"
-    | "re-check";
 
 export type ReportVerdict =
     | "Passed"
@@ -113,41 +91,7 @@ export type ReportValue =
     | ReportValue[]
     | { [field: string]: ReportValue };
 
-export type Fraction = number | string;
-
-export type ReportTypeKind =
-    | "datatype"
-    | "enum"
-    | "class"
-    | "record"
-    | "feature";
-
-export interface ReportType {
-    kind: ReportTypeKind;
-    name: string;
-}
-
-export interface ObservedParameter {
-    parameter: string;
-    type: ReportType;
-}
-
-export interface ObservedTransition {
-    transition: string;
-    parameters: ObservedParameter[];
-}
-
-export interface ObservedSlot {
-    array: string;
-    index: number;
-    size: number;
-}
-
-export interface ObservedVariable {
-    variable: string;
-    type: ReportType;
-    slot: ObservedSlot | null;
-}
+type Fraction = number | string;
 
 export interface ReportCall {
     self: string;
@@ -156,7 +100,7 @@ export interface ReportCall {
     calls: ReportCall[];
 }
 
-export interface ReportInitialEntry {
+interface ReportInitialEntry {
     state: number;
     calls: ReportCall[];
 }
@@ -173,52 +117,32 @@ export interface ReportStep {
 }
 
 export interface ReportTrace {
-    transitions: ObservedTransition[];
-    variables: ObservedVariable[];
+    variables: {
+        type: {
+            name: string;
+        };
+    }[];
     initial: ReportInitialEntry;
     states: ReportState[];
     steps: ReportStep[];
 }
 
-export interface ReportBackendMetrics {
-    preparationDuration: string;
-    verificationDuration: string;
-    backAnnotationDuration: string;
-}
-
-export interface ReportVerifierMetrics {
-    compilationDuration: string;
-    compilation: CompilationMetrics;
-    backAnnotationDuration: string;
-    portfolioDuration: string;
-}
-
-export interface ReportMetrics {
-    totalDuration: string;
-    backend: ReportBackendMetrics | null;
-    verifier: ReportVerifierMetrics;
-}
-
-export interface ReportResult {
+interface ReportResult {
     metadata: {
         backendId: string | null;
-        startedAt: string;
     };
     verdict: ReportVerdict;
     soundness: SoundnessDirection;
-    isTrusted: boolean;
-    metrics: ReportMetrics;
+    metrics: {
+        totalDuration: string;
+    };
     message: string | null;
 }
 
+// the SysML worker reads verificationCase to lift a trace
 export interface VerificationReport {
-    kind: ReportKind;
     verificationCase: string;
     portfolioId: string;
-    optimization: {
-        enabled: string[];
-    };
-    timeout: string;
     result: ReportResult;
     trace: ReportTrace | null;
 }
@@ -268,22 +192,18 @@ export type ThetaExecutor = "auto" | "shell" | "docker";
 
 export type ArtifactsLocation = "temporary" | "workspace";
 
-export type ArtifactsPreset = "none" | "all" | "debug";
-
-export type OptimizationLevel = "none" | "all";
-
 export interface ServerSettings {
-    portfolio?: string;
-    timeoutSeconds?: number;
+    portfolio?: string | undefined;
+    timeoutSeconds?: number | undefined;
     theta?: {
-        executor?: ThetaExecutor;
-        dockerImage?: string;
+        executor?: ThetaExecutor | undefined;
+        dockerImage?: string | undefined;
     };
     artifacts?: {
-        location?: ArtifactsLocation;
-        preset?: ArtifactsPreset;
+        location?: ArtifactsLocation | undefined;
+        preset?: string | undefined;
     };
     optimization?: {
-        level?: OptimizationLevel;
+        level?: string | undefined;
     };
 }
