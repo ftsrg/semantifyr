@@ -31,10 +31,12 @@ val importedSnippetsDirectory = importedDirectory.dir("snippets")
 val importedLanguageDirectory = importedDirectory.dir("language")
 val publicDirectory = importedDirectory.dir("public")
 
-val gammaExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")) {
+val gammaExamplesDirectory = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/examples")
+val gammaExamples = fileTree(gammaExamplesDirectory) {
     include("*.gamma")
 }
-val sysmlExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")) {
+val sysmlExamplesDirectory = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/examples")
+val sysmlExamples = fileTree(sysmlExamplesDirectory) {
     include("*.sysml")
 }
 val oxstsExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")) {
@@ -111,12 +113,18 @@ val sysmlCompiledExamples = compileExamples("sysml", sysmlExamples, sysmlCli, "*
 
 val cloneGammaExamples = tasks.register<Sync>("cloneGammaExamples") {
     from(gammaExamples)
+    from(gammaExamplesDirectory) {
+        include("manifest.json")
+    }
     from(gammaCompiledExamples)
     into(importedSnippetsDirectory.dir("gamma"))
 }
 
 val cloneSysmlExamples = tasks.register<Sync>("cloneSysmlExamples") {
     from(sysmlExamples)
+    from(sysmlExamplesDirectory) {
+        include("manifest.json")
+    }
     from(sysmlCompiledExamples)
     into(importedSnippetsDirectory.dir("sysml"))
 }

@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import gammaManifest from '../build/imported/snippets/gamma/manifest.json';
 import oxstsManifest from '../build/imported/snippets/oxsts/manifest.json';
+import sysmlManifest from '../build/imported/snippets/sysml/manifest.json';
 
 export type ExampleLanguage =
   | 'sysml'
@@ -20,10 +22,51 @@ export interface ServedExample {
   hidden?: true;
 }
 
-const OXSTS_PRESENTATION: Readonly<Record<string, Pick<ServedExample, 'label' | 'description'>>> = {
+const PRESENTATION: Readonly<Record<string, Pick<ServedExample, 'label' | 'description' | 'hidden'>>> = {
   'level-crossing': {
     label: 'Level crossing',
     description: 'Two railway tracks cross a road at one barrier, which a controller lowers and lifts on the tracks\' reports.',
+  },
+  'crossroads': {
+    label: 'Crossroads',
+    description: 'Two traffic lights at a crossroads, cycled by one controller and interrupted by the police.',
+  },
+  'spacecraft': {
+    label: 'Spacecraft',
+    description: 'A spacecraft that sends its data to a ground station while it manages its battery.',
+  },
+  'landing-gear': {
+    label: 'Landing gear',
+    description: 'An aircraft\'s landing gear behind two bay doors, which a controller moves on the pilot\'s handle.',
+  },
+  'room': {
+    label: 'Room',
+    hidden: true,
+  },
+  'lift-step1': {
+    label: 'Lift, step 1',
+    description: 'A lift whose controller closes the door, waits, runs the motor for a while, then stops it and opens the door again.',
+    hidden: true,
+  },
+  'lift-step2': {
+    label: 'Lift, step 2',
+    description: 'A lift whose controller closes the door, waits, runs the motor for a while, then stops it and opens the door again.',
+    hidden: true,
+  },
+  'lift-step3': {
+    label: 'Lift, step 3',
+    description: 'The lift with a light curtain in its door: an obstacle in the closing door opens it again, and it retries two seconds later.',
+    hidden: true,
+  },
+  'lift-step4': {
+    label: 'Lift, step 4',
+    description: 'The lift with a light curtain in its door: an obstacle in the closing door opens it again, and it retries two seconds later.',
+    hidden: true,
+  },
+  'lift': {
+    label: 'Lift',
+    description: 'The lift whose controller starts the motor only once the door reports that it is closed.',
+    hidden: true,
   },
   'modeling-and-verification': {
     label: 'Lesson 1: Modeling and Verification',
@@ -43,10 +86,18 @@ const OXSTS_PRESENTATION: Readonly<Record<string, Pick<ServedExample, 'label' | 
   },
 };
 
-function oxstsExamples(): ServedExample[] {
-  return oxstsManifest.models.map((model) => {
-    const id = model.file.replace(/\.semantifyr$/, '');
-    const presentation = OXSTS_PRESENTATION[id];
+function idOf(file: string): string {
+  return file
+    .slice(0, file.lastIndexOf('.'))
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replaceAll('_', '-')
+    .toLowerCase();
+}
+
+function examplesOf(manifest: { models: readonly { file: string }[] }): ServedExample[] {
+  return manifest.models.map((model) => {
+    const id = idOf(model.file);
+    const presentation = PRESENTATION[id];
     if (presentation === undefined) {
       throw new Error(`live has no label for the served example ${model.file}`);
     }
@@ -55,98 +106,7 @@ function oxstsExamples(): ServedExample[] {
 }
 
 export const servedExamples: Readonly<Record<ExampleLanguage, readonly ServedExample[]>> = {
-  sysml: [
-    {
-      id: 'level-crossing',
-      file: 'level_crossing.sysml',
-      label: 'Level crossing',
-      description: 'Two railway tracks cross a road at one barrier, which a controller lowers and lifts on the tracks\' reports.',
-    },
-    {
-      id: 'crossroads',
-      file: 'crossroads.sysml',
-      label: 'Crossroads',
-      description: 'Two traffic lights at a crossroads, cycled by one controller and interrupted by the police.',
-    },
-    {
-      id: 'spacecraft',
-      file: 'spacecraft.sysml',
-      label: 'Spacecraft',
-      description: 'A spacecraft that sends its data to a ground station while it manages its battery.',
-    },
-    {
-      id: 'landing-gear',
-      file: 'landing_gear.sysml',
-      label: 'Landing gear',
-      description: 'An aircraft\'s landing gear behind two bay doors, which a controller moves on the pilot\'s handle.',
-    },
-    {
-      id: 'room',
-      file: 'room.sysml',
-      label: 'Room',
-      hidden: true,
-    },
-  ],
-  gamma: [
-    {
-      id: 'lift-step1',
-      file: 'LiftStep1.gamma',
-      label: 'Lift, step 1',
-      description: 'A lift whose controller closes the door, waits, runs the motor for a while, then stops it and opens the door again.',
-      hidden: true,
-    },
-    {
-      id: 'lift-step2',
-      file: 'LiftStep2.gamma',
-      label: 'Lift, step 2',
-      description: 'A lift whose controller closes the door, waits, runs the motor for a while, then stops it and opens the door again.',
-      hidden: true,
-    },
-    {
-      id: 'lift-step3',
-      file: 'LiftStep3.gamma',
-      label: 'Lift, step 3',
-      description: 'The lift with a light curtain in its door: an obstacle in the closing door opens it again, and it retries two seconds later.',
-      hidden: true,
-    },
-    {
-      id: 'lift-step4',
-      file: 'LiftStep4.gamma',
-      label: 'Lift, step 4',
-      description: 'The lift with a light curtain in its door: an obstacle in the closing door opens it again, and it retries two seconds later.',
-      hidden: true,
-    },
-    {
-      id: 'lift',
-      file: 'Lift.gamma',
-      label: 'Lift',
-      description: 'The lift whose controller starts the motor only once the door reports that it is closed.',
-      hidden: true,
-    },
-    {
-      id: 'level-crossing',
-      file: 'LevelCrossing.gamma',
-      label: 'Level crossing',
-      description: 'Two railway tracks cross a road at one barrier, which a controller lowers and lifts on the tracks\' reports.',
-    },
-    {
-      id: 'crossroads',
-      file: 'Crossroads.gamma',
-      label: 'Crossroads',
-      description: 'Two traffic lights at a crossroads, cycled by one controller and interrupted by the police.',
-    },
-    {
-      id: 'spacecraft',
-      file: 'Spacecraft.gamma',
-      label: 'Spacecraft',
-      description: 'A spacecraft that sends its data to a ground station while it manages its battery.',
-    },
-    {
-      id: 'landing-gear',
-      file: 'LandingGear.gamma',
-      label: 'Landing gear',
-      description: 'An aircraft\'s landing gear behind its bay doors, which a controller moves on the pilot\'s handle.',
-    },
-  ],
-  oxsts: oxstsExamples(),
+  sysml: examplesOf(sysmlManifest),
+  gamma: examplesOf(gammaManifest),
+  oxsts: examplesOf(oxstsManifest),
 };
