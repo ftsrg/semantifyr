@@ -7,20 +7,20 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.context
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 class FlatteningInfoTest {
     private val holder: Instance = mock()
     private val otherHolder: Instance = mock()
 
     private fun variable(name: String): VariableDeclaration {
-        return mock<VariableDeclaration>().also {
-            whenever(it.name).thenReturn(name)
+        return OxstsFactory.createVariableDeclaration().also {
+            it.name = name
         }
     }
 
