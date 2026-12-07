@@ -40,7 +40,7 @@ function caseItems(page: Page) {
 }
 
 function openCase(page: Page, name: string) {
-  return page.getByRole('list', { name: 'Verification cases' }).getByText(name, { exact: true }).click()
+  return page.getByRole('list', { name: 'Verification cases' }).getByRole('button', { name: `Open ${name}`, exact: true }).click()
 }
 
 // Playwright cannot emulate any-pointer; a Samsung phone's pen digitizer reports a fine pointer among any
