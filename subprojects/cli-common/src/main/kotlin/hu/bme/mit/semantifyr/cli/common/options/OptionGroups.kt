@@ -33,6 +33,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPreset
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
@@ -160,7 +161,7 @@ class BackendOptionGroup(
     val timeoutSeconds by option("-t", "--timeout-seconds")
         .long()
         .restrictTo(min = 1L)
-        .default(300L)
+        .default(SemantifyrVerifier.DEFAULT_TIMEOUT.inWholeSeconds)
         .help("Timeout per case, in seconds.")
 
     val timeout: Duration
