@@ -13,10 +13,6 @@ import hu.bme.mit.semantifyr.cli.common.RootCommand
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 
-internal const val SYSML_FILE_SUFFIX = ".sysml"
-
-internal const val MODEL_HELP = "SysML v2 model file."
-
 class SemantifyrSysMLCommand @Inject constructor(
     verifyCommand: SysMLVerifyCommand,
     compileCommand: SysMLCompileCommand,

@@ -8,8 +8,6 @@ package hu.bme.mit.semantifyr.frontends.sysml.cli
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
@@ -19,7 +17,6 @@ import com.google.inject.Inject
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
-import hu.bme.mit.semantifyr.cli.common.checkInputFile
 import hu.bme.mit.semantifyr.cli.common.checkInputPath
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
@@ -48,9 +45,7 @@ class SysMLVerifyCommand @Inject constructor(
 
     override val printHelpOnEmptyArgs = true
 
-    private val model by argument("model path")
-        .path()
-        .help(MODEL_HELP)
+    private val model by sysMLModelArgument()
 
     private val libraries by option("-l", "--library")
         .path()
@@ -70,10 +65,10 @@ class SysMLVerifyCommand @Inject constructor(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=$model libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=${model.path} libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
-        checkInputFile("Model", model, SYSML_FILE_SUFFIX)
+        model.check()
         for (library in libraries) {
             checkInputPath("Library", library, fileExtensionProvider.fileExtensions)
         }
@@ -81,8 +76,8 @@ class SysMLVerifyCommand @Inject constructor(
         backendOptions.checkAvailable()
 
         val (frontend, context) = try {
-            val frontend = SysMLv2Frontend.builder()
-                .source(model)
+            val frontend = SysMLv2Frontend.Builder()
+                .source(model.path)
                 .compiler(compiler)
                 .additionalLibraryPaths(libraries)
                 .injector(injector)

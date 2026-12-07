@@ -8,8 +8,6 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
@@ -41,9 +39,7 @@ class GammaVerifyCommand(
 
     override val printHelpOnEmptyArgs = true
 
-    private val model by argument("model path")
-        .path()
-        .help("A Gamma model file, ending in .gamma or .gcd.")
+    private val model by gammaModelArgument()
 
     private val caseNames by option("--case-name")
         .multiple()
@@ -65,17 +61,17 @@ class GammaVerifyCommand(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=$model portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=${model.path} portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
-        checkGammaModel(model)
+        model.check()
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
-        val gammaModel = readGammaModel(gammaInjector, model, workspace)
+        val gammaModel = model.read(gammaInjector, workspace)
         val cases = selectCases(gammaInjector.getInstance(GammaVerificationCaseDiscoverer::class.java).discover(gammaModel))
 
-        val frontend = GammaFrontend.builder()
+        val frontend = GammaFrontend.Builder()
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)
             .verifierFactory(verifierFactory)
