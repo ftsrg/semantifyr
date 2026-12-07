@@ -98,7 +98,8 @@ public class OxstsUtilsTest {
                 Nothing,
             }
             """);
-        var inlinedOxsts = inlinedParseHelper.parse("""
+        var inlinedOxsts = inlinedParseHelper.parse(
+                """
             inlined oxsts of semantifyr::Anything
             var color : test::Color := test::Color::Red
 

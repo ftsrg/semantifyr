@@ -86,8 +86,8 @@ public class XstsConcurrentSerializationTest {
     }
 
     private static XtextResource parse(Injector injector, String name) {
-        var resource = (XtextResource) injector.getInstance(XtextResourceSet.class)
-                .createResource(URI.createURI(name + ".xsts"));
+        var resource = (XtextResource)
+                injector.getInstance(XtextResourceSet.class).createResource(URI.createURI(name + ".xsts"));
         try {
             resource.load(new ByteArrayInputStream(SOURCE.getBytes(StandardCharsets.UTF_8)), Map.of());
         } catch (IOException exception) {

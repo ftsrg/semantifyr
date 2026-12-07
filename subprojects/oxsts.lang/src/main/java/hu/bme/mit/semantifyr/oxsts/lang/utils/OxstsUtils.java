@@ -222,10 +222,11 @@ public class OxstsUtils {
         var enums = new LinkedHashSet<EnumDeclaration>();
         inlinedOxsts.eAllContents().forEachRemaining(element -> {
             var used = switch (element) {
-                case VariableDeclaration variable when variable.getTypeSpecification() != null ->
+                case VariableDeclaration variable
+                when variable.getTypeSpecification() != null ->
                     variable.getTypeSpecification().getDomain();
-                case ElementReference reference when reference.getElement() != null ->
-                    reference.getElement().eContainer();
+                case ElementReference reference
+                when reference.getElement() != null -> reference.getElement().eContainer();
                 default -> null;
             };
             if (used instanceof EnumDeclaration enumDeclaration) {
