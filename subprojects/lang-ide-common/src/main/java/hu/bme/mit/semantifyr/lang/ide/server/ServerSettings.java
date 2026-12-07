@@ -19,10 +19,10 @@ import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
+import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactPreset;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPreset;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsPreset;
-import hu.bme.mit.semantifyr.lang.ide.server.wire.OptimizationLevel;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
@@ -66,8 +66,8 @@ public class ServerSettings {
                 portfolioProvider.getDefaultPortfolio().getId(),
                 300L,
                 new ServerSettingsPayload.Theta(ThetaExecutorChoice.Auto.getWireName(), THETA_DEFAULT_IMAGE),
-                new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactsPreset.ALL),
-                new ServerSettingsPayload.Optimization(OptimizationLevel.ALL));
+                new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactPreset.All.getWireName()),
+                new ServerSettingsPayload.Optimization(OptimizationPreset.All.getWireName()));
         effective = new AtomicReference<>(defaults);
     }
 
@@ -170,11 +170,13 @@ public class ServerSettings {
     }
 
     public ArtifactConfig resolveArtifactConfig() {
-        return switch (effective.get().artifacts().preset()) {
-            case NONE -> ArtifactConfig.NONE;
-            case ALL -> ArtifactConfig.ALL;
-            case DEBUG -> ArtifactConfig.DEBUG;
-        };
+        String wireName = effective.get().artifacts().preset();
+        ArtifactPreset preset = ArtifactPreset.Companion.byWireNameOrNull(wireName);
+        if (preset == null) {
+            LOGGER.warn("Unknown artifacts preset '{}', using {}", wireName, ArtifactPreset.All.getWireName());
+            return ArtifactPreset.All.getConfig();
+        }
+        return preset.getConfig();
     }
 
     public boolean keepsTemporaryArtifacts() {
@@ -256,9 +258,12 @@ public class ServerSettings {
     }
 
     public OptimizationConfig resolveOptimizationConfig() {
-        return switch (effective.get().optimization().level()) {
-            case NONE -> OptimizationConfig.Companion.getNONE();
-            case ALL -> OptimizationConfig.Companion.getALL();
-        };
+        String wireName = effective.get().optimization().level();
+        OptimizationPreset preset = OptimizationPreset.Companion.byWireNameOrNull(wireName);
+        if (preset == null) {
+            LOGGER.warn("Unknown optimization level '{}', using {}", wireName, OptimizationPreset.All.getWireName());
+            return OptimizationPreset.All.getConfig();
+        }
+        return preset.getConfig();
     }
 }

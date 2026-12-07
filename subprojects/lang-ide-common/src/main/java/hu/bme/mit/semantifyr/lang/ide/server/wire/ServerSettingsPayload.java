@@ -11,7 +11,7 @@ public record ServerSettingsPayload(
 
     public record Theta(String executor, String dockerImage) {}
 
-    public record Artifacts(ArtifactsLocation location, ArtifactsPreset preset) {}
+    public record Artifacts(ArtifactsLocation location, String preset) {}
 
-    public record Optimization(OptimizationLevel level) {}
+    public record Optimization(String level) {}
 }

@@ -26,9 +26,11 @@ import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactKind
+import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactPreset
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationStepsConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPreset
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
 import hu.bme.mit.semantifyr.verifier.VerificationCase
@@ -65,20 +67,18 @@ class VerificationCaseSpecificationOptionGroup(
     }
 }
 
-enum class ArtifactPreset {
-    None,
-    All,
-    Debug,
-}
-
 class ArtifactOptionGroup : OptionGroup("Artifact options") {
     val artifactDirectory by option("-d", "--artifact-directory")
         .path(canBeFile = false, canBeDir = true)
         .help("Where each case's artifacts and report are written; a new temporary directory by default.")
 
     val artifactPreset by option("--artifacts")
-        .kebabCaseEnum<ArtifactPreset>()
-        .default(ArtifactPreset.All, defaultForHelp = kebabCase(ArtifactPreset.All))
+        .choice(
+            ArtifactPreset.entries.associateBy {
+                it.wireName
+            },
+        )
+        .default(ArtifactPreset.All, defaultForHelp = ArtifactPreset.All.wireName)
         .help("Which artifacts are written: none, all, or debug, which also writes the model after every compiler pass and is slow.")
 
     val enableArtifacts by option("--enable-artifact")
@@ -96,12 +96,7 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
     }
 
     val resolved by lazy {
-        val base = when (artifactPreset) {
-            ArtifactPreset.None -> ArtifactConfig.NONE
-            ArtifactPreset.All -> ArtifactConfig.ALL
-            ArtifactPreset.Debug -> ArtifactConfig.DEBUG
-        }
-        val resolved = base.enabled + enableArtifacts.toSet() - disableArtifacts.toSet()
+        val resolved = artifactPreset.config.enabled + enableArtifacts.toSet() - disableArtifacts.toSet()
         val compilationSteps = if (ArtifactKind.CompilationStep in resolved) {
             CompilationStepsConfig.All
         } else {
@@ -190,15 +185,14 @@ class BackendOptionGroup(
     }
 }
 
-enum class OptimizationPreset {
-    None,
-    All,
-}
-
 class CompilationOptionGroup : OptionGroup("Compilation options") {
     val optimizationPreset by option("--optimization")
-        .kebabCaseEnum<OptimizationPreset>()
-        .default(OptimizationPreset.All, defaultForHelp = kebabCase(OptimizationPreset.All))
+        .choice(
+            OptimizationPreset.entries.associateBy {
+                it.wireName
+            },
+        )
+        .default(OptimizationPreset.All, defaultForHelp = OptimizationPreset.All.wireName)
         .help("Which optimization passes run: none or all.")
 
     val enableOptimizations by option("--enable-optimization")
@@ -212,11 +206,7 @@ class CompilationOptionGroup : OptionGroup("Compilation options") {
         .help("An optimization pass to skip, repeatable.")
 
     val resolved by lazy {
-        val base = when (optimizationPreset) {
-            OptimizationPreset.None -> OptimizationConfig.NONE.enabled
-            OptimizationPreset.All -> OptimizationConfig.ALL.enabled
-        }
-        val resolved = base + enableOptimizations.toSet() - disableOptimizations.toSet()
+        val resolved = optimizationPreset.config.enabled + enableOptimizations.toSet() - disableOptimizations.toSet()
         OptimizationConfig(enabled = resolved)
     }
 }
