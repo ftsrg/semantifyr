@@ -10,7 +10,7 @@ import { describe, expect } from 'vitest'
 
 import { exampleTitle, LANGUAGES, SHARED_MODEL } from '../texts'
 import { LAMP_CASES } from './fake/defaults'
-import { casesListed, editor, servedExample, test, titleOf, toolbar } from './harness'
+import { alerts, casesListed, editor, servedExample, test, titleOf, toolbar } from './harness'
 
 function pathOf(page: Page): string {
   const url = new URL(page.url())
@@ -44,7 +44,7 @@ describe('the first screen', () => {
     await expect.poll(async () => {
       return page.title()
     }).toBe(titleOf('gamma', 'crossroads', 'oxsts'))
-    expect(await page.getByRole('alert').count()).toBe(0)
+    expect(await alerts(page).count()).toBe(0)
     expect((await ui.backend.openSession()).flavorId).toBe('oxsts-with-gamma-library')
     await casesListed(page)
   })
@@ -55,7 +55,7 @@ describe('an address that names what Live does not have', () => {
     const page = await ui.open('/language/modeling-and-verification#model=garbled')
 
     await expect.poll(async () => {
-      return page.getByRole('alert').count()
+      return alerts(page).count()
     }).toBe(1)
     await expect.poll(async () => {
       return page.title()

@@ -190,6 +190,11 @@ export function editor(page: Page) {
 }
 
 // a list item's state is on the first element inside it that has one
+// Monaco keeps two empty alerts of its own for the screen reader
+export function alerts(page: Page): Locator {
+  return page.getByRole('alert').and(page.locator(':not(.monaco-alert)'))
+}
+
 export async function statesOf(locator: Locator, prefix: string): Promise<string[]> {
   return locator.evaluateAll((elements: Element[], prefixOfState: string) => {
     return elements.map((element) => {
