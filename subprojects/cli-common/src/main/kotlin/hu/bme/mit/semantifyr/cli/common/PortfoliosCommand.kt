@@ -8,14 +8,17 @@ package hu.bme.mit.semantifyr.cli.common
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
+import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.portfolios.Backends
-import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
 
-class PortfoliosCommand : SuspendingCliktCommand("portfolios") {
+class PortfoliosCommand @Inject constructor(
+    private val portfolioProvider: PortfolioProvider,
+) : SuspendingCliktCommand("portfolios") {
     private val logger by loggerFactory()
 
     override fun help(context: Context): String {
@@ -23,8 +26,8 @@ class PortfoliosCommand : SuspendingCliktCommand("portfolios") {
     }
 
     override suspend fun run() {
-        logger.debug { "portfolios: enumerating ${Portfolios.all.size} portfolios and probing each" }
-        for (portfolio in Portfolios.all) {
+        logger.debug { "portfolios: enumerating ${portfolioProvider.portfolios.size} portfolios and probing each" }
+        for (portfolio in portfolioProvider.portfolios) {
             val availability = portfolio.availability()
             val state = when (availability) {
                 AvailabilityReport.Available -> "available"

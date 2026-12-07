@@ -13,6 +13,7 @@ import static java.util.Objects.requireNonNullElse;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorChoice;
@@ -23,7 +24,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsPreset;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.OptimizationLevel;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
-import hu.bme.mit.semantifyr.portfolios.Portfolios;
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
 import java.net.URI;
@@ -43,26 +44,32 @@ public class ServerSettings {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerSettings.class);
     private static final Gson GSON = new Gson();
 
-    private static final String DEFAULT_PORTFOLIO_ID =
-            Portfolios.INSTANCE.getDefault().getId();
     private static final String WORKSPACE_ARTIFACTS_SUBDIRECTORY = ".artifacts";
     private static final String SETTINGS_SECTION = "semantifyr";
 
-    private static final ServerSettingsPayload DEFAULTS = new ServerSettingsPayload(
-            DEFAULT_PORTFOLIO_ID,
-            300L,
-            new ServerSettingsPayload.Theta(
-                    ThetaExecutorChoice.Auto.getWireName(), THETA_DEFAULT_IMAGE),
-            new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactsPreset.ALL),
-            new ServerSettingsPayload.Optimization(OptimizationLevel.ALL));
-
     private record ThetaEnvironment(ServerSettingsPayload.Theta theta, ExecutionEnvironment environment) {}
 
-    private final AtomicReference<ServerSettingsPayload> effective = new AtomicReference<>(DEFAULTS);
+    private final PortfolioProvider portfolioProvider;
+
+    private final ServerSettingsPayload defaults;
+
+    private final AtomicReference<ServerSettingsPayload> effective;
 
     private final AtomicReference<ThetaEnvironment> executionEnvironment = new AtomicReference<>();
 
     private Path temporaryArtifactDirectory;
+
+    @Inject
+    public ServerSettings(PortfolioProvider portfolioProvider) {
+        this.portfolioProvider = portfolioProvider;
+        defaults = new ServerSettingsPayload(
+                portfolioProvider.getDefaultPortfolio().getId(),
+                300L,
+                new ServerSettingsPayload.Theta(ThetaExecutorChoice.Auto.getWireName(), THETA_DEFAULT_IMAGE),
+                new ServerSettingsPayload.Artifacts(ArtifactsLocation.TEMPORARY, ArtifactsPreset.ALL),
+                new ServerSettingsPayload.Optimization(OptimizationLevel.ALL));
+        effective = new AtomicReference<>(defaults);
+    }
 
     public void apply(JsonElement payload) {
         if (payload == null || payload.isJsonNull()) {
@@ -88,47 +95,47 @@ public class ServerSettings {
         LOGGER.info("LSP settings applied: {}", next);
     }
 
-    private static ServerSettingsPayload withDefaults(ServerSettingsPayload payload) {
+    private ServerSettingsPayload withDefaults(ServerSettingsPayload payload) {
         ServerSettingsPayload.Theta theta = payload.theta();
         ServerSettingsPayload.Artifacts artifacts = payload.artifacts();
         ServerSettingsPayload.Optimization optimization = payload.optimization();
         return new ServerSettingsPayload(
-                requireNonNullElse(payload.portfolio(), DEFAULTS.portfolio()),
-                requireNonNullElse(payload.timeoutSeconds(), DEFAULTS.timeoutSeconds()),
+                requireNonNullElse(payload.portfolio(), defaults.portfolio()),
+                requireNonNullElse(payload.timeoutSeconds(), defaults.timeoutSeconds()),
                 new ServerSettingsPayload.Theta(
                         requireNonNullElse(
                                 theta != null ? theta.executor() : null,
-                                DEFAULTS.theta().executor()),
+                                defaults.theta().executor()),
                         theta != null
                                         && theta.dockerImage() != null
                                         && !theta.dockerImage().isBlank()
                                 ? theta.dockerImage()
-                                : DEFAULTS.theta().dockerImage()),
+                                : defaults.theta().dockerImage()),
                 new ServerSettingsPayload.Artifacts(
                         requireNonNullElse(
                                 artifacts != null ? artifacts.location() : null,
-                                DEFAULTS.artifacts().location()),
+                                defaults.artifacts().location()),
                         requireNonNullElse(
                                 artifacts != null ? artifacts.preset() : null,
-                                DEFAULTS.artifacts().preset())),
+                                defaults.artifacts().preset())),
                 new ServerSettingsPayload.Optimization(requireNonNullElse(
                         optimization != null ? optimization.level() : null,
-                        DEFAULTS.optimization().level())));
+                        defaults.optimization().level())));
     }
 
     public VerificationPortfolio resolvePortfolio(String portfolioIdOverride) {
         if (portfolioIdOverride != null && !portfolioIdOverride.isBlank()) {
-            VerificationPortfolio override = Portfolios.INSTANCE.byIdOrNull(portfolioIdOverride);
+            VerificationPortfolio override = portfolioProvider.byIdOrNull(portfolioIdOverride);
             if (override != null) {
                 return override;
             }
             LOGGER.warn("Unknown per-call portfolio override '{}'; falling back to settings", portfolioIdOverride);
         }
         String id = effective.get().portfolio();
-        VerificationPortfolio portfolio = Portfolios.INSTANCE.byIdOrNull(id);
+        VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
-            LOGGER.warn("Unknown portfolio '{}', falling back to '{}'", id, DEFAULT_PORTFOLIO_ID);
-            return Portfolios.INSTANCE.byIdOrNull(DEFAULT_PORTFOLIO_ID);
+            LOGGER.warn("Unknown portfolio '{}', falling back to '{}'", id, portfolioProvider.getDefaultPortfolio().getId());
+            return portfolioProvider.getDefaultPortfolio();
         }
         return portfolio;
     }

@@ -13,14 +13,14 @@ class PortfoliosTest {
 
     @Test
     fun `every portfolio lists its legs`() {
-        for (portfolio in Portfolios.all) {
+        for (portfolio in StandardPortfolioProvider().portfolios) {
             assertThat(portfolio.legs).describedAs(portfolio.id).isNotEmpty
         }
     }
 
     @Test
     fun `every backend a portfolio runs is registered`() {
-        for (portfolio in Portfolios.all) {
+        for (portfolio in StandardPortfolioProvider().portfolios) {
             val backendIds = portfolio.legs.map {
                 it.backend.id
             }

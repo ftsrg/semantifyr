@@ -14,15 +14,10 @@ import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
-import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 object Portfolios {
-    private val logger by loggerFactory()
-
     val SmartFull: VerificationPortfolio = SmartFullPortfolio()
     val AllAgree: VerificationPortfolio = AllAgreeFullPortfolio()
     val Default: VerificationPortfolio = SmartFull
@@ -56,45 +51,4 @@ object Portfolios {
     val SpinCollapse: VerificationPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.Collapse)
     val SpinBitstate: VerificationPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.BitstateHashing)
     val SpinHashCompact: VerificationPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.HashCompact)
-
-    val all: List<VerificationPortfolio> = listOf(
-        SmartFull,
-        AllAgree,
-        ThetaFull,
-        ThetaCegarExpl,
-        ThetaCegarExplPredCombined,
-        ThetaCegarPredCart,
-        ThetaBoundedKInduction,
-        ThetaBoundedBmc,
-        ThetaBoundedImc,
-        ThetaIc3,
-        ThetaChc,
-        UppaalDefault,
-        UppaalDepthFirst,
-        UppaalRandomDepthFirst,
-        UppaalOverApproximation,
-        UppaalUnderApproximation,
-        UppaalUnderApproximationLarge,
-        UppaalAggressiveInclusion,
-        NuxmvIc3Invar,
-        NuxmvKInductionInvar,
-        NuxmvBddInvar,
-        SpinExhaustiveDfs,
-        SpinExhaustiveBfs,
-        SpinSafeDfs,
-        SpinFastDfs,
-        SpinCollapse,
-        SpinBitstate,
-        SpinHashCompact,
-    )
-
-    fun byIdOrNull(id: String): VerificationPortfolio? {
-        val match = all.firstOrNull { it.id == id }
-        if (match == null) {
-            logger.warn { "Unknown portfolio '$id' (known: ${all.joinToString { it.id }})" }
-        } else {
-            logger.debug { "Resolved portfolio '$id'" }
-        }
-        return match
-    }
 }
