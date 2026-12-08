@@ -42,7 +42,6 @@ class Part {
         choice {
             inline exhibitState?.fireTransitions()
         } or {
-            // do nothing, if no transition is enabled
             inline exhibitState?.assumeNoTransitionEnabled()
         }
 
@@ -58,7 +57,6 @@ class Part {
         }
     }
 
-    // the flows run once after initialization, so the items sent during it arrive in the first step
     redefine init {
         inline for (attribute in attributes) {
             inline attribute.init()
@@ -91,6 +89,10 @@ class Part {
 
         inline executeFlows()
     }
+}
+
+error pred severalExhibitedStates(part: Part) {
+    count { exhibitState(part, _) } > 1
 }
 
 class Flow {

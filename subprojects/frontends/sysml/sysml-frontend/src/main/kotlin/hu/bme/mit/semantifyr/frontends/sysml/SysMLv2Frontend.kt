@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 import com.google.inject.Injector
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
@@ -18,6 +19,7 @@ import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
@@ -29,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.eclipse.xtext.resource.FileExtensionProvider
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
 import kotlin.time.Duration
 import kotlin.time.measureTimedValue
@@ -99,7 +102,11 @@ class SysMLv2Frontend private constructor(
     ): SysMLv2VerificationResult {
         val verifier = buildVerifier(sysmlConfiguration.outputDirectory)
         logger.info { "Verifying SysMLv2 case '${case.qualifiedName}' (variant=${variant.name})" }
-        val outcome = verifier.verify(case, progress)
+        val outcome = try {
+            verifier.verify(case, progress)
+        } catch (exception: LocatedDiagnosticException) {
+            throw relocatorOf().relocate(exception)
+        }
         logger.info { "SysMLv2 case '${case.qualifiedName}' -> ${outcome.report.result.verdict}" }
         if (outcome.report.trace == null) {
             return SysMLv2VerificationResult(outcome, null)
@@ -110,7 +117,20 @@ class SysMLv2Frontend private constructor(
         return SysMLv2VerificationResult(outcome, tracePath)
     }
 
-    // a witness the generator cannot express keeps its verdict, as an artifact the verifier fails to write does
+    private fun relocatorOf(): SysMLDiagnosticRelocator {
+        val nameMapPath = nameMapPath(compiledOxstsPath)
+        val qualifiedNameProvider = sysmlConfiguration.oxstsInjector.getInstance(OxstsQualifiedNameProvider::class.java)
+        return SysMLDiagnosticRelocator(sysmlConfiguration.sourcePath, qualifiedNameProvider) { names ->
+            if (nameMapPath.exists()) {
+                compiler.elements(nameMapPath, names)
+            } else {
+                names.map {
+                    null
+                }
+            }
+        }
+    }
+
     private fun writeSysMLTrace(case: VerificationCase, reportPath: Path): Path? {
         val tracePath = reportPath.resolveSibling(SYSML_TRACE_FILE_NAME)
         try {

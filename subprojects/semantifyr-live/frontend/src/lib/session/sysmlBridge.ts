@@ -20,6 +20,7 @@ import type { FlavorInfo } from '../api/types'
 import { SemantifyrLiveMethods, type ReadDocumentParams, type ReadDocumentResult, type VerificationsChangedParams } from '../api/lspExtensions'
 import type { CancellationToken, LspClient } from '../verification/runs'
 import type { ProblemEntry } from './problems'
+import { fileNameOf } from './readOnlyDocuments'
 import { OXSTS_EXTENSION } from '../workspace/files'
 
 export const SYSML_FLAVOR_ID = 'sysml'
@@ -51,6 +52,11 @@ interface ServerDiagnostic {
   severity?: number
   source?: string
   code?: string
+}
+
+interface SysmlElement {
+  element: string
+  document?: string
 }
 
 export interface SysmlMapping {
@@ -104,6 +110,7 @@ function errored(message: string): VerificationCaseResult {
     report: null,
     witnessUri: null,
     traceUri: null,
+    errors: null,
   }
 }
 
@@ -141,7 +148,6 @@ interface SysmlBridge {
 }
 
 export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
-  // null for a trace the worker could not generate
   const traceModels = new Map<string, string | null>()
   const verifiedCaseLocations = new Map<string, Location>()
 
@@ -197,6 +203,24 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
       textDocument: { uri: SYSML_OXSTS_URI, version },
       contentChanges: [{ text }],
     })).catch(ignoreClosedClient)
+  }
+
+  const relocateErrors = async (result: VerificationCaseResult, nameMap: unknown): Promise<VerificationCaseResult> => {
+    if (!result.errors?.length) {
+      return result
+    }
+    const names = result.errors.flatMap((error) => {
+      return error.qualifiedName === null ? [] : [error.qualifiedName]
+    })
+    const elements = (await executeCommand(workerClient(), 'syside.semantifyr.sysml.elements', { nameMap, names })) as (SysmlElement | null)[]
+    const message = result.errors
+      .map((error) => {
+        const element = error.qualifiedName === null ? null : elements[names.indexOf(error.qualifiedName)]
+        const location = element ? `${element.document ?? fileNameOf(options.fileUri)}: ${element.element}` : error.location
+        return `${location}: ${error.description}`
+      })
+      .join('\n')
+    return { ...result, message }
   }
 
   const liftTrace = async (
@@ -257,7 +281,7 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
       { ...request, uri: SYSML_OXSTS_URI, range: target.location.range },
       token,
     )) as VerificationCaseResult
-    return liftTrace(caseName, result, mapping.nameMap)
+    return liftTrace(caseName, await relocateErrors(result, mapping.nameMap), mapping.nameMap)
   }
 
   const validate = async (
@@ -339,7 +363,6 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
 
   return {
     client: {
-      // the bridge answers in the server's place, as untyped as the wire
       sendRequest: sendRequest as LspClient['sendRequest'],
       sendNotification: (method, params) => {
         return oxstsClient().sendNotification(method, params)

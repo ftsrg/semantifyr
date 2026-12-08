@@ -98,6 +98,7 @@ class LiveVerificationExecutor : VerificationExecutor {
                 result.report(),
                 clientUriOf(sessionDocumentManager, result.witnessUri()),
                 clientUriOf(sessionDocumentManager, result.traceUri()),
+                result.errors(),
             )
             else -> result
         }
