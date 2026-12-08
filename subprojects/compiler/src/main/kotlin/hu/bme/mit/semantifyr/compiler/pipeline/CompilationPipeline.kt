@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.ModelSize
 import hu.bme.mit.semantifyr.compiler.pipeline.flattening.OxstsFlattener
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OxstsInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.OxstsPatternChecker
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
@@ -24,6 +25,7 @@ import kotlin.time.TimeSource.Monotonic.markNow
 
 class CompilationPipeline @Inject constructor(
     private val oxstsInstantiator: OxstsInstantiator,
+    private val oxstsPatternChecker: OxstsPatternChecker,
     private val oxstsInliner: OxstsInliner,
     private val oxstsFlattener: OxstsFlattener,
     private val compilationArtifactManager: CompilationArtifactManager,
@@ -32,7 +34,6 @@ class CompilationPipeline @Inject constructor(
 
     private val logger by loggerFactory()
 
-    // phases are timed back to back from createMark, so their sum is the unfolding time without size counting
     fun compileFlattened(
         inlinedOxsts: InlinedOxsts,
         inputSize: ModelSize,
@@ -46,9 +47,16 @@ class CompilationPipeline @Inject constructor(
         logger.debug { "Phase: instantiation" }
         val instantiatedContext = oxstsInstantiator.instantiate(CreatedCompilationContext(inlinedOxsts))
         compilationArtifactManager.commitInstantiated()
-        val inliningStart = markNow()
-        val instantiationDuration = inliningStart - instantiationStart
+        val patternsStart = markNow()
+        val instantiationDuration = patternsStart - instantiationStart
         logger.debug { "Phase: instantiation done in $instantiationDuration" }
+
+        checkInterrupted()
+        logger.debug { "Phase: patterns" }
+        oxstsPatternChecker.check(instantiatedContext)
+        val inliningStart = markNow()
+        val patternsDuration = inliningStart - patternsStart
+        logger.debug { "Phase: patterns done in $patternsDuration" }
 
         checkInterrupted()
         logger.debug { "Phase: inlining" }

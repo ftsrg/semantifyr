@@ -1,0 +1,51 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::aggregated_variables
+
+class State {
+    refers next: State[0..*]
+}
+
+class Chain {
+    contains first: State {
+        refers loop: State subsets next = self
+    }
+    contains second: State {
+        refers forward: State subsets next = first
+    }
+    contains third: State {
+        refers forward: State subsets next = second
+    }
+    contains fork: State {
+        refers left: State subsets next = first
+        refers right: State subsets next = second
+    }
+}
+
+error pred oneLoop(chain: Chain) {
+    Chain(chain)
+    count { next(state, state) } == 1
+}
+
+error pred reachesTwo(state: State) {
+    State(state)
+    count { next+(state, _) } == 2
+}
+
+error pred twoByAnonymous(state: State) {
+    State(state)
+    sum { next(state, _) -> 1 } == 2
+}
+
+error pred twoByNamed(state: State) {
+    State(state)
+    sum { next(state, target) -> 1 } == 2
+}
+
+class Case {
+    contains chain: Chain
+}

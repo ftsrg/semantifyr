@@ -10,6 +10,7 @@ import com.google.inject.assistedinject.Assisted
 import com.google.inject.assistedinject.AssistedInject
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManager
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationPass
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluationTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
@@ -73,6 +74,7 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val typeCompatibility: TypeCompatibility,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
+    private val staticEvaluationTransformer: CompileTimeExpressionEvaluationTransformer,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) : ExpressionVisitor<Unit>() {
@@ -80,7 +82,6 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val processorQueue = ArrayDeque<Expression>()
     private val dispatches = mutableMapOf<EObject, MutableList<Dispatch>>()
 
-    // returns the condition under which every holder the expression reads through is present, null when it needs none
     fun process(expression: Expression): Expression? {
         val container = expression.eContainer()
         val containingFeature = expression.eContainingFeature()
@@ -104,11 +105,11 @@ class ExpressionCallInliner @AssistedInject constructor(
         val elementDispatches = dispatches[element].orEmpty()
         val conditions = mutableListOf<Expression>()
         for (dispatch in elementDispatches) {
-            val holderPresence = dispatch.holderPresence ?: continue
-            presenceConditionOf(holderPresence)?.let {
+            val assumedHolderPresence = dispatch.assumedHolderPresence ?: continue
+            presenceConditionOf(assumedHolderPresence)?.let {
                 conditions += it
             }
-            conditions += holderPresence
+            conditions += assumedHolderPresence
         }
         val lastDispatch = elementDispatches.lastOrNull()
         val rest = if (lastDispatch != null && lastDispatch.branchCount > 1) {
@@ -126,7 +127,6 @@ class ExpressionCallInliner @AssistedInject constructor(
         return conjunctionOrNull(conditions)
     }
 
-    // a branch's holders are needed only when the dispatch takes the branch
     private fun branchPresenceConditionOf(dispatched: Expression, branchCount: Int): Expression? {
         val guards = mutableListOf<Expression>()
         val branches = mutableListOf<Expression>()
@@ -177,13 +177,13 @@ class ExpressionCallInliner @AssistedInject constructor(
 
     private fun recordDispatch(expanded: ExpandedExpression) {
         val dispatch = expanded.dispatch ?: return
-        if (dispatch.holderPresence == null && dispatch.branchCount == 1) {
+        if (dispatch.assumedHolderPresence == null && dispatch.branchCount == 1) {
             return
         }
         dispatches.getOrPut(expanded.expression) {
             mutableListOf()
         } += dispatch
-        dispatch.holderPresence?.let {
+        dispatch.assumedHolderPresence?.let {
             processorQueue.addFirst(it)
         }
     }
@@ -287,6 +287,12 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression) {
+        val value = compileTimeValueOrNull(expression)
+        if (value != null) {
+            replace(expression, staticEvaluationTransformer.transformEvaluation(value))
+            compilationArtifactManager.commitStep(CompilationPass.ExpressionCallInlining)
+            return
+        }
         val expanded = expressionCallExpander.expandCall(expression, instance)
         replace(expression, expanded.expression)
         recordDispatch(expanded)

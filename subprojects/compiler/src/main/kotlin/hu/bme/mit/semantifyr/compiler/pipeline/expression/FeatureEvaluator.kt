@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.expression
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
@@ -23,13 +24,14 @@ class FeatureEvaluator(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val oppositeHandler: OppositeHandler,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
+    private val patternEvaluatorProvider: PatternEvaluatorProvider,
 ) {
 
     fun evaluateFeature(
         instance: Instance,
         featureDeclaration: FeatureDeclaration,
     ): ExpressionEvaluation {
-        if (OxstsUtils.isDataFeature(featureDeclaration)) {
+        if (OxstsUtils.isTypedByData(featureDeclaration)) {
             return evaluateDataFeature(instance, featureDeclaration)
         }
 
@@ -115,11 +117,11 @@ class FeatureEvaluator(
         instance: Instance,
         featureDeclaration: FeatureDeclaration,
     ): ExpressionEvaluation {
-        val opposite = oppositeHandler.getOppositeFeature(featureDeclaration)
-
-        if (opposite == null) {
-            sourceError(featureDeclaration, "Only opposite derived features are supported")
+        if (OxstsUtils.isDerivedByPattern(featureDeclaration)) {
+            return InstanceEvaluation(patternEvaluatorProvider.getEvaluator(instance, featureDeclaration).valuesOf(featureDeclaration))
         }
+        val opposite = oppositeHandler.getOppositeFeature(featureDeclaration)
+            ?: sourceError(featureDeclaration, "Derived feature '${featureDeclaration.name}' has neither an opposite nor a pattern")
 
         return evaluateOppositeDerivedFeature(instance, opposite)
     }

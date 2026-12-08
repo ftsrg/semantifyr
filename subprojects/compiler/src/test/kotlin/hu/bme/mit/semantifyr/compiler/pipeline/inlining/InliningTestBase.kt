@@ -91,7 +91,14 @@ abstract class InliningTestBase {
         optimization: OptimizationConfig = OptimizationConfig.ALL,
         block: (Prepared) -> T,
     ): T {
-        val classDeclaration = parseClassFromPackage(className, source)
+        return prepare(parseClassFromPackage(className, source), optimization, block)
+    }
+
+    protected fun <T> prepare(
+        classDeclaration: ClassDeclaration,
+        optimization: OptimizationConfig,
+        block: (Prepared) -> T,
+    ): T {
         val compilationInjector = newCompilationInjector(optimization)
         val outputDirectory = Files.createTempDirectory("inlining-test-")
         val created = compilationInjector.getInstance(InlinedOxstsModelCreator::class.java).create(classDeclaration, outputDirectory)

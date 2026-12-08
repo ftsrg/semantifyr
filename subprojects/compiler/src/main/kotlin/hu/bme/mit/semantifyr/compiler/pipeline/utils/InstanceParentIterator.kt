@@ -33,3 +33,7 @@ fun Instance.parentIterator(): InstanceParentIterator {
 fun Instance.parentSequence(): Sequence<Instance> {
     return parentIterator().asSequence()
 }
+
+fun Instance.pathFromRoot(): List<Instance> {
+    return parentSequence().toList().asReversed().drop(1)
+}

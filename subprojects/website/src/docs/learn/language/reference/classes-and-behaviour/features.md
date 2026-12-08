@@ -60,7 +60,7 @@ class Shelf {
 }
 ```
 
-A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding or the opposite.
+A feature and its redefinitions hold the same instances, so subsetting one of them subsets them all. A redefinition without its own `subsets` keeps the one of the feature it redefines. No feature can subset a bound feature or a `derived refers`, because their instances come from the binding, the opposite, or the pattern.
 
 ## `opposite`
 
@@ -104,7 +104,7 @@ class File {
 
 ## `derived refers`
 
-A `derived refers` feature collects the instances that refer to this one through its `opposite`. Here, `incoming` holds every edge whose `target` is this node:
+A `derived refers` feature is computed from exactly one of an `opposite` or a pattern body. With an `opposite`, it collects the instances that refer to this one through it. Here, `incoming` holds every edge whose `target` is this node:
 
 ```oxsts
 class Node {
@@ -115,6 +115,8 @@ class Edge {
   refers target: Node opposite incoming
 }
 ```
+
+With a pattern body, it holds the instances its pattern matches ([Derived Features](patterns.md#derived-features)).
 
 ## `features`
 

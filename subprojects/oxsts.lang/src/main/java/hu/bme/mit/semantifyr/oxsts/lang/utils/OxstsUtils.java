@@ -289,7 +289,7 @@ public class OxstsUtils {
         return featureDeclaration.getTypeSpecification().getDomain() instanceof ClassDeclaration;
     }
 
-    public static boolean isDataFeature(FeatureDeclaration featureDeclaration) {
+    public static boolean isTypedByData(FeatureDeclaration featureDeclaration) {
         return featureDeclaration.getTypeSpecification().getDomain() instanceof DataTypeDeclaration
                 || featureDeclaration.getTypeSpecification().getDomain() instanceof EnumDeclaration
                 || featureDeclaration.getTypeSpecification().getDomain() instanceof RecordDeclaration;

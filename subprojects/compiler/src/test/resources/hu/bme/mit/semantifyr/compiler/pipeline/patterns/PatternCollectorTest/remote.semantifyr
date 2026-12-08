@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::remote
+
+pred far(node: Anything) {
+    near(node)
+}
+
+pred near(node: Anything) {
+    Anything(node)
+}
+
+pred relayed() {
+    Anything(_)
+}
+
+global reference relay: bool = relayed()
+
+pred uncalled(node: Anything) {
+    Anything(node)
+}

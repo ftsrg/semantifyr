@@ -27,7 +27,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
@@ -75,23 +74,19 @@ class ArrayFlatteningPass @Inject constructor(
         if (!range.isPerInstance()) {
             return range.upperBound.toInt()
         }
-        val multiplicity = typeSpecification.multiplicity as DefiniteMultiplicity
         // the pull-down rewrote the size to the instance's path, so the root evaluates it
-        val size = when (val evaluation = compileTimeExpressionEvaluatorProvider.evaluate(instanceTree.rootInstance, multiplicity.expression)) {
-            is IntegerEvaluation -> RangeEvaluation.of(evaluation.value.toLong())
-            is RangeEvaluation -> evaluation
-            else -> sourceError(multiplicity.expression, "The size of an array must evaluate to an integer or a range.")
+        val size = multiplicityRangeEvaluator.evaluatePerInstance(typeSpecification) {
+            compileTimeExpressionEvaluatorProvider.evaluate(instanceTree.rootInstance, it)
         }
         if (!size.isBounded()) {
-            sourceError(multiplicity.expression, "The size of '${arrayVariable.name}' has no upper bound.")
+            sourceError(typeSpecification, "The size of '${arrayVariable.name}' has no upper bound.")
         }
         if (size.upperBound < 0 || size.lowerBound > size.upperBound) {
-            sourceError(multiplicity.expression, "The size of '${arrayVariable.name}' is ${size.lowerBound}..${size.upperBound}, which holds no number of slots.")
+            sourceError(typeSpecification, "The size of '${arrayVariable.name}' is ${size.lowerBound}..${size.upperBound}, which holds no number of slots.")
         }
         return size.upperBound.toInt()
     }
 
-    // inlining removed the guarded uses, so a use left here belongs to an instance of size none
     private fun rejectUsesWithoutStorage(
         inlinedOxsts: InlinedOxsts,
         slotCounts: Map<VariableDeclaration, Int>,
@@ -198,7 +193,7 @@ class ArrayFlatteningPass @Inject constructor(
         for (assignment in inlinedOxsts.eAllOfType<AssignmentOperation>().toList()) {
             val array = arrayOf(assignment.reference) ?: continue
             checkLength(assignment.expression, slotCounts.getValue(array), assignment.reference)
-            replaceInSequence(assignment, assignSlots(assignment, array, slotCounts.getValue(array)))
+            replaceInSequence(assignment, assignSlotsAtOnce(assignment, array, slotCounts.getValue(array)))
         }
         for (havoc in inlinedOxsts.eAllOfType<HavocOperation>().toList()) {
             val array = arrayOf(havoc.reference) ?: continue
@@ -223,14 +218,13 @@ class ArrayFlatteningPass @Inject constructor(
         }
     }
 
-    // the whole value is read before any slot is written, so a value that may read a slot written before it is saved first
-    private fun assignSlots(
+    private fun assignSlotsAtOnce(
         assignment: AssignmentOperation,
         array: VariableDeclaration,
         slotCount: Int,
     ): List<Operation> {
         val elementDomain = array.typeSpecification.domain
-        // a class- or feature-typed slot holds an instance id, and the flattener types only the slots themselves as int
+        // the flattener retypes the slots from Anything to int, not this temporary
         val savedDomain = if (elementDomain is ClassDeclaration) {
             builtinSymbolResolver.intDatatype(array)
         } else {
@@ -261,7 +255,6 @@ class ArrayFlatteningPass @Inject constructor(
         return saved + assignments
     }
 
-    // a read at a runtime index, or of the whole array, may read slot 0, the first one written
     private fun readsSlotBefore(
         expression: Expression,
         array: VariableDeclaration,
@@ -271,7 +264,8 @@ class ArrayFlatteningPass @Inject constructor(
             val indexing = (it.eContainer() as? IndexingSuffixExpression)?.takeIf { indexing ->
                 indexing.primary === it
             }
-            referencesArrayVariable(it, array) && (evaluateConstantInteger(indexing?.index) ?: 0) < slot
+            val lowestSlotRead = evaluateConstantInteger(indexing?.index) ?: 0
+            referencesArrayVariable(it, array) && lowestSlotRead < slot
         }
     }
 
@@ -283,7 +277,6 @@ class ArrayFlatteningPass @Inject constructor(
         return indexInto(arrayExpression, OxstsFactory.createLiteralInteger(index))
     }
 
-    // an array-valued if-then-else is indexed in each branch, so only indexings of array variables and literals remain
     private fun indexInto(arrayExpression: Expression, index: Expression): Expression {
         if (arrayExpression is IfThenElse) {
             return OxstsFactory.createIfThenElse().also {
@@ -396,7 +389,7 @@ class ArrayFlatteningPass @Inject constructor(
         val (writes, reads) = allIndexings.partition {
             isWriteSite(it)
         }
-        // an index that reads the array is rewritten before the indexing it selects for, which copies it
+        // inner indexings first, since rewriting an outer one copies its index
         for (indexing in reads.asReversed()) {
             rewriteIndexing(indexing, arrayVariable, slotVariables)
         }
@@ -485,9 +478,6 @@ class ArrayFlatteningPass @Inject constructor(
         slotVariables: List<VariableDeclaration>,
     ) {
         val indexExpr = indexing.index ?: sourceError(indexing, "Array indexing has no index expression.")
-        // Build right-to-left: start with the last slot as the final else
-        // branch, then prepend `if i == k then a_k else <rest>` for
-        // k = N-2 down to 0.
         var chain = slotRead(indexing, slotVariables.last())
         for (k in slotVariables.size - 2 downTo 0) {
             val thenExpr = slotRead(indexing, slotVariables[k])
