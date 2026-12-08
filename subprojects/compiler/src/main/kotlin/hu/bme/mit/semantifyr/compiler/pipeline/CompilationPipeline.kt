@@ -78,6 +78,7 @@ class CompilationPipeline @Inject constructor(
         val compilationMetrics = flattenedContext.compilationMetrics.copy(
             createDuration = createDuration,
             instantiationDuration = instantiationDuration,
+            patternsDuration = patternsDuration,
             inliningDuration = inliningDuration,
             flatteningDuration = flatteningDuration,
             inputSize = inputSize,

@@ -262,6 +262,7 @@ class SessionVerificationManagerTest {
                 compilation = CompilationMetrics(
                     createDuration = 1.milliseconds,
                     instantiationDuration = 2.milliseconds,
+                    patternsDuration = 5.milliseconds,
                     inliningDuration = 3.milliseconds,
                     flatteningDuration = 4.milliseconds,
                 ),
@@ -280,6 +281,7 @@ class SessionVerificationManagerTest {
                 .totalTime(TimeUnit.MILLISECONDS)
         }
         assertThat(phaseMilliseconds("instantiation")).isEqualTo(2.0)
+        assertThat(phaseMilliseconds("patterns")).isEqualTo(5.0)
         assertThat(phaseMilliseconds("flattening")).isEqualTo(4.0)
         assertThat(phaseMilliseconds("preparation")).isEqualTo(20.0)
         assertThat(phaseMilliseconds("backend")).isEqualTo(50.0)

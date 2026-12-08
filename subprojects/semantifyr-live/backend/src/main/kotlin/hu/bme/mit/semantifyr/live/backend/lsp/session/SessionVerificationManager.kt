@@ -342,6 +342,7 @@ class SessionVerificationManager @Inject constructor(
         val phases = mapOf(
             "create" to compilation.createDuration,
             "instantiation" to compilation.instantiationDuration,
+            "patterns" to compilation.patternsDuration,
             "inlining" to compilation.inliningDuration,
             "flattening" to compilation.flatteningDuration,
             "preparation" to backend.preparationDuration,
