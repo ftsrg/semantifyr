@@ -74,6 +74,23 @@ class Anything {
 }
 
 /*
+ * An instance no other instance contains.
+ */
+pred uncontained(instance: Anything) {
+    Anything(instance)
+    !Anything::parent(instance, _)
+}
+
+/*
+ * Two different instances that the same instance contains.
+ */
+pred siblings(instance: Anything, sibling: Anything) {
+    Anything::parent(instance, holder)
+    Anything::parent(sibling, holder)
+    instance != sibling
+}
+
+/*
  * The kinds of declaration an annotation may be written on.
  */
 enum DeclarationKind {

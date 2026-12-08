@@ -380,6 +380,116 @@ public class ParsedTextFormatterTest {
                 """);
     }
 
+    @Test
+    void patternIsWrittenAsATransitionsBranches() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers weight: int = 0
+                }
+
+                error  pred   cycle( node : Node ,other:Node ){next ( node,other )   ! next + ( other , node ) }or{node!=other
+                count{next(node,_)}>=2    weight(node)*2>max{next(node,other)->weight(other)}+(-1)}
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers weight: int = 0
+                }
+
+                error pred cycle(node: Node, other: Node) {
+                    next(node, other)
+                    !next+(other, node)
+                } or {
+                    node != other
+                    count { next(node, _) } >= 2
+                    weight(node) * 2 > max { next(node, other) -> weight(other) } + (-1)
+                }
+                """);
+    }
+
+    @Test
+    void formattedPatternStaysAsItIs() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers weight: int = 0
+                }
+
+                pred linked(source: Node, target: Node) {
+                    next(source, target)
+                }
+
+                pred unlinked(source: Node, target: Node) {
+                    !linked(source, target)
+                    source == target
+                } or {
+                    Node::next+(target, source)
+                    count { next(target, _) } - 1 > sum { next(source, other) -> weight(other) * 2 }
+                }
+                """);
+    }
+
+    @Test
+    void aSemicolonStaysAfterItsLiteral() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node, target: Node) {
+                    next(source, target) ;  source != target;
+                }
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node, target: Node) {
+                    next(source, target);
+                    source != target;
+                }
+                """);
+    }
+
+    @Test
+    void classMembersDerivedByPatternsAreWrittenAsPatterns() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers label: string = "x"
+                    derived refers successors: Node[0..*]{next(self,successors)}or{next(successors,self)}
+                    error   pred  unlabelled( ){label(self)==nothing}
+                }
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    refers label: string = "x"
+                    derived refers successors: Node[0..*] {
+                        next(self, successors)
+                    } or {
+                        next(successors, self)
+                    }
+                    error pred unlabelled() {
+                        label(self) == nothing
+                    }
+                }
+                """);
+    }
+
     private void assertFormatted(String toBeFormatted) {
         assertFormatted(toBeFormatted, toBeFormatted);
     }

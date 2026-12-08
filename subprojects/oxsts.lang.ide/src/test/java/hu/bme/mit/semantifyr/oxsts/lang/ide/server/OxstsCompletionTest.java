@@ -269,6 +269,167 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 .doesNotContain("redefine tran setColor(color: LightColor)");
     }
 
+    @Test
+    void aLiteralAfterATransitiveClosureOffersThePatternSymbols() throws Exception {
+        var items = complete(MarkedText.of(trafficLightWith("""
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred connected(source: Road, target: Road) {
+                    next+(source, target)
+                    <|>
+                }
+                """)));
+
+        assertThat(labels(items)).contains("Road", "next");
+    }
+
+    @Test
+    void aLiteralOffersTheSymbolsAPatternCallsAndTheFeaturesAlsoAsMembersOfTheirClasses() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    <|>
+                }
+                """)));
+
+        assertThat(labels(items))
+                .contains(
+                        "next",
+                        "lights",
+                        "bypass",
+                        "Road",
+                        "adjacent",
+                        "Road::next",
+                        "Junction::next",
+                        "Junction::crossing")
+                .doesNotContain(
+                        "connected",
+                        "jammed",
+                        "Junction::jammed",
+                        "color",
+                        "setColor",
+                        "LightColor",
+                        "LightColor::Red",
+                        "int",
+                        "Control",
+                        "example::lights");
+    }
+
+    @Test
+    void aLiteralRanksFeaturesThenPatternsThenClassesThenQualifiedNames() throws Exception {
+        var labels = labels(complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    <|>
+                }
+                """))));
+
+        assertThat(labels.indexOf("next")).isLessThan(labels.indexOf("adjacent"));
+        assertThat(labels.indexOf("adjacent")).isLessThan(labels.indexOf("Road"));
+        assertThat(labels.indexOf("Road")).isLessThan(labels.indexOf("Road::next"));
+    }
+
+    @Test
+    void aFeatureIsCompletedAfterItsClass() throws Exception {
+        var model = MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    Junction::ne<|>
+                }
+                """));
+        var items = complete(model);
+
+        var edit = item(items, "Junction::next").getTextEdit().getLeft();
+        assertThat(edit.getNewText()).isEqualTo("Junction::next");
+        assertThat(edit.getRange().getStart().getCharacter())
+                .isEqualTo(model.position().getCharacter() - 12);
+    }
+
+    @Test
+    void anEnumerationLiteralIsOfferedAfterItsEnumeration() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred red(road: Road) {
+                    signal(road) == LightColor::R<|>
+                }
+                """)));
+
+        assertThat(item(items, "LightColor::Red").getKind()).isEqualTo(CompletionItemKind.EnumMember);
+    }
+
+    @Test
+    void anArgumentOffersTheParametersAndTheVariablesOfThePattern() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    next(source, middle)
+                    next(middle, <|>)
+                }
+                """)));
+
+        assertThat(labels(items)).containsExactly("source", "target", "middle", "_");
+        assertThat(item(items, "middle").getKind()).isEqualTo(CompletionItemKind.Variable);
+        assertThat(items).extracting(CompletionItem::getLabel).doesNotContain("self");
+    }
+
+    @Test
+    void anArgumentOffersTheNameBeingTypedAfterTheVariablesItMatches() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    next(source, middle)
+                    next(middle, mid<|>)
+                }
+                """)));
+
+        assertThat(labels(items)).containsExactly("middle", "mid");
+    }
+
+    @Test
+    void anArgumentOfADerivedFeatureOffersItsHolderAndItsValue() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                class Loop : Road {
+                    derived refers successors: Road[0..*] {
+                        next(self, <|>)
+                    }
+                }
+                """)));
+
+        assertThat(items).extracting(CompletionItem::getLabel).containsExactly("self", "successors", "_", ")");
+    }
+
+    @Test
+    void anAggregationBodyOffersThePatternSymbols() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred busy(road: Road) {
+                    count { <|> } > 1
+                }
+                """)));
+
+        assertThat(labels(items)).contains("next", "Road", "adjacent");
+    }
+
+    private static String roadsWith(String patterns) {
+        return trafficLightWith("""
+                class Road {
+                    refers next: Road[0..*]
+                    refers signal: LightColor = LightColor::Red
+                    contains lights: TrafficLight[0..*]
+                }
+
+                class Junction : Road {
+                    contains crossing: Intersection {
+                        contains bypass: Road
+                    }
+
+                    error pred jammed() {
+                        next(self, self)
+                    }
+                }
+
+                pred adjacent(source: Road, target: Road) {
+                    next(source, target)
+                }
+
+                """ + patterns);
+    }
+
     private List<CompletionItem> complete(MarkedText model) throws Exception {
         var document = openModel(model.text());
         return languageServer

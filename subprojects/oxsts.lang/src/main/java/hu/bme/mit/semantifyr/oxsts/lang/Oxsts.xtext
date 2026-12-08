@@ -126,7 +126,11 @@ TopLevelDeclaration returns Declaration:
         // '{'
         //     expression=Expression
         // '}'
-    // | PatternDeclaration
+    |
+        {PatternDeclaration.annotation=current}
+        error?='error'? 'pred' name=Identifier
+        PatternSignature
+        PatternBodies
     )
 ;
 
@@ -233,7 +237,13 @@ ClassMember returns Declaration:
             | '{'
                 innerFeatures += InnerFeature*
             '}'
+            | PatternBodies
         )
+    |
+        {PatternDeclaration.annotation=current}
+        error?='error' 'pred' name=Identifier
+        PatternSignature
+        PatternBodies
     )
 ;
 
@@ -272,6 +282,125 @@ enum FeatureKind:
 
 enum DerivedFeatureKind returns FeatureKind:
     DERIVED='refers'
+;
+
+fragment PatternSignature*:
+    '(' (parameters += PatternParameter (',' parameters += PatternParameter)* ','?)? ')'
+;
+
+fragment PatternBodies*:
+    bodies += Conjunction ('or' bodies += Conjunction)*
+;
+
+PatternParameter returns ParameterDeclaration:
+    name=Identifier ':' typeSpecification=PatternParameterType
+;
+
+PatternParameterType returns TypeSpecification:
+    domain=[DomainDeclaration|QualifiedIdentifier]
+;
+
+Conjunction:
+    '{'
+        (literals += PatternLiteral ';'?)+
+    '}'
+;
+
+// literals have no separator, so a leading sign would continue the literal before
+PatternLiteral returns PatternExpression:
+    PatternUnsignedAdditive (
+        {PatternComparison.left=current} op=ComparisonOp right=PatternAdditive
+    )?
+;
+
+PatternUnsignedAdditive returns PatternExpression:
+    PatternUnsignedMultiplicative (
+        =>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative
+    )*
+;
+
+PatternUnsignedMultiplicative returns PatternExpression:
+    PatternPrimary (
+        {PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary
+    )*
+;
+
+PatternExpression returns PatternExpression:
+    PatternAdditive (
+        {PatternComparison.left=current} op=ComparisonOp right=PatternAdditive
+    )?
+;
+
+PatternAdditive returns PatternExpression:
+    PatternMultiplicative (
+        =>({PatternArithmetic.left=current} op=AdditiveOp) right=PatternMultiplicative
+    )*
+;
+
+PatternMultiplicative returns PatternExpression:
+    PatternUnary (
+        {PatternArithmetic.left=current} op=MultiplicativeOp right=PatternUnary
+    )*
+;
+
+PatternUnary returns PatternExpression:
+    {PatternUnary} op=UnaryOp body=PatternUnary
+    | PatternPrimary
+;
+
+PatternPrimary returns PatternExpression:
+    PatternAggregation
+    | PatternAtom
+    | =>PatternEnumConstant
+    | PatternVariable
+    | PatternConstant
+    | '(' PatternExpression ')'
+;
+
+PatternAggregation:
+    =>(op=AggregationOp '{') atom=PatternAtom ('->' value=PatternAdditive)? '}'
+;
+
+PatternAtom:
+    =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?=TRANSITIVE_CLOSURE? '(')
+    (arguments += PatternVariable (',' arguments += PatternVariable)* ','?)? ')'
+;
+
+PatternVariable:
+    name=PatternVariableName
+;
+
+PatternVariableName:
+    Identifier | 'self'
+;
+
+PatternConstant:
+    value=(
+        LiteralReal
+        | LiteralInteger
+        | LiteralBoolean
+        | LiteralString
+        | LiteralNothing
+    )
+;
+
+PatternEnumConstant returns PatternConstant:
+    value=PatternEnumLiteral
+;
+
+PatternEnumLiteral returns ElementReference:
+    element=[NamedElement|PatternQualifiedIdentifier]
+;
+
+PatternQualifiedIdentifier:
+    Identifier ('::' Identifier)+
+;
+
+enum AggregationOp:
+    COUNT='count'
+    | SUM='sum'
+    | MIN='min'
+    | MAX='max'
 ;
 
 Operation:
@@ -390,13 +519,9 @@ Argument:
     (parameter=[ParameterDeclaration|Identifier] '=')? expression=Expression
 ;
 
-// Expressions
-
 Expression:
     OperatorExpression
 ;
-
-// Operator expressions
 
 OperatorExpression returns Expression:
     BooleanOperator
@@ -535,8 +660,6 @@ PrimaryExpression returns Expression:
     | -> '(' Expression ')'
 ;
 
-// Literal expressions
-
 LiteralExpression:
     LiteralBoolean
     | LiteralInteger
@@ -593,8 +716,6 @@ FieldAssignment:
     field=[VariableDeclaration|Identifier] '=' expression=Expression
 ;
 
-// Reference expressions
-
 DirectReferenceExpression:
     SelfReference
     | ElementReference
@@ -625,6 +746,12 @@ KEYWORD:
     | 'reference'
     | 'containment'
     | 'derived'
+    | 'pred'
+    | 'error'
+    | 'count'
+    | 'sum'
+    | 'min'
+    | 'max'
 ;
 
 @Override
@@ -639,6 +766,10 @@ terminal EXPONENTIAL:
 @Override
 terminal STRING:
 	'"' ( !('"' | '\r' | '\n') )* '"'
+;
+
+terminal TRANSITIVE_CLOSURE:
+    'synthetic:TRANSITIVE_CLOSURE'
 ;
 
 terminal QUOTED_ID:

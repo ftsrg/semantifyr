@@ -67,6 +67,7 @@ public class ModalityValidator extends ComposedOxstsValidator {
                                 .staticParameterOf((Argument) expression.eContainer())
                                 .getName()
                         + "' must be evaluable at compile time";
+            case PATTERN_ARGUMENT -> "The argument of a pattern call must be evaluable at compile time";
             case ANNOTATION_ARGUMENT -> "Annotation argument must be a constant, annotations have no instance context";
         };
         acceptError(

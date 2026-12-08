@@ -6,14 +6,12 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.semantics;
 
-import com.google.common.collect.Iterators;
-import com.google.common.collect.Lists;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration;
 import java.util.*;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.resource.ResourceSet;
 
 public class RedefinersFinder {
 
@@ -46,15 +44,11 @@ public class RedefinersFinder {
         public RedefinersCollection(EObject context) {
             var resourceSet = context.eResource().getResourceSet();
 
-            var redefinableDeclarations = getAllContentsOfType(resourceSet, RedefinableDeclaration.class);
+            var redefinableDeclarations = OxstsUtils.getAllContentsOfType(resourceSet, RedefinableDeclaration.class);
 
             for (var redefinableDeclaration : redefinableDeclarations) {
                 addRedefiner(redefinableDeclaration);
             }
-        }
-
-        public static <T extends EObject> List<T> getAllContentsOfType(ResourceSet resourceSet, Class<T> type) {
-            return Lists.newArrayList(Iterators.filter(resourceSet.getAllContents(), type));
         }
 
         protected void addRedefiner(RedefinableDeclaration redefiner, RedefinableDeclaration redefined) {

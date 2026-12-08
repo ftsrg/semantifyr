@@ -9,7 +9,13 @@ import { Fragment } from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
-type Kind = 'package' | 'datatype' | 'enum' | 'class' | 'annotation';
+type Kind =
+  | 'package'
+  | 'datatype'
+  | 'enum'
+  | 'class'
+  | 'pattern'
+  | 'annotation';
 
 interface TocItem {
   value: string;
@@ -29,6 +35,7 @@ const DECLARATION: [Kind, RegExp][] = [
   ['datatype', /^extern\s+datatype\s+(\w+)/],
   ['enum', /^enum\s+(\w+)/],
   ['class', /^(?:abstract\s+)?class\s+(\w+)/],
+  ['pattern', /^pred\s+(\w+)/],
   ['annotation', /^annotation\s+(\w+)/],
 ];
 
@@ -43,6 +50,13 @@ const SECTIONS: { kind: Kind; title: string; heading: (name: string) => string }
   {
     kind: 'class',
     title: 'Classes',
+    heading: (name) => {
+      return name;
+    },
+  },
+  {
+    kind: 'pattern',
+    title: 'Patterns',
     heading: (name) => {
       return name;
     },
@@ -71,7 +85,6 @@ function paragraphsOf(comment: string[]): string[] {
   });
 }
 
-// the page shows the comments as prose
 function withoutComments(lines: string[]): string {
   return lines.join('\n').replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*\n/gm, '').replace(/^[ \t]*\/\/.*\n/gm, '').trimEnd();
 }
@@ -105,7 +118,6 @@ function parseLibrary(library: string): Declaration[] {
       }
       continue;
     }
-    // a declaration's annotations precede it, after its comment
     if (line.startsWith('@')) {
       annotations.push(line);
       index += 1;

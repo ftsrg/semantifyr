@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionPro
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
@@ -89,11 +90,12 @@ public class FeatureValidator extends ComposedOxstsValidator {
     public void checkDerivedFeatureHasOpposite(FeatureDeclaration featureDeclaration) {
         if (featureDeclaration.getKind() == FeatureKind.DERIVED
                 && featureDeclaration.getOpposite() == null
-                && oppositeHandler.getOppositeFeature(featureDeclaration) == null) {
+                && oppositeHandler.getOppositeFeature(featureDeclaration) == null
+                && !OxstsUtils.isDerivedByPattern(featureDeclaration)) {
             acceptError(
-                    "A `derived refers` is computed from its opposite, and '"
+                    "A `derived refers` is computed from its opposite or its pattern, and '"
                             + featureDeclaration.getName()
-                            + "' has none; other derivations are not yet supported by the compiler.",
+                            + "' has neither.",
                     featureDeclaration,
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
@@ -191,7 +193,7 @@ public class FeatureValidator extends ComposedOxstsValidator {
         }
         String reason;
         if (superset.getKind() == FeatureKind.DERIVED) {
-            reason = "a `derived refers` holds the instances its opposite gives it";
+            reason = "a `derived refers` holds the instances its opposite or its pattern gives it";
         } else if (superset.getExpression() != null) {
             reason = "a bound feature holds the instances its expression gives it";
         } else {

@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.utils;
 
+import com.google.common.collect.Iterators;
+import com.google.common.collect.Lists;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.EcoreUtil2;
 
@@ -277,7 +280,9 @@ public class OxstsUtils {
     }
 
     public static boolean isCallable(Element declaration) {
-        return declaration instanceof TransitionDeclaration || declaration instanceof PropertyDeclaration;
+        return declaration instanceof TransitionDeclaration
+                || declaration instanceof PropertyDeclaration
+                || declaration instanceof PatternDeclaration;
     }
 
     public static boolean isInstanceFeature(FeatureDeclaration featureDeclaration) {
@@ -309,5 +314,51 @@ public class OxstsUtils {
         }
 
         return isMemberAbstract(declaration);
+    }
+
+    public static <T extends EObject> List<T> getAllContentsOfType(ResourceSet resourceSet, Class<T> type) {
+        return Lists.newArrayList(Iterators.filter(resourceSet.getAllContents(), type));
+    }
+
+    public static boolean isDerivedByPattern(FeatureDeclaration feature) {
+        return !feature.getBodies().isEmpty();
+    }
+
+    public static boolean isDefinedByPattern(PatternDefinition definition) {
+        return definition instanceof PatternDeclaration
+                || definition instanceof FeatureDeclaration feature && isDerivedByPattern(feature);
+    }
+
+    public static boolean isClassMember(PatternDefinition definition) {
+        return definition.eContainer() instanceof ClassDeclaration;
+    }
+
+    public static boolean isTerm(PatternAtom atom) {
+        return !(atom.eContainer() instanceof Conjunction)
+                && atom.eContainingFeature() != OxstsPackage.Literals.PATTERN_AGGREGATION__ATOM;
+    }
+
+    public static boolean isNothing(PatternExpression expression) {
+        return expression instanceof PatternConstant constant && constant.getValue() instanceof LiteralNothing;
+    }
+
+    public static PatternAtom absenceTestedAtomOrNull(PatternComparison comparison) {
+        if (comparison.getOp() != ComparisonOp.EQ && comparison.getOp() != ComparisonOp.NOT_EQ) {
+            return null;
+        }
+        if (isNothing(comparison.getRight()) && comparison.getLeft() instanceof PatternAtom atom) {
+            return atom;
+        }
+        if (isNothing(comparison.getLeft()) && comparison.getRight() instanceof PatternAtom atom) {
+            return atom;
+        }
+        return null;
+    }
+
+    public static PatternExpression assignedValueOf(PatternComparison assignment, PatternVariable assigned) {
+        if (assignment.getLeft() == assigned) {
+            return assignment.getRight();
+        }
+        return assignment.getLeft();
     }
 }
