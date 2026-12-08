@@ -341,9 +341,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     }
 
     private boolean matchesDomain(DomainDeclaration actual, DomainDeclaration expected) {
-        return actual != null
-                && (actual == expected
-                        || inheritanceHandler.getTransitiveSuperDomains(actual).contains(expected));
+        return actual != null && inheritanceHandler.isSubDomainOf(actual, expected);
     }
 
     private class ExpectedTypeAcceptor implements IIdeContentProposalAcceptor {

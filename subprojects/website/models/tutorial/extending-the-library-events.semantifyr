@@ -16,7 +16,7 @@ class Sensor : Condition {
 }
 
 class Event : Condition {
-    container parent: Statechart opposite events
+    redefine container parent: Statechart opposite events
 
     redefine prop isActive(): bool {
         return parent.event == self
@@ -57,7 +57,7 @@ class Statechart : Condition {
 }
 
 class State : Statechart {
-    container parent: Statechart opposite states
+    redefine container parent: Statechart opposite states
     refers minimum: int = 0
 
     var time: int := 0

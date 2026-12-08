@@ -448,10 +448,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
             }
             class Child {
-                container parent: Parent[1] opposite kid
+                container owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 
@@ -466,7 +466,7 @@ public class DeclarationValidationTest {
             class Parent {
             }
             class Child {
-                container parent: Parent[1]
+                container owner: Parent[1]
             }
             """, CheckMode.ALL);
 
@@ -479,11 +479,11 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
                 contains other: Child[1]
             }
             class Child {
-                container parent: Parent[1] opposite other
+                container owner: Parent[1] opposite other
             }
             """, CheckMode.ALL);
 
@@ -504,10 +504,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                contains kid: Child[1] opposite parent
+                contains kid: Child[1] opposite owner
             }
             class Child {
-                refers parent: Parent[1] opposite kid
+                refers owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 
@@ -520,10 +520,10 @@ public class DeclarationValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Parent {
-                refers kid: Child[1] opposite parent
+                refers kid: Child[1] opposite owner
             }
             class Child {
-                container parent: Parent[1] opposite kid
+                container owner: Parent[1] opposite kid
             }
             """, CheckMode.ALL);
 
@@ -582,5 +582,36 @@ public class DeclarationValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.INCORRECT_ASSIGNMENT, 5);
+    }
+
+    @Test
+    void aClassRedefiningParentIsContainedOnlyThroughTheOppositeOfThatContainer() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Folder {
+                contains files: File[0..*] opposite parent
+                contains file: File subsets files
+            }
+            class File {
+                redefine container parent: Folder opposite files
+            }
+            global containment loose: File
+            class Case {
+                contains folder: Folder
+                contains stray: File
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactlyInAnyOrder(
+                        OxstsIssueCodes.CONTAINMENT_NOT_THROUGH_PARENT + "@9",
+                        OxstsIssueCodes.CONTAINMENT_NOT_THROUGH_PARENT + "@12");
     }
 }

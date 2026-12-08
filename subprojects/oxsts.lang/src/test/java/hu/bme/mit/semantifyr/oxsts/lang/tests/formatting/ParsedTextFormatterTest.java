@@ -67,7 +67,7 @@ public class ParsedTextFormatterTest {
                 package test
 
                 class Node {
-                    contains children:Node[0..2]
+                    contains nodes:Node[0..2]
                     var x:int := 0
 
                     tran step(amount:int) {
@@ -82,7 +82,7 @@ public class ParsedTextFormatterTest {
                 package test
 
                 class Node {
-                    contains children: Node[0..2]
+                    contains nodes: Node[0..2]
                     var x: int := 0
 
                     tran step(amount: int) {
@@ -213,8 +213,8 @@ public class ParsedTextFormatterTest {
                 package   test
 
                 abstract   class Node {
-                    contains   first:   Node[0..1]   subsets   children
-                    contains   children:   Node[0..*]
+                    contains   first:   Node[0..1]   subsets   nodes
+                    contains   nodes:   Node[0..*]
                     abstract   tran   step()
                     abstract   tran   visit(static   other: Node)
                     redefine   tran {
@@ -224,8 +224,8 @@ public class ParsedTextFormatterTest {
                 package test
 
                 abstract class Node {
-                    contains first: Node[0..1] subsets children
-                    contains children: Node[0..*]
+                    contains first: Node[0..1] subsets nodes
+                    contains nodes: Node[0..*]
                     abstract tran step()
                     abstract tran visit(static other: Node)
                     redefine tran {

@@ -7,49 +7,31 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
-import org.eclipse.xtext.util.Tuples;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OppositeHandler {
-
-    private static final String CACHE_KEY = "hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler.CACHE_KEY";
-
-    @Inject
-    private OnResourceSetChangeEvictingCache cache;
-
-    @Inject
-    private RedefinitionHandler redefinitionHandler;
 
     @Inject
     private SubsetHandler subsetHandler;
 
     public FeatureDeclaration getOppositeFeature(FeatureDeclaration feature) {
-        return cache.get(Tuples.create(CACHE_KEY, feature), feature.eResource(), () -> computeOppositeFeature(feature));
-    }
-
-    protected FeatureDeclaration computeOppositeFeature(FeatureDeclaration feature) {
-        var opposite = feature.getOpposite();
-
-        if (opposite != null) {
-            if (opposite.eIsProxy()) {
-                return null;
-            }
-            return opposite;
-        }
-
-        var redefined = redefinitionHandler.getRedefinedDeclaration(feature);
-
-        if (redefined instanceof FeatureDeclaration redefinedFeature) {
-            return getOppositeFeature(redefinedFeature);
-        }
-
-        var subsetFeature = subsetHandler.getSubsetFeature(feature);
-
-        if (subsetFeature == null) {
+        var opposites = getOppositeFeatures(feature);
+        if (opposites.isEmpty()) {
             return null;
         }
+        return opposites.getFirst();
+    }
 
-        return getOppositeFeature(subsetFeature);
+    public List<FeatureDeclaration> getOppositeFeatures(FeatureDeclaration feature) {
+        var opposites = new ArrayList<FeatureDeclaration>();
+        for (var held : subsetHandler.getSubsetChain(feature)) {
+            var opposite = held.getOpposite();
+            if (opposite != null && !opposite.eIsProxy() && !opposites.contains(opposite)) {
+                opposites.add(opposite);
+            }
+        }
+        return opposites;
     }
 }

@@ -7,8 +7,14 @@
 package hu.bme.mit.semantifyr.oxsts.lang.validation;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
@@ -19,6 +25,18 @@ public class FeatureValidator extends ComposedOxstsValidator {
 
     @Inject
     private OppositeHandler oppositeHandler;
+
+    @Inject
+    private SubsetHandler subsetHandler;
+
+    @Inject
+    private BuiltinSymbolResolver builtinSymbolResolver;
+
+    @Inject
+    private DomainMemberCollectionProvider domainMemberCollectionProvider;
+
+    @Inject
+    private InheritanceHandler inheritanceHandler;
 
     @Check
     public void checkOpposite(FeatureDeclaration featureDeclaration) {
@@ -80,6 +98,88 @@ public class FeatureValidator extends ComposedOxstsValidator {
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
                     OxstsIssueCodes.UNSUPPORTED_FEATURE);
+        }
+    }
+
+    @Check
+    public void checkContainmentEntersThroughParent(FeatureDeclaration featureDeclaration) {
+        if (featureDeclaration.getKind() != FeatureKind.CONTAINMENT
+                || featureDeclaration.getTypeSpecification() == null
+                || !(featureDeclaration.getTypeSpecification().getDomain() instanceof ClassDeclaration type)
+                || type.eIsProxy()) {
+            return;
+        }
+        var parent = builtinSymbolResolver.anythingParent(featureDeclaration);
+        var resolved = domainMemberCollectionProvider.getMemberCollection(type).resolveElementOrNull(parent);
+        if (!(resolved instanceof FeatureDeclaration redefinition) || redefinition == parent) {
+            return;
+        }
+        var entry = oppositeHandler.getOppositeFeature(redefinition);
+        if (entry != null && !subsetHandler.isSubsetOf(featureDeclaration, entry)) {
+            acceptError(
+                    "'" + featureDeclaration.getName() + "' cannot contain a '" + type.getName()
+                            + "', which enters the tree only through '" + entry.getName() + "'.",
+                    featureDeclaration,
+                    OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                    0,
+                    OxstsIssueCodes.CONTAINMENT_NOT_THROUGH_PARENT);
+        }
+    }
+
+    @Check
+    public void checkContainedTypesOfClass(ClassDeclaration classDeclaration) {
+        checkContainedTypes(classDeclaration);
+    }
+
+    @Check
+    public void checkContainedTypesOfFeature(FeatureDeclaration featureDeclaration) {
+        if (!featureDeclaration.getInnerFeatures().isEmpty()) {
+            checkContainedTypes(featureDeclaration);
+        }
+    }
+
+    private void checkContainedTypes(DomainDeclaration holder) {
+        var anythingChildren = builtinSymbolResolver.anythingChildren(holder);
+        var members = domainMemberCollectionProvider.getMemberCollection(holder);
+        if (!(members.resolveElementOrNull(anythingChildren) instanceof FeatureDeclaration children)
+                || children == anythingChildren
+                || children.getTypeSpecification() == null
+                || !(children.getTypeSpecification().getDomain() instanceof ClassDeclaration childType)
+                || childType.eIsProxy()) {
+            return;
+        }
+        for (var member : members.getDeclarations()) {
+            if (!(member instanceof FeatureDeclaration containment)
+                    || containment == children
+                    || containment.getKind() != FeatureKind.CONTAINMENT
+                    || containment.getTypeSpecification() == null
+                    || !(containment.getTypeSpecification().getDomain() instanceof ClassDeclaration type)
+                    || type.eIsProxy()
+                    || inheritanceHandler.isSubDomainOf(type, childType)) {
+                continue;
+            }
+            var message = "A '%s' is no '%s', the type of the '%s' of '%s' that '%s' subsets."
+                    .formatted(
+                            type.getName(),
+                            childType.getName(),
+                            children.getName(),
+                            holder.getName(),
+                            containment.getName());
+            if (containment.eContainer() == holder) {
+                acceptError(
+                        message,
+                        containment,
+                        OxstsPackage.Literals.FEATURE_DECLARATION__TYPE_SPECIFICATION,
+                        0,
+                        OxstsIssueCodes.INCORRECT_SUBSETS);
+            } else if (children.eContainer() == holder) {
+                acceptError(
+                        message,
+                        holder,
+                        OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                        0,
+                        OxstsIssueCodes.INCORRECT_SUBSETS);
+            }
         }
     }
 

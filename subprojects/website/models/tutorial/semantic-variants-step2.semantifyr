@@ -15,7 +15,7 @@ class Sensor : Condition {
 }
 
 class State : Condition {
-    container parent: Statechart opposite states
+    redefine container parent: Statechart opposite states
 
     redefine prop isActive(): bool {
         return parent.activeState == self

@@ -9,15 +9,21 @@ package semantifyr::gamma::fixture
 import semantifyr::gamma::events
 import semantifyr::gamma::asynchronous
 
+global containment valueDeclaration: ParameterDeclaration
+
 abstract class QueueHarness {
     refers queueCapacity: int
     refers dropsOldest: bool = false
 
     contains origin: Event {
-        contains value: IntegerParameter subsets parameters
+        contains value: IntegerParameter subsets parameters {
+            redefine refers declaration: ParameterDeclaration = valueDeclaration
+        }
     }
     contains destination: Event {
-        contains value: IntegerParameter subsets parameters
+        contains value: IntegerParameter subsets parameters {
+            redefine refers declaration: ParameterDeclaration = valueDeclaration
+        }
     }
     contains queue: MessageQueue {
         redefine refers capacity: int = queueCapacity

@@ -67,9 +67,12 @@ A feature and its redefinitions hold the same instances, so subsetting one of th
 `opposite` links two features that point at each other, so a link can be followed both ways. Each of the two must name the other:
 
 ```oxsts issue=OXSTS.INCORRECT_OPPOSITE
-class Tree {
-  contains children: Tree[0..*] opposite parent
-  container parent: Tree[0..1] // an error
+class Folder {
+  contains files: File[0..*] opposite folder
+}
+
+class File {
+  container folder: Folder[0..1] // an error
 }
 ```
 
@@ -78,9 +81,24 @@ class Tree {
 A `container` feature points from a child back to the instance that contains it. Pair it with that instance's `contains` through `opposite`:
 
 ```oxsts
-class Tree {
-  contains children: Tree[0..*] opposite parent
-  container parent: Tree[0..1] opposite children
+class Folder {
+  contains files: File[0..*] opposite folder
+}
+
+class File {
+  container folder: Folder[0..1] opposite files
+}
+```
+
+Every class inherits such a pair from `Anything`: `children` holds the instances this one contains, and `parent` the instance that contains it. Every `contains` of a class subsets `children`, so only the root and a global instance have no `parent`. A `container` that is its class's only way into the tree may redefine `parent`; placing an instance of the class through any other containment is then a compile error:
+
+```oxsts
+class Folder {
+  contains files: File[0..*] opposite parent
+}
+
+class File {
+  redefine container parent: Folder opposite files
 }
 ```
 

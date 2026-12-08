@@ -44,6 +44,16 @@ extern datatype clock
  */
 class Anything {
     /*
+     * The instances this one contains: every containment of a class subsets it.
+     */
+    contains children: Anything[0..*] opposite parent
+
+    /*
+     * The instance that contains this one: none for the root or a global instance.
+     */
+    container parent: Anything[0..1] opposite children
+
+    /*
      * The main transition every class inherits, which defines the steps of the system.
      */
     tran {
@@ -97,12 +107,6 @@ annotation Tag(category: string)
  */
 @Target(DeclarationKind::Variable)
 annotation Control
-
-/*
- * Marks a containment whose one instance is shared by every instance of the declaring class, instead of one each.
- */
-@Target(DeclarationKind::ContainmentFeature)
-annotation Shared
 
 /*
  * Marks a transition whose calls the trace lists, each in the step it fired in, with its receiver's path from the root instance, such as `root.kitchen.lamp`, and its arguments' values. No argument of a call to a traced transition may be a record.

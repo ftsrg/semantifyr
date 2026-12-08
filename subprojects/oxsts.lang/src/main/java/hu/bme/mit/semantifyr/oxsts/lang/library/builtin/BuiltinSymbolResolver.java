@@ -19,7 +19,6 @@ import org.eclipse.xtext.naming.QualifiedName;
 public class BuiltinSymbolResolver {
 
     public static final QualifiedName CONTROL_ANNOTATION_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("Control");
-    public static final QualifiedName SHARED_ANNOTATION_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("Shared");
     public static final QualifiedName TRACE_ANNOTATION_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("Trace");
 
     public static final QualifiedName NON_OPTIMIZABLE_ANNOTATION_NAME =
@@ -39,6 +38,8 @@ public class BuiltinSymbolResolver {
     public static final String ANYTHING_INIT_NAME = "init";
     public static final String ANYTHING_MAIN_NAME = "main";
     public static final String ANYTHING_PROPERTY_NAME = "prop";
+    private static final String ANYTHING_CHILDREN_NAME = "children";
+    private static final String ANYTHING_PARENT_NAME = "parent";
 
     public static final QualifiedName ANY_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("any");
     public static final QualifiedName BOOL_NAME = BuiltinLibrary.BUILTIN_LIBRARY_NAME.append("bool");
@@ -61,10 +62,6 @@ public class BuiltinSymbolResolver {
 
     public AnnotationDeclaration controlAnnotation(EObject context) {
         return findInBuiltin(context, AnnotationDeclaration.class, CONTROL_ANNOTATION_NAME);
-    }
-
-    public AnnotationDeclaration sharedAnnotation(EObject context) {
-        return findInBuiltin(context, AnnotationDeclaration.class, SHARED_ANNOTATION_NAME);
     }
 
     public AnnotationDeclaration traceAnnotation(EObject context) {
@@ -103,6 +100,14 @@ public class BuiltinSymbolResolver {
 
     public ClassDeclaration anythingClass(EObject context) {
         return findInBuiltin(context, ClassDeclaration.class, ANYTHING_NAME);
+    }
+
+    public FeatureDeclaration anythingChildren(EObject context) {
+        return findInAnything(context, FeatureDeclaration.class, ANYTHING_CHILDREN_NAME);
+    }
+
+    public FeatureDeclaration anythingParent(EObject context) {
+        return findInAnything(context, FeatureDeclaration.class, ANYTHING_PARENT_NAME);
     }
 
     public DataTypeDeclaration anyDatatype(EObject context) {
