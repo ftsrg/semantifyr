@@ -24,14 +24,15 @@ function serverOptions(executable: string) {
     return (client.serverOptions as () => Promise<{ reader: net.Socket; writer: net.Socket }>)();
 }
 
-function portOf(serverArguments: readonly string[]): number {
-    return Number(/^--socket=(\d+)$/.exec(serverArguments[0]!)![1]);
+function portOf(commandLine: string): number {
+    return Number(/ --socket=(\d+)$/.exec(commandLine)![1]);
 }
 
 function startChild(behave: (child: Child, port: number) => void) {
-    spawnMock.mockImplementation(((_command: string, serverArguments: readonly string[]) => {
+    spawnMock.mockImplementation(((command: string, serverArguments: unknown) => {
         const child = new EventEmitter();
-        behave(child, portOf(serverArguments));
+        const commandLine = Array.isArray(serverArguments) ? [command, ...(serverArguments as string[])].join(' ') : command;
+        behave(child, portOf(commandLine));
         return child;
     }) as never);
 }
@@ -57,11 +58,11 @@ describe('createLspClient', () => {
         expect(streams.reader).toBe(streams.writer);
         expect(streams.reader.remotePort).toBe(childSocket!.localPort);
         const [command, serverArguments] = spawnMock.mock.calls[0]!;
-        expect(serverArguments).toEqual([`--socket=${String(streams.reader.localPort)}`]);
         if (platform === 'win32') {
-            expect(command).toBe('"/extension path/bin/oxsts.lang.ide/bin/oxsts.lang.ide"');
+            expect(command).toBe(`"/extension path/bin/oxsts.lang.ide/bin/oxsts.lang.ide" --socket=${String(streams.reader.localPort)}`);
         } else {
             expect(command).toBe('/extension path/bin/oxsts.lang.ide/bin/oxsts.lang.ide');
+            expect(serverArguments).toEqual([`--socket=${String(streams.reader.localPort)}`]);
             expect(spawnMock.mock.calls[0]![2]).toEqual({ shell: false, stdio: ['ignore', 'inherit', 'inherit'] });
         }
         childSocket!.destroy();
@@ -77,8 +78,8 @@ describe('createLspClient', () => {
 
         const streams = await serverOptions('C:\\Users\\Jane Doe\\.vscode\\extensions\\semantifyr\\bin\\oxsts.lang.ide.bat');
 
-        expect(spawnMock.mock.calls[0]![0]).toBe('"C:\\Users\\Jane Doe\\.vscode\\extensions\\semantifyr\\bin\\oxsts.lang.ide.bat"');
-        expect(spawnMock.mock.calls[0]![2]).toEqual({ shell: true, stdio: ['ignore', 'inherit', 'inherit'] });
+        expect(spawnMock.mock.calls[0]![0]).toBe(`"C:\\Users\\Jane Doe\\.vscode\\extensions\\semantifyr\\bin\\oxsts.lang.ide.bat" --socket=${String(streams.reader.localPort)}`);
+        expect(spawnMock.mock.calls[0]![1]).toEqual({ shell: true, stdio: ['ignore', 'inherit', 'inherit'] });
         childSocket!.destroy();
         streams.reader.destroy();
     });

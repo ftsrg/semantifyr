@@ -94,8 +94,12 @@ export function createLspClient(lspExecutable: string, language: string): Langua
             const port = address.port;
             // Node runs a .bat only through the shell, which splits an unquoted path at its spaces
             const windows = process.platform === "win32";
-            const child = spawn(windows ? `"${lspExecutable}"` : lspExecutable, [`--socket=${String(port)}`], {
-                shell: windows,
+            const socketArgument = `--socket=${String(port)}`;
+            const child = windows ? spawn(`"${lspExecutable}" ${socketArgument}`, {
+                shell: true,
+                stdio: ["ignore", "inherit", "inherit"],
+            }) : spawn(lspExecutable, [socketArgument], {
+                shell: false,
                 stdio: ["ignore", "inherit", "inherit"],
             });
             child.on("error", reject);
