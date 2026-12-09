@@ -1,4 +1,3 @@
-# FROM gitpod/openvscode-server:latest
 FROM jupyterhub/singleuser:latest
 
 USER root
