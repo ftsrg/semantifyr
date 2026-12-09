@@ -2,12 +2,12 @@ c = get_config()  # noqa: F821
 c.ServerProxy.servers = {
     "semantifyr": {
         "command": [
-            "openvscode-server",
-            "--host", "0.0.0.0",
-            "--without-connection-token",
-            "--telemetry-level", "off",
-            "--port", "{port}",
-            "--default-folder", "/home/jovyan/examples",
+            "code-server",
+            "--bind-addr", "0.0.0.0:{port}",
+            "--auth", "none",
+            "--disable-telemetry",
+            "--disable-update-check",
+            "/home/jovyan/examples",
         ],
         "absolute_url": False,
         "timeout": 300,
