@@ -405,6 +405,58 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
         assertThat(labels(items)).contains("next", "Road", "adjacent");
     }
 
+    @Test
+    void aBareQualifierInAPatternOffersTheLiteralsOfItsEnumeration() throws Exception {
+        var model = MarkedText.of(roadsWith("""
+                pred red(road: Road) {
+                    signal(road) == LightColor::<|>
+                }
+                """));
+        var items = complete(model);
+
+        assertThat(labels(items).subList(0, 3))
+                .containsExactly("LightColor::Green", "LightColor::Red", "LightColor::Yellow");
+        var edit = item(items, "LightColor::Green").getTextEdit().getLeft();
+        assertThat(edit.getNewText()).isEqualTo("LightColor::Green");
+        assertThat(edit.getRange().getStart().getCharacter())
+                .isEqualTo(model.position().getCharacter() - 12);
+        assertThat(edit.getRange().getEnd()).isEqualTo(model.position());
+    }
+
+    @Test
+    void aBareQualifierAsALiteralOffersTheFeaturesOfItsClass() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    Junction::<|>
+                }
+                """)));
+
+        assertThat(labels(items))
+                .contains("Junction::crossing", "Junction::lights", "Junction::next", "Junction::signal")
+                .allSatisfy(label -> {
+                    assertThat(label).startsWith("Junction::");
+                });
+    }
+
+    @Test
+    void aBareQualifierInAnExpressionOffersTheLiteralsOfItsEnumeration() throws Exception {
+        var items = complete(MarkedText.of(trafficLightWith("""
+                class Case {
+                    contains light: TrafficLight
+
+                    prop {
+                        return light.color == LightColor::<|>
+                    }
+                }
+                """)));
+
+        assertThat(labels(items))
+                .contains("LightColor::Green", "LightColor::Red", "LightColor::Yellow")
+                .allSatisfy(label -> {
+                    assertThat(label).contains("LightColor::");
+                });
+    }
+
     private static String roadsWith(String patterns) {
         return trafficLightWith("""
                 class Road {

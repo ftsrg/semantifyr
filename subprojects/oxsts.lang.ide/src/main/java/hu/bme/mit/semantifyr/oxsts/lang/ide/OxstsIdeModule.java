@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.formatting.SemantifyrFormattingService;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
+import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.contentassist.OxstsContentAssistContextFactory;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.contentassist.OxstsIdeContentProposalProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.contentassist.OxstsIdeCrossrefProposalProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.quickfix.OxstsQuickFixProvider;
@@ -34,6 +35,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.ide.server.symbol.OxstsWorkspaceSymbolSe
 import org.eclipse.xtext.ide.editor.contentassist.IPrefixMatcher;
 import org.eclipse.xtext.ide.editor.contentassist.IdeContentProposalProvider;
 import org.eclipse.xtext.ide.editor.contentassist.IdeCrossrefProposalProvider;
+import org.eclipse.xtext.ide.editor.contentassist.antlr.ContentAssistContextFactory;
 import org.eclipse.xtext.ide.editor.quickfix.IQuickFixProvider;
 import org.eclipse.xtext.ide.editor.syntaxcoloring.ISemanticHighlightingCalculator;
 import org.eclipse.xtext.ide.server.codeActions.ICodeActionService2;
@@ -98,6 +100,11 @@ public class OxstsIdeModule extends AbstractOxstsIdeModule {
     @SuppressWarnings("unused")
     public Class<? extends ContentAssistService> bindContentAssistService() {
         return OxstsContentAssistService.class;
+    }
+
+    @SuppressWarnings("unused")
+    public Class<? extends ContentAssistContextFactory> bindContentAssistContextFactory() {
+        return OxstsContentAssistContextFactory.class;
     }
 
     @SuppressWarnings("unused")
