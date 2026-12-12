@@ -31,7 +31,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp;
 import java.util.List;
 import org.eclipse.xtext.resource.XtextSyntaxDiagnostic;
@@ -116,7 +116,7 @@ public class PatternSyntaxTest {
         assertThat(literals.get(0)).isInstanceOf(PatternAtom.class);
         var negated = (PatternAtom) literals.get(1);
         assertThat(negated.isNegated()).isTrue();
-        assertThat(negated.getArguments()).extracting(PatternVariable::getName).containsExactly("node", "_");
+        assertThat(namesOf(negated)).containsExactly("node", "_");
         assertThat(((PatternAtom) literals.get(2)).isTransitiveClosure()).isTrue();
         assertThat(((PatternComparison) literals.get(3)).getOp()).isEqualTo(ComparisonOp.EQ);
     }
@@ -133,9 +133,7 @@ public class PatternSyntaxTest {
                 """);
         var literals = firstBlockOf(declarations);
 
-        assertThat(((PatternAtom) literals.getFirst()).getArguments())
-                .extracting(PatternVariable::getName)
-                .containsExactly("source", "target");
+        assertThat(namesOf((PatternAtom) literals.getFirst())).containsExactly("source", "target");
     }
 
     @Test
@@ -209,8 +207,8 @@ public class PatternSyntaxTest {
         var hub = (ClassDeclaration) declarations.get(2);
         var derived = (FeatureDeclaration) hub.getMembers().get(1);
         assertThat(derived.getBodies()).hasSize(1);
-        assertThat(((PatternAtom) derived.getBodies().getFirst().getLiterals().getFirst()).getArguments())
-                .extracting(PatternVariable::getName)
+        assertThat(namesOf((PatternAtom)
+                        derived.getBodies().getFirst().getLiterals().getFirst()))
                 .containsExactly("self", "heavy");
         var invariant = (PatternDeclaration) hub.getMembers().get(2);
         assertThat(invariant.isError()).isTrue();
@@ -271,7 +269,7 @@ public class PatternSyntaxTest {
         var literals = firstBlockOf(declarations);
 
         assertThat(literals).hasSize(3);
-        assertThat(((PatternComparison) literals.get(1)).getRight()).isInstanceOf(PatternVariable.class);
+        assertThat(((PatternComparison) literals.get(1)).getRight()).isInstanceOf(PatternVariableReference.class);
         assertThat(((PatternComparison) literals.get(2)).getLeft()).isInstanceOf(PatternArithmetic.class);
     }
 
@@ -325,5 +323,13 @@ public class PatternSyntaxTest {
 
     private static Object constantOf(PatternExpression literal) {
         return ((PatternConstant) ((PatternComparison) literal).getRight()).getValue();
+    }
+
+    private static List<String> namesOf(PatternAtom atom) {
+        return atom.getArguments().stream()
+                .map(argument -> {
+                    return argument.getVariable().getName();
+                })
+                .toList();
     }
 }

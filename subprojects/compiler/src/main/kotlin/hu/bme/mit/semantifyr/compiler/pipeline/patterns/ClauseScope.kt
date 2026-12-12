@@ -8,45 +8,47 @@ package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauseAnalyzer
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference
 import tools.refinery.logic.term.Variable
 
 class ClauseScope(
     val variant: PatternClauseAnalyzer.ClauseVariant,
-    private val variables: MutableMap<String, Variable>,
+    private val variables: MutableMap<NamedElement, Variable>,
 ) {
 
     val namedVariables: Collection<Variable>
         get() = variables.values
 
     fun variableOf(
-        argument: PatternVariable,
+        reference: PatternVariableReference,
         column: PatternType.Kind?,
     ): Variable {
-        val name = argument.name
-        if (name == PatternClauseAnalyzer.ANONYMOUS) {
-            return freshVariable(name, column ?: PatternType.Kind.NODE)
+        val variable = reference.variable
+        if (OxstsUtils.isSingleton(reference)) {
+            return freshVariable(variable.name, column ?: PatternType.Kind.NODE)
         }
-        return variables.getOrPut(name) {
-            freshVariable(name, kindOf(name))
+        return variables.getOrPut(variable) {
+            freshVariable(variable.name, kindOf(variable))
         }
     }
 
-    fun kindOf(name: String): PatternType.Kind {
-        return variant.kinds().getValue(name)
+    fun kindOf(variable: NamedElement): PatternType.Kind {
+        return variant.kinds().getValue(variable)
     }
 
-    fun nameOrNull(variable: Variable): String? {
+    fun ownerOrNull(variable: Variable): NamedElement? {
         return variables.entries.firstOrNull {
             it.value === variable
         }?.key
     }
 
     fun variableOrPut(
-        name: String,
+        owner: NamedElement,
         variable: Variable,
     ): Variable {
-        return variables.getOrPut(name) {
+        return variables.getOrPut(owner) {
             variable
         }
     }

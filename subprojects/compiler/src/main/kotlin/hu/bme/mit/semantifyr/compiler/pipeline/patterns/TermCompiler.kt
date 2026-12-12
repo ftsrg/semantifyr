@@ -18,7 +18,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternConstant
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp
 import tools.refinery.logic.literal.CallPolarity
 import tools.refinery.logic.literal.Literal
@@ -47,7 +47,7 @@ class TermCompiler @Inject constructor(
     ): CompiledTerm {
         return when (expression) {
             is PatternConstant -> compileConstant(expression)
-            is PatternVariable -> compileVariable(expression, scope)
+            is PatternVariableReference -> compileVariable(expression, scope)
             is PatternAtom -> compileRead(expression, scope, literals)
             is PatternUnary -> {
                 val body = compile(expression.body, scope, literals)
@@ -127,14 +127,14 @@ class TermCompiler @Inject constructor(
     }
 
     private fun compileVariable(
-        variable: PatternVariable,
+        reference: PatternVariableReference,
         scope: ClauseScope,
     ): CompiledTerm {
-        val kind = scope.kindOf(variable.name)
+        val kind = scope.kindOf(reference.variable)
         if (kind == PatternType.Kind.NODE) {
-            error("Variable '${variable.name}' stands for an instance, not a value")
+            error("Variable '${reference.variable.name}' stands for an instance, not a value")
         }
-        return CompiledTerm(scope.variableOf(variable, kind).asDataVariable(RefineryValueConverter.valueClassOf(kind)), kind)
+        return CompiledTerm(scope.variableOf(reference, kind).asDataVariable(RefineryValueConverter.valueClassOf(kind)), kind)
     }
 
     private fun compileRead(

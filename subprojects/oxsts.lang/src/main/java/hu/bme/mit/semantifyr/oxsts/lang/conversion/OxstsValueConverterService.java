@@ -22,6 +22,9 @@ public class OxstsValueConverterService extends DefaultTerminalConverters {
     @Inject
     private QualifiedIdentifierValueConverter qualifiedIdentifierValueConverter;
 
+    @Inject
+    private PatternVariableNameValueConverter patternVariableNameValueConverter;
+
     @ValueConverter(rule = "QUOTED_ID")
     public IValueConverter<String> QUOTED_ID() {
         return quotedIdValueConverter;
@@ -35,5 +38,10 @@ public class OxstsValueConverterService extends DefaultTerminalConverters {
     @ValueConverter(rule = "QualifiedIdentifier")
     public IValueConverter<String> QualifiedIdentifier() {
         return qualifiedIdentifierValueConverter;
+    }
+
+    @ValueConverter(rule = "PatternVariableName")
+    public IValueConverter<String> PatternVariableName() {
+        return patternVariableNameValueConverter;
     }
 }

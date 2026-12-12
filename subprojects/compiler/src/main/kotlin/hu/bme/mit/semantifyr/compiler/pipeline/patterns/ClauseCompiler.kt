@@ -20,7 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference
 import tools.refinery.logic.Constraint
 import tools.refinery.logic.dnf.Dnf
 import tools.refinery.logic.literal.CallPolarity
@@ -86,7 +86,7 @@ class ClauseCompiler @AssistedInject constructor(
     private fun compileNegatedAnyRead(atom: PatternAtom): List<Literal> {
         val feature = atom.symbol as FeatureDeclaration
         val value = atom.arguments.last()
-        val kind = scope.variant.kinds()[value.name]
+        val kind = scope.variant.kinds()[value.variable]
             ?: return compileAbsenceTest(atom, absent = true)
         val holder = termCompiler.holderOf(atom, feature, scope)
         return listOf(refinerySymbolProvider.valueViewOf(feature, kind).call(CallPolarity.NEGATIVE, holder + scope.variableOf(value, kind)))
@@ -118,7 +118,7 @@ class ClauseCompiler @AssistedInject constructor(
         }
         val left = comparison.left
         val right = comparison.right
-        if (left is PatternVariable && right is PatternVariable && scope.kindOf(left.name) == PatternType.Kind.NODE) {
+        if (left is PatternVariableReference && right is PatternVariableReference && scope.kindOf(left.variable) == PatternType.Kind.NODE) {
             val leftNode = scope.variableOf(left, null) as NodeVariable
             val rightNode = scope.variableOf(right, null) as NodeVariable
             return when (comparison.op) {
@@ -131,7 +131,7 @@ class ClauseCompiler @AssistedInject constructor(
         val assigned = scope.variant.assignments()[comparison]
         if (assigned != null) {
             val value = termCompiler.compile(OxstsUtils.assignedValueOf(comparison, assigned), scope, literals)
-            val kind = scope.kindOf(assigned.name)
+            val kind = scope.kindOf(assigned.variable)
             val variable = scope.variableOf(assigned, kind).asDataVariable(RefineryValueConverter.valueClassOf(kind))
             literals += variable.assign(termCompiler.assignedTermOf(value, kind).untypedTerm())
             return literals

@@ -20,16 +20,13 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
 
 public class PatternTypeResolver {
 
-    public static final String SELF = "self";
-
-    public record Parameter(String name, PatternType type) {}
+    public record Parameter(NamedElement variable, PatternType type) {}
 
     @Inject
     private BuiltinSymbolResolver builtinSymbolResolver;
@@ -159,19 +156,22 @@ public class PatternTypeResolver {
     }
 
     public List<Parameter> parametersOf(PatternDefinition definition) {
-        var parameters = new ArrayList<Parameter>();
-        if (definition.eContainer() instanceof ClassDeclaration owner) {
-            parameters.add(new Parameter(SELF, new PatternType(Kind.NODE, owner)));
-        }
-        if (definition instanceof FeatureDeclaration feature) {
-            parameters.add(new Parameter(
-                    feature.getName(), typeOrNull(feature.getTypeSpecification().getDomain())));
-            return parameters;
-        }
-        for (var parameter : ((PatternDeclaration) definition).getParameters()) {
-            parameters.add(new Parameter(parameter.getName(), parameterTypeOrNull(parameter)));
-        }
-        return parameters;
+        return OxstsUtils.getPatternParameters(definition).stream()
+                .map(parameter -> {
+                    return new Parameter(parameter, parameterTypeOrNull(parameter));
+                })
+                .toList();
+    }
+
+    private PatternType parameterTypeOrNull(NamedElement parameter) {
+        return switch (parameter) {
+            case ParameterDeclaration declaration -> parameterTypeOrNull(declaration);
+            case FeatureDeclaration feature ->
+                typeOrNull(feature.getTypeSpecification().getDomain());
+            default ->
+                new PatternType(
+                        Kind.NODE, (ClassDeclaration) parameter.eContainer().eContainer());
+        };
     }
 
     private List<PatternType> parameterTypes(PatternDefinition definition) {

@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -85,6 +86,10 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
         if (reference == OxstsPackage.Literals.PATTERN_ATOM__SYMBOL) {
             return calculatePatternSymbolScope(context, reference);
+        }
+
+        if (reference == OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE) {
+            return calculatePatternVariableScope(context);
         }
 
         // a feature's scope needs its type, so the type resolves outside the feature
@@ -159,6 +164,23 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
                         return computeVisibleMembers(modelPackage, reference);
                     });
                 });
+    }
+
+    protected IScope calculatePatternVariableScope(EObject context) {
+        var variables = new ArrayList<NamedElement>();
+        if (context instanceof PatternVariableReference reference && reference.getSingletonVariable() != null) {
+            variables.add(reference.getSingletonVariable());
+        }
+        for (var current = context; current != null; current = current.eContainer()) {
+            if (current instanceof PatternQuantifier quantifier) {
+                variables.addAll(quantifier.getImplicitVariables());
+            }
+            if (current instanceof PatternDefinition definition) {
+                variables.addAll(OxstsUtils.getPatternParameters(definition));
+                break;
+            }
+        }
+        return scopeFor(variables);
     }
 
     protected PatternSymbolScope.VisibleMembers computeVisibleMembers(

@@ -352,7 +352,7 @@ PatternPrimary returns PatternExpression:
     PatternAggregation
     | PatternAtom
     | =>PatternEnumConstant
-    | PatternVariable
+    | PatternVariableReference
     | PatternConstant
     | '(' PatternExpression ')'
 ;
@@ -363,11 +363,11 @@ PatternAggregation:
 
 PatternAtom:
     =>(negated?='!'? symbol=[NamedElement|QualifiedIdentifier] transitiveClosure?=TRANSITIVE_CLOSURE? '(')
-    (arguments += PatternVariable (',' arguments += PatternVariable)* ','?)? ')'
+    (arguments += PatternVariableReference (',' arguments += PatternVariableReference)* ','?)? ')'
 ;
 
-PatternVariable:
-    name=PatternVariableName
+PatternVariableReference:
+    variable=[NamedElement|PatternVariableName]
 ;
 
 PatternVariableName:

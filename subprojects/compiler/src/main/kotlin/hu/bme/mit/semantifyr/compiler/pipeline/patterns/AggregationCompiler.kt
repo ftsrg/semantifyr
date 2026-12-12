@@ -34,7 +34,7 @@ class AggregationCompiler @AssistedInject constructor(
 
     private val clauseCompiler = clauseCompilerFactory.create(scope)
 
-    private val sharedNames = patternClauseAnalyzer.sharedVariablesOf(aggregation)
+    private val sharedVariables = patternClauseAnalyzer.sharedVariablesOf(aggregation)
 
     private val enclosingVariables = HashMap<Variable, Variable>()
 
@@ -75,7 +75,7 @@ class AggregationCompiler @AssistedInject constructor(
         output: DataVariable<*>,
     ): Literal {
         val witnesses = innerParameters.mapIndexed { index, variable ->
-            if (scope.nameOrNull(variable) in sharedNames) {
+            if (scope.ownerOrNull(variable) in sharedVariables) {
                 outerParameters[index]
             } else {
                 variable.renew()
@@ -86,9 +86,9 @@ class AggregationCompiler @AssistedInject constructor(
 
     private fun enclosingVariableOf(variable: Variable): Variable {
         return enclosingVariables.getOrPut(variable) {
-            val name = scope.nameOrNull(variable)
-            if (name != null && name in sharedNames) {
-                enclosing.variableOrPut(name, variable)
+            val owner = scope.ownerOrNull(variable)
+            if (owner != null && owner in sharedVariables) {
+                enclosing.variableOrPut(owner, variable)
             } else {
                 variable.renew()
             }

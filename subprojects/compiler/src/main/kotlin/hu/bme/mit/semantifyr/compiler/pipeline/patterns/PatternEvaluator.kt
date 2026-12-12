@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
 
@@ -23,14 +24,14 @@ class PatternEvaluator @AssistedInject constructor(
 
     private data class Request(
         val definition: PatternDefinition,
-        val inputs: Map<String, Any>,
+        val inputs: Map<NamedElement, Any>,
     )
 
     private val matches = HashMap<Request, List<PatternMatch>>()
 
     fun matchesOf(
         definition: PatternDefinition,
-        inputs: Map<String, Any> = emptyMap(),
+        inputs: Map<NamedElement, Any> = emptyMap(),
     ): List<PatternMatch> {
         return matches.getOrPut(Request(definition, inputs)) {
             val model = refineryModelProvider.getModel(instance.tree)
@@ -51,12 +52,12 @@ class PatternEvaluator @AssistedInject constructor(
     ): Boolean {
         val compiledPattern = refineryModelProvider.getModel(instance.tree).compiledPatternOf(pattern)
         val values = compiledPattern.parameters.mapIndexed { index, parameter ->
-            RefineryValueConverter.valueOrNull(arguments[index], parameter.type().kind(), call) ?: sourceError(call, "The argument of '${parameter.name()}' is nothing")
+            RefineryValueConverter.valueOrNull(arguments[index], parameter.type().kind(), call) ?: sourceError(call, "The argument of '${parameter.variable().name}' is nothing")
         }
-        val inputs = LinkedHashMap<String, Any>()
+        val inputs = LinkedHashMap<NamedElement, Any>()
         for ((parameter, value) in compiledPattern.parameters.zip(values)) {
-            if (parameter.name() in compiledPattern.inputSymbols) {
-                inputs[parameter.name()] = value
+            if (parameter.variable() in compiledPattern.inputSymbols) {
+                inputs[parameter.variable()] = value
             }
         }
         return matchesOf(pattern, inputs).any { match ->

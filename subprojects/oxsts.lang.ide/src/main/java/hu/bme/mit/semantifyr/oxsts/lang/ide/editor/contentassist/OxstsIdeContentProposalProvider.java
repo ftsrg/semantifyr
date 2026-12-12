@@ -10,10 +10,9 @@ import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauseAnalyzer;
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypeResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.services.OxstsGrammarAccess;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
@@ -33,11 +32,14 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineCall;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternQuantifier;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PostfixUnaryExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
@@ -62,6 +64,7 @@ import org.eclipse.xtext.ide.editor.contentassist.IIdeContentProposalAcceptor;
 import org.eclipse.xtext.ide.editor.contentassist.IdeContentProposalProvider;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.resource.IEObjectDescription;
+import org.eclipse.xtext.scoping.IScopeProvider;
 
 public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider {
 
@@ -95,15 +98,13 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     protected InheritanceHandler inheritanceHandler;
 
     @Inject
-    protected PatternTypeResolver patternTypeResolver;
+    protected IScopeProvider scopeProvider;
 
     @Override
     protected void _createProposals(
             Assignment assignment, ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
         if (assignment.getTerminal() instanceof CrossReference) {
             super._createProposals(assignment, context, acceptor);
-        } else if (assignment == oxstsGrammarAccess.getPatternVariableAccess().getNameAssignment()) {
-            createPatternArgumentProposals(context, acceptor);
         } else if ("redefine".equals(assignment.getFeature())
                 && context.getCurrentModel() instanceof DomainDeclaration domain) {
             createRedefinitionProposals(domain, context, acceptor);
@@ -126,6 +127,11 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         if (reference
                 == oxstsGrammarAccess.getArgumentAccess().getParameterParameterDeclarationCrossReference_0_0_0()) {
             createNamedArgumentProposals(context, acceptor);
+            return;
+        }
+        if (reference
+                == oxstsGrammarAccess.getPatternVariableReferenceAccess().getVariableNamedElementCrossReference_0()) {
+            createPatternArgumentProposals(context, acceptor);
             return;
         }
         if (reference == oxstsGrammarAccess.getPatternAtomAccess().getSymbolNamedElementCrossReference_0_0_1_0()
@@ -214,21 +220,29 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     }
 
     private void createPatternArgumentProposals(ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
-        var definition = EcoreUtil2.getContainerOfType(context.getCurrentModel(), PatternDefinition.class);
-        if (!isPatternArgument(context) || definition == null) {
+        if (!isPatternArgument(context)) {
             return;
         }
         var proposed = new HashSet<String>();
-        for (var parameter : patternTypeResolver.parametersOf(definition)) {
-            acceptPatternVariable(parameter.name(), PARAMETER_PRIORITY, proposed, context, acceptor);
-        }
-        for (var variable : EcoreUtil2.getAllContentsOfType(definition, PatternVariable.class)) {
-            if (!PatternClauseAnalyzer.ANONYMOUS.equals(variable.getName()) && !isTyped(variable, context)) {
-                acceptPatternVariable(variable.getName(), USED_VARIABLE_PRIORITY, proposed, context, acceptor);
+        var scope = scopeProvider.getScope(
+                context.getCurrentModel(), OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE);
+        for (var description : scope.getAllElements()) {
+            var element = description.getEObjectOrProxy();
+            var name = description.getName().getFirstSegment();
+            if (element.eContainer() instanceof PatternQuantifier) {
+                if (occursBesidesTheCursor((PatternVariable) element, context)) {
+                    acceptPatternVariable(name, USED_VARIABLE_PRIORITY, proposed, context, acceptor);
+                }
+            } else if (!(element.eContainer() instanceof PatternVariableReference)) {
+                acceptPatternVariable(name, PARAMETER_PRIORITY, proposed, context, acceptor);
             }
         }
         acceptPatternVariable(
-                PatternClauseAnalyzer.ANONYMOUS, ANONYMOUS_VARIABLE_PRIORITY, proposed, context, acceptor);
+                OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME,
+                ANONYMOUS_VARIABLE_PRIORITY,
+                proposed,
+                context,
+                acceptor);
         // the name being typed is a new variable, which the editor must not replace with the first proposal
         var prefix = context.getPrefix();
         if (prefix.matches(NamingUtil.ID_REGEX_STRING)) {
@@ -236,9 +250,18 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         }
     }
 
-    private boolean isTyped(PatternVariable variable, ContentAssistContext context) {
-        var node = NodeModelUtils.findActualNodeFor(variable);
-        return node != null && node.getOffset() <= context.getOffset() && context.getOffset() <= node.getEndOffset();
+    private static boolean occursBesidesTheCursor(PatternVariable variable, ContentAssistContext context) {
+        for (var reference : EcoreUtil2.eAllOfType(variable.eContainer(), PatternVariableReference.class)) {
+            if (reference.getVariable() == variable) {
+                var node = NodeModelUtils.findActualNodeFor(reference);
+                if (node == null
+                        || context.getOffset() < node.getOffset()
+                        || node.getEndOffset() < context.getOffset()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void acceptPatternVariable(

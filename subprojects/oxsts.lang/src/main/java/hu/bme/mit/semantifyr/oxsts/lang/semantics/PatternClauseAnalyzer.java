@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralBoolean;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternArithmetic;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
@@ -30,7 +31,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,8 +48,6 @@ import org.eclipse.xtext.util.Tuples;
 
 public class PatternClauseAnalyzer {
 
-    public static final String ANONYMOUS = "_";
-
     private static final String ANALYSIS_CACHE_KEY =
             "hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauseAnalyzer.ANALYSIS_CACHE_KEY";
 
@@ -58,16 +57,16 @@ public class PatternClauseAnalyzer {
     public record Problem(EObject object, String message) {}
 
     public record ClauseAnalysis(
-            Map<String, PatternType> types,
-            Set<String> bound,
-            Map<PatternComparison, PatternVariable> assignments,
+            Map<NamedElement, PatternType> types,
+            Set<NamedElement> bound,
+            Map<PatternComparison, PatternVariableReference> assignments,
             List<Problem> problems) {}
 
     public record ClauseVariant(
             Map<PatternAtom, Kind> readKinds,
-            Map<String, PatternType> types,
-            Map<String, Kind> kinds,
-            Map<PatternComparison, PatternVariable> assignments) {}
+            Map<NamedElement, PatternType> types,
+            Map<NamedElement, Kind> kinds,
+            Map<PatternComparison, PatternVariableReference> assignments) {}
 
     @Inject
     private PatternTypeResolver patternTypeResolver;
@@ -82,27 +81,27 @@ public class PatternClauseAnalyzer {
         });
     }
 
-    public Set<String> inputsOf(PatternDefinition definition) {
+    public Set<NamedElement> inputsOf(PatternDefinition definition) {
         return cache.get(Tuples.create(INPUTS_CACHE_KEY, definition), definition.eResource(), () -> {
             return collectInputs(definition, new HashSet<>());
         });
     }
 
-    private Set<String> collectInputs(PatternDefinition definition, Set<PatternDefinition> visiting) {
+    private Set<NamedElement> collectInputs(PatternDefinition definition, Set<PatternDefinition> visiting) {
         if (!(definition instanceof PatternDeclaration pattern) || !visiting.add(pattern)) {
             return Set.of();
         }
-        Function<PatternDeclaration, Set<String>> calleeInputs = callee -> {
+        Function<PatternDeclaration, Set<NamedElement>> calleeInputs = callee -> {
             return collectInputs(callee, visiting);
         };
-        var inputs = new LinkedHashSet<String>();
+        var inputs = new LinkedHashSet<NamedElement>();
         for (var parameter : patternTypeResolver.parametersOf(pattern)) {
             if (parameter.type() == null || parameter.type().isNode()) {
                 continue;
             }
             for (var clause : pattern.getBodies()) {
-                if (!analyzeWithInputs(clause, Set.of(), calleeInputs).bound().contains(parameter.name())) {
-                    inputs.add(parameter.name());
+                if (!analyzeWithInputs(clause, Set.of(), calleeInputs).bound().contains(parameter.variable())) {
+                    inputs.add(parameter.variable());
                     break;
                 }
             }
@@ -111,20 +110,20 @@ public class PatternClauseAnalyzer {
         return inputs;
     }
 
-    public List<PatternVariable> inputArgumentsOf(PatternAtom atom) {
+    public List<PatternVariableReference> inputArgumentsOf(PatternAtom atom) {
         return collectInputArguments(atom, this::inputsOf);
     }
 
-    private static List<PatternVariable> collectInputArguments(
-            PatternAtom atom, Function<PatternDeclaration, Set<String>> calleeInputs) {
+    private static List<PatternVariableReference> collectInputArguments(
+            PatternAtom atom, Function<PatternDeclaration, Set<NamedElement>> calleeInputs) {
         if (!(atom.getSymbol() instanceof PatternDeclaration callee) || callee.eIsProxy()) {
             return List.of();
         }
         var inputs = calleeInputs.apply(callee);
         var parameters = callee.getParameters();
-        var arguments = new ArrayList<PatternVariable>();
+        var arguments = new ArrayList<PatternVariableReference>();
         for (int i = 0; i < parameters.size() && i < atom.getArguments().size(); i++) {
-            if (inputs.contains(parameters.get(i).getName())) {
+            if (inputs.contains(parameters.get(i))) {
                 arguments.add(atom.getArguments().get(i));
             }
         }
@@ -132,7 +131,9 @@ public class PatternClauseAnalyzer {
     }
 
     private ClauseAnalysis analyzeWithInputs(
-            Conjunction clause, Set<String> inputs, Function<PatternDeclaration, Set<String>> calleeInputs) {
+            Conjunction clause,
+            Set<NamedElement> inputs,
+            Function<PatternDeclaration, Set<NamedElement>> calleeInputs) {
         var definition = EcoreUtil2.getContainerOfType(clause, PatternDefinition.class);
         var builder = new ClauseAnalysisBuilder(patternTypeResolver.parametersOf(definition), inputs, calleeInputs);
         for (var atom : EcoreUtil2.getAllContentsOfType(clause, PatternAtom.class)) {
@@ -177,48 +178,48 @@ public class PatternClauseAnalyzer {
 
     private class ClauseAnalysisBuilder {
 
-        private final Function<PatternDeclaration, Set<String>> calleeInputs;
+        private final Function<PatternDeclaration, Set<NamedElement>> calleeInputs;
 
-        private final Map<String, PatternType> types = new LinkedHashMap<>();
+        private final Map<NamedElement, PatternType> types = new LinkedHashMap<>();
 
-        private final Set<String> bound = new HashSet<>();
+        private final Set<NamedElement> bound = new HashSet<>();
 
-        private final Map<PatternComparison, PatternVariable> assignments = new LinkedHashMap<>();
+        private final Map<PatternComparison, PatternVariableReference> assignments = new LinkedHashMap<>();
 
         private final List<Problem> problems = new ArrayList<>();
 
         ClauseAnalysisBuilder(
                 List<PatternTypeResolver.Parameter> parameters,
-                Set<String> inputs,
-                Function<PatternDeclaration, Set<String>> calleeInputs) {
+                Set<NamedElement> inputs,
+                Function<PatternDeclaration, Set<NamedElement>> calleeInputs) {
             this.calleeInputs = calleeInputs;
             bound.addAll(inputs);
             for (var parameter : parameters) {
                 if (parameter.type() == null) {
                     continue;
                 }
-                types.put(parameter.name(), parameter.type());
+                types.put(parameter.variable(), parameter.type());
                 if (parameter.type().isNode()) {
-                    bound.add(parameter.name());
+                    bound.add(parameter.variable());
                 }
             }
         }
 
-        void unify(PatternVariable variable, PatternType type) {
-            var name = variable.getName();
-            if (ANONYMOUS.equals(name) || type == null) {
+        void unify(PatternVariableReference reference, PatternType type) {
+            if (OxstsUtils.isSingleton(reference) || type == null) {
                 return;
             }
-            var known = types.get(name);
+            var variable = reference.getVariable();
+            var known = types.get(variable);
             if (known == null || known.kind() == Kind.ANY) {
-                types.put(name, type);
+                types.put(variable, type);
                 return;
             }
             if (!known.agrees(type)) {
                 problems.add(new Problem(
-                        variable,
+                        reference,
                         "Variable '%s' stands for %s here and for %s elsewhere."
-                                .formatted(name, type.describe(), known.describe())));
+                                .formatted(variable.getName(), type.describe(), known.describe())));
             }
         }
 
@@ -228,7 +229,7 @@ public class PatternClauseAnalyzer {
                     var inputArguments = collectInputArguments(atom, calleeInputs);
                     for (var argument : atom.getArguments()) {
                         if (!inputArguments.contains(argument)) {
-                            bound.add(argument.getName());
+                            bound.add(argument.getVariable());
                         }
                     }
                 }
@@ -252,7 +253,7 @@ public class PatternClauseAnalyzer {
 
         void bindArguments(PatternAtom atom) {
             for (var argument : atom.getArguments()) {
-                bound.add(argument.getName());
+                bound.add(argument.getVariable());
             }
         }
 
@@ -262,56 +263,60 @@ public class PatternClauseAnalyzer {
             }
             var left = comparison.getLeft();
             var right = comparison.getRight();
-            if (left instanceof PatternVariable leftVariable && right instanceof PatternVariable rightVariable) {
-                var leftName = leftVariable.getName();
-                var rightName = rightVariable.getName();
-                var leftType = types.get(leftName);
-                var rightType = types.get(rightName);
+            if (left instanceof PatternVariableReference leftReference
+                    && right instanceof PatternVariableReference rightReference) {
+                var leftVariable = leftReference.getVariable();
+                var rightVariable = rightReference.getVariable();
+                var leftType = types.get(leftVariable);
+                var rightType = types.get(rightVariable);
                 if ((leftType == null || leftType.isNode()) && (rightType == null || rightType.isNode())) {
-                    if (bound.contains(leftName) == bound.contains(rightName)) {
+                    if (bound.contains(leftVariable) == bound.contains(rightVariable)) {
                         return false;
                     }
-                    bound.add(leftName);
-                    bound.add(rightName);
+                    bound.add(leftVariable);
+                    bound.add(rightVariable);
                     return true;
                 }
             }
-            if (left instanceof PatternVariable variable && assign(comparison, variable, right)) {
+            if (left instanceof PatternVariableReference reference && assign(comparison, reference, right)) {
                 return true;
             }
-            return right instanceof PatternVariable variable && assign(comparison, variable, left);
+            return right instanceof PatternVariableReference reference && assign(comparison, reference, left);
         }
 
-        boolean assign(PatternComparison comparison, PatternVariable variable, PatternExpression value) {
-            var name = variable.getName();
-            if (ANONYMOUS.equals(name) || bound.contains(name) || OxstsUtils.isNothing(value) || !inputsBound(value)) {
+        boolean assign(PatternComparison comparison, PatternVariableReference reference, PatternExpression value) {
+            var variable = reference.getVariable();
+            if (OxstsUtils.isSingleton(reference)
+                    || bound.contains(variable)
+                    || OxstsUtils.isNothing(value)
+                    || !inputsBound(value)) {
                 return false;
             }
             var type = typeOrNull(value, types);
             if (type == null || type.isNode()) {
                 return false;
             }
-            var declared = types.get(name);
+            var declared = types.get(variable);
             if (declared == null
                     || declared.kind() == Kind.ANY
                     || !declared.kind().accepts(type.kind())) {
-                unify(variable, type);
+                unify(reference, type);
             }
-            bound.add(name);
-            assignments.put(comparison, variable);
+            bound.add(variable);
+            assignments.put(comparison, reference);
             return true;
         }
 
         boolean inputsBound(PatternExpression value) {
-            for (var variable : EcoreUtil2.getAllContentsOfType(value, PatternVariable.class)) {
-                if (EcoreUtil2.getContainerOfType(variable, PatternAggregation.class) == null
-                        && !(variable.eContainer() instanceof PatternAtom)
-                        && !bound.contains(variable.getName())) {
+            for (var reference : EcoreUtil2.getAllContentsOfType(value, PatternVariableReference.class)) {
+                if (EcoreUtil2.getContainerOfType(reference, PatternAggregation.class) == null
+                        && !(reference.eContainer() instanceof PatternAtom)
+                        && !bound.contains(reference.getVariable())) {
                     return false;
                 }
             }
-            if (value instanceof PatternVariable variable) {
-                return bound.contains(variable.getName());
+            if (value instanceof PatternVariableReference reference) {
+                return bound.contains(reference.getVariable());
             }
             return true;
         }
@@ -321,15 +326,15 @@ public class PatternClauseAnalyzer {
         }
     }
 
-    public PatternType typeOrNull(PatternExpression expression, Map<String, PatternType> types) {
+    public PatternType typeOrNull(PatternExpression expression, Map<NamedElement, PatternType> types) {
         return resolveTypeOrNull(expression, types, Map.of());
     }
 
     private PatternType resolveTypeOrNull(
-            PatternExpression expression, Map<String, PatternType> types, Map<PatternAtom, Kind> readKinds) {
+            PatternExpression expression, Map<NamedElement, PatternType> types, Map<PatternAtom, Kind> readKinds) {
         return switch (expression) {
             case PatternConstant constant -> constantTypeOrNull(constant);
-            case PatternVariable variable -> types.get(variable.getName());
+            case PatternVariableReference reference -> types.get(reference.getVariable());
             case PatternAtom atom -> {
                 if (!OxstsUtils.isTerm(atom) || !patternTypeResolver.readsAsValue(atom.getSymbol())) {
                     yield null;
@@ -462,29 +467,29 @@ public class PatternClauseAnalyzer {
         return reads;
     }
 
-    private static String readValueNameOrNull(PatternAtom read) {
+    private static NamedElement readValueOrNull(PatternAtom read) {
         if (OxstsUtils.isTerm(read)) {
             return null;
         }
-        var name = read.getArguments().getLast().getName();
-        if (ANONYMOUS.equals(name)) {
+        var value = read.getArguments().getLast();
+        if (OxstsUtils.isSingleton(value)) {
             return null;
         }
-        return name;
+        return value.getVariable();
     }
 
     private static boolean readsAgree(ClauseAnalysis analysis, Map<PatternAtom, Kind> readKinds) {
-        var kinds = new HashMap<String, Kind>();
+        var kinds = new HashMap<NamedElement, Kind>();
         for (var entry : readKinds.entrySet()) {
-            var name = readValueNameOrNull(entry.getKey());
-            if (name == null) {
+            var variable = readValueOrNull(entry.getKey());
+            if (variable == null) {
                 continue;
             }
-            var analyzed = analysis.types().get(name);
+            var analyzed = analysis.types().get(variable);
             if (analyzed != null && analyzed.kind() != Kind.ANY && analyzed.kind() != entry.getValue()) {
                 return false;
             }
-            var known = kinds.putIfAbsent(name, entry.getValue());
+            var known = kinds.putIfAbsent(variable, entry.getValue());
             if (known != null && known != entry.getValue()) {
                 return false;
             }
@@ -492,62 +497,62 @@ public class PatternClauseAnalyzer {
         return true;
     }
 
-    private Map<String, PatternType> typesUnder(ClauseAnalysis analysis, Map<PatternAtom, Kind> readKinds) {
+    private Map<NamedElement, PatternType> typesUnder(ClauseAnalysis analysis, Map<PatternAtom, Kind> readKinds) {
         var types = new LinkedHashMap<>(analysis.types());
         for (var entry : readKinds.entrySet()) {
-            var name = readValueNameOrNull(entry.getKey());
-            if (name != null) {
-                types.put(name, new PatternType(entry.getValue(), null));
+            var variable = readValueOrNull(entry.getKey());
+            if (variable != null) {
+                types.put(variable, new PatternType(entry.getValue(), null));
             }
         }
         for (var assignment : analysis.assignments().entrySet()) {
-            var name = assignment.getValue().getName();
-            var known = types.get(name);
+            var variable = assignment.getValue().getVariable();
+            var known = types.get(variable);
             if (known != null && known.kind() == Kind.ANY) {
                 var value = resolveTypeOrNull(
                         OxstsUtils.assignedValueOf(assignment.getKey(), assignment.getValue()), types, readKinds);
                 if (value != null) {
-                    types.put(name, new PatternType(value.kind(), null));
+                    types.put(variable, new PatternType(value.kind(), null));
                 }
             }
         }
         return types;
     }
 
-    private Map<String, Kind> variableKindsOrNull(
-            Conjunction clause, Map<String, PatternType> types, Map<PatternAtom, Kind> readKinds) {
-        var kinds = new HashMap<String, Kind>();
-        for (var variable : EcoreUtil2.getAllContentsOfType(clause, PatternVariable.class)) {
-            var name = variable.getName();
-            if (ANONYMOUS.equals(name)) {
+    private Map<NamedElement, Kind> variableKindsOrNull(
+            Conjunction clause, Map<NamedElement, PatternType> types, Map<PatternAtom, Kind> readKinds) {
+        var kinds = new HashMap<NamedElement, Kind>();
+        for (var reference : EcoreUtil2.getAllContentsOfType(clause, PatternVariableReference.class)) {
+            if (OxstsUtils.isSingleton(reference)) {
                 continue;
             }
-            var column = columnOrNull(variable, readKinds);
-            var type = types.getOrDefault(name, column);
+            var variable = reference.getVariable();
+            var column = columnOrNull(reference, readKinds);
+            var type = types.getOrDefault(variable, column);
             if (type == null) {
-                kinds.putIfAbsent(name, Kind.NODE);
+                kinds.putIfAbsent(variable, Kind.NODE);
             } else if (type.kind() != Kind.ANY) {
-                kinds.putIfAbsent(name, type.kind());
+                kinds.putIfAbsent(variable, type.kind());
             } else if (column != null && column.kind() != Kind.ANY) {
-                kinds.putIfAbsent(name, column.kind());
-            } else if (!isNegatedReadValue(variable)) {
+                kinds.putIfAbsent(variable, column.kind());
+            } else if (!isNegatedReadValue(reference)) {
                 return null;
             }
         }
         return kinds;
     }
 
-    private boolean isNegatedReadValue(PatternVariable variable) {
-        return variable.eContainer() instanceof PatternAtom atom
+    private boolean isNegatedReadValue(PatternVariableReference reference) {
+        return reference.eContainer() instanceof PatternAtom atom
                 && isNegatedAnyRead(atom)
-                && atom.getArguments().getLast() == variable;
+                && atom.getArguments().getLast() == reference;
     }
 
-    public PatternType columnOrNull(PatternVariable variable, Map<PatternAtom, Kind> readKinds) {
-        if (!(variable.eContainer() instanceof PatternAtom atom)) {
+    public PatternType columnOrNull(PatternVariableReference reference, Map<PatternAtom, Kind> readKinds) {
+        if (!(reference.eContainer() instanceof PatternAtom atom)) {
             return null;
         }
-        var index = atom.getArguments().indexOf(variable);
+        var index = atom.getArguments().indexOf(reference);
         var readKind = readKinds.get(atom);
         if (readKind != null
                 && !OxstsUtils.isTerm(atom)
@@ -598,7 +603,7 @@ public class PatternClauseAnalyzer {
         var assigned = variant.assignments().get(comparison);
         if (assigned != null) {
             var value = resolveTypeOrNull(OxstsUtils.assignedValueOf(comparison, assigned), types, readKinds);
-            var declared = types.get(assigned.getName());
+            var declared = types.get(assigned.getVariable());
             if (value == null || declared == null) {
                 return true;
             }
@@ -628,18 +633,13 @@ public class PatternClauseAnalyzer {
                         .isComparableTo(new PatternType(right.kind(), null), ComparisonOp.EQ);
     }
 
-    public Set<String> sharedVariablesOf(PatternAggregation aggregation) {
-        var clause = EcoreUtil2.getContainerOfType(aggregation, Conjunction.class);
-        var inside = new HashSet<>(EcoreUtil2.getAllContentsOfType(aggregation, PatternVariable.class));
-        var shared = new HashSet<String>();
-        for (var variable : EcoreUtil2.getAllContentsOfType(clause, PatternVariable.class)) {
-            if (!inside.contains(variable) && !ANONYMOUS.equals(variable.getName())) {
-                shared.add(variable.getName());
+    public Set<NamedElement> sharedVariablesOf(PatternAggregation aggregation) {
+        var shared = new LinkedHashSet<NamedElement>();
+        for (var reference : EcoreUtil2.getAllContentsOfType(aggregation, PatternVariableReference.class)) {
+            var variable = reference.getVariable();
+            if (!EcoreUtil2.isAncestor(aggregation, variable)) {
+                shared.add(variable);
             }
-        }
-        var definition = EcoreUtil2.getContainerOfType(aggregation, PatternDefinition.class);
-        for (var parameter : patternTypeResolver.parametersOf(definition)) {
-            shared.add(parameter.name());
         }
         return shared;
     }

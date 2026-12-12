@@ -12,9 +12,12 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import java.util.List;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.ResourceSet;
@@ -341,6 +344,105 @@ public class PatternScopingTest {
                 .containsExactly(
                         Severity.ERROR + " " + OxstsIssueCodes.AMBIGUOUS_REFERENCE
                                 + "@10 Ambiguous reference 'anchor': it names the features example::model::anchor and State::anchor; write the qualified name.");
+    }
+
+    @Test
+    void aUseOfAParameterLinksToTheParameterAndTwoUsesOfANameLinkToOneVariableOfTheBlock() throws Exception {
+        var model = parse(resourceSetProvider.get(), STATECHARTS + """
+
+            pred twoSteps(source: State, target: State) {
+                next(source, middle)
+                next(middle, target)
+            }
+            """);
+        resolve(model);
+
+        model.assertNoResourceErrors();
+        var pattern = (PatternDeclaration) patternOf(model, "twoSteps");
+        var uses = usesOf(pattern);
+        assertThat(uses.get(0)).isSameAs(pattern.getParameters().get(0));
+        assertThat(uses.get(3)).isSameAs(pattern.getParameters().get(1));
+        assertThat(uses.get(1)).isSameAs(uses.get(2)).isInstanceOf(PatternVariable.class);
+        assertThat(uses.get(1).eContainer()).isSameAs(pattern.getBodies().getFirst());
+    }
+
+    @Test
+    void aNestedQuantifierTakesTheVariablesOfItsBlockAndHasItsOwnForNewNames() throws Exception {
+        var model = parse(resourceSetProvider.get(), STATECHARTS + """
+
+            pred stuck(source: State) {
+                next(source, middle)
+                !next(middle, other)
+                !next(source, other)
+            }
+            """);
+        resolve(model);
+
+        model.assertNoResourceErrors();
+        var literals = ((PatternDeclaration) patternOf(model, "stuck"))
+                .getBodies()
+                .getFirst()
+                .getLiterals();
+        var uses = usesOf(patternOf(model, "stuck"));
+        assertThat(uses.get(2)).isSameAs(uses.get(1));
+        assertThat(uses.get(3).eContainer()).isSameAs(literals.get(1));
+        assertThat(uses.get(5).eContainer()).isSameAs(literals.get(2));
+        assertThat(uses.get(5)).isNotSameAs(uses.get(3));
+    }
+
+    @Test
+    void everyUnderscoreIsAVariableOfItsOwn() throws Exception {
+        var model = parse(resourceSetProvider.get(), STATECHARTS + """
+
+            pred linked() {
+                next(_, _)
+            }
+            """);
+        resolve(model);
+
+        model.assertNoResourceErrors();
+        var uses = usesOf(patternOf(model, "linked"));
+        assertThat(uses.get(0)).isNotSameAs(uses.get(1));
+        assertThat(uses).extracting(NamedElement::getName).containsExactly("_", "_");
+    }
+
+    @Test
+    void selfAndTheNameOfADerivedFeatureLinkToTheHolderAndTheFeature() throws Exception {
+        var model = parse(resourceSetProvider.get(), STATECHARTS + """
+
+            class Loop : State {
+                derived refers successors: State[0..*] {
+                    next(self, successors)
+                }
+            }
+            """);
+        resolve(model);
+
+        model.assertNoResourceErrors();
+        var successors = model.classByName("Loop").featureByName("successors").eObject();
+        assertThat(usesOf(successors)).containsExactly(successors.getSelfVariable(), successors);
+    }
+
+    @Test
+    void aVariableNamedAsAGlobalFeatureIsAVariable() throws Exception {
+        var model = parse(resourceSetProvider.get(), STATECHARTS + """
+
+            global containment anchor: State
+
+            pred anchored(source: State) {
+                next(source, anchor)
+            }
+            """);
+        resolve(model);
+
+        model.assertNoResourceErrors();
+        assertThat(usesOf(patternOf(model, "anchored")).get(1)).isInstanceOf(PatternVariable.class);
+    }
+
+    private static List<NamedElement> usesOf(EObject definition) {
+        return EcoreUtil2.getAllContentsOfType(definition, PatternVariableReference.class).stream()
+                .map(PatternVariableReference::getVariable)
+                .toList();
     }
 
     private List<EObject> symbolsOf(WrappedOxstsPackage parsedPackage, String patternName) {

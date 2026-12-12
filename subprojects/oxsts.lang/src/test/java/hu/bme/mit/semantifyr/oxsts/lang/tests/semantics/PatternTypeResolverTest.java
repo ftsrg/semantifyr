@@ -134,7 +134,9 @@ public class PatternTypeResolverTest {
                 parsedPackage.classByName("Holder").eObject().getMembers().get(2);
 
         assertThat(patternTypeResolver.parametersOf(above))
-                .containsExactly(new Parameter("self", holder), new Parameter("limit", integer));
+                .containsExactly(
+                        new Parameter(above.getSelfVariable(), holder),
+                        new Parameter(above.getParameters().getFirst(), integer));
     }
 
     @Test
@@ -142,7 +144,7 @@ public class PatternTypeResolverTest {
         var heavy = parsedPackage.classByName("Holder").featureByName("heavy").eObject();
 
         assertThat(patternTypeResolver.parametersOf(heavy))
-                .containsExactly(new Parameter("self", holder), new Parameter("heavy", node));
+                .containsExactly(new Parameter(heavy.getSelfVariable(), holder), new Parameter(heavy, node));
     }
 
     @Test

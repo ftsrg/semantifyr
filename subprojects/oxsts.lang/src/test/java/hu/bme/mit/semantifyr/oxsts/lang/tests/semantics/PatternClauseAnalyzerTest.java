@@ -14,13 +14,16 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType.Kind;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAggregation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import java.util.List;
 import java.util.Map;
+import org.eclipse.xtext.EcoreUtil2;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -255,15 +258,16 @@ public class PatternClauseAnalyzerTest {
                     content(cell, value)
                 }
                 """, "held");
-        var variants = patternClauseAnalyzer.variantsOf(pattern.getBodies().getFirst());
+        var clause = pattern.getBodies().getFirst();
+        var variants = patternClauseAnalyzer.variantsOf(clause);
 
         assertThat(variants)
                 .extracting(variant -> {
-                    return variant.kinds().get("value");
+                    return variant.kinds().get(variableNamed(clause, "value"));
                 })
                 .containsExactly(Kind.INT, Kind.REAL, Kind.BOOL, Kind.STRING, Kind.ENUM);
         assertThat(variants).allSatisfy(variant -> {
-            assertThat(variant.kinds()).containsEntry("cell", Kind.NODE);
+            assertThat(variant.kinds()).containsEntry(variableNamed(clause, "cell"), Kind.NODE);
         });
     }
 
@@ -310,18 +314,22 @@ public class PatternClauseAnalyzerTest {
     }
 
     @Test
-    void theSharedVariablesOfAnAggregationAreTheParametersAndTheVariablesOutsideIt() {
+    void theSharedVariablesOfAnAggregationAreTheVariablesItTakesFromOutside() {
         var pattern = patternNamed("""
                 pred crowded(cell: Cell) {
                     neighbours(cell, first)
                     count { neighbours(first, other) } > 1
+                    count { neighbours(cell, other) } > 1
                 }
                 """, "crowded");
-        var comparison =
-                (PatternComparison) pattern.getBodies().getFirst().getLiterals().get(1);
+        var clause = pattern.getBodies().getFirst();
+        var fromVariable = (PatternComparison) clause.getLiterals().get(1);
+        var fromParameter = (PatternComparison) clause.getLiterals().get(2);
 
-        assertThat(patternClauseAnalyzer.sharedVariablesOf((PatternAggregation) comparison.getLeft()))
-                .containsExactlyInAnyOrder("cell", "first");
+        assertThat(patternClauseAnalyzer.sharedVariablesOf((PatternAggregation) fromVariable.getLeft()))
+                .containsExactly(variableNamed(clause, "first"));
+        assertThat(patternClauseAnalyzer.sharedVariablesOf((PatternAggregation) fromParameter.getLeft()))
+                .containsExactly(pattern.getParameters().getFirst());
     }
 
     @Test
@@ -333,8 +341,9 @@ public class PatternClauseAnalyzerTest {
                 }
                 """, "same");
 
-        assertThat(patternClauseAnalyzer.analyze(pattern.getBodies().getFirst()).bound())
-                .contains("second");
+        var clause = pattern.getBodies().getFirst();
+
+        assertThat(patternClauseAnalyzer.analyze(clause).bound()).contains(variableNamed(clause, "second"));
     }
 
     @Test
@@ -352,12 +361,13 @@ public class PatternClauseAnalyzerTest {
                 }
                 """, "unweighed");
 
-        assertThat(patternClauseAnalyzer
-                        .analyze(presence.getBodies().getFirst())
-                        .bound())
-                .contains("other");
-        assertThat(patternClauseAnalyzer.analyze(absence.getBodies().getFirst()).bound())
-                .doesNotContain("other");
+        var presenceClause = presence.getBodies().getFirst();
+        var absenceClause = absence.getBodies().getFirst();
+
+        assertThat(patternClauseAnalyzer.analyze(presenceClause).bound())
+                .contains(variableNamed(presenceClause, "other"));
+        assertThat(patternClauseAnalyzer.analyze(absenceClause).bound())
+                .doesNotContain(variableNamed(absenceClause, "other"));
     }
 
     @Test
@@ -372,7 +382,8 @@ public class PatternClauseAnalyzerTest {
                 }
                 """, "ranged");
 
-        assertThat(patternClauseAnalyzer.inputsOf(pattern)).containsExactly("high");
+        assertThat(patternClauseAnalyzer.inputsOf(pattern))
+                .containsExactly(pattern.getParameters().get(2));
     }
 
     @Test
@@ -387,7 +398,8 @@ public class PatternClauseAnalyzerTest {
                 }
                 """, "aboveAll");
 
-        assertThat(patternClauseAnalyzer.inputsOf(pattern)).containsExactly("limit");
+        assertThat(patternClauseAnalyzer.inputsOf(pattern))
+                .containsExactly(pattern.getParameters().get(1));
     }
 
     @Test
@@ -402,7 +414,9 @@ public class PatternClauseAnalyzerTest {
         var clause = pattern.getBodies().getFirst();
 
         assertThat(patternClauseAnalyzer.analyze(clause).assignments().values())
-                .extracting(PatternVariable::getName)
+                .extracting(reference -> {
+                    return reference.getVariable().getName();
+                })
                 .containsExactly("middle", "result");
     }
 
@@ -452,6 +466,16 @@ public class PatternClauseAnalyzerTest {
                 .map(PatternDeclaration.class::cast)
                 .filter(declaration -> {
                     return declaration.getName().equals(name);
+                })
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static NamedElement variableNamed(Conjunction clause, String name) {
+        return EcoreUtil2.eAllOfType(clause, PatternVariableReference.class).stream()
+                .map(PatternVariableReference::getVariable)
+                .filter(variable -> {
+                    return name.equals(variable.getName());
                 })
                 .findFirst()
                 .orElseThrow();

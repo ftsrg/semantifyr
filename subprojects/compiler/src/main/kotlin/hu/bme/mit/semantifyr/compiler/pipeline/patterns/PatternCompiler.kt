@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauseAnalyzer
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypeResolver
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition
 import tools.refinery.logic.dnf.Dnf
 import tools.refinery.logic.dnf.Query
@@ -54,12 +55,12 @@ class PatternCompiler @Inject constructor(
     private fun compileDnf(definition: PatternDefinition): Dnf {
         val parameters = patternTypeResolver.parametersOf(definition)
         val inputs = patternClauseAnalyzer.inputsOf(definition)
-        val variables = LinkedHashMap<String, Variable>()
+        val variables = LinkedHashMap<NamedElement, Variable>()
         val builder = Dnf.builder(nameOf(definition))
         for (parameter in parameters) {
-            val variable = ClauseScope.freshVariable(parameter.name(), parameter.type().kind())
-            variables[parameter.name()] = variable
-            val direction = if (parameter.name() in inputs) {
+            val variable = ClauseScope.freshVariable(parameter.variable().name, parameter.type().kind())
+            variables[parameter.variable()] = variable
+            val direction = if (parameter.variable() in inputs) {
                 ParameterDirection.IN
             } else {
                 ParameterDirection.OUT
@@ -69,7 +70,7 @@ class PatternCompiler @Inject constructor(
         val typeLiterals = parameters.mapNotNull {
             val domain = it.type().domain()
             if (it.type().isNode && domain is ClassDeclaration) {
-                refinerySymbolProvider.classViewOf(domain).call(variables.getValue(it.name()))
+                refinerySymbolProvider.classViewOf(domain).call(variables.getValue(it.variable()))
             } else {
                 null
             }
@@ -88,7 +89,7 @@ class PatternCompiler @Inject constructor(
         val parameters = patternTypeResolver.parametersOf(definition)
         val inputs = patternClauseAnalyzer.inputsOf(definition)
         val variables = parameters.map {
-            ClauseScope.freshVariable(it.name(), it.type().kind())
+            ClauseScope.freshVariable(it.variable().name, it.type().kind())
         }
         val request = Variable.of("request")
         val selfSymbol = if (OxstsUtils.isClassMember(definition)) {
@@ -96,15 +97,15 @@ class PatternCompiler @Inject constructor(
         } else {
             null
         }
-        val inputSymbols = LinkedHashMap<String, Symbol<Any>>()
+        val inputSymbols = LinkedHashMap<NamedElement, Symbol<Any>>()
         val requestLiterals = mutableListOf<Literal>()
         val outputs = mutableListOf<Variable>()
         for ((index, parameter) in parameters.withIndex()) {
             if (selfSymbol != null && index == 0) {
                 requestLiterals += KeyOnlyView(selfSymbol).call(request, variables[index])
-            } else if (parameter.name() in inputs) {
-                val inputSymbol = Symbol.of("$name#${parameter.name()}", 1, RefineryValueConverter.valueClassOf(parameter.type().kind()))
-                inputSymbols[parameter.name()] = inputSymbol
+            } else if (parameter.variable() in inputs) {
+                val inputSymbol = Symbol.of("$name#${parameter.variable().name}", 1, RefineryValueConverter.valueClassOf(parameter.type().kind()))
+                inputSymbols[parameter.variable()] = inputSymbol
                 requestLiterals += FunctionView(inputSymbol).call(CallPolarity.POSITIVE, listOf(request, variables[index]))
             } else {
                 outputs += variables[index]

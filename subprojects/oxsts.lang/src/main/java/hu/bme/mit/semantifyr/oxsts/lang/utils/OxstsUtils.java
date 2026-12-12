@@ -355,7 +355,24 @@ public class OxstsUtils {
         return null;
     }
 
-    public static PatternExpression assignedValueOf(PatternComparison assignment, PatternVariable assigned) {
+    public static List<NamedElement> getPatternParameters(PatternDefinition definition) {
+        var parameters = new ArrayList<NamedElement>();
+        if (definition.getSelfVariable() != null) {
+            parameters.add(definition.getSelfVariable());
+        }
+        if (definition instanceof FeatureDeclaration feature) {
+            parameters.add(feature);
+        } else if (definition instanceof PatternDeclaration pattern) {
+            parameters.addAll(pattern.getParameters());
+        }
+        return parameters;
+    }
+
+    public static boolean isSingleton(PatternVariableReference reference) {
+        return reference.getSingletonVariable() != null;
+    }
+
+    public static PatternExpression assignedValueOf(PatternComparison assignment, PatternVariableReference assigned) {
         if (assignment.getLeft() == assigned) {
             return assignment.getRight();
         }

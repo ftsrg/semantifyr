@@ -156,22 +156,27 @@ object Oxsts : MetaPackage(
 
     object PatternDefinition : AbstractMetaClass(NamedElement) {
         val bodies by contains(MANY) { Conjunction }
+        val selfVariable by contains(transient = true) { PatternVariable }
     }
 
-    object Conjunction : MetaClass(Element) {
+    object PatternQuantifier : AbstractMetaClass(Element) {
+        val implicitVariables by contains(MANY, transient = true) { PatternVariable }
+    }
+
+    object Conjunction : MetaClass(PatternQuantifier) {
         val literals by contains(ONE_OR_MORE) { PatternExpression }
     }
 
     object PatternExpression : AbstractMetaClass(Element)
 
-    object PatternAtom : MetaClass(PatternExpression) {
+    object PatternAtom : MetaClass(PatternExpression, PatternQuantifier) {
         val negated by attribute(EBoolean, ONE, default = false)
         val transitiveClosure by attribute(EBoolean, ONE, default = false)
         val symbol by refers(ONE) { NamedElement }
-        val arguments by contains(MANY) { PatternVariable }
+        val arguments by contains(MANY) { PatternVariableReference }
     }
 
-    object PatternComparison : MetaClass(PatternExpression) {
+    object PatternComparison : MetaClass(PatternExpression, PatternQuantifier) {
         val left by contains(ONE) { PatternExpression }
         val op by attribute(ComparisonOp, ONE)
         val right by contains(ONE) { PatternExpression }
@@ -188,7 +193,7 @@ object Oxsts : MetaPackage(
         val body by contains(ONE) { PatternExpression }
     }
 
-    object PatternAggregation : MetaClass(PatternExpression) {
+    object PatternAggregation : MetaClass(PatternExpression, PatternQuantifier) {
         val op by attribute(AggregationOp, ONE)
         val atom by contains(ONE) { PatternAtom }
         val value by contains { PatternExpression }
@@ -208,8 +213,11 @@ object Oxsts : MetaPackage(
         val value by contains(ONE) { Expression }
     }
 
-    object PatternVariable : MetaClass(PatternExpression) {
-        val name by attribute(EString, ONE)
+    object PatternVariable : MetaClass(NamedElement)
+
+    object PatternVariableReference : MetaClass(PatternExpression) {
+        val variable by refers(ONE) { NamedElement }
+        val singletonVariable by contains(transient = true) { PatternVariable }
     }
 
     object ParameterDeclaration : MetaClass(NamedElement) {

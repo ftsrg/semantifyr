@@ -119,6 +119,53 @@ class RenameTest extends OxstsLanguageServerTest {
                 .hasMessage("main has no name of its own to rename");
     }
 
+    @Test
+    void renameOfAPatternVariableEditsItsUsesAndNotTheVariableOfThatNameInAnotherBlock() throws Exception {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred twoSteps(source: Road, target: Road) {
+                    next(source, <|>middle)
+                    next(<|>middle, target)
+                } or {
+                    next(source, middle)
+                    next(middle, target)
+                }
+                """);
+        var document = openModel(model.text());
+
+        var edit = rename(document, model.positions().getFirst(), "hop");
+
+        assertThat(edit.getChanges().get(document.getUri()))
+                .containsExactlyInAnyOrderElementsOf(nameEdits(model.positions(), "middle", "hop"));
+    }
+
+    @Test
+    void renameOfAPatternVariableToTheNameOfAVariableOfANestedQuantifierIsRefused() {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred stuck(source: Road) {
+                    next(source, <|>middle)
+                    !next(middle, other)
+                }
+                """);
+        var document = openModel(model.text());
+
+        assertThatThrownBy(() -> rename(document, model.position(), "other"))
+                .cause()
+                .isInstanceOf(ResponseErrorException.class)
+                .hasMessage("example::roads::stuck already has a variable named other");
+    }
+
     private WorkspaceEdit rename(TextDocumentIdentifier document, Position position, String newName)
             throws InterruptedException, ExecutionException {
         return languageServer

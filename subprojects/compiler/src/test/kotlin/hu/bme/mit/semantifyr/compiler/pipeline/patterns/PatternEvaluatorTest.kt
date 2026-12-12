@@ -150,7 +150,7 @@ class PatternEvaluatorTest : PatternEvaluationTestBase() {
 
         val matches = prepare(requests.classNamed("Case"), OptimizationConfig.NONE) { prepared ->
             listOf(1L, 3L).map { limit ->
-                evaluatorOf(prepared, above).matchesOf(above, mapOf("limit" to BigInteger.valueOf(limit))).map {
+                evaluatorOf(prepared, above).matchesOf(above, mapOf(above.parameters[1] to BigInteger.valueOf(limit))).map {
                     argumentsOf(it)
                 }
             }
@@ -200,7 +200,7 @@ class PatternEvaluatorTest : PatternEvaluationTestBase() {
 
         val matches = prepare(rows.classNamed("Case"), OptimizationConfig.NONE) { prepared ->
             listOf(1L, 3L).map { limit ->
-                evaluatorOf(prepared, roomAbove).matchesOf(roomAbove, mapOf("limit" to BigInteger.valueOf(limit))).map {
+                evaluatorOf(prepared, roomAbove).matchesOf(roomAbove, mapOf(roomAbove.parameters[1] to BigInteger.valueOf(limit))).map {
                     argumentsOf(it)
                 }
             }
