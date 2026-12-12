@@ -395,6 +395,23 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
+    void aTermOffersTheVariablesInTheRankOfAnArgumentBeforeTheSymbols() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                class Truck {
+                    refers load: int = 1
+
+                    error pred overloaded() {
+                        sum { load(self, weight) -> <|> } > 10
+                    }
+                }
+                """)));
+
+        assertThat(labels(items).subList(0, 3)).containsExactly("self", "weight", "_");
+        assertThat(labels(items)).contains("load", "next");
+        assertThat(items).filteredOn(CompletionItem::getLabel, "self").hasSize(1);
+    }
+
+    @Test
     void anAggregationBodyOffersThePatternSymbols() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 pred busy(road: Road) {

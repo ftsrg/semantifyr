@@ -131,7 +131,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         }
         if (reference
                 == oxstsGrammarAccess.getPatternVariableReferenceAccess().getVariableNamedElementCrossReference_0()) {
-            createPatternArgumentProposals(context, acceptor);
+            createPatternVariableProposals(context, acceptor);
             return;
         }
         if (reference == oxstsGrammarAccess.getPatternAtomAccess().getSymbolNamedElementCrossReference_0_0_1_0()
@@ -205,24 +205,13 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         return kindBonus - segmentCount;
     }
 
-    // the variable proposals of an argument offer self where it applies
+    // the variable proposals offer self where it applies
     @Override
     protected boolean filterKeyword(Keyword keyword, ContentAssistContext context) {
-        return keyword != oxstsGrammarAccess.getPatternVariableNameAccess().getSelfKeyword_1()
-                || !isPatternArgument(context);
+        return keyword != oxstsGrammarAccess.getPatternVariableNameAccess().getSelfKeyword_1();
     }
 
-    private boolean isPatternArgument(ContentAssistContext context) {
-        var atomAccess = oxstsGrammarAccess.getPatternAtomAccess();
-        var firstSet = context.getFirstSetGrammarElements();
-        return firstSet.contains(atomAccess.getArgumentsAssignment_1_0())
-                || firstSet.contains(atomAccess.getArgumentsAssignment_1_1_1());
-    }
-
-    private void createPatternArgumentProposals(ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
-        if (!isPatternArgument(context)) {
-            return;
-        }
+    private void createPatternVariableProposals(ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
         var proposed = new HashSet<String>();
         var scope = scopeProvider.getScope(
                 context.getCurrentModel(), OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE);
