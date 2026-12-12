@@ -395,7 +395,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
-    void aTermOffersTheVariablesInTheRankOfAnArgumentBeforeTheSymbols() throws Exception {
+    void aTermOffersTheParametersAndUsedVariablesBeforeTheSymbolsAndTheUnderscoreAfterThem() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 class Truck {
                     refers load: int = 1
@@ -406,9 +406,26 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 }
                 """)));
 
-        assertThat(labels(items).subList(0, 3)).containsExactly("self", "weight", "_");
-        assertThat(labels(items)).contains("load", "next");
+        var labels = labels(items);
+        assertThat(labels.subList(0, 2)).containsExactly("self", "weight");
+        assertThat(labels).contains("load", "next", "_");
+        assertThat(labels.indexOf("load")).isLessThan(labels.indexOf("_"));
+        assertThat(labels.indexOf("next")).isLessThan(labels.indexOf("_"));
         assertThat(items).filteredOn(CompletionItem::getLabel, "self").hasSize(1);
+    }
+
+    @Test
+    void aTermRanksTheCallsAboveTheNameBeingTyped() throws Exception {
+        var labels = labels(complete(MarkedText.of(roadsWith("""
+                pred busy(road: Road) {
+                    next(road, nearest)
+                    count { next(nearest, _) } > ne<|>
+                }
+                """))));
+
+        assertThat(labels).contains("next", "ne");
+        assertThat(labels.indexOf("nearest")).isZero();
+        assertThat(labels.indexOf("next")).isLessThan(labels.indexOf("ne"));
     }
 
     @Test

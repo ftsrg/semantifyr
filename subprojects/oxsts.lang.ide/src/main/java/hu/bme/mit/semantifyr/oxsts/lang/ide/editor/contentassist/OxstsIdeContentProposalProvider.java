@@ -80,6 +80,11 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
 
     private static final int ANONYMOUS_VARIABLE_PRIORITY = 910;
 
+    // in a term the name being typed may start a call, so it ranks below the calls
+    private static final int TERM_TYPED_VARIABLE_PRIORITY = 450;
+
+    private static final int TERM_ANONYMOUS_VARIABLE_PRIORITY = 440;
+
     private static final int SIMPLE_NAME_PRIORITY_BONUS = 50;
 
     private enum Usage {
@@ -211,7 +216,15 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         return keyword != oxstsGrammarAccess.getPatternVariableNameAccess().getSelfKeyword_1();
     }
 
+    private boolean isPatternArgument(ContentAssistContext context) {
+        var atomAccess = oxstsGrammarAccess.getPatternAtomAccess();
+        var firstSet = context.getFirstSetGrammarElements();
+        return firstSet.contains(atomAccess.getArgumentsAssignment_1_0())
+                || firstSet.contains(atomAccess.getArgumentsAssignment_1_1_1());
+    }
+
     private void createPatternVariableProposals(ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
+        var argument = isPatternArgument(context);
         var proposed = new HashSet<String>();
         var scope = scopeProvider.getScope(
                 context.getCurrentModel(), OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE);
@@ -228,14 +241,19 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         }
         acceptPatternVariable(
                 OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME,
-                ANONYMOUS_VARIABLE_PRIORITY,
+                argument ? ANONYMOUS_VARIABLE_PRIORITY : TERM_ANONYMOUS_VARIABLE_PRIORITY,
                 proposed,
                 context,
                 acceptor);
         // the name being typed is a new variable, which the editor must not replace with the first proposal
         var prefix = context.getPrefix();
         if (prefix.matches(NamingUtil.ID_REGEX_STRING)) {
-            acceptPatternVariable(prefix, TYPED_VARIABLE_PRIORITY, proposed, context, acceptor);
+            acceptPatternVariable(
+                    prefix,
+                    argument ? TYPED_VARIABLE_PRIORITY : TERM_TYPED_VARIABLE_PRIORITY,
+                    proposed,
+                    context,
+                    acceptor);
         }
     }
 
