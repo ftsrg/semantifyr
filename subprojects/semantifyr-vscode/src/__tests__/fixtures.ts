@@ -63,9 +63,9 @@ export function result(status: VerificationStatus, trace: ReportTrace | null = n
         return statusOfVerdict === status;
     })?.[0] as ReportVerdict | undefined;
     if (verdict === undefined) {
-        return { status, message, portfolioId: 'theta', report: null, witnessUri: null, traceUri: null };
+        return { status, message, portfolioId: 'theta', report: null, witnessUri: null, traceUri: null, errors: null };
     }
-    return { status: null, message: null, portfolioId: null, report: reportOf(verdict, trace, message), witnessUri: trace === null ? null : witnessUri, traceUri: null };
+    return { status: null, message: null, portfolioId: null, report: reportOf(verdict, trace, message), witnessUri: trace === null ? null : witnessUri, traceUri: null, errors: null };
 }
 
 export function validationReport(): VerificationReport {

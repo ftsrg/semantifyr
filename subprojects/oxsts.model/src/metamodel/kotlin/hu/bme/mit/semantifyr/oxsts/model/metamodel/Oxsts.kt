@@ -58,7 +58,7 @@ object Oxsts : MetaPackage(
         val branches by contains(ONE_OR_MORE) { SequenceOperation }
     }
 
-    object FeatureDeclaration : MetaClass(DomainDeclaration, Namespace, RedefinableDeclaration) {
+    object FeatureDeclaration : MetaClass(DomainDeclaration, Namespace, RedefinableDeclaration, PatternDefinition) {
         val superset by refers { FeatureDeclaration }
         val opposite by refers { FeatureDeclaration }
         val expression by contains { Expression }
@@ -150,19 +150,74 @@ object Oxsts : MetaPackage(
         val importedPackage by refers(ONE) { OxstsModelPackage }
     }
 
-    object PatternDeclaration : MetaClass(Namespace, TopLevelDeclaration, ParametricDeclaration) {
-        val bodies by contains(MANY) { Conjunction }
+    object PatternDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration, PatternDefinition) {
+        val error by attribute(EBoolean, ONE, default = false)
     }
 
-    object Conjunction : MetaClass(Element)
+    object PatternDefinition : AbstractMetaClass(NamedElement) {
+        val bodies by contains(MANY) { Conjunction }
+        val selfVariable by contains(transient = true) { PatternVariable }
+    }
 
-    enum class TransitiveClosureKind {
-        None,
-        WithoutSelf,
-        IncludeSelf,
+    object PatternQuantifier : AbstractMetaClass(Element) {
+        val implicitVariables by contains(MANY, transient = true) { PatternVariable }
+    }
+
+    object Conjunction : MetaClass(PatternQuantifier) {
+        val literals by contains(ONE_OR_MORE) { PatternExpression }
+    }
+
+    object PatternExpression : AbstractMetaClass(Element)
+
+    object PatternAtom : MetaClass(PatternExpression, PatternQuantifier) {
+        val negated by attribute(EBoolean, ONE, default = false)
+        val transitiveClosure by attribute(EBoolean, ONE, default = false)
+        val symbol by refers(ONE) { NamedElement }
+        val arguments by contains(MANY) { PatternVariableReference }
+    }
+
+    object PatternComparison : MetaClass(PatternExpression, PatternQuantifier) {
+        val left by contains(ONE) { PatternExpression }
+        val op by attribute(ComparisonOp, ONE)
+        val right by contains(ONE) { PatternExpression }
+    }
+
+    object PatternArithmetic : MetaClass(PatternExpression) {
+        val left by contains(ONE) { PatternExpression }
+        val op by attribute(ArithmeticOp, ONE)
+        val right by contains(ONE) { PatternExpression }
+    }
+
+    object PatternUnary : MetaClass(PatternExpression) {
+        val op by attribute(UnaryOp, ONE)
+        val body by contains(ONE) { PatternExpression }
+    }
+
+    object PatternAggregation : MetaClass(PatternExpression, PatternQuantifier) {
+        val op by attribute(AggregationOp, ONE)
+        val atom by contains(ONE) { PatternAtom }
+        val value by contains { PatternExpression }
+    }
+
+    enum class AggregationOp {
+        COUNT,
+        SUM,
+        MIN,
+        MAX,
         ;
 
-        companion object : MetaEnum<TransitiveClosureKind>(entries)
+        companion object : MetaEnum<AggregationOp>(entries)
+    }
+
+    object PatternConstant : MetaClass(PatternExpression) {
+        val value by contains(ONE) { Expression }
+    }
+
+    object PatternVariable : MetaClass(NamedElement)
+
+    object PatternVariableReference : MetaClass(PatternExpression) {
+        val variable by refers(ONE) { NamedElement }
+        val singletonVariable by contains(transient = true) { PatternVariable }
     }
 
     object ParameterDeclaration : MetaClass(NamedElement) {

@@ -14,6 +14,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.OxstsLibraryProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinOxstsLibraryProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameConverter;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
+import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsLocationInFileProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsResourceDescriptionManager;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsGlobalScopeProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.OxstsLocalScopeProvider;
@@ -25,7 +27,11 @@ import org.eclipse.xtext.formatting2.FormatterRequest;
 import org.eclipse.xtext.naming.IQualifiedNameConverter;
 import org.eclipse.xtext.naming.IQualifiedNameProvider;
 import org.eclipse.xtext.preferences.MapBasedPreferenceValues;
+import org.eclipse.xtext.resource.DerivedStateAwareResource;
+import org.eclipse.xtext.resource.IDerivedStateComputer;
+import org.eclipse.xtext.resource.ILocationInFileProvider;
 import org.eclipse.xtext.resource.IResourceDescription;
+import org.eclipse.xtext.resource.XtextResource;
 import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.IScopeProvider;
 import org.eclipse.xtext.scoping.impl.AbstractDeclarativeScopeProvider;
@@ -57,6 +63,21 @@ public class OxstsRuntimeModule extends AbstractOxstsRuntimeModule {
     @SuppressWarnings("unused")
     public Class<? extends IResourceDescription.Manager> bindIResourceDescription$Manager() {
         return OxstsResourceDescriptionManager.class;
+    }
+
+    @Override
+    public Class<? extends XtextResource> bindXtextResource() {
+        return DerivedStateAwareResource.class;
+    }
+
+    @SuppressWarnings("unused")
+    public Class<? extends IDerivedStateComputer> bindIDerivedStateComputer() {
+        return OxstsDerivedStateComputer.class;
+    }
+
+    @Override
+    public Class<? extends ILocationInFileProvider> bindILocationInFileProvider() {
+        return OxstsLocationInFileProvider.class;
     }
 
     @Override

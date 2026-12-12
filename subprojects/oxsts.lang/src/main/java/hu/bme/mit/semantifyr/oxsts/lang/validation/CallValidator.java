@@ -46,7 +46,6 @@ public class CallValidator extends ArgumentListValidator {
         }
     }
 
-    // a transition has no value, so the inliner runs it only as an inline call
     @Check
     public void checkTransitionCalledInline(CallSuffixExpression callSuffixExpression) {
         if (callAnalysis.calledDeclaration(callSuffixExpression) instanceof TransitionDeclaration transition
@@ -165,7 +164,6 @@ public class CallValidator extends ArgumentListValidator {
                 || holder.navigation().getMember().eIsProxy()) {
             return;
         }
-        // checkCallThroughSingleValuedFeature reports it
         if (holder.member() instanceof FeatureDeclaration && holder.isManyValued()) {
             return;
         }

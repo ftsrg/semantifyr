@@ -55,10 +55,21 @@ class CompilationMetricsTest {
     fun `every phase is timed and unfolding is their sum`() {
         val metrics = compileModel()
 
-        assertThat(listOf(metrics.createDuration, metrics.instantiationDuration, metrics.inliningDuration, metrics.flatteningDuration))
-            .allMatch { it.isPositive() }
-        assertThat(metrics.unfoldingDuration)
-            .isEqualTo(metrics.createDuration + metrics.instantiationDuration + metrics.inliningDuration + metrics.flatteningDuration)
+        val durations = listOf(
+            metrics.createDuration,
+            metrics.instantiationDuration,
+            metrics.patternsDuration,
+            metrics.inliningDuration,
+            metrics.flatteningDuration,
+        )
+        assertThat(durations).allMatch {
+            it.isPositive()
+        }
+        assertThat(metrics.unfoldingDuration).isEqualTo(
+            durations.reduce { sum, duration ->
+                sum + duration
+            },
+        )
         assertThat(metrics.inliningOptimization.duration).isLessThanOrEqualTo(metrics.inliningDuration)
         assertThat(metrics.flatteningOptimization.duration).isLessThanOrEqualTo(metrics.flatteningDuration)
     }
@@ -112,6 +123,7 @@ class CompilationMetricsTest {
         return copy(
             createDuration = Duration.ZERO,
             instantiationDuration = Duration.ZERO,
+            patternsDuration = Duration.ZERO,
             inliningDuration = Duration.ZERO,
             flatteningDuration = Duration.ZERO,
             inliningOptimization = inliningOptimization.withoutDurations(),
@@ -132,7 +144,6 @@ class CompilationMetricsTest {
     }
 
     companion object {
-        // two instances of one class, so that the inlined and the flattened model count a variable per instance
-        private val MODEL = testModel(CompilationMetricsTest::class.java, "model.semantifyr")
+        private val MODEL = testModel(CompilationMetricsTest::class.java, "two_instances_of_one_class.semantifyr")
     }
 }

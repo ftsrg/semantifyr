@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::empty_aggregations
+
+class Transition {
+    refers priority: int = 1
+    refers ratio: real = 0.5
+}
+
+class State {
+    contains outgoing: Transition[0..*]
+}
+
+error pred leastAtMostOne(state: State) {
+    State(state)
+    min { outgoing(state, transition) -> priority(transition) } <= 1
+}
+
+error pred hasGreatest(state: State) {
+    State(state)
+    max { outgoing(state, transition) -> priority(transition) } > -100
+}
+
+error pred leastRatioPositive(state: State) {
+    State(state)
+    min { outgoing(state, transition) -> ratio(transition) } > 0.0
+}
+
+error pred greatestRatioBelowOne(state: State) {
+    State(state)
+    max { outgoing(state, transition) -> ratio(transition) } < 1.0
+}
+
+error pred ratiosSumTo(state: State, total: real) {
+    State(state)
+    total == sum { outgoing(state, transition) -> ratio(transition) }
+}
+
+error pred countsNone(state: State) {
+    State(state)
+    count { outgoing(state, _) } == 0
+}
+
+error pred sumsTo(state: State, total: int) {
+    State(state)
+    total == sum { outgoing(state, transition) -> priority(transition) }
+}
+
+class Case {
+    contains idle: State
+    contains busy: State {
+        contains low: Transition subsets outgoing
+        contains high: Transition subsets outgoing {
+            redefine refers priority: int = 3
+        }
+    }
+}

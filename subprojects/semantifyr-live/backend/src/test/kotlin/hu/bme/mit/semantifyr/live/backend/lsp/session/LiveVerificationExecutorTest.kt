@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import com.google.gson.JsonElement
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson
+import hu.bme.mit.semantifyr.lang.ide.server.wire.LocatedError
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationRequest
@@ -74,7 +75,7 @@ class LiveVerificationExecutorTest {
 
     @Test
     fun `a result without a trace is returned unchanged`() = runTest {
-        val raw = VerificationCaseResult("passed", "ok", "smart", null, null, null)
+        val raw = VerificationCaseResult("passed", "ok", "smart", null, null, null, null)
         val fixture = Fixture(raw)
         assertThat(executor.execute(fixture.requestManager, fixture.documents, verifyCommandWithoutArguments())).isEqualTo(raw)
     }
@@ -83,6 +84,7 @@ class LiveVerificationExecutorTest {
     fun `a witness URI and a trace URI inside the workspace are rewritten to the client's`() = runTest {
         val witnessUri = "file:///abs/sessions/x/.artifacts/Case/witness.semantifyr"
         val traceUri = "file:///abs/sessions/x/.artifacts/Case/trace.get"
+        val errors = listOf(LocatedError("exhibits two states", "snippet.semantifyr:12", "semantifyr::sysml::model::Lamp::behavior"))
         val raw = VerificationCaseResult(
             "failed",
             "counterexample",
@@ -90,6 +92,7 @@ class LiveVerificationExecutorTest {
             null,
             witnessUri,
             traceUri,
+            errors,
         )
         val fixture = Fixture(raw)
         whenever(fixture.documents.toClientUri(witnessUri)).thenReturn("file:///workspace/.artifacts/Case/witness.semantifyr")
@@ -99,6 +102,7 @@ class LiveVerificationExecutorTest {
         assertThat(result.status()).isEqualTo("failed")
         assertThat(result.witnessUri()).isEqualTo("file:///workspace/.artifacts/Case/witness.semantifyr")
         assertThat(result.traceUri()).isEqualTo("file:///workspace/.artifacts/Case/trace.get")
+        assertThat(result.errors()).isEqualTo(errors)
     }
 
     @Test

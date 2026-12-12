@@ -39,6 +39,10 @@ public class InheritanceHandler {
                 () -> computeSuperDomains(declaration));
     }
 
+    public boolean isSubDomainOf(DomainDeclaration domain, DomainDeclaration superDomain) {
+        return domain == superDomain || getTransitiveSuperDomains(domain).contains(superDomain);
+    }
+
     public List<? extends DomainDeclaration> getTransitiveSuperDomains(DomainDeclaration declaration) {
         return cache.get(
                 Tuples.create(TRANSITIVE_SUPER_CACHE_KEY, declaration),

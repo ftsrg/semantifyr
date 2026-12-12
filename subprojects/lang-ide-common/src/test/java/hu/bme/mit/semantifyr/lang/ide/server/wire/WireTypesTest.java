@@ -7,8 +7,17 @@
 package hu.bme.mit.semantifyr.lang.ide.server.wire;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.backend.VerificationVerdict;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
+import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
 import hu.bme.mit.semantifyr.verifier.ReportKind;
 import hu.bme.mit.semantifyr.verifier.TestFakesKt;
@@ -16,12 +25,20 @@ import hu.bme.mit.semantifyr.verifier.VerificationMetrics;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
 import hu.bme.mit.semantifyr.verifier.VerificationWitness;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@InjectWithOxsts
 class WireTypesTest {
+
+    @Inject
+    private OxstsPackageParseHelper parseHelper;
+
+    @Inject
+    private OxstsQualifiedNameProvider qualifiedNameProvider;
 
     @Test
     void theStatusOfAResultWithoutAReportIsTheOneTheServerSet() {
@@ -31,6 +48,33 @@ class WireTypesTest {
                 .isEqualTo(VerificationStatus.TIMEOUT);
         assertThat(VerificationCaseResult.cancelled("stopped", "smart").outcomeStatus())
                 .isEqualTo(VerificationStatus.CANCELLED);
+    }
+
+    @Test
+    void anErroredResultLocatesEachDiagnosticAtItsDeclaration() {
+        var parsedPackage = parseHelper.parse("""
+            package example::lights
+            class Lamp {
+                refers brightness: int = 3
+            }
+            """);
+        parsedPackage.assertNoResourceErrors();
+        var brightness =
+                parsedPackage.classByName("Lamp").featureByName("brightness").eObject();
+        var diagnostic = mock(LocatedDiagnostic.class);
+        when(diagnostic.getLocation()).thenReturn(brightness);
+        when(diagnostic.getDescription()).thenReturn("exceeds its range");
+        var exception = new LocatedDiagnosticException(List.of(diagnostic), "brightness exceeds its range");
+
+        var result = VerificationCaseResult.errored(exception, qualifiedNameProvider, "smart");
+
+        assertThat(result.status()).isEqualTo(VerificationStatus.ERRORED);
+        assertThat(result.message()).isEqualTo("brightness exceeds its range");
+        assertThat(result.errors())
+                .containsExactly(new LocatedError(
+                        "exceeds its range",
+                        SourceLocation.positionOf(brightness),
+                        "example::lights::Lamp::brightness"));
     }
 
     @Test

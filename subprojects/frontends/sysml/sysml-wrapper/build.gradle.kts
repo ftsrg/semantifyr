@@ -15,14 +15,18 @@ plugins {
     id("hu.bme.mit.semantifyr.nodejs")
     id("hu.bme.mit.semantifyr.suites")
     kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
 dependencies {
+    api(libs.kotlinx.serialization.core)
+
     implementation(project(":utils"))
     implementation(project(":logging"))
+    implementation(libs.kotlinx.serialization.json)
 }
 
-val sysmlCommit = "9545b5b59e8521a6cf9eca31aeb01bf03e1bf5ae"
+val sysmlCommit = "e943b1b681500490d501e7129bd2ccb7b9dbb3ae"
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 

@@ -1,0 +1,206 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package hu.bme.mit.semantifyr.compiler.pipeline.patterns
+
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
+import org.assertj.core.api.Assertions.assertThat
+import org.eclipse.emf.ecore.EObject
+import org.junit.jupiter.api.Test
+import java.math.BigInteger
+
+class PatternViolationReporterTest : PatternEvaluationTestBase() {
+
+    private val library = """
+        package patterns::library
+
+        class Node
+
+        class Chain {
+            contains head: Node
+
+            derived refers tail: Node[1] {
+                head(self, tail)
+            }
+        }
+
+        global containment libraryNode: Node
+
+        error pred node(node: Node) {
+            Node(node)
+        }
+    """.trimIndent()
+
+    private val model = """
+        package patterns::model
+
+        import patterns::library
+
+        global containment spare: Node
+
+        class Case {
+            contains chain: Chain
+        }
+    """.trimIndent()
+
+    private val parts = """
+        package patterns::model
+
+        import patterns::library
+
+        global containment part: Node
+    """.trimIndent()
+
+    @Test
+    fun `an instance a library declaration creates is located on the nearest declaration of the case's package`() {
+        val (library, model) = parsed()
+
+        val location = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "root.chain.head"))
+        }
+
+        assertThat(location).isSameAs(model.classNamed("Case").featureNamed("chain"))
+    }
+
+    @Test
+    fun `an instance of a global declaration of the case's package is located on that declaration`() {
+        val (library, model) = parsed()
+
+        val location = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "spare"))
+        }
+
+        assertThat(location).isSameAs(model.featureNamed("spare"))
+    }
+
+    @Test
+    fun `an instance of a declaration in another file of the case's package is located on that declaration`() {
+        val (library, model, parts) = parsed()
+
+        val location = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "part"))
+        }
+
+        assertThat(location).isSameAs(parts.featureNamed("part"))
+    }
+
+    @Test
+    fun `an instance of a library's global declaration is located on the case's class`() {
+        val (library, model) = parsed()
+
+        val location = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "libraryNode"))
+        }
+
+        assertThat(location).isSameAs(model.classNamed("Case"))
+    }
+
+    @Test
+    fun `the case's instance is located on the case's class`() {
+        val (library, model) = parsed()
+
+        val location = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "root"))
+        }
+
+        assertThat(location).isSameAs(model.classNamed("Case"))
+    }
+
+    @Test
+    fun `a match is located by its first instance, and a match without one on the case's class`() {
+        val (library, model) = parsed()
+
+        val first = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(BigInteger.TWO, instanceAt(it, "spare"), instanceAt(it, "root.chain.head"))
+        }
+        val none = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(BigInteger.TWO)
+        }
+
+        assertThat(first).isSameAs(model.featureNamed("spare"))
+        assertThat(none).isSameAs(model.classNamed("Case"))
+    }
+
+    @Test
+    fun `a multiplicity violation is located on its holder`() {
+        val (library, model) = parsed()
+        val tail = library.classNamed("Chain").featureNamed("tail")
+
+        val location = locationOf(model.classNamed("Case")) {
+            PatternViolation.Multiplicity(tail, instanceAt(it, "root.chain"), 0, RangeEvaluation.ONE)
+        }
+
+        assertThat(location).isSameAs(model.classNamed("Case").featureNamed("chain"))
+    }
+
+    @Test
+    fun `a case file without a package locates the instances of its own declarations only`() {
+        val unpackaged = """
+            import patterns::library
+
+            global containment spare: Node
+
+            class Case {
+                contains chain: Chain
+            }
+        """.trimIndent()
+        val stray = """
+            import patterns::library
+
+            global containment stray: Node
+        """.trimIndent()
+        val (library, model) = parse(
+            mapOf(
+                "library.semantifyr" to this.library,
+                "unpackaged.semantifyr" to unpackaged,
+                "stray.semantifyr" to stray,
+            ),
+        )
+
+        val own = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "spare"))
+        }
+        val other = locationOfMatch(library, model.classNamed("Case")) {
+            listOf(instanceAt(it, "stray"))
+        }
+
+        assertThat(own).isSameAs(model.featureNamed("spare"))
+        assertThat(other).isSameAs(model.classNamed("Case"))
+    }
+
+    private fun parsed(): List<OxstsModelPackage> {
+        return parse(
+            mapOf(
+                "library.semantifyr" to library,
+                "model.semantifyr" to model,
+                "parts.semantifyr" to parts,
+            ),
+        )
+    }
+
+    private fun locationOfMatch(
+        library: OxstsModelPackage,
+        caseClass: ClassDeclaration,
+        arguments: (Prepared) -> List<Any>,
+    ): EObject {
+        return locationOf(caseClass) {
+            PatternViolation.ErrorPredicate(library.patternNamed("node"), PatternMatch(arguments(it)))
+        }
+    }
+
+    private fun locationOf(
+        caseClass: ClassDeclaration,
+        violationOf: (Prepared) -> PatternViolation,
+    ): EObject {
+        return prepare(caseClass, OptimizationConfig.NONE) {
+            it.compilationInjector.getInstance(PatternViolationReporter::class.java).diagnosticsOf(it.context.instanceTree, listOf(violationOf(it))).single().location
+        }
+    }
+
+}

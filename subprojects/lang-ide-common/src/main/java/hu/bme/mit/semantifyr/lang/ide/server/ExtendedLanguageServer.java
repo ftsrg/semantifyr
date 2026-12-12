@@ -82,6 +82,7 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
         capabilities.setInlayHintProvider(isBoundByAnyLanguage(InlayHintService.class));
         capabilities.setTypeHierarchyProvider(isBoundByAnyLanguage(TypeHierarchyService.class));
         capabilities.setCallHierarchyProvider(isBoundByAnyLanguage(CallHierarchyService.class));
+        capabilities.getCompletionProvider().setTriggerCharacters(List.of(".", ":"));
         return capabilities;
     }
 

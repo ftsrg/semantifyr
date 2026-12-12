@@ -26,12 +26,8 @@ public class AnnotationTargetValidationTest {
     void builtinAnnotationsOffTheirTargetsAreRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item {
-            }
             @Control
             class Holder {
-                @Shared
-                refers other: Item[0..1]
             }
             """, CheckMode.ALL);
 
@@ -43,9 +39,7 @@ public class AnnotationTargetValidationTest {
                 .extracting(issue -> {
                     return issue.getCode() + "@" + issue.getLineNumber();
                 })
-                .containsExactlyInAnyOrder(
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@4",
-                        OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@6");
+                .containsExactly(OxstsIssueCodes.INCORRECT_ANNOTATION_TARGET + "@2");
     }
 
     @Test

@@ -182,6 +182,7 @@ public class RecordValidator extends ComposedOxstsValidator {
             case INLINE_FOR_RANGE -> "an `inline for` range";
             case FEATURE_BINDING -> "a feature binding";
             case MULTIPLICITY_BOUND -> "a multiplicity";
+            case PATTERN_ARGUMENT -> "a pattern argument";
             case ANNOTATION_ARGUMENT -> "an annotation argument";
             // the compiler substitutes a static argument as written
             case STATIC_ARGUMENT -> null;

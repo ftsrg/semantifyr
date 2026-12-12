@@ -1,0 +1,41 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::fixture
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::states
+import semantifyr::sysml::parts
+import semantifyr::sysml::verification
+
+class TwoStateMachine : Part {
+    contains Behaviour: ExhibitedState subsets exhibitState {
+        contains Running: State subsets states
+        contains enterRunning: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Running
+        }
+    }
+    contains Monitor: ExhibitedState subsets exhibitState {
+        contains Watching: State subsets states
+        contains enterWatching: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Watching
+        }
+    }
+}
+
+@VerificationCase
+class TwoExhibitedStatesCase : VerificationCaseDefinition {
+    contains system: TwoStateMachine[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: MustAlways subsets requiredConstraints {
+            redefine contains body: IsStateActiveExpression {
+                redefine refers state: AbstractState = system.Behaviour
+            }
+        }
+    }
+}

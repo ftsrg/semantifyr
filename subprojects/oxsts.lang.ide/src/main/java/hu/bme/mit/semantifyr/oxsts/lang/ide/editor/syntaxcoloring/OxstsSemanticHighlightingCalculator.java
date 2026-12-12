@@ -164,6 +164,8 @@ public class OxstsSemanticHighlightingCalculator extends DefaultSemanticHighligh
             case TransitionDeclaration _ -> SemanticTokenTypes.Method;
             case FeatureDeclaration _ -> SemanticTokenTypes.Property;
             case ParameterDeclaration _ -> SemanticTokenTypes.Parameter;
+            case PatternVariable variable
+            when !(variable.eContainer() instanceof PatternDefinition) -> SemanticTokenTypes.Variable;
             default -> null;
         };
     }

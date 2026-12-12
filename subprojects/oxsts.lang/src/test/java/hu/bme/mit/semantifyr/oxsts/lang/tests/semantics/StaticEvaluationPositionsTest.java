@@ -70,7 +70,11 @@ public class StaticEvaluationPositionsTest {
                         count := other
                     }
                     assume(below(9))
+                    assume(longer(self, 11))
                 }
+            }
+            pred longer(holder: Holder, limit: int) {
+                size(holder) > limit
             }
             """);
         parsedPackage.assertNoResourceErrors();
@@ -87,6 +91,7 @@ public class StaticEvaluationPositionsTest {
                 "size - 1  | MULTIPLICITY_BOUND",
                 "7         | ANNOTATION_ARGUMENT",
                 "9         | STATIC_ARGUMENT",
+                "11        | PATTERN_ARGUMENT",
             })
     void anOutermostExpressionInAStaticPositionHasThatPosition(String text, Position position) {
         var expression = expression(text);

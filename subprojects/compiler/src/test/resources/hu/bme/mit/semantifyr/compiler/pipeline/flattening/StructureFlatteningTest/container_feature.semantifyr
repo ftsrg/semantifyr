@@ -11,7 +11,7 @@ class Parent {
     var generation: int := 0
 }
 class Offspring {
-    container parent: Parent[1] opposite child
+    redefine container parent: Parent[1] opposite child
     tran bumpParent() {
         assume(parent.generation < 3)
         parent.generation := parent.generation + 1
@@ -19,11 +19,11 @@ class Offspring {
 }
 @VerificationCase
 class Host {
-    contains parent: Parent[1]
+    contains ancestor: Parent[1]
     redefine tran {
-        inline parent.child.bumpParent()
+        inline ancestor.child.bumpParent()
     }
     redefine prop {
-        return EF parent.generation == 3
+        return EF ancestor.generation == 3
     }
 }

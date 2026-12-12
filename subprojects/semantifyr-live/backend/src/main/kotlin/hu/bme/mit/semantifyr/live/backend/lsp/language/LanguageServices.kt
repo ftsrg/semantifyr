@@ -86,7 +86,13 @@ class LanguageServices @Inject constructor(
         return ServerCapabilities().apply {
             textDocumentSync = Either.forLeft(TextDocumentSyncKind.Full)
             executeCommandProvider = ExecuteCommandOptions(commands)
-            completionProvider = CompletionOptions(false, listOf("."))
+            completionProvider = CompletionOptions(
+                false,
+                listOf(
+                    ".",
+                    ":",
+                ),
+            )
             hoverProvider = Either.forLeft(true)
             signatureHelpProvider = SignatureHelpOptions(
                 listOf(

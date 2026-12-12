@@ -33,6 +33,11 @@ public class OxstsQualifiedNameProvider extends IQualifiedNameProvider.AbstractI
         return converter.toString(getFullyQualifiedName(obj));
     }
 
+    public String getFullyQualifiedNameStringOrNull(final EObject obj) {
+        var name = getFullyQualifiedName(obj);
+        return name == null ? null : converter.toString(name);
+    }
+
     protected QualifiedName computeFullyQualifiedName(EObject obj) {
         var name = NamingUtil.getName(obj);
 

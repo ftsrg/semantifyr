@@ -100,7 +100,7 @@ class WebSocketSessionTest {
     }
 
     @Test
-    fun `initialize over websocket advertises code actions and only the flavor's commands`(@TempDir temporaryDirectory: Path) = testApplication {
+    fun `initialize over websocket advertises code actions, the completion triggers and only the flavor's commands`(@TempDir temporaryDirectory: Path) = testApplication {
         installSemantifyrApp(webSockets = true) {
             installSemantifyrLiveBackend(testInjector(config(temporaryDirectory)))
         }
@@ -115,6 +115,7 @@ class WebSocketSessionTest {
                 "oxsts.redefinable.redefiners.navigate",
             )
             assertThat(response.capabilities.codeActionProvider.left).isTrue
+            assertThat(response.capabilities.completionProvider.triggerCharacters).containsExactly(".", ":")
         }
     }
 

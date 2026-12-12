@@ -1,0 +1,78 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::loose_cells
+
+class Cell {
+    refers content: any
+}
+
+error pred empty(cell: Cell) {
+    Cell(cell)
+    !content(cell, _)
+}
+
+error pred unset(cell: Cell) {
+    content(cell) == nothing
+}
+
+error pred set(cell: Cell) {
+    content(cell) != nothing
+}
+
+error pred emptyNamed(cell: Cell) {
+    Cell(cell)
+    !content(cell, value)
+}
+
+error pred lacksOne(cell: Cell) {
+    Cell(cell)
+    one(value)
+    !content(cell, value)
+}
+
+error pred flagged(cell: Cell) {
+    content(cell)
+}
+
+error pred unflagged(cell: Cell) {
+    Cell(cell)
+    !content(cell)
+}
+
+error pred notOne(cell: Cell) {
+    content(cell) != 1
+}
+
+error pred red(cell: Cell) {
+    content(cell) == Color::Red
+}
+
+enum Color {
+    Red,
+    Green,
+}
+
+global reference one: int = 1
+
+class Case {
+    contains blank: Cell
+    contains whole: Cell {
+        redefine refers content: any = 1
+    }
+    contains fraction: Cell {
+        redefine refers content: any = 1.5
+    }
+    contains flag: Cell {
+        redefine refers content: any = true
+    }
+    contains label: Cell {
+        redefine refers content: any = "on"
+    }
+    contains color: Cell {
+        redefine refers content: any = Color::Red
+    }
+}

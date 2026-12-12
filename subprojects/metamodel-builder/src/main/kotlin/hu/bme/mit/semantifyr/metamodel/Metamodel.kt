@@ -121,12 +121,16 @@ abstract class MetaEnum<E : Enum<E>>(
 abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassifier() {
     private val features = mutableMapOf<String, MetaFeature>()
 
-    protected fun contains(bounds: Bounds = Bounds.OPTIONAL, type: () -> MetaClass): MetaFeature {
-        return MetaReference(bounds, true, type)
+    protected fun contains(
+        bounds: Bounds = Bounds.OPTIONAL,
+        transient: Boolean = false,
+        type: () -> MetaClass,
+    ): MetaFeature {
+        return MetaReference(bounds, true, transient, type)
     }
 
     protected fun refers(bounds: Bounds = Bounds.OPTIONAL, type: () -> MetaClass): MetaFeature {
-        return MetaReference(bounds, false, type)
+        return MetaReference(bounds, false, false, type)
     }
 
     protected fun <T> attribute(
@@ -157,6 +161,7 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
                 is MetaReference -> {
                     val reference = factory.createEReference()
                     reference.isContainment = feature.containment
+                    reference.isTransient = feature.transient
                     reference.eType = resolve(feature.type(), "$this.$name")
                     reference
                 }
@@ -198,6 +203,7 @@ sealed class MetaFeature(val bounds: Bounds) {
 class MetaReference(
     bounds: Bounds,
     val containment: Boolean,
+    val transient: Boolean,
     val type: () -> MetaClass,
 ) : MetaFeature(bounds)
 

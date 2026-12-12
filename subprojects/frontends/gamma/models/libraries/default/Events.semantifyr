@@ -11,8 +11,7 @@ import semantifyr::gamma::expressions
 class EventDeclaration
 
 class Event {
-    // shared by every port's instance of the event, so a channel matches the instances of one event
-    contains declaration: EventDeclaration
+    refers declaration: EventDeclaration
     contains parameters: Parameter[0..*]
 
     refers persistent: bool = false
@@ -28,7 +27,6 @@ class Event {
         }
     }
 
-    // a persistent parameter is restored too, as Gamma's component reset assigns every parameter its initial value
     tran restore() {
         isRaised := false
         inline for (parameter in parameters) {
@@ -56,8 +54,7 @@ class Event {
 class ParameterDeclaration
 
 abstract class Parameter {
-    // shared like the event's declaration, so a channel matches the instances of one parameter
-    contains declaration: ParameterDeclaration
+    refers declaration: ParameterDeclaration
 
     abstract prop evaluate(): any
 
@@ -120,7 +117,6 @@ class Timeout {
     refers value: int = 0
 
     var clock: clock := 0
-    // a timeout is expired until it is first set
     var expired: bool := true
 
     tran set() {
@@ -128,7 +124,6 @@ class Timeout {
         expired := false
     }
 
-    // either one exactly at the value, as a cycle sees it in Gamma's dense-time model
     tran expire() {
         if (!expired) {
             choice {

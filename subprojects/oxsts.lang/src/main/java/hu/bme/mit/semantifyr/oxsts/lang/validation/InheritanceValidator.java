@@ -102,7 +102,6 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         }
     }
 
-    // an abstract member cannot redefine, so an anonymous one would shadow the concrete one of Anything
     @Check
     public void checkAnonymousAbstractMember(RedefinableDeclaration redefinableDeclaration) {
         if (NamingUtil.isAnonymous(redefinableDeclaration) && OxstsUtils.isMemberAbstract(redefinableDeclaration)) {
@@ -251,7 +250,6 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         checkSingleRedefinitionPerInheritedMember(featureDeclaration.getInnerFeatures());
     }
 
-    // the member collection keeps only the last redefinition of an inherited member
     private void checkSingleRedefinitionPerInheritedMember(List<? extends Declaration> members) {
         var redefinitions = new LinkedHashMap<RedefinableDeclaration, List<RedefinableDeclaration>>();
         for (var member : members) {
@@ -272,7 +270,6 @@ public class InheritanceValidator extends ComposedOxstsValidator {
             for (var redefining : entry.getValue()) {
                 redefiningNames.add("'" + NamingUtil.getName(redefining) + "'");
             }
-            // members of one name are already a duplicate name
             if (redefiningNames.size() < 2) {
                 continue;
             }
@@ -367,7 +364,6 @@ public class InheritanceValidator extends ComposedOxstsValidator {
         }
     }
 
-    // a parameter or a local variable may share the name of a member, which `self.` then reaches
     @Check
     public void checkShadowedNames(NamedElement namedElement) {
         if (namedElement instanceof RedefinableDeclaration redefinableDeclaration

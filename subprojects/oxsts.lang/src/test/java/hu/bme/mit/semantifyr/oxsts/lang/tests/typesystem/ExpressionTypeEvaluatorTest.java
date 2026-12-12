@@ -16,6 +16,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse;
@@ -160,6 +161,26 @@ public class ExpressionTypeEvaluatorTest {
 
         var boolType = builtinSymbolResolver.boolDatatype(parsedPackage.getOxstsPackage());
         assertType(typeOfOnly(parsedPackage, AG.class), boolType, 1, 1);
+    }
+
+    @Test
+    void aPatternCallIsBoolean() {
+        var parsedPackage = parse("""
+            package test
+            class Node {
+                refers weight: int = 1
+            }
+            pred heavy(node: Node) {
+                weight(node) > 1
+            }
+            class Holder {
+                contains node: Node
+                refers loaded: bool = heavy(node)
+            }
+            """);
+
+        var boolType = builtinSymbolResolver.boolDatatype(parsedPackage.getOxstsPackage());
+        assertType(typeOfOnly(parsedPackage, CallSuffixExpression.class), boolType, 1, 1);
     }
 
     @Test

@@ -14,6 +14,10 @@ const sysmlRange = { start: { line: 4, character: 0 }, end: { line: 9, character
 const oxstsRange = { start: { line: 40, character: 0 }, end: { line: 60, character: 1 } }
 const report = { verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, trace: { steps: [] } } as unknown as VerificationReport
 const nameMap = { modelHash: 'abc' }
+const sysmlElements: Record<string, { element: string; document?: string }> = {
+  'semantifyr::sysml::model::Lamp::behavior': { element: 'Lamp::behavior' },
+  'semantifyr::sysml::parts::Switch::state': { element: 'Switch::state', document: 'parts/switch.sysml' },
+}
 const witnessUri = 'file:///workspace/.artifacts/case/witness.semantifyr'
 
 interface Command {
@@ -29,6 +33,7 @@ function failedResult(): VerificationCaseResult {
     report,
     witnessUri,
     traceUri: null,
+    errors: null,
   }
 }
 
@@ -47,6 +52,10 @@ function stubWorker(oxsts: string | null = 'mapped'): FakeClient & { requests: C
           return Promise.resolve([{ name: 'LampNeverLit', range: sysmlRange }])
         case 'syside.semantifyr.sysml.trace':
           return Promise.resolve('part def LampNeverLitTrace;')
+        case 'syside.semantifyr.sysml.elements':
+          return Promise.resolve((request.arguments[0] as { names: string[] }).names.map((name) => {
+            return sysmlElements[name] ?? null
+          }))
         default:
           return Promise.reject(new Error(`unexpected ${request.command}`))
       }
@@ -138,6 +147,39 @@ describe('sysml bridge', () => {
     const traceUri = result.traceUri ?? ''
     expect(traceUri).toBe('file:///workspace/traces/LampNeverLit.trace.sysml')
     await expect(bridge.client.sendRequest('semantifyr/live/session/document/read', { uri: traceUri })).resolves.toEqual({ text: 'part def LampNeverLitTrace;' })
+  })
+
+  it('shows each error on its SysML element, or at its OXSTS location without one', async () => {
+    const libraryError: VerificationCaseResult = {
+      status: VerificationStatus.Errored,
+      message: 'snippet.semantifyr:12: exhibits two states\nsnippet.semantifyr:16: is stuck\nsnippet.semantifyr:20: has no initial state\nsnippet.semantifyr:24: is unnamed',
+      portfolioId: 'smart',
+      report: null,
+      witnessUri: null,
+      traceUri: null,
+      errors: [
+        { description: 'exhibits two states', location: 'snippet.semantifyr:12', qualifiedName: 'semantifyr::sysml::model::Lamp::behavior' },
+        { description: 'is stuck', location: 'snippet.semantifyr:16', qualifiedName: 'semantifyr::sysml::parts::Switch::state' },
+        { description: 'has no initial state', location: 'snippet.semantifyr:20', qualifiedName: 'semantifyr::sysml::model::Lamp::spare' },
+        { description: 'is unnamed', location: 'snippet.semantifyr:24', qualifiedName: null },
+      ],
+    }
+    const worker = stubWorker()
+    const { run } = verifyRequest(worker, stubOxsts(libraryError).client)
+
+    const result = await run()
+
+    expect(worker.requests.at(-1)?.arguments).toEqual([
+      {
+        nameMap,
+        names: [
+          'semantifyr::sysml::model::Lamp::behavior',
+          'semantifyr::sysml::parts::Switch::state',
+          'semantifyr::sysml::model::Lamp::spare',
+        ],
+      },
+    ])
+    expect(result.message).toBe('snippet.sysml: Lamp::behavior: exhibits two states\nparts/switch.sysml: Switch::state: is stuck\nsnippet.semantifyr:20: has no initial state\nsnippet.semantifyr:24: is unnamed')
   })
 
   it('sends the name map of the mapping that was verified, not the current one', async () => {

@@ -34,7 +34,7 @@ public class OxstsFormatterTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
-                contains children: Node[0  %1$s  2]
+                contains nodes: Node[0  %1$s  2]
                 var sum: int := 0
                 redefine tran {
                     for (index in 0  %1$s  2) {
@@ -108,6 +108,38 @@ public class OxstsFormatterTest {
                 redefine tran draw(size: int) {
                     assume(size > 0)
                 }
+            }""");
+    }
+
+    @Test
+    void copiedPatternIsSerializedWithItsClosureTokenAndItsBlocks() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node[0..*]
+            }
+            pred linked(source: Node, target: Node) {
+                next+(source, target)
+            } or {
+                next(target, source)
+            }
+            """);
+        parsedPackage.assertNoResourceErrors();
+        var resourceSet = parsedPackage.getOxstsPackage().eResource().getResourceSet();
+        var copy = EcoreUtil.copy(parsedPackage.getOxstsPackage());
+        resourceSet
+                .createResource(URI.createURI("copy.semantifyr"))
+                .getContents()
+                .add(copy);
+
+        var serialized =
+                serializer.serialize(copy, SaveOptions.newBuilder().format().getOptions());
+
+        assertThat(serialized).endsWith("""
+            pred linked(source: Node, target: Node) {
+                Node::next+(source, target)
+            } or {
+                Node::next(target, source)
             }""");
     }
 }

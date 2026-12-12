@@ -1,0 +1,41 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::classes
+
+import patterns::base
+
+class Part : Base {
+    derived refers peers: Part[0..*] {
+        Part(peers)
+    }
+
+    error pred invariant() {
+        Part(self)
+    }
+}
+
+class Spare {
+    var seen: bool := false
+
+    error pred unused() {
+        Spare(self)
+    }
+
+    redefine tran {
+        inline if (spared(self)) {
+            seen := true
+        }
+    }
+}
+
+pred spared(spare: Spare) {
+    Spare(spare)
+}
+
+error pred classes(node: Anything) {
+    Anything(node)
+}

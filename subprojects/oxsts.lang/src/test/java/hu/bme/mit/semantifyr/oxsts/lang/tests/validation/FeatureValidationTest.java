@@ -133,6 +133,76 @@ public class FeatureValidationTest {
         parsedPackage.assertNoValidationIssues();
     }
 
+    @Test
+    void aContainmentOfASubtypeOfTheRedefinedChildrenPasses() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Special : Item { }
+            class Holder {
+                redefine contains children: Item[0..*]
+                contains first: Item
+                contains special: Special
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void aContainmentOfAnotherTypeThanTheRedefinedChildrenIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Holder {
+                redefine contains children: Item[0..*]
+                contains other: Other
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@6");
+    }
+
+    @Test
+    void aRedefinitionOfChildrenOverAnInheritedContainmentOfAnotherTypeIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Base {
+                contains other: Other
+            }
+            class Holder : Base {
+                redefine contains children: Item[0..*]
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@7");
+    }
+
+    @Test
+    void aContainmentOfAnotherTypeInAFeatureRedefiningChildrenIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Box { }
+            class Holder {
+                contains box: Box {
+                    redefine contains children: Item[0..*]
+                    contains other: Other
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@8");
+    }
+
     private static void assertErrors(WrappedOxstsPackage parsedPackage, String... codesAtLines) {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> {

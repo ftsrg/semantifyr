@@ -108,6 +108,13 @@ class ExtendedLanguageServerTest {
     }
 
     @Test
+    void completionOpensAfterANavigationAndAQualifier() {
+        var capabilities = server.createServerCapabilities(new InitializeParams());
+
+        assertThat(capabilities.getCompletionProvider().getTriggerCharacters()).containsExactly(".", ":");
+    }
+
+    @Test
     void anInfoIsPublishedAsAHint() {
         assertThat(server.toDiagnosticSeverity(Severity.INFO)).isEqualTo(DiagnosticSeverity.Hint);
     }

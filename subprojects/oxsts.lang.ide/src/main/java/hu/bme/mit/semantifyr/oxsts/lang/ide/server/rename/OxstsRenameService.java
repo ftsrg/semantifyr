@@ -10,10 +10,18 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.server.references.RedefinitionChainCollector;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternQuantifier;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -36,6 +44,7 @@ import org.eclipse.lsp4j.WorkspaceEdit;
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseError;
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode;
+import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.findReferences.IReferenceFinder;
 import org.eclipse.xtext.findReferences.ReferenceAcceptor;
 import org.eclipse.xtext.findReferences.TargetURICollector;
@@ -116,6 +125,9 @@ public class OxstsRenameService extends RenameService2 {
         if (element instanceof OxstsModelPackage) {
             throw refusal("Packages cannot be renamed");
         }
+        if (element instanceof PatternVariable && !(element.eContainer() instanceof PatternQuantifier)) {
+            throw refusal(NamingUtil.getName(element) + " cannot be renamed");
+        }
 
         var oldName = NamingUtil.getName(element);
         var newName = (String) getValueConverterService().toValue(params.getNewName(), IDENTIFIER_RULE, null);
@@ -124,6 +136,11 @@ public class OxstsRenameService extends RenameService2 {
         }
         if (newName.equals(oldName)) {
             return new WorkspaceEdit();
+        }
+        if (element instanceof PatternVariable
+                && (OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME.equals(newName)
+                        || OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(newName))) {
+            throw refusal("A pattern variable cannot be named " + newName);
         }
 
         var renamed = redefinitionChainCollector.collect(element).stream()
@@ -135,14 +152,18 @@ public class OxstsRenameService extends RenameService2 {
         var roots = workspaceRoots.isEmpty() ? List.of(getParentUri(resource.getURI())) : workspaceRoots;
         var edits = new LinkedHashMap<Resource, TreeMap<Integer, ILeafNode>>();
         for (var member : renamed) {
+            checkInWorkspace(member.eResource(), roots, oldName);
+            if (member instanceof PatternVariable) {
+                continue;
+            }
             var nameLeaf = getNameLeaf(member);
             if (nameLeaf == null) {
                 throw refusal(oldName + " has no name of its own to rename");
             }
-            checkInWorkspace(member.eResource(), roots, oldName);
             addEdit(edits, member.eResource(), nameLeaf);
         }
 
+        checkPatternVariableCapture(element, newName);
         checkDeclarationClashes(renamed, newName);
 
         var resourceSet = resource.getResourceSet();
@@ -208,6 +229,26 @@ public class OxstsRenameService extends RenameService2 {
     private void checkDeclarationClashes(Set<EObject> renamed, String newName) {
         checkSiblingClashes(renamed, newName);
         checkMemberVisibilityClashes(renamed, newName);
+    }
+
+    // a variable of the same or a nested quantifier named like the new name would join the renamed one
+    private void checkPatternVariableCapture(EObject element, String newName) {
+        var region = switch (element) {
+            case PatternVariable variable -> variable.eContainer();
+            case ParameterDeclaration parameter
+            when parameter.eContainer() instanceof PatternDeclaration pattern -> pattern;
+            case FeatureDeclaration feature when OxstsUtils.isDerivedByPattern(feature) -> feature;
+            default -> null;
+        };
+        if (region == null) {
+            return;
+        }
+        for (var variable : EcoreUtil2.eAllOfType(region, PatternVariable.class)) {
+            if (variable.eContainer() instanceof PatternQuantifier && newName.equals(variable.getName())) {
+                throw refusal(describe(EcoreUtil2.getContainerOfType(region, PatternDefinition.class))
+                        + " already has a variable named " + newName);
+            }
+        }
     }
 
     private void checkSiblingClashes(Set<EObject> renamed, String newName) {
