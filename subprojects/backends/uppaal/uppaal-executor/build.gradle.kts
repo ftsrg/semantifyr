@@ -11,4 +11,6 @@ plugins {
 
 dependencies {
     api(project(":executor"))
+
+    implementation(project(":utils"))
 }
