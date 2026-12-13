@@ -168,18 +168,6 @@ public class PatternClauseAnalyzerTest {
     }
 
     @Test
-    void anAnyValueAssignedToAnIntHasOnlyTheIntVariant() {
-        var readKinds = readKindsOf("""
-                pred whole(cell: Cell, result: int) {
-                    content(cell, value)
-                    result == value
-                }
-                """);
-
-        assertThat(readKinds).containsExactly(List.of(Kind.INT));
-    }
-
-    @Test
     void aPresenceTestOfAnAnyFeatureReadsItsValue() {
         var readKinds = readKindsOf("""
                 pred filled(cell: Cell) {
@@ -403,24 +391,6 @@ public class PatternClauseAnalyzerTest {
     }
 
     @Test
-    void anEqualityAssignsAnUnboundDataVariableOnceItsValueIsBound() {
-        var pattern = patternNamed("""
-                pred shifted(cell: Cell, result: int) {
-                    weight(cell, value)
-                    result == middle + 1
-                    middle == value * 2
-                }
-                """, "shifted");
-        var clause = pattern.getBodies().getFirst();
-
-        assertThat(patternClauseAnalyzer.analyze(clause).assignments().values())
-                .extracting(reference -> {
-                    return reference.getVariable().getName();
-                })
-                .containsExactly("middle", "result");
-    }
-
-    @Test
     void theKindOfATermFollowsItsAggregationSignAndOperands() {
         var pattern = patternNamed("""
                 pred terms(cell: Cell) {
@@ -461,14 +431,7 @@ public class PatternClauseAnalyzerTest {
     private PatternDeclaration patternNamed(String patterns, String name) {
         var parsedPackage = parseHelper.parse(CELLS + patterns);
         parsedPackage.assertNoResourceErrors();
-        return parsedPackage.getOxstsPackage().getDeclarations().stream()
-                .filter(PatternDeclaration.class::isInstance)
-                .map(PatternDeclaration.class::cast)
-                .filter(declaration -> {
-                    return declaration.getName().equals(name);
-                })
-                .findFirst()
-                .orElseThrow();
+        return parsedPackage.patternByName(name);
     }
 
     private static NamedElement variableNamed(Conjunction clause, String name) {

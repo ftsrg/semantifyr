@@ -23,19 +23,19 @@ class ClauseScopeTest {
         val node = variableNamed("node")
         val scope = scopeOf(mapOf(node to PatternType.Kind.NODE))
 
-        val first = scope.variableOf(referenceTo(node), null)
-        val second = scope.variableOf(referenceTo(node), null)
-        val anonymous = scope.variableOf(underscore(), null)
-        val otherAnonymous = scope.variableOf(underscore(), null)
+        val first = scope.variableOf(referenceTo(node))
+        val second = scope.variableOf(referenceTo(node))
+        val anonymous = scope.variableOf(underscore())
+        val otherAnonymous = scope.variableOf(underscore())
 
         assertThat(second).isSameAs(first)
         assertThat(otherAnonymous).isNotSameAs(anonymous)
-        assertThat(scope.ownerOrNull(first)).isSameAs(node)
-        assertThat(scope.ownerOrNull(anonymous)).isNull()
+        assertThat(scope.patternVariableOrNull(first)).isSameAs(node)
+        assertThat(scope.patternVariableOrNull(anonymous)).isNull()
     }
 
     @Test
-    fun `a variable holds the value of its kind in the clause, whatever its column`() {
+    fun `a variable holds the value of its kind in the clause, whatever the kind given for an underscore`() {
         val size = variableNamed("size")
         val node = variableNamed("node")
         val scope = scopeOf(mapOf(size to PatternType.Kind.INT, node to PatternType.Kind.NODE))
@@ -48,18 +48,18 @@ class ClauseScopeTest {
     }
 
     @Test
-    fun `an underscore holds the value of its column, and without one it is a node`() {
+    fun `an underscore holds the value of the kind given, and without one it is a node`() {
         val scope = scopeOf(emptyMap())
 
         val level = scope.variableOf(underscore(), PatternType.Kind.REAL)
-        val node = scope.variableOf(underscore(), null)
+        val node = scope.variableOf(underscore())
 
         assertThat(level.tryGetType()).contains(Double::class.javaObjectType)
         assertThat(node.isNodeVariable).isTrue()
     }
 
     private fun scopeOf(kinds: Map<NamedElement, PatternType.Kind>): ClauseScope {
-        return ClauseScope(PatternClauseAnalyzer.ClauseVariant(emptyMap(), emptyMap(), kinds, emptyMap()), mutableMapOf())
+        return ClauseScope(PatternClauseAnalyzer.ClauseVariant(emptyMap(), emptyMap(), kinds), mutableMapOf())
     }
 
     private fun variableNamed(name: String): PatternVariable {

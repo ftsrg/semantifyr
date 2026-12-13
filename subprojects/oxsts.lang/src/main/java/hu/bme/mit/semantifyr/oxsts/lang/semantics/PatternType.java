@@ -44,10 +44,6 @@ public record PatternType(Kind kind, DomainDeclaration domain) {
             }
             return null;
         }
-
-        public boolean accepts(Kind value) {
-            return this == value || this == REAL && value == INT;
-        }
     }
 
     public boolean isNode() {

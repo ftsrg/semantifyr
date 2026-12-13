@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation
-import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
@@ -249,7 +248,7 @@ class PatternEvaluatorTest : PatternEvaluationTestBase() {
 
     @Test
     fun `a pattern call holds exactly when its arguments match`() {
-        val calls = parse(testModel(javaClass, "calls.semantifyr"), "calls.semantifyr")
+        val calls = parseTestModel("calls.semantifyr")
 
         assertThat(guardsOf(calls.classNamed("Case"))).containsExactly(true, false, true, true, false, true, false, true, false)
     }

@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 
-import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -16,7 +15,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `a negated transitive closure of a pattern matches the instances its steps do not reach`() {
-        val junction = parse(testModel(javaClass, "junction.semantifyr"), "junction.semantifyr")
+        val junction = parseTestModel("junction.semantifyr")
 
         val unreachable = matchesOf(junction.classNamed("Case"), junction.patternNamed("unreachableState"))
 
@@ -25,7 +24,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `an aggregation over a pattern call and a bool read as truth select the greatest enabled priority`() {
-        val priorities = parse(testModel(javaClass, "priorities.semantifyr"), "priorities.semantifyr")
+        val priorities = parseTestModel("priorities.semantifyr")
         val case = priorities.classNamed("Case")
 
         val highest = matchesOf(case, priorities.patternNamed("highestPriority"))
@@ -41,27 +40,21 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `aggregations over no match give no least or greatest value and a count and sum of zero, over integers and reals`() {
-        val aggregations = parse(testModel(javaClass, "empty_aggregations.semantifyr"), "empty_aggregations.semantifyr")
+        val aggregations = parseTestModel("empty_aggregations.semantifyr")
         val case = aggregations.classNamed("Case")
 
         assertThat(matchesOf(case, aggregations.patternNamed("leastAtMostOne"))).containsExactly(listOf("root.busy"))
         assertThat(matchesOf(case, aggregations.patternNamed("hasGreatest"))).containsExactly(listOf("root.busy"))
         assertThat(matchesOf(case, aggregations.patternNamed("leastRatioPositive"))).containsExactly(listOf("root.busy"))
         assertThat(matchesOf(case, aggregations.patternNamed("greatestRatioBelowOne"))).containsExactly(listOf("root.busy"))
-        assertThat(matchesOf(case, aggregations.patternNamed("ratiosSumTo"))).containsExactlyInAnyOrder(
-            listOf("root.idle", 0.0),
-            listOf("root.busy", 1.0),
-        )
+        assertThat(matchesOf(case, aggregations.patternNamed("ratiosSumToZero"))).containsExactly(listOf("root.idle"))
         assertThat(matchesOf(case, aggregations.patternNamed("countsNone"))).containsExactly(listOf("root.idle"))
-        assertThat(matchesOf(case, aggregations.patternNamed("sumsTo"))).containsExactlyInAnyOrder(
-            listOf("root.idle", BigInteger.ZERO),
-            listOf("root.busy", BigInteger.valueOf(4)),
-        )
+        assertThat(matchesOf(case, aggregations.patternNamed("prioritiesSumToZero"))).containsExactly(listOf("root.idle"))
     }
 
     @Test
     fun `real, enumeration, string, and bool values are read and compared`() {
-        val values = parse(testModel(javaClass, "value_kinds.semantifyr"), "value_kinds.semantifyr")
+        val values = parseTestModel("value_kinds.semantifyr")
         val case = values.classNamed("Case")
 
         assertThat(matchesOf(case, values.patternNamed("dim"))).containsExactly(listOf("root.plain"))
@@ -131,7 +124,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `an aggregation keeps repeated variables, transitive closures, and anonymous columns`() {
-        val aggregations = parse(testModel(javaClass, "aggregated_variables.semantifyr"), "aggregated_variables.semantifyr")
+        val aggregations = parseTestModel("aggregated_variables.semantifyr")
         val case = aggregations.classNamed("Case")
 
         assertThat(matchesOf(case, aggregations.patternNamed("oneLoop"))).containsExactly(listOf("root.chain"))
@@ -230,14 +223,14 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `a negated read of an any-typed feature holds only where the feature holds no value of any kind`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
 
         assertThat(matchesOf(loose.classNamed("Case"), loose.patternNamed("empty"))).containsExactly(listOf("root.blank"))
     }
 
     @Test
     fun `the absence tests of an any-typed feature tell a value of any kind from none`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
         val case = loose.classNamed("Case")
 
         assertThat(matchesOf(case, loose.patternNamed("unset"))).containsExactly(listOf("root.blank"))
@@ -330,14 +323,14 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `a negated read of an any-typed feature naming a variable used nowhere else reads like an anonymous one`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
 
         assertThat(matchesOf(loose.classNamed("Case"), loose.patternNamed("emptyNamed"))).containsExactly(listOf("root.blank"))
     }
 
     @Test
     fun `a negated read of an any-typed feature naming a bound variable tests the kind of that variable`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
 
         assertThat(matchesOf(loose.classNamed("Case"), loose.patternNamed("lacksOne"))).containsExactlyInAnyOrder(
             listOf("root.blank"),
@@ -350,7 +343,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `an any-typed feature read as a truth literal holds where it holds true`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
         val case = loose.classNamed("Case")
 
         assertThat(matchesOf(case, loose.patternNamed("flagged"))).containsExactly(listOf("root.flag"))
@@ -364,7 +357,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
     }
 
     @Test
-    fun `real, enumeration, and string values are pattern outputs, and an integer is assigned to a real`() {
+    fun `real, enumeration, and string values are pattern outputs`() {
         val model = """
             package patterns::outputs
 
@@ -376,13 +369,13 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
             class Item {
                 refers color: Color = Color::Green
                 refers label: string = "main"
-                refers weight: int = 2
+                refers ratio: real = 2.0
             }
 
             error pred described(item: Item, color: Color, label: string, ratio: real) {
                 color(item, color)
                 label(item, label)
-                ratio == weight(item)
+                ratio(item, ratio)
             }
 
             class Case {
@@ -398,28 +391,23 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
     }
 
     @Test
-    fun `a computed negative zero joins a stored zero, in a call and in a negated call`() {
+    fun `a stored negative zero joins a stored zero, in a call and in a negated call`() {
         val model = """
             package patterns::zeros
 
             class Tank {
-                refers level: real = 0.0
+                refers level: real = -0.0
                 refers reading: real = 0.0
             }
 
-            pred drained(tank: Tank, result: real) {
-                result == level(tank) * -1.0
-            }
-
-            error pred readsDrained(tank: Tank) {
-                drained(tank, value)
+            error pred readsLevel(tank: Tank) {
+                level(tank, value)
                 reading(tank, value)
             }
 
-            error pred missesDrained(tank: Tank) {
-                Tank(tank)
-                result == level(tank) * -1.0
-                !reading(tank, result)
+            error pred missesLevel(tank: Tank) {
+                level(tank, value)
+                !reading(tank, value)
             }
 
             class Case {
@@ -432,8 +420,8 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
         val zeros = parse(model, "zeros.semantifyr")
         val case = zeros.classNamed("Case")
 
-        assertThat(matchesOf(case, zeros.patternNamed("readsDrained"))).containsExactly(listOf("root.empty"))
-        assertThat(matchesOf(case, zeros.patternNamed("missesDrained"))).containsExactly(listOf("root.misread"))
+        assertThat(matchesOf(case, zeros.patternNamed("readsLevel"))).containsExactly(listOf("root.empty"))
+        assertThat(matchesOf(case, zeros.patternNamed("missesLevel"))).containsExactly(listOf("root.misread"))
     }
 
     @Test
@@ -571,7 +559,7 @@ class PatternCompilerTest : PatternEvaluationTestBase() {
 
     @Test
     fun `an any-typed feature differs by != from a value of another kind, and equals a value of its own kind only`() {
-        val loose = parse(testModel(javaClass, "loose_cells.semantifyr"), "loose_cells.semantifyr")
+        val loose = parseTestModel("loose_cells.semantifyr")
         val case = loose.classNamed("Case")
 
         assertThat(matchesOf(case, loose.patternNamed("notOne"))).containsExactlyInAnyOrder(

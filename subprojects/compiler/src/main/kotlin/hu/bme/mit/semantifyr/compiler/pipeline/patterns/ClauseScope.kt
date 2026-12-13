@@ -23,32 +23,28 @@ class ClauseScope(
 
     fun variableOf(
         reference: PatternVariableReference,
-        column: PatternType.Kind?,
+        singletonKind: PatternType.Kind = PatternType.Kind.NODE,
     ): Variable {
-        val variable = reference.variable
+        val patternVariable = reference.variable
         if (OxstsUtils.isSingleton(reference)) {
-            return freshVariable(variable.name, column ?: PatternType.Kind.NODE)
+            return freshVariable(patternVariable.name, singletonKind)
         }
-        return variables.getOrPut(variable) {
-            freshVariable(variable.name, kindOf(variable))
+        return variables.getOrPut(patternVariable) {
+            freshVariable(patternVariable.name, variant.kinds().getValue(patternVariable))
         }
     }
 
-    fun kindOf(variable: NamedElement): PatternType.Kind {
-        return variant.kinds().getValue(variable)
-    }
-
-    fun ownerOrNull(variable: Variable): NamedElement? {
+    fun patternVariableOrNull(variable: Variable): NamedElement? {
         return variables.entries.firstOrNull {
             it.value === variable
         }?.key
     }
 
     fun variableOrPut(
-        owner: NamedElement,
+        patternVariable: NamedElement,
         variable: Variable,
     ): Variable {
-        return variables.getOrPut(owner) {
+        return variables.getOrPut(patternVariable) {
             variable
         }
     }

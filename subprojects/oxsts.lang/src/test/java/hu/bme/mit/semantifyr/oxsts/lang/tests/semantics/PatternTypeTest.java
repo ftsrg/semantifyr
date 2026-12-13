@@ -12,7 +12,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType.Kind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
-import java.util.ArrayList;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -62,27 +61,6 @@ public class PatternTypeTest {
 
         assertThat(integer.isComparableTo(real, ComparisonOp.LESS)).isTrue();
         assertThat(any.isComparableTo(integer, ComparisonOp.LESS)).isTrue();
-    }
-
-    @Test
-    void anIntIsTheOnlyValueAssignedToAnotherKind() {
-        var assignable = new ArrayList<String>();
-        for (var declared : Kind.concreteValues()) {
-            for (var value : Kind.concreteValues()) {
-                if (declared.accepts(value)) {
-                    assignable.add(value + " to " + declared);
-                }
-            }
-        }
-
-        assertThat(assignable)
-                .containsExactlyInAnyOrder(
-                        "INT to INT",
-                        "INT to REAL",
-                        "REAL to REAL",
-                        "BOOL to BOOL",
-                        "STRING to STRING",
-                        "ENUM to ENUM");
     }
 
     @Test

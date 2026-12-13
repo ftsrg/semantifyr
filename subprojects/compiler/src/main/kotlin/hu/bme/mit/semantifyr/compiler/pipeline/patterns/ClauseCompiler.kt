@@ -46,7 +46,7 @@ class ClauseCompiler @AssistedInject constructor(
 
     fun argumentsOf(atom: PatternAtom): List<Variable> {
         return atom.arguments.map {
-            scope.variableOf(it, patternClauseAnalyzer.columnOrNull(it, scope.variant.readKinds())?.kind())
+            scope.variableOf(it, patternClauseAnalyzer.columnOrNull(it, scope.variant.readKinds())?.kind() ?: PatternType.Kind.NODE)
         }
     }
 
@@ -89,7 +89,7 @@ class ClauseCompiler @AssistedInject constructor(
         val kind = scope.variant.kinds()[value.variable]
             ?: return compileAbsenceTest(atom, absent = true)
         val holder = termCompiler.holderOf(atom, feature, scope)
-        return listOf(refinerySymbolProvider.valueViewOf(feature, kind).call(CallPolarity.NEGATIVE, holder + scope.variableOf(value, kind)))
+        return listOf(refinerySymbolProvider.valueViewOf(feature, kind).call(CallPolarity.NEGATIVE, holder + scope.variableOf(value)))
     }
 
     private fun relationOf(atom: PatternAtom): Constraint {
@@ -118,9 +118,9 @@ class ClauseCompiler @AssistedInject constructor(
         }
         val left = comparison.left
         val right = comparison.right
-        if (left is PatternVariableReference && right is PatternVariableReference && scope.kindOf(left.variable) == PatternType.Kind.NODE) {
-            val leftNode = scope.variableOf(left, null) as NodeVariable
-            val rightNode = scope.variableOf(right, null) as NodeVariable
+        if (left is PatternVariableReference && right is PatternVariableReference && comparesInstances(left, right)) {
+            val leftNode = scope.variableOf(left) as NodeVariable
+            val rightNode = scope.variableOf(right) as NodeVariable
             return when (comparison.op) {
                 ComparisonOp.EQ -> listOf(leftNode.isEquivalent(rightNode))
                 ComparisonOp.NOT_EQ -> listOf(leftNode.notEquivalent(rightNode))
@@ -128,14 +128,6 @@ class ClauseCompiler @AssistedInject constructor(
             }
         }
         val literals = mutableListOf<Literal>()
-        val assigned = scope.variant.assignments()[comparison]
-        if (assigned != null) {
-            val value = termCompiler.compile(OxstsUtils.assignedValueOf(comparison, assigned), scope, literals)
-            val kind = scope.kindOf(assigned.variable)
-            val variable = scope.variableOf(assigned, kind).asDataVariable(RefineryValueConverter.valueClassOf(kind))
-            literals += variable.assign(termCompiler.assignedTermOf(value, kind).untypedTerm())
-            return literals
-        }
         val leftTerm = termCompiler.compile(left, scope, literals)
         val rightTerm = termCompiler.compile(right, scope, literals)
         if (patternClauseAnalyzer.comparesAcrossKinds(comparison, scope.variant)) {
@@ -143,6 +135,16 @@ class ClauseCompiler @AssistedInject constructor(
         }
         literals += Literals.check(termCompiler.comparisonOf(comparison.op, leftTerm, rightTerm))
         return literals
+    }
+
+    private fun comparesInstances(
+        left: PatternVariableReference,
+        right: PatternVariableReference,
+    ): Boolean {
+        val named = listOf(left, right).firstOrNull {
+            !OxstsUtils.isSingleton(it)
+        } ?: return true
+        return scope.variant.kinds().getValue(named.variable) == PatternType.Kind.NODE
     }
 
     private fun compileAbsenceTest(

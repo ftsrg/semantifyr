@@ -75,7 +75,7 @@ class AggregationCompiler @AssistedInject constructor(
         output: DataVariable<*>,
     ): Literal {
         val witnesses = innerParameters.mapIndexed { index, variable ->
-            if (scope.ownerOrNull(variable) in sharedVariables) {
+            if (scope.patternVariableOrNull(variable) in sharedVariables) {
                 outerParameters[index]
             } else {
                 variable.renew()
@@ -86,9 +86,9 @@ class AggregationCompiler @AssistedInject constructor(
 
     private fun enclosingVariableOf(variable: Variable): Variable {
         return enclosingVariables.getOrPut(variable) {
-            val owner = scope.ownerOrNull(variable)
-            if (owner != null && owner in sharedVariables) {
-                enclosing.variableOrPut(owner, variable)
+            val patternVariable = scope.patternVariableOrNull(variable)
+            if (patternVariable != null && patternVariable in sharedVariables) {
+                enclosing.variableOrPut(patternVariable, variable)
             } else {
                 variable.renew()
             }

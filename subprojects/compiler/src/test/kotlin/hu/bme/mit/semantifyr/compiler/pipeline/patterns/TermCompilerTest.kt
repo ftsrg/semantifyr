@@ -83,23 +83,6 @@ class TermCompilerTest : PatternEvaluationTestBase() {
         assertThat(holds).containsExactly(true, false, true)
     }
 
-    @Test
-    fun `a value assigned to a real is a real, and a negative zero is assigned as zero`() {
-        val termCompiler = TermCompiler(mock(), mock(), mock())
-        val two = CompiledTerm(ConstantTerm(BigInteger::class.java, BigInteger.TWO), PatternType.Kind.INT)
-        val negativeZero = CompiledTerm(ConstantTerm(Double::class.javaObjectType, -0.0), PatternType.Kind.REAL)
-
-        val values = listOf(two, negativeZero).map {
-            val assigned = termCompiler.assignedTermOf(it, PatternType.Kind.REAL)
-            TermValue(assigned.kind, assigned.untypedTerm().evaluate(Valuation.empty()))
-        }
-
-        assertThat(values).containsExactly(
-            TermValue(PatternType.Kind.REAL, 2.0),
-            TermValue(PatternType.Kind.REAL, 0.0),
-        )
-    }
-
     private fun valuesOf(vararg terms: String): List<TermValue> {
         return compiled(*terms) { _, compiledTerms ->
             compiledTerms.map {

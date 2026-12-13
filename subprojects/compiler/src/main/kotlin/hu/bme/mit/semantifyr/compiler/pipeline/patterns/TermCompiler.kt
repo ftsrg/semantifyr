@@ -63,20 +63,6 @@ class TermCompiler @Inject constructor(
         }
     }
 
-    fun assignedTermOf(
-        value: CompiledTerm,
-        kind: PatternType.Kind,
-    ): CompiledTerm {
-        check(kind.accepts(value.kind)) {
-            "A ${value.kind} term is no $kind"
-        }
-        if (kind != PatternType.Kind.REAL) {
-            return value
-        }
-        // -0.0 + 0.0 is 0.0: a variable joins by equals, so it takes a real normalized as the store's are
-        return CompiledTerm(RealTerms.add(value.toRealTerm(), RealTerms.constant(0.0)), PatternType.Kind.REAL)
-    }
-
     fun comparisonOf(
         operator: ComparisonOp,
         left: CompiledTerm,
@@ -101,9 +87,10 @@ class TermCompiler @Inject constructor(
         feature: FeatureDeclaration,
         scope: ClauseScope,
     ): List<Variable> {
-        return atom.arguments.zip(listOfNotNull(patternTypeResolver.holderTypeOrNull(feature))) { argument, type ->
-            scope.variableOf(argument, type.kind())
+        if (patternTypeResolver.holderTypeOrNull(feature) == null) {
+            return emptyList()
         }
+        return listOf(scope.variableOf(atom.arguments.first()))
     }
 
     fun readKindOf(
@@ -130,11 +117,11 @@ class TermCompiler @Inject constructor(
         reference: PatternVariableReference,
         scope: ClauseScope,
     ): CompiledTerm {
-        val kind = scope.kindOf(reference.variable)
+        val kind = scope.variant.kinds().getValue(reference.variable)
         if (kind == PatternType.Kind.NODE) {
             error("Variable '${reference.variable.name}' stands for an instance, not a value")
         }
-        return CompiledTerm(scope.variableOf(reference, kind).asDataVariable(RefineryValueConverter.valueClassOf(kind)), kind)
+        return CompiledTerm(scope.variableOf(reference).asDataVariable(RefineryValueConverter.valueClassOf(kind)), kind)
     }
 
     private fun compileRead(

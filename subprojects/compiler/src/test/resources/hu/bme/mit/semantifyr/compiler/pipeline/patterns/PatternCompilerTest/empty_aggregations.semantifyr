@@ -35,9 +35,9 @@ error pred greatestRatioBelowOne(state: State) {
     max { outgoing(state, transition) -> ratio(transition) } < 1.0
 }
 
-error pred ratiosSumTo(state: State, total: real) {
+error pred ratiosSumToZero(state: State) {
     State(state)
-    total == sum { outgoing(state, transition) -> ratio(transition) }
+    sum { outgoing(state, transition) -> ratio(transition) } == 0.0
 }
 
 error pred countsNone(state: State) {
@@ -45,9 +45,9 @@ error pred countsNone(state: State) {
     count { outgoing(state, _) } == 0
 }
 
-error pred sumsTo(state: State, total: int) {
+error pred prioritiesSumToZero(state: State) {
     State(state)
-    total == sum { outgoing(state, transition) -> priority(transition) }
+    sum { outgoing(state, transition) -> priority(transition) } == 0
 }
 
 class Case {

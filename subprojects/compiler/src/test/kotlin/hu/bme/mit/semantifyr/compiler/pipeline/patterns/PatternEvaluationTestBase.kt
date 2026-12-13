@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
+import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
@@ -81,6 +82,10 @@ abstract class PatternEvaluationTestBase : InliningTestBase() {
         fileName: String,
     ): OxstsModelPackage {
         return parse(mapOf(fileName to text)).single()
+    }
+
+    protected fun parseTestModel(fileName: String): OxstsModelPackage {
+        return parse(testModel(javaClass, fileName), fileName)
     }
 
     protected fun parse(files: Map<String, String>): List<OxstsModelPackage> {

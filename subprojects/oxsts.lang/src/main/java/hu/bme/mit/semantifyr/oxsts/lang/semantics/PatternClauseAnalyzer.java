@@ -57,16 +57,10 @@ public class PatternClauseAnalyzer {
     public record Problem(EObject object, String message) {}
 
     public record ClauseAnalysis(
-            Map<NamedElement, PatternType> types,
-            Set<NamedElement> bound,
-            Map<PatternComparison, PatternVariableReference> assignments,
-            List<Problem> problems) {}
+            Map<NamedElement, PatternType> types, Set<NamedElement> bound, List<Problem> problems) {}
 
     public record ClauseVariant(
-            Map<PatternAtom, Kind> readKinds,
-            Map<NamedElement, PatternType> types,
-            Map<NamedElement, Kind> kinds,
-            Map<PatternComparison, PatternVariableReference> assignments) {}
+            Map<PatternAtom, Kind> readKinds, Map<NamedElement, PatternType> types, Map<NamedElement, Kind> kinds) {}
 
     @Inject
     private PatternTypeResolver patternTypeResolver;
@@ -153,7 +147,7 @@ public class PatternClauseAnalyzer {
             changed = false;
             for (var literal : clause.getLiterals()) {
                 if (literal instanceof PatternComparison comparison && comparison.getOp() == ComparisonOp.EQ) {
-                    changed |= builder.bindThroughEquality(comparison);
+                    changed |= builder.bindThroughNodeEquality(comparison);
                 }
             }
         }
@@ -183,8 +177,6 @@ public class PatternClauseAnalyzer {
         private final Map<NamedElement, PatternType> types = new LinkedHashMap<>();
 
         private final Set<NamedElement> bound = new HashSet<>();
-
-        private final Map<PatternComparison, PatternVariableReference> assignments = new LinkedHashMap<>();
 
         private final List<Problem> problems = new ArrayList<>();
 
@@ -257,72 +249,30 @@ public class PatternClauseAnalyzer {
             }
         }
 
-        boolean bindThroughEquality(PatternComparison comparison) {
-            if (assignments.containsKey(comparison)) {
+        boolean bindThroughNodeEquality(PatternComparison comparison) {
+            if (!(comparison.getLeft() instanceof PatternVariableReference left)
+                    || !(comparison.getRight() instanceof PatternVariableReference right)) {
                 return false;
             }
-            var left = comparison.getLeft();
-            var right = comparison.getRight();
-            if (left instanceof PatternVariableReference leftReference
-                    && right instanceof PatternVariableReference rightReference) {
-                var leftVariable = leftReference.getVariable();
-                var rightVariable = rightReference.getVariable();
-                var leftType = types.get(leftVariable);
-                var rightType = types.get(rightVariable);
-                if ((leftType == null || leftType.isNode()) && (rightType == null || rightType.isNode())) {
-                    if (bound.contains(leftVariable) == bound.contains(rightVariable)) {
-                        return false;
-                    }
-                    bound.add(leftVariable);
-                    bound.add(rightVariable);
-                    return true;
-                }
-            }
-            if (left instanceof PatternVariableReference reference && assign(comparison, reference, right)) {
-                return true;
-            }
-            return right instanceof PatternVariableReference reference && assign(comparison, reference, left);
-        }
-
-        boolean assign(PatternComparison comparison, PatternVariableReference reference, PatternExpression value) {
-            var variable = reference.getVariable();
-            if (OxstsUtils.isSingleton(reference)
-                    || bound.contains(variable)
-                    || OxstsUtils.isNothing(value)
-                    || !inputsBound(value)) {
+            var leftVariable = left.getVariable();
+            var rightVariable = right.getVariable();
+            if (!isNodeOrUntyped(leftVariable)
+                    || !isNodeOrUntyped(rightVariable)
+                    || bound.contains(leftVariable) == bound.contains(rightVariable)) {
                 return false;
             }
-            var type = typeOrNull(value, types);
-            if (type == null || type.isNode()) {
-                return false;
-            }
-            var declared = types.get(variable);
-            if (declared == null
-                    || declared.kind() == Kind.ANY
-                    || !declared.kind().accepts(type.kind())) {
-                unify(reference, type);
-            }
-            bound.add(variable);
-            assignments.put(comparison, reference);
+            bound.add(leftVariable);
+            bound.add(rightVariable);
             return true;
         }
 
-        boolean inputsBound(PatternExpression value) {
-            for (var reference : EcoreUtil2.getAllContentsOfType(value, PatternVariableReference.class)) {
-                if (EcoreUtil2.getContainerOfType(reference, PatternAggregation.class) == null
-                        && !(reference.eContainer() instanceof PatternAtom)
-                        && !bound.contains(reference.getVariable())) {
-                    return false;
-                }
-            }
-            if (value instanceof PatternVariableReference reference) {
-                return bound.contains(reference.getVariable());
-            }
-            return true;
+        private boolean isNodeOrUntyped(NamedElement variable) {
+            var type = types.get(variable);
+            return type == null || type.isNode();
         }
 
         ClauseAnalysis build() {
-            return new ClauseAnalysis(types, bound, assignments, problems);
+            return new ClauseAnalysis(types, bound, problems);
         }
     }
 
@@ -417,7 +367,7 @@ public class PatternClauseAnalyzer {
             if (kinds == null) {
                 continue;
             }
-            var variant = new ClauseVariant(readKinds, types, kinds, analysis.assignments());
+            var variant = new ClauseVariant(readKinds, types, kinds);
             if (termsAreTyped(clause, variant)) {
                 variants.add(variant);
             }
@@ -505,17 +455,6 @@ public class PatternClauseAnalyzer {
                 types.put(variable, new PatternType(entry.getValue(), null));
             }
         }
-        for (var assignment : analysis.assignments().entrySet()) {
-            var variable = assignment.getValue().getVariable();
-            var known = types.get(variable);
-            if (known != null && known.kind() == Kind.ANY) {
-                var value = resolveTypeOrNull(
-                        OxstsUtils.assignedValueOf(assignment.getKey(), assignment.getValue()), types, readKinds);
-                if (value != null) {
-                    types.put(variable, new PatternType(value.kind(), null));
-                }
-            }
-        }
         return types;
     }
 
@@ -598,25 +537,14 @@ public class PatternClauseAnalyzer {
         if (OxstsUtils.absenceTestedAtomOrNull(comparison) != null) {
             return true;
         }
-        var types = variant.types();
-        var readKinds = variant.readKinds();
-        var assigned = variant.assignments().get(comparison);
-        if (assigned != null) {
-            var value = resolveTypeOrNull(OxstsUtils.assignedValueOf(comparison, assigned), types, readKinds);
-            var declared = types.get(assigned.getVariable());
-            if (value == null || declared == null) {
-                return true;
-            }
-            return declared.kind().accepts(value.kind());
-        }
-        if (comparesAcrossKinds(comparison, variant)) {
-            return comparison.getOp() == ComparisonOp.NOT_EQ;
-        }
-        var left = resolveTypeOrNull(comparison.getLeft(), types, readKinds);
-        var right = resolveTypeOrNull(comparison.getRight(), types, readKinds);
+        var left = resolveTypeOrNull(comparison.getLeft(), variant.types(), variant.readKinds());
+        var right = resolveTypeOrNull(comparison.getRight(), variant.types(), variant.readKinds());
         // an instance compared with a value is the validator's to refuse, not a reason to prune a kind
         if (left == null || right == null || left.isNode() || right.isNode()) {
             return true;
+        }
+        if (areOfOtherKinds(left, right)) {
+            return comparison.getOp() == ComparisonOp.NOT_EQ;
         }
         return new PatternType(left.kind(), null)
                 .isComparableTo(new PatternType(right.kind(), null), comparison.getOp());
@@ -625,12 +553,11 @@ public class PatternClauseAnalyzer {
     public boolean comparesAcrossKinds(PatternComparison comparison, ClauseVariant variant) {
         var left = resolveTypeOrNull(comparison.getLeft(), variant.types(), variant.readKinds());
         var right = resolveTypeOrNull(comparison.getRight(), variant.types(), variant.readKinds());
-        return left != null
-                && right != null
-                && !left.isNode()
-                && !right.isNode()
-                && !new PatternType(left.kind(), null)
-                        .isComparableTo(new PatternType(right.kind(), null), ComparisonOp.EQ);
+        return left != null && right != null && !left.isNode() && !right.isNode() && areOfOtherKinds(left, right);
+    }
+
+    private static boolean areOfOtherKinds(PatternType left, PatternType right) {
+        return !new PatternType(left.kind(), null).isComparableTo(new PatternType(right.kind(), null), ComparisonOp.EQ);
     }
 
     public Set<NamedElement> sharedVariablesOf(PatternAggregation aggregation) {
