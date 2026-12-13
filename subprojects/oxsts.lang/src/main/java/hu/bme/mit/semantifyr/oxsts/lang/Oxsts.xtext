@@ -238,7 +238,7 @@ ClassMember returns Declaration:
             | '{'
                 innerFeatures += InnerFeature+
             '}'
-            | PatternBodies
+            | bodies += Conjunction
         )
     |
         {PatternDeclaration.annotation=current}

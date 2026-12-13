@@ -216,6 +216,23 @@ public class PatternSyntaxTest {
     }
 
     @Test
+    void aFeatureDerivedByAPatternTakesOneBlockWithoutOr() {
+        var parsedPackage = parseHelper.parse(NODE + """
+                class Hub {
+                    contains nodes: Node[0..*]
+
+                    derived refers linked: Node[0..*] {
+                        nodes(self, linked)
+                    } or {
+                        next(self, linked)
+                    }
+                }
+                """);
+
+        assertThat(parsedPackage.getResourceErrors()).hasAtLeastOneElementOfType(XtextSyntaxDiagnostic.class);
+    }
+
+    @Test
     void anEmptyBlockAfterAFeatureHoldsItsInnerFeaturesAndAfterAPredicateIsAnEmptyPatternBlock() {
         var declarations = parse("""
                 class Hub {

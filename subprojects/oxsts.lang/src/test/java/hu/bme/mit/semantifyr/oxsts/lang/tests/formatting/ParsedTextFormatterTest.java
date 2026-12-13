@@ -511,7 +511,7 @@ public class ParsedTextFormatterTest {
                 class Node {
                     refers next: Node[0..*]
                     refers label: string = "x"
-                    derived refers successors: Node[0..*]{next(self,successors)}or{next(successors,self)}
+                    derived refers successors: Node[0..*]{next(self,successors)}
                     error   pred  unlabelled( ){label(self)==nothing}
                 }
                 """, """
@@ -522,8 +522,6 @@ public class ParsedTextFormatterTest {
                     refers label: string = "x"
                     derived refers successors: Node[0..*] {
                         next(self, successors)
-                    } or {
-                        next(successors, self)
                     }
                     error pred unlabelled() {
                         label(self) == nothing
