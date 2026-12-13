@@ -462,6 +462,48 @@ public class ParsedTextFormatterTest {
     }
 
     @Test
+    void aTrailingCommaOfAPatternSignatureAndOfACallStaysBeforeTheBracket() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node , target: Node , ) {
+                    next(source , target , )
+                }
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node, target: Node,) {
+                    next(source, target,)
+                }
+                """);
+    }
+
+    @Test
+    void aBlankLineBetweenLiteralsStays() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node, target: Node) {
+                    next(source, target)
+
+                    source != target
+                }
+                """);
+    }
+
+    @Test
     void classMembersDerivedByPatternsAreWrittenAsPatterns() {
         assertFormatted("""
                 package test

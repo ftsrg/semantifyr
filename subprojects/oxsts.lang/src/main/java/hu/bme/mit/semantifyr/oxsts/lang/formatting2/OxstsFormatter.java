@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.formatting2.AbstractJavaFormatter;
 import org.eclipse.xtext.formatting2.IFormattableDocument;
@@ -22,6 +23,8 @@ import org.eclipse.xtext.formatting2.regionaccess.ITextReplacement;
 
 @SuppressWarnings("UnstableApiUsage")
 public class OxstsFormatter extends AbstractJavaFormatter {
+
+    private static final Set<String> CLOSING_BRACKETS = Set.of(")", "]");
 
     @Override
     public ITextReplacer createHiddenRegionReplacer(IHiddenRegion region, IHiddenRegionFormatting formatting) {
@@ -274,7 +277,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
             document.prepend(semicolon, this::noSpace);
         });
         for (var literal : conjunction.getLiterals()) {
-            document.set(previousHiddenRegion(literal), this::newLine);
+            document.set(previousHiddenRegion(literal), this::newLines);
             document.format(literal);
         }
     }
@@ -328,7 +331,11 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     protected void formatCommas(List<ISemanticRegion> commas, IFormattableDocument document) {
         commas.forEach(comma -> {
             document.prepend(comma, this::noSpace);
-            document.append(comma, this::oneSpace);
+            var next = comma.getNextSemanticRegion();
+            // a trailing comma's space is the closing bracket's to set
+            if (next == null || !CLOSING_BRACKETS.contains(next.getText())) {
+                document.append(comma, this::oneSpace);
+            }
         });
     }
 
