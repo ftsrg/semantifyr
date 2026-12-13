@@ -26,8 +26,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInfinity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.eclipse.emf.ecore.EObject
 
@@ -51,7 +53,7 @@ open class UppaalCapabilityChecker @Inject constructor(
     override fun describeUnsupported(element: EObject): String? {
         return when (element) {
             is VariableDeclaration -> describeUnsupportedType(element)
-            is ForOperation -> "for-operations"
+            is ForOperation -> describeUnsupportedRange(element)
             is LiteralString -> "string literals"
             is ArrayLiteral -> "array literals"
             is IndexingSuffixExpression -> "array indexing"
@@ -59,6 +61,14 @@ open class UppaalCapabilityChecker @Inject constructor(
             is Expression -> describeClockRead(element)
             else -> null
         }
+    }
+
+    private fun describeUnsupportedRange(operation: ForOperation): String? {
+        val range = operation.rangeExpression as? RangeExpression ?: return "for-operations over anything but a range"
+        if (range.right is LiteralInfinity) {
+            return "for-operations over unbounded ranges"
+        }
+        return null
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {

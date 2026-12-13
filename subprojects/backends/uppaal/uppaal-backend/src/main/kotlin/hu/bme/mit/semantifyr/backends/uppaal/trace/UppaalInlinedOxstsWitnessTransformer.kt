@@ -18,9 +18,11 @@ import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableKind
 import hu.bme.mit.semantifyr.backends.uppaal.transformation.UppaalVariableTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
@@ -35,7 +37,10 @@ class UppaalInlinedOxstsWitnessTransformer @Inject constructor(
         trace: UppaalTrace,
         clockEdges: Map<String, UppaalClockEdge>,
     ): InlinedWitness {
-        val resolver = TraceVariableResolver(inlinedOxsts, uppaalVariableTransformer::nameOf, emptySet(), "Uppaal's trace")
+        val bounds = inlinedOxsts.eAllOfType<ForOperation>().map {
+            uppaalVariableTransformer.boundNameOf(it.loopVariable)
+        }.toSet()
+        val resolver = TraceVariableResolver(inlinedOxsts, uppaalVariableTransformer::nameOf, bounds, "Uppaal's trace")
         val clocks = inlinedOxsts.variables.filter {
             uppaalVariableTransformer.kindOf(it) == UppaalVariableKind.Clock
         }

@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backend.transformation
 
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
@@ -28,12 +29,16 @@ class BackendNameMangler {
 
     fun nameOf(variable: VariableDeclaration): String {
         return nameMap.getOrPut(variable) {
-            if (variable is LocalVarDeclarationOperation) {
+            if (variable is LocalVarDeclarationOperation || OxstsUtils.isLoopVariable(variable)) {
                 "${encode(variable.name)}_l${localCount++}"
             } else {
                 encode(variable.name)
             }
         }
+    }
+
+    fun boundNameOf(loopVariable: VariableDeclaration): String {
+        return "${nameOf(loopVariable)}_b"
     }
 
     fun nameOf(enumDeclaration: EnumDeclaration): String {

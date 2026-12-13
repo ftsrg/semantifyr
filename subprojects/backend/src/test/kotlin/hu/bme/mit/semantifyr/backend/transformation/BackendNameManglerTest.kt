@@ -28,6 +28,14 @@ class BackendNameManglerTest {
         }
     }
 
+    private fun loopVariable(name: String): VariableDeclaration {
+        val loopVariable = variable(name)
+        OxstsFactory.createForOperation().also {
+            it.loopVariable = loopVariable
+        }
+        return loopVariable
+    }
+
     private fun enum(
         packageName: String,
         name: String,
@@ -83,6 +91,27 @@ class BackendNameManglerTest {
 
         assertThat(listOf(first, second, global)).doesNotHaveDuplicates()
         assertThat(mangler.nameOf(variable(first))).isNotIn(first, second)
+    }
+
+    @Test
+    fun `loop variables of one name and their bounds mangle apart from each other and from every variable`() {
+        val mangler = BackendNameMangler()
+        val first = loopVariable("index")
+        val second = loopVariable("index")
+        val names = listOf(
+            mangler.nameOf(first),
+            mangler.nameOf(second),
+            mangler.boundNameOf(first),
+            mangler.boundNameOf(second),
+            mangler.nameOf(local("index")),
+            mangler.nameOf(variable("index")),
+        )
+
+        assertThat(names).doesNotHaveDuplicates()
+        assertThat(names).allMatch {
+            identifier.matches(it)
+        }
+        assertThat(mangler.nameOf(variable(mangler.boundNameOf(first)))).isNotIn(names)
     }
 
     @Test

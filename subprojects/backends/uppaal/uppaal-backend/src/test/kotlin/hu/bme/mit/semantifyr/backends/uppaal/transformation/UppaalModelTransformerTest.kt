@@ -519,24 +519,82 @@ class UppaalModelTransformerTest : UppaalTransformationTestBase() {
     }
 
     @Test
-    suspend fun `a for operation is not supported`() {
-        assertThrows<BackendUnsupportedException> {
-            nta(
-                """
-                    var counter : int := 0
-                    init {
+    suspend fun `a for stores its bounds once on entry and loops through committed locations up to the last value`() {
+        val edges = edges(
+            """
+                var counter : int := 0
+                var last : int := 2
+                init {
+                }
+                tran {
+                    for (index in 1..last) {
+                        counter := index
                     }
-                    tran {
-                        for (index in 0..2) {
-                            counter := counter + index
-                        }
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(edges).containsExactly(
+            startToRunning,
+            UppaalEdge("running", "loc_0", guard = "1 <= last", assignment = "index_l0 = 1, index_l0_b = last"),
+            UppaalEdge("running", "running", guard = "1 > last"),
+            UppaalEdge("loc_0", "loc_1", assignment = "counter = index_l0"),
+            UppaalEdge("loc_1", "loc_0", guard = "index_l0 < index_l0_b", assignment = "index_l0 = index_l0 + 1"),
+            UppaalEdge("loc_1", "running", guard = "index_l0 >= index_l0_b"),
+        )
+    }
+
+    @Test
+    suspend fun `a for over an exclusive range stores one before its end as the last value`() {
+        val edges = edges(
+            """
+                var counter : int := 0
+                var end : int := 2
+                init {
+                }
+                tran {
+                    for (index in 0..<end) {
+                        counter := index
                     }
-                    prop {
-                        AG true
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(edges).contains(
+            UppaalEdge("running", "loc_0", guard = "0 < end", assignment = "index_l0 = 0, index_l0_b = end - 1"),
+            UppaalEdge("running", "running", guard = "0 >= end"),
+        )
+    }
+
+    @Test
+    suspend fun `a for's loop variable and bound are declared with the range of the loop variable`() {
+        val declarations = nta(
+            """
+                var counter : int := 0
+                var last : int := 2
+                init {
+                }
+                tran {
+                    for (index in 1..last) {
+                        counter := index
                     }
-                """,
-            )
-        }
+                }
+                prop {
+                    AG true
+                }
+            """,
+        ).globalDeclarations
+
+        assertThat(declarations.variables).contains(
+            UppaalVariableDecl("int[1,2]", "index_l0"),
+            UppaalVariableDecl("int[1,2]", "index_l0_b"),
+        )
     }
 
     private suspend fun unsupportedMessage(body: String): String? {
