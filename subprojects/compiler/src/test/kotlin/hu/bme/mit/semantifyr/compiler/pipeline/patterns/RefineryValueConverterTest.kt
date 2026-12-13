@@ -86,13 +86,13 @@ class RefineryValueConverterTest {
 
     @Test
     fun `a pattern value is the evaluation of its kind`() {
-        val values = listOf(BigInteger.TWO, 1.5, true, "on", literal)
+        val values = listOf(1.5, true, "on", literal)
 
         val evaluations = values.map {
             RefineryValueConverter.evaluationOf(it)
         }
 
-        assertThat(evaluations).containsExactly(IntegerEvaluation(2), RealEvaluation(1.5), BooleanEvaluation(true), StringEvaluation("on"), EnumLiteralEvaluation(literal))
+        assertThat(evaluations).containsExactly(RealEvaluation(1.5), BooleanEvaluation(true), StringEvaluation("on"), EnumLiteralEvaluation(literal))
         assertThat((RefineryValueConverter.evaluationOf(root) as InstanceEvaluation).instances).containsExactly(root)
     }
 

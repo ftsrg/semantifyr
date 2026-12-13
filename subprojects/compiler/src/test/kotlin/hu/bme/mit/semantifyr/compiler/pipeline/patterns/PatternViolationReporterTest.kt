@@ -17,7 +17,7 @@ import java.math.BigInteger
 
 class PatternViolationReporterTest : PatternEvaluationTestBase() {
 
-    private val library = """
+    private val librarySource = """
         package patterns::library
 
         class Node
@@ -37,7 +37,7 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
         }
     """.trimIndent()
 
-    private val model = """
+    private val modelSource = """
         package patterns::model
 
         import patterns::library
@@ -49,7 +49,7 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
         }
     """.trimIndent()
 
-    private val parts = """
+    private val partsSource = """
         package patterns::model
 
         import patterns::library
@@ -128,6 +128,17 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
     }
 
     @Test
+    fun `an integer of a match beyond 32 bits is described by its digits`() {
+        val (library, model) = parsed()
+
+        val description = violationOf(model.classNamed("Case")) {
+            PatternViolation.ErrorPredicate(library.patternNamed("node"), PatternMatch(listOf(BigInteger.TWO.pow(40))))
+        }.description
+
+        assertThat(description).isEqualTo("Error predicate 'node' matches (1099511627776)")
+    }
+
+    @Test
     fun `a multiplicity violation is located on its holder`() {
         val (library, model) = parsed()
         val tail = library.classNamed("Chain").featureNamed("tail")
@@ -157,7 +168,7 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
         """.trimIndent()
         val (library, model) = parse(
             mapOf(
-                "library.semantifyr" to this.library,
+                "library.semantifyr" to librarySource,
                 "unpackaged.semantifyr" to unpackaged,
                 "stray.semantifyr" to stray,
             ),
@@ -177,9 +188,9 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
     private fun parsed(): List<OxstsModelPackage> {
         return parse(
             mapOf(
-                "library.semantifyr" to library,
-                "model.semantifyr" to model,
-                "parts.semantifyr" to parts,
+                "library.semantifyr" to librarySource,
+                "model.semantifyr" to modelSource,
+                "parts.semantifyr" to partsSource,
             ),
         )
     }
@@ -196,10 +207,17 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
 
     private fun locationOf(
         caseClass: ClassDeclaration,
-        violationOf: (Prepared) -> PatternViolation,
+        violation: (Prepared) -> PatternViolation,
     ): EObject {
+        return violationOf(caseClass, violation).location
+    }
+
+    private fun violationOf(
+        caseClass: ClassDeclaration,
+        violation: (Prepared) -> PatternViolation,
+    ): LocatedPatternViolation {
         return prepare(caseClass, OptimizationConfig.NONE) {
-            it.compilationInjector.getInstance(PatternViolationReporter::class.java).diagnosticsOf(it.context.instanceTree, listOf(violationOf(it))).single().location
+            it.compilationInjector.getInstance(PatternViolationReporter::class.java).diagnosticsOf(it.context.instanceTree, listOf(violation(it))).single()
         }
     }
 

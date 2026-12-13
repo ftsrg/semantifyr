@@ -93,7 +93,6 @@ object RefineryValueConverter {
     fun evaluationOf(value: Any): ExpressionEvaluation {
         return when (value) {
             is Instance -> InstanceEvaluation(value)
-            is BigInteger -> IntegerEvaluation(value.intValueExact())
             is Double -> RealEvaluation(value)
             is Boolean -> BooleanEvaluation(value)
             is String -> StringEvaluation(value)

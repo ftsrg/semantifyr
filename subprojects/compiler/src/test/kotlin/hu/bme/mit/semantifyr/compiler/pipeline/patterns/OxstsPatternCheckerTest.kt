@@ -15,6 +15,7 @@ import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 class OxstsPatternCheckerTest {
@@ -52,6 +53,15 @@ class OxstsPatternCheckerTest {
         assertThatCode {
             oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))
         }.doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `a compilation without patterns checks nothing`() {
+        whenever(refineryModelProvider.getModelOrNull(instanceTree)).thenReturn(null)
+
+        oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))
+
+        verifyNoInteractions(patternViolationChecker, patternViolationReporter)
     }
 
 }

@@ -10,14 +10,15 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.ExpressionEvaluationSerializer
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
+import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.caseClass
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.naming.QualifiedName
+import java.math.BigInteger
 
 class PatternViolationReporter @Inject constructor(
     private val expressionEvaluationSerializer: ExpressionEvaluationSerializer,
@@ -28,7 +29,7 @@ class PatternViolationReporter @Inject constructor(
         instanceTree: InstanceTree,
         violations: List<PatternViolation>,
     ): List<LocatedPatternViolation> {
-        val caseClass = (instanceTree.rootInstance.domain as InlinedOxsts).classDeclaration
+        val caseClass = instanceTree.caseClass
         val caseFile = EcoreUtil2.getContainerOfType(caseClass, OxstsModelPackage::class.java)
         val casePackageName = oxstsQualifiedNameProvider.getFullyQualifiedName(caseFile)
         return violations.map {
@@ -86,6 +87,9 @@ class PatternViolationReporter @Inject constructor(
     }
 
     private fun textOf(value: Any): String {
+        if (value is BigInteger) {
+            return value.toString()
+        }
         return expressionEvaluationSerializer.serialize(RefineryValueConverter.evaluationOf(value))
     }
 

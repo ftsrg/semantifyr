@@ -104,7 +104,7 @@ public class PatternTypeResolverTest {
 
     @Test
     void aPatternOfAPackageIsARelationOfItsParameters() {
-        var heavier = patternNamed("heavier");
+        var heavier = parsedPackage.patternByName("heavier");
 
         assertThat(patternTypeResolver.relationColumnsOrNull(heavier)).containsExactly(node, integer);
     }
@@ -163,16 +163,5 @@ public class PatternTypeResolverTest {
         assertThat(patternTypeResolver.relationColumnsOrNull(extra))
                 .containsExactly(new PatternType(Kind.NODE, nodeFeature.eObject()), integer);
         assertThat(patternTypeResolver.readsAsValue(extra)).isTrue();
-    }
-
-    private PatternDeclaration patternNamed(String name) {
-        return parsedPackage.getOxstsPackage().getDeclarations().stream()
-                .filter(PatternDeclaration.class::isInstance)
-                .map(PatternDeclaration.class::cast)
-                .filter(declaration -> {
-                    return declaration.getName().equals(name);
-                })
-                .findFirst()
-                .orElseThrow();
     }
 }

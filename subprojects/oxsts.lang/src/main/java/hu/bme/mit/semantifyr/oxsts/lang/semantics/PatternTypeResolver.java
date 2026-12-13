@@ -15,10 +15,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import java.util.List;
 import java.util.stream.Stream;
@@ -104,14 +104,12 @@ public class PatternTypeResolver {
         return type != null && !type.isNode();
     }
 
-    public PatternType holderTypeOrNull(FeatureDeclaration feature) {
-        if (feature.eContainer() instanceof ClassDeclaration owner) {
-            return new PatternType(Kind.NODE, owner);
-        }
-        if (feature.eContainer() instanceof FeatureDeclaration owner) {
-            return new PatternType(Kind.NODE, owner);
-        }
-        return null;
+    public PatternType holderTypeOrNull(PatternDefinition definition) {
+        return switch (definition.eContainer()) {
+            case ClassDeclaration owner -> new PatternType(Kind.NODE, owner);
+            case FeatureDeclaration owner -> new PatternType(Kind.NODE, owner);
+            case null, default -> null;
+        };
     }
 
     public int holderArityOf(FeatureDeclaration feature) {
@@ -150,9 +148,7 @@ public class PatternTypeResolver {
     }
 
     private boolean hasNamedHolder(FeatureDeclaration feature) {
-        return feature.eContainer() instanceof ClassDeclaration
-                || feature.eContainer() instanceof FeatureDeclaration
-                || feature.eContainer() instanceof OxstsModelPackage;
+        return holderTypeOrNull(feature) != null || OxstsUtils.isGlobalFeature(feature);
     }
 
     public List<Parameter> parametersOf(PatternDefinition definition) {
@@ -165,24 +161,17 @@ public class PatternTypeResolver {
 
     private PatternType parameterTypeOrNull(NamedElement parameter) {
         return switch (parameter) {
-            case ParameterDeclaration declaration -> parameterTypeOrNull(declaration);
-            case FeatureDeclaration feature ->
-                typeOrNull(feature.getTypeSpecification().getDomain());
-            default ->
-                new PatternType(
-                        Kind.NODE, (ClassDeclaration) parameter.eContainer().eContainer());
+            case ParameterDeclaration declaration
+            when declaration.getTypeSpecification() != null ->
+                typeOrNull(declaration.getTypeSpecification().getDomain());
+            case FeatureDeclaration feature -> typeOrNull(feature);
+            case PatternVariable self
+            when OxstsUtils.isSelfVariable(self) -> holderTypeOrNull((PatternDefinition) self.eContainer());
+            default -> null;
         };
     }
 
     private List<PatternType> parameterTypes(PatternDefinition definition) {
         return parametersOf(definition).stream().map(Parameter::type).toList();
-    }
-
-    private PatternType parameterTypeOrNull(ParameterDeclaration parameter) {
-        var typeSpecification = parameter.getTypeSpecification();
-        if (typeSpecification == null) {
-            return null;
-        }
-        return typeOrNull(typeSpecification.getDomain());
     }
 }

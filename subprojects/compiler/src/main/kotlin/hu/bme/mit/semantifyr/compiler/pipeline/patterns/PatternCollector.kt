@@ -10,14 +10,14 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceCollector
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
+import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.caseClass
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.PackageFileCollector
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypeResolver
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
@@ -29,17 +29,34 @@ class PatternCollector @Inject constructor(
     private val packageFileCollector: PackageFileCollector,
     private val inheritanceHandler: InheritanceHandler,
     private val instanceCollector: InstanceCollector,
+    private val patternTypeResolver: PatternTypeResolver,
 ) {
 
     fun evaluablePatterns(instanceTree: InstanceTree): Set<PatternDefinition> {
-        val roots = LinkedHashSet(caseFilesOf(instanceTree))
-        roots += classFilesOf(instanceClassesOf(instanceTree))
-        return closureOf(checkedPatterns(instanceTree) + referencedPatterns(roots))
+        val instanceClasses = instanceClassesOf(instanceTree)
+        val caseFiles = caseFilesOf(instanceTree)
+        val roots = LinkedHashSet(caseFiles)
+        roots += classFilesOf(instanceClasses)
+        return closureOf(checkedPatterns(caseFiles, instanceClasses) + referencedPatterns(roots))
     }
 
     fun checkedPatterns(instanceTree: InstanceTree): List<PatternDefinition> {
-        val instanceClasses = instanceClassesOf(instanceTree)
-        val files = LinkedHashSet(packageFileCollector.withImports(caseFilesOf(instanceTree)))
+        return checkedPatterns(caseFilesOf(instanceTree), instanceClassesOf(instanceTree))
+    }
+
+    fun holdersOf(
+        definition: PatternDefinition,
+        universe: Instance,
+    ): Collection<Instance> {
+        val holder = patternTypeResolver.holderTypeOrNull(definition) ?: return listOf(universe)
+        return instanceCollector.instancesOfType(universe, holder.domain)
+    }
+
+    private fun checkedPatterns(
+        caseFiles: List<OxstsModelPackage>,
+        instanceClasses: Set<ClassDeclaration>,
+    ): List<PatternDefinition> {
+        val files = LinkedHashSet(packageFileCollector.withImports(caseFiles))
         files += classFilesOf(instanceClasses)
         return files.flatMap {
             EcoreUtil2.eAllOfType(it, PatternDefinition::class.java)
@@ -48,16 +65,8 @@ class PatternCollector @Inject constructor(
         }
     }
 
-    fun holdersOf(
-        definition: PatternDefinition,
-        universe: Instance,
-    ): Collection<Instance> {
-        val owner = definition.eContainer() as? DomainDeclaration ?: return listOf(universe)
-        return instanceCollector.instancesOfType(universe, owner)
-    }
-
     private fun caseFilesOf(instanceTree: InstanceTree): List<OxstsModelPackage> {
-        return packageFilesOf((instanceTree.rootInstance.domain as InlinedOxsts).classDeclaration)
+        return packageFilesOf(instanceTree.caseClass)
     }
 
     private fun classFilesOf(instanceClasses: Set<ClassDeclaration>): List<OxstsModelPackage> {
