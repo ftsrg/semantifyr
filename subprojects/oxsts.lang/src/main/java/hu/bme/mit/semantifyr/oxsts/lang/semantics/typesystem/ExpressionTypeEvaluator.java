@@ -236,6 +236,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         return switch (member) {
             case VariableDeclaration variableDeclaration -> variableTypeEvaluator.evaluate(variableDeclaration);
             case DomainDeclaration domainDeclaration -> new ImmutableTypeEvaluation(domainDeclaration);
+            case TransitionDeclaration _, PropertyDeclaration _ -> InvalidTypeEvaluation.Instance;
             default -> throw EvaluationFailureException.at(expression, "Navigated member has no value!");
         };
     }
