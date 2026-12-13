@@ -156,3 +156,47 @@ class EmptyExclusiveRangeUnreachable {
         return EF x == 1
     }
 }
+
+@VerificationCase
+@Tag("expect-pass")
+class StateRangeBound {
+    var last: int := 0
+    var seen: int := 0
+
+    redefine tran {
+        choice {
+            assume(last < 3)
+            last := last + 1
+        } or {
+            for (index in 1..last) {
+                seen := index
+            }
+        }
+    }
+
+    redefine prop {
+        return AG seen <= 3
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class StateRangeViolated {
+    var last: int := 0
+    var seen: int := 0
+
+    redefine tran {
+        choice {
+            assume(last < 3)
+            last := last + 1
+        } or {
+            for (index in 1..last) {
+                seen := index
+            }
+        }
+    }
+
+    redefine prop {
+        return AG seen <= 2
+    }
+}
