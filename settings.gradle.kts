@@ -52,6 +52,23 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 ivy {
+                    name = "Z3 GitHub Releases"
+                    url = uri("https://github.com/Z3Prover/z3/releases/download/")
+                    patternLayout {
+                        artifact("z3-[revision]/[artifact]-[revision]-[classifier].[ext]")
+                    }
+                    metadataSources {
+                        artifact()
+                    }
+                }
+            }
+            filter {
+                includeModule("com.microsoft", "z3")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy {
                     name = "Node.js"
                     url = uri("https://nodejs.org/dist/")
                     patternLayout {
