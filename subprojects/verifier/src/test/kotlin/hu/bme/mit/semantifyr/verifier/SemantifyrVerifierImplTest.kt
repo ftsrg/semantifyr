@@ -194,6 +194,38 @@ class SemantifyrVerifierImplTest {
     }
 
     @Test
+    suspend fun `a case that does not compile fails as a compilation failure before any backend runs`(@TempDir output: Path) {
+        val portfolio = ScriptedPortfolio { _, _ ->
+            decisiveResult(VerificationVerdict.Passed)
+        }
+        val case = loadFirstCase(
+            """
+            package simple
+
+            @VerificationCase
+            class Untemporal {
+                var counter: int := 0
+
+                redefine tran {
+                    counter := 1
+                }
+
+                redefine prop {
+                    return counter == 1
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val exception = assertThrows<CompilationFailedException> {
+            build(portfolio, output).verify(case)
+        }
+
+        assertThat(exception).hasMessageContaining("temporal operator")
+        assertThat(portfolio.invocations).isZero()
+    }
+
+    @Test
     suspend fun `CancellationException from the portfolio is rethrown`(@TempDir output: Path) {
         val portfolio = ScriptedPortfolio { _, _ ->
             throw CancellationException("caller cancelled")
@@ -445,9 +477,9 @@ class SemantifyrVerifierImplTest {
             .build()
     }
 
-    private fun loadFirstCase(): VerificationCase {
+    private fun loadFirstCase(model: String = testModel("simple.semantifyr")): VerificationCase {
         val modelPath = modelDirectory.resolve("simple.semantifyr")
-        modelPath.writeText(testModel("simple.semantifyr"))
+        modelPath.writeText(model)
         val context = loader.loadStandaloneModel(modelPath)
         val classDeclaration = context.modelResources.asSequence()
             .flatMap {

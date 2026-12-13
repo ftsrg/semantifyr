@@ -137,9 +137,12 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
                 }
             }
         } catch (exception: Exception) {
-            // an interrupt can also surface as an I/O failure, from a file the compilation was writing
-            if (exception !is TimeoutCancellationException && (exception is CancellationException || !deadline.hasPassedNow())) {
+            if (exception is CancellationException && exception !is TimeoutCancellationException) {
                 throw exception
+            }
+            // an interrupt can also surface as an I/O failure, from a file the compilation was writing
+            if (exception !is TimeoutCancellationException && !deadline.hasPassedNow()) {
+                throw CompilationFailedException(exception)
             }
             logger.info {
                 "Compilation of '${case.qualifiedName}' timed out after ${semantifyrVerifierConfiguration.timeout}"
