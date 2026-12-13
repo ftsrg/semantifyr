@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.editor.syntaxcoloring;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinLibrary;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -164,8 +165,7 @@ public class OxstsSemanticHighlightingCalculator extends DefaultSemanticHighligh
             case TransitionDeclaration _ -> SemanticTokenTypes.Method;
             case FeatureDeclaration _ -> SemanticTokenTypes.Property;
             case ParameterDeclaration _ -> SemanticTokenTypes.Parameter;
-            case PatternVariable variable
-            when !(variable.eContainer() instanceof PatternDefinition) -> SemanticTokenTypes.Variable;
+            case PatternVariable variable when !OxstsUtils.isSelfVariable(variable) -> SemanticTokenTypes.Variable;
             default -> null;
         };
     }

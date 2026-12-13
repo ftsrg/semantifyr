@@ -234,8 +234,9 @@ ClassMember returns Declaration:
         (
             ';'?
             | '=' expression=Expression ';'?
+            | =>('{' '}')
             | '{'
-                innerFeatures += InnerFeature*
+                innerFeatures += InnerFeature+
             '}'
             | PatternBodies
         )
@@ -301,12 +302,12 @@ PatternParameterType returns TypeSpecification:
 ;
 
 Conjunction:
-    '{'
-        (literals += PatternLiteral ';'?)+
+    {Conjunction} '{'
+        (literals += PatternLiteral ';'?)*
     '}'
 ;
 
-// literals have no separator, so a leading sign would continue the literal before
+// a `;` after a literal is optional, so a leading sign would continue the literal before
 PatternLiteral returns PatternExpression:
     PatternUnsignedAdditive (
         {PatternComparison.left=current} op=ComparisonOp right=PatternAdditive

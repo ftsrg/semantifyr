@@ -19,6 +19,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import java.util.List;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.testing.util.ParseHelper;
@@ -143,7 +145,7 @@ public class OxstsUtilsTest {
     }
 
     @Test
-    void anAbsenceTestIsAnEqualityOfACallAndNothingOnEitherSide() {
+    void anAbsenceOrPresenceTestComparesACallWithNothingByEqualityOrInequalityOnEitherSide() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
@@ -166,5 +168,28 @@ public class OxstsUtilsTest {
                 .isSameAs(comparisons.get(1).getRight());
         assertThat(OxstsUtils.absenceTestedAtomOrNull(comparisons.get(2))).isNull();
         assertThat(OxstsUtils.absenceTestedAtomOrNull(comparisons.get(3))).isNull();
+    }
+
+    @Test
+    void aVariableIsReferencedInDocumentOrderAcrossNestedCallsAndAnUnderscoreByItsOneUse() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node[0..*]
+            }
+            pred stuck(source: Node) {
+                next(source, middle)
+                !next(middle, _)
+                next(middle, source)
+            }
+            """);
+        parsedPackage.assertNoResourceErrors();
+        var references = EcoreUtil2.eAllOfType(parsedPackage.getOxstsPackage(), PatternVariableReference.class);
+        var middle = (PatternVariable) references.get(1).getVariable();
+        var underscore = (PatternVariable) references.get(3).getVariable();
+
+        assertThat(OxstsUtils.referencesTo(middle))
+                .containsExactly(references.get(1), references.get(2), references.get(4));
+        assertThat(OxstsUtils.referencesTo(underscore)).containsExactly(references.get(3));
     }
 }

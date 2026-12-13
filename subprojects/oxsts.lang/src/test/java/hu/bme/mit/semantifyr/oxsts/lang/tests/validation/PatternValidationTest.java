@@ -128,6 +128,18 @@ public class PatternValidationTest {
     }
 
     @Test
+    void anEqualityChecksADataVariableAndBindsNone() {
+        var parsedPackage = validate("""
+                pred doubled(node: Node) {
+                    weight(node, value)
+                    result == value * 2
+                }
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE + "@" + line(3));
+    }
+
+    @Test
     void aLiteralStartingWithAParenthesisAfterABareNameIsRejected() {
         var parsedPackage = validate("""
                 pred grouped(node: Node, limit: int) {
@@ -195,6 +207,25 @@ public class PatternValidationTest {
                     return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
                 })
                 .containsExactly(Severity.WARNING + " " + OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE + "@" + line(2));
+    }
+
+    @Test
+    void aNameUsedOnlyInTwoNegatedCallsIsAVariableOfEachAndWarnedAboutInBoth() {
+        var parsedPackage = validate("""
+                pred isolated(source: Node) {
+                    Node(source)
+                    !next(source, other)
+                    !next(other, source)
+                }
+                """);
+
+        assertThat(parsedPackage.getIssues())
+                .extracting(issue -> {
+                    return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactly(
+                        Severity.WARNING + " " + OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE + "@" + line(3),
+                        Severity.WARNING + " " + OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE + "@" + line(4));
     }
 
     @Test
@@ -863,6 +894,36 @@ public class PatternValidationTest {
     }
 
     @Test
+    void aBareNameAsALiteralIsRejectedOnlyAsALiteral() {
+        var parsedPackage = validate("""
+                pred named(node: Node) {
+                    Node(node)
+                    other
+                }
+                """);
+
+        assertThat(parsedPackage.getIssues())
+                .extracting(issue -> {
+                    return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactly(Severity.ERROR + " " + OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(3));
+    }
+
+    @Test
+    void anEmptyBlockIsRejected() {
+        var parsedPackage = validate("""
+                pred empty(node: Node) {
+                } or {
+                    Node(node)
+                }
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(1));
+        parsedPackage.assertHasValidationIssue(
+                OxstsIssueCodes.INVALID_PATTERN_TERM, "A block holds at least one literal.");
+    }
+
+    @Test
     void aComparisonInsideATermIsRejected() {
         var parsedPackage = validate("""
                 pred consistent(node: Node) {
@@ -916,6 +977,40 @@ public class PatternValidationTest {
                 """);
 
         assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(2));
+    }
+
+    @Test
+    void anUnderscoreIsNoValueButComparesWithAnInstance() {
+        var parsedPackage = validate("""
+                pred bounded(node: Node) {
+                    weight(node) > _
+                }
+
+                pred shifted(node: Node) {
+                    weight(node) + _ > 3
+                }
+
+                pred signed(node: Node) {
+                    0 < -_
+                }
+
+                pred same(node: Node) {
+                    weight(node, value)
+                    _ == value
+                }
+
+                pred linked(node: Node) {
+                    Node(node)
+                    node == _
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(2),
+                OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(6),
+                OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(10),
+                OxstsIssueCodes.INVALID_PATTERN_TERM + "@" + line(15));
     }
 
     @Test

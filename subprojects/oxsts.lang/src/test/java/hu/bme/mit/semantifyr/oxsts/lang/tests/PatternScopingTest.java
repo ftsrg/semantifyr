@@ -14,10 +14,12 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
+import java.util.ArrayList;
 import java.util.List;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.ResourceSet;
@@ -25,11 +27,14 @@ import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.resource.XtextResourceSet;
+import org.eclipse.xtext.scoping.IScopeProvider;
 import org.eclipse.xtext.testing.util.ParseHelper;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.eclipse.xtext.validation.CheckMode;
 import org.eclipse.xtext.validation.IResourceValidator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @InjectWithOxsts
 public class PatternScopingTest {
@@ -64,6 +69,9 @@ public class PatternScopingTest {
 
     @Inject
     private IResourceValidator resourceValidator;
+
+    @Inject
+    private IScopeProvider scopeProvider;
 
     @Test
     void featureOfAnImportedClassResolvesByItsQualifiedName() throws Exception {
@@ -138,37 +146,7 @@ public class PatternScopingTest {
         resolve(model);
 
         model.assertNoResourceErrors();
-        assertThat(symbolsOf(model, "cycle")).containsExactly(patternOf(statecharts, "reaches"));
-    }
-
-    @Test
-    void classWinsOverAFeatureOfItsName() throws Exception {
-        var resourceSet = resourceSetProvider.get();
-        var model = parse(resourceSet, """
-            package example::model
-
-            class Mode
-
-            class Machine {
-                refers Mode: Machine[0..1]
-            }
-
-            pred mode(mode: Mode) {
-                Mode(mode)
-            }
-
-            pred linked(machine: Machine, other: Machine) {
-                Machine::Mode(machine, other)
-            }
-            """);
-        resolve(model);
-
-        model.assertNoResourceErrors();
-        assertThat(symbolsOf(model, "mode"))
-                .containsExactly(model.classByName("Mode").eObject());
-        assertThat(symbolsOf(model, "linked"))
-                .containsExactly(
-                        model.classByName("Machine").featureByName("Mode").eObject());
+        assertThat(symbolsOf(model, "cycle")).containsExactly(statecharts.patternByName("reaches"));
     }
 
     @Test
@@ -190,8 +168,28 @@ public class PatternScopingTest {
         assertThat(symbolsOf(model, "hasStates")).containsExactly(featureOf(statecharts, "Statechart", "states"));
     }
 
-    @Test
-    void simpleNameOfFeaturesOfTwoClassesIsAmbiguous() throws Exception {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                """
+            class next
+            """,
+                """
+            pred next(task: Task, other: Task) {
+                Task::next(task, other)
+            }
+            """,
+                """
+            global containment next: Task
+            """,
+                """
+            class Queue {
+                refers next: Queue[0..1]
+            }
+            """,
+            })
+    void simpleNameOfAFeatureIsAmbiguousWhenAnythingElseHasItAndTheClassNameResolvesIt(String sameName)
+            throws Exception {
         var resourceSet = resourceSetProvider.get();
         var model = parse(resourceSet, """
             package example::model
@@ -200,22 +198,27 @@ public class PatternScopingTest {
                 refers next: Task[0..1]
             }
 
-            class Queue {
-                refers next: Queue[0..1]
-            }
-
             pred following(task: Task, other: Task) {
                 next(task, other)
             }
-            """);
+
+            pred qualified(task: Task, other: Task) {
+                Task::next(task, other)
+            }
+
+            """ + sameName);
         var validatedModel = validate(model);
 
         validatedModel.assertNoResourceErrors();
         assertThat(validatedModel.getIssues())
-                .extracting(issue -> {
-                    return issue.getSeverity() + " " + issue.getCode() + "@" + issue.getLineNumber();
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
                 })
-                .containsExactly(Severity.ERROR + " " + OxstsIssueCodes.AMBIGUOUS_REFERENCE + "@12");
+                .extracting(issue -> {
+                    return issue.getCode() + "@" + issue.getLineNumber();
+                })
+                .containsExactly(OxstsIssueCodes.AMBIGUOUS_REFERENCE + "@8");
+        assertThat(symbolsOf(validatedModel, "qualified")).containsExactly(featureOf(validatedModel, "Task", "next"));
     }
 
     @Test
@@ -318,19 +321,63 @@ public class PatternScopingTest {
     }
 
     @Test
-    void simpleNameOfAGlobalAndOfAFeatureOfAClassIsAmbiguous() throws Exception {
+    void featureDeclaredInTheBlockOfAFeatureResolvesByItsQualifiedNameThroughThatFeature() throws Exception {
         var resourceSet = resourceSetProvider.get();
         var model = parse(resourceSet, """
             package example::model
 
-            class State {
-                refers anchor: State[0..1]
+            class Bulb
+
+            class Light
+
+            class Lamp {
+                contains light: Light {
+                    contains bulb: Bulb
+                }
             }
 
-            global containment anchor: State
+            pred fitted(light: Light, fitting: Bulb) {
+                Lamp::light::bulb(light, fitting)
+            }
+            """);
+        var validatedModel = validate(model);
 
-            pred anchored(state: State, other: State) {
-                anchor(state, other)
+        validatedModel.assertNoResourceErrors();
+        validatedModel.assertNoValidationIssues();
+        assertThat(symbolsOf(validatedModel, "fitted"))
+                .containsExactly(validatedModel
+                        .classByName("Lamp")
+                        .featureByName("light")
+                        .innerFeatures()
+                        .getFirst()
+                        .eObject());
+    }
+
+    @Test
+    void theAmbiguityOfASimpleNameProposesNamesThatResolve() throws Exception {
+        var resourceSet = resourceSetProvider.get();
+        var model = parse(resourceSet, """
+            package example::model
+
+            class Bulb
+
+            class Light
+
+            class Lamp {
+                contains light: Light {
+                    contains bulb: Bulb
+                }
+            }
+
+            global containment bulb: Bulb
+
+            pred fitted(light: Light, fitting: Bulb) {
+                bulb(light, fitting)
+            }
+
+            pred proposed(light: Light, fitting: Bulb) {
+                example::model::bulb(fitting)
+                Lamp::light::bulb(light, fitting)
             }
             """);
         var validatedModel = validate(model);
@@ -343,7 +390,54 @@ public class PatternScopingTest {
                 })
                 .containsExactly(
                         Severity.ERROR + " " + OxstsIssueCodes.AMBIGUOUS_REFERENCE
-                                + "@10 Ambiguous reference 'anchor': it names the features example::model::anchor and State::anchor; write the qualified name.");
+                                + "@16 Ambiguous reference 'bulb': it names example::model::bulb and Lamp::light::bulb; write the qualified name.");
+        assertThat(symbolsOf(validatedModel, "proposed"))
+                .containsExactly(
+                        validatedModel.globalFeatureByName("bulb").eObject(),
+                        validatedModel
+                                .classByName("Lamp")
+                                .featureByName("light")
+                                .innerFeatures()
+                                .getFirst()
+                                .eObject());
+    }
+
+    @Test
+    void theSymbolsOfABlockListAnInnerFeatureByItsQualifiedNameAndNotTheSimpleNameItSharesWithAPattern()
+            throws Exception {
+        var resourceSet = resourceSetProvider.get();
+        var model = parse(resourceSet, """
+            package example::model
+
+            class Bulb
+
+            class Light
+
+            class Lamp {
+                contains light: Light {
+                    contains bulb: Bulb
+                }
+            }
+
+            pred bulb(fitting: Bulb) {
+                Bulb(fitting)
+            }
+
+            pred fitted(light: Light, fitting: Bulb) {
+                Lamp::light::bulb(light, fitting)
+            }
+            """);
+        var atom = EcoreUtil2.getAllContentsOfType(resolve(model).patternByName("fitted"), PatternAtom.class)
+                .getFirst();
+
+        var names = new ArrayList<String>();
+        for (var description : scopeProvider
+                .getScope(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL)
+                .getAllElements()) {
+            names.add(description.getName().toString("::"));
+        }
+
+        assertThat(names).contains("Lamp::light::bulb").doesNotContain("bulb");
     }
 
     @Test
@@ -358,7 +452,7 @@ public class PatternScopingTest {
         resolve(model);
 
         model.assertNoResourceErrors();
-        var pattern = (PatternDeclaration) patternOf(model, "twoSteps");
+        var pattern = model.patternByName("twoSteps");
         var uses = usesOf(pattern);
         assertThat(uses.get(0)).isSameAs(pattern.getParameters().get(0));
         assertThat(uses.get(3)).isSameAs(pattern.getParameters().get(1));
@@ -379,11 +473,9 @@ public class PatternScopingTest {
         resolve(model);
 
         model.assertNoResourceErrors();
-        var literals = ((PatternDeclaration) patternOf(model, "stuck"))
-                .getBodies()
-                .getFirst()
-                .getLiterals();
-        var uses = usesOf(patternOf(model, "stuck"));
+        var stuck = model.patternByName("stuck");
+        var literals = stuck.getBodies().getFirst().getLiterals();
+        var uses = usesOf(stuck);
         assertThat(uses.get(2)).isSameAs(uses.get(1));
         assertThat(uses.get(3).eContainer()).isSameAs(literals.get(1));
         assertThat(uses.get(5).eContainer()).isSameAs(literals.get(2));
@@ -401,7 +493,7 @@ public class PatternScopingTest {
         resolve(model);
 
         model.assertNoResourceErrors();
-        var uses = usesOf(patternOf(model, "linked"));
+        var uses = usesOf(model.patternByName("linked"));
         assertThat(uses.get(0)).isNotSameAs(uses.get(1));
         assertThat(uses).extracting(NamedElement::getName).containsExactly("_", "_");
     }
@@ -436,7 +528,7 @@ public class PatternScopingTest {
         resolve(model);
 
         model.assertNoResourceErrors();
-        assertThat(usesOf(patternOf(model, "anchored")).get(1)).isInstanceOf(PatternVariable.class);
+        assertThat(usesOf(model.patternByName("anchored")).get(1)).isInstanceOf(PatternVariable.class);
     }
 
     private static List<NamedElement> usesOf(EObject definition) {
@@ -446,31 +538,13 @@ public class PatternScopingTest {
     }
 
     private List<EObject> symbolsOf(WrappedOxstsPackage parsedPackage, String patternName) {
-        var pattern = parsedPackage.getOxstsPackage().getDeclarations().stream()
-                .filter(PatternDeclaration.class::isInstance)
-                .map(PatternDeclaration.class::cast)
-                .filter(declaration -> {
-                    return declaration.getName().equals(patternName);
-                })
-                .findFirst()
-                .orElseThrow();
-        return EcoreUtil2.getAllContentsOfType(pattern, PatternAtom.class).stream()
+        return EcoreUtil2.getAllContentsOfType(parsedPackage.patternByName(patternName), PatternAtom.class).stream()
                 .<EObject>map(PatternAtom::getSymbol)
                 .toList();
     }
 
     private EObject featureOf(WrappedOxstsPackage parsedPackage, String className, String featureName) {
         return parsedPackage.classByName(className).featureByName(featureName).eObject();
-    }
-
-    private EObject patternOf(WrappedOxstsPackage parsedPackage, String patternName) {
-        return parsedPackage.getOxstsPackage().getDeclarations().stream()
-                .filter(declaration -> {
-                    return declaration instanceof PatternDeclaration
-                            && declaration.getName().equals(patternName);
-                })
-                .findFirst()
-                .orElseThrow();
     }
 
     private WrappedOxstsPackage parse(ResourceSet resourceSet, String text) throws Exception {

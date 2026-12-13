@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.ide.editor.contentassist;
 
+import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 import org.eclipse.xtext.ide.editor.contentassist.ContentAssistContext;
@@ -18,7 +19,8 @@ import org.eclipse.xtext.util.TextRegion;
 // A bare `Name::` parses as a name and an error token, so its contexts are computed as if the cursor stood before Name.
 public class OxstsContentAssistContextFactory extends ContentAssistContextFactory {
 
-    private static final Pattern BARE_QUALIFIER = Pattern.compile("(?<![\\w'])(?:(?:[a-zA-Z_]\\w*|'[^'\\r\\n]*')::)+$");
+    private static final Pattern BARE_QUALIFIER = Pattern.compile(
+            "(?<![\\w'])(?:(?:%s|%s)::)+$".formatted(NamingUtil.ID_REGEX_STRING, NamingUtil.QUOTED_ID_REGEX_STRING));
 
     private String document;
 

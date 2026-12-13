@@ -372,10 +372,29 @@ public class OxstsUtils {
         return reference.getSingletonVariable() != null;
     }
 
-    public static PatternExpression assignedValueOf(PatternComparison assignment, PatternVariableReference assigned) {
-        if (assignment.getLeft() == assigned) {
-            return assignment.getRight();
+    public static boolean isImplicitVariable(EObject element) {
+        return element instanceof PatternVariable && element.eContainer() instanceof PatternQuantifier;
+    }
+
+    public static boolean isSingletonVariable(EObject element) {
+        return element instanceof PatternVariable && element.eContainer() instanceof PatternVariableReference;
+    }
+
+    public static boolean isSelfVariable(EObject element) {
+        return element instanceof PatternVariable && element.eContainer() instanceof PatternDefinition;
+    }
+
+    public static List<PatternVariableReference> referencesTo(PatternVariable variable) {
+        if (variable.eContainer() instanceof PatternVariableReference singleton) {
+            return List.of(singleton);
         }
-        return assignment.getLeft();
+        if (variable.eContainer() == null) {
+            return List.of();
+        }
+        return EcoreUtil2.eAllOfType(variable.eContainer(), PatternVariableReference.class).stream()
+                .filter(reference -> {
+                    return reference.getVariable() == variable;
+                })
+                .toList();
     }
 }

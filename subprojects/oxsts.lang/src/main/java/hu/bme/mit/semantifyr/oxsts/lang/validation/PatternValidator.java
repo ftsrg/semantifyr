@@ -8,7 +8,8 @@ package hu.bme.mit.semantifyr.oxsts.lang.validation;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
-import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.PatternSymbolScope;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternClauseAnalyzer;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType;
@@ -22,7 +23,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AggregationOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Conjunction;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity;
@@ -40,23 +40,19 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternComparison;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternQuantifier;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.linking.impl.LinkingHelper;
 import org.eclipse.xtext.naming.IQualifiedNameConverter;
-import org.eclipse.xtext.naming.IQualifiedNameProvider;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.nodemodel.INode;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
@@ -68,6 +64,9 @@ public class PatternValidator extends ComposedOxstsValidator {
 
     private static final String NOTHING_COMPARED_TO_DATA_FEATURE =
             "'nothing' is compared with '==' or '!=' to the value of a data feature only.";
+
+    private static final String SINGLETON_AS_TERM =
+            "'_' is no value: it is an argument of a call or an instance compared with '==' or '!='.";
 
     private static final String ERROR_PREDICATE_CALLED =
             "'%s' is an error predicate of a class, which is evaluated, not called.";
@@ -88,7 +87,7 @@ public class PatternValidator extends ComposedOxstsValidator {
     private LinkingHelper linkingHelper;
 
     @Inject
-    private IQualifiedNameProvider qualifiedNameProvider;
+    private OxstsQualifiedNameProvider qualifiedNameProvider;
 
     @Inject
     private IQualifiedNameConverter qualifiedNameConverter;
@@ -114,10 +113,18 @@ public class PatternValidator extends ComposedOxstsValidator {
         if (symbol == null || symbol.eIsProxy()) {
             return;
         }
-        if (reportsAmbiguousFeature(atom)) {
+        var name = NamingUtil.getName(symbol);
+        var ambiguousNames = ambiguousNamesOf(atom);
+        if (!ambiguousNames.isEmpty()) {
+            acceptError(
+                    "Ambiguous reference '%s': it names %s; write the qualified name."
+                            .formatted(name, String.join(" and ", ambiguousNames)),
+                    atom,
+                    OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
+                    0,
+                    OxstsIssueCodes.AMBIGUOUS_REFERENCE);
             return;
         }
-        var name = NamingUtil.getName(symbol);
         if (!modalityEvaluatorProvider
                 .getEvaluator(atom)
                 .modalityOfReference(symbol)
@@ -247,47 +254,36 @@ public class PatternValidator extends ComposedOxstsValidator {
                 OxstsIssueCodes.PATTERN_ARITY_MISMATCH);
     }
 
-    private boolean reportsAmbiguousFeature(PatternAtom atom) {
-        if (!(atom.getSymbol() instanceof FeatureDeclaration)) {
-            return false;
-        }
+    private List<String> ambiguousNamesOf(PatternAtom atom) {
         var nodes = NodeModelUtils.findNodesForFeature(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
         if (nodes.isEmpty()) {
-            return false;
+            return List.of();
         }
         var text = linkingHelper.getCrossRefNodeAsString(nodes.getFirst(), true);
         if (text == null || text.contains("::")) {
-            return false;
+            return List.of();
         }
         var scope = scopeProvider.getScope(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
-        var candidates = new LinkedHashSet<String>();
+        var candidates = new LinkedHashSet<EObject>();
         for (var description : scope.getElements(QualifiedName.create(text))) {
-            if (description.getEObjectOrProxy() instanceof FeatureDeclaration feature) {
-                candidates.add(qualifiedNameOf(feature, text));
-            }
+            candidates.add(EcoreUtil.resolve(description.getEObjectOrProxy(), atom));
         }
-        if (candidates.size() < 2) {
-            return false;
+        var namesAFeature = candidates.stream().anyMatch(FeatureDeclaration.class::isInstance);
+        var namesAMember = candidates.stream().anyMatch(candidate -> {
+            return PatternSymbolScope.memberNameOrNull(candidate) != null;
+        });
+        if (candidates.size() < 2 || !namesAFeature || !namesAMember) {
+            return List.of();
         }
-        acceptError(
-                "Ambiguous reference '%s': it names the features %s; write the qualified name."
-                        .formatted(text, String.join(" and ", candidates)),
-                atom,
-                OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
-                0,
-                OxstsIssueCodes.AMBIGUOUS_REFERENCE);
-        return true;
-    }
-
-    private String qualifiedNameOf(FeatureDeclaration feature, String name) {
-        if (feature.eContainer() instanceof ClassDeclaration owner) {
-            return NamingUtil.getName(owner) + "::" + name;
-        }
-        var qualifiedName = qualifiedNameProvider.getFullyQualifiedName(feature);
-        if (qualifiedName == null) {
-            return name;
-        }
-        return qualifiedNameConverter.toString(qualifiedName);
+        return candidates.stream()
+                .map(candidate -> {
+                    var memberName = PatternSymbolScope.memberNameOrNull(candidate);
+                    if (memberName != null) {
+                        return qualifiedNameConverter.toString(memberName);
+                    }
+                    return qualifiedNameProvider.getFullyQualifiedNameStringOrNull(candidate);
+                })
+                .toList();
     }
 
     @Check
@@ -309,8 +305,7 @@ public class PatternValidator extends ComposedOxstsValidator {
     public void checkParameters(PatternDeclaration pattern) {
         for (var parameter : pattern.getParameters()) {
             var name = parameter.getName();
-            if (OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME.equals(name)
-                    || OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(name)) {
+            if (NamingUtil.isReservedVariableName(name)) {
                 acceptError(
                         "A parameter cannot be '%s'.".formatted(name),
                         parameter,
@@ -403,11 +398,26 @@ public class PatternValidator extends ComposedOxstsValidator {
 
     @Check
     public void checkLiterals(Conjunction clause) {
+        if (clause.getLiterals().isEmpty()) {
+            acceptError("A block holds at least one literal.", clause, OxstsIssueCodes.INVALID_PATTERN_TERM);
+        }
         for (var literal : clause.getLiterals()) {
-            if (!(literal instanceof PatternAtom) && !(literal instanceof PatternComparison)) {
+            if (!isLiteral(literal)) {
                 acceptError("A literal is a call or a comparison.", literal, OxstsIssueCodes.INVALID_PATTERN_TERM);
             }
         }
+    }
+
+    private static boolean isLiteral(PatternExpression literal) {
+        return literal instanceof PatternAtom || literal instanceof PatternComparison;
+    }
+
+    private static boolean isInARefusedLiteral(PatternVariableReference reference) {
+        EObject literal = reference;
+        while (literal.eContainer() != null && !(literal.eContainer() instanceof Conjunction)) {
+            literal = literal.eContainer();
+        }
+        return literal instanceof PatternExpression expression && !isLiteral(expression);
     }
 
     @Check
@@ -481,10 +491,20 @@ public class PatternValidator extends ComposedOxstsValidator {
         var types = patternClauseAnalyzer.analyze(clause).types();
         var left = patternClauseAnalyzer.typeOrNull(comparison.getLeft(), types);
         var right = patternClauseAnalyzer.typeOrNull(comparison.getRight(), types);
+        var equality = comparison.getOp() == ComparisonOp.EQ || comparison.getOp() == ComparisonOp.NOT_EQ;
+        if (isSingleton(comparison.getLeft()) || isSingleton(comparison.getRight())) {
+            var other = isSingleton(comparison.getLeft()) ? right : left;
+            if (!equality
+                    || isSingleton(comparison.getLeft()) == isSingleton(comparison.getRight())
+                    || other == null
+                    || !other.isNode()) {
+                acceptError(SINGLETON_AS_TERM, comparison, OxstsIssueCodes.INVALID_PATTERN_TERM);
+            }
+            return;
+        }
         if (left == null || right == null) {
             return;
         }
-        var equality = comparison.getOp() == ComparisonOp.EQ || comparison.getOp() == ComparisonOp.NOT_EQ;
         if (left.isNode() || right.isNode()) {
             if (left.isNode() != right.isNode()) {
                 acceptError(
@@ -539,6 +559,10 @@ public class PatternValidator extends ComposedOxstsValidator {
     private void checkNumeric(PatternExpression operand, String message) {
         var clause = EcoreUtil2.getContainerOfType(operand, Conjunction.class);
         if (clause == null || OxstsUtils.isNothing(operand)) {
+            return;
+        }
+        if (isSingleton(operand)) {
+            acceptError(SINGLETON_AS_TERM, operand, OxstsIssueCodes.INVALID_PATTERN_TERM);
             return;
         }
         var type = patternClauseAnalyzer.typeOrNull(
@@ -623,25 +647,36 @@ public class PatternValidator extends ComposedOxstsValidator {
     @Check
     public void checkInputArgumentsBound(Conjunction clause) {
         var bound = patternClauseAnalyzer.analyze(clause).bound();
-        for (var atom : EcoreUtil2.getAllContentsOfType(clause, PatternAtom.class)) {
-            for (var argument : patternClauseAnalyzer.inputArgumentsOf(atom)) {
-                if (!bound.contains(argument.getVariable())) {
-                    acceptError(
-                            "'%s' gives an input of '%s', so a positive literal of this block binds it."
-                                    .formatted(
-                                            argument.getVariable().getName(),
-                                            atom.getSymbol().getName()),
-                            argument,
-                            OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE,
-                            0,
-                            OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE);
-                }
+        for (var argument : inputArgumentsOf(clause)) {
+            if (!bound.contains(argument.getVariable())) {
+                acceptError(
+                        "'%s' gives an input of '%s', so a positive literal of this block binds it."
+                                .formatted(
+                                        argument.getVariable().getName(),
+                                        ((PatternAtom) argument.eContainer())
+                                                .getSymbol()
+                                                .getName()),
+                        argument,
+                        OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE,
+                        0,
+                        OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE);
             }
         }
     }
 
+    private List<PatternVariableReference> inputArgumentsOf(Conjunction clause) {
+        var arguments = new ArrayList<PatternVariableReference>();
+        for (var atom : EcoreUtil2.getAllContentsOfType(clause, PatternAtom.class)) {
+            arguments.addAll(patternClauseAnalyzer.inputArgumentsOf(atom));
+        }
+        return arguments;
+    }
+
     @Check
     public void checkParametersBound(Conjunction clause) {
+        if (clause.getLiterals().isEmpty()) {
+            return;
+        }
         var bound = patternClauseAnalyzer.analyze(clause).bound();
         for (var parameter : parametersOf(clause)) {
             if (!bound.contains(parameter)) {
@@ -656,20 +691,19 @@ public class PatternValidator extends ComposedOxstsValidator {
 
     @Check
     public void checkVariablesBound(Conjunction clause) {
-        var definition = EcoreUtil2.getContainerOfType(clause, PatternDefinition.class);
         var bound = patternClauseAnalyzer.analyze(clause).bound();
         var inputArguments = new HashSet<NamedElement>();
-        for (var atom : EcoreUtil2.getAllContentsOfType(clause, PatternAtom.class)) {
-            for (var argument : patternClauseAnalyzer.inputArgumentsOf(atom)) {
-                inputArguments.add(argument.getVariable());
-            }
+        for (var argument : inputArgumentsOf(clause)) {
+            inputArguments.add(argument.getVariable());
         }
-        for (var entry : occurrencesOf(clause).entrySet()) {
-            var variable = entry.getKey();
-            if (variable instanceof PatternVariable
-                    && OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(variable.getName())
-                    && variable != definition.getSelfVariable()) {
-                for (var reference : entry.getValue()) {
+        for (var variable : implicitVariablesOf(clause)) {
+            var references = OxstsUtils.referencesTo(variable).stream()
+                    .filter(reference -> {
+                        return !isInARefusedLiteral(reference);
+                    })
+                    .toList();
+            if (NamingUtil.SELF_VARIABLE_NAME.equals(variable.getName())) {
+                for (var reference : references) {
                     acceptError(
                             "'self' is the holder in the error predicate of a class or in a derived feature only.",
                             reference,
@@ -677,10 +711,10 @@ public class PatternValidator extends ComposedOxstsValidator {
                             0,
                             OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE);
                 }
-                continue;
-            }
-            if (variable.eContainer() == clause && !bound.contains(variable) && !inputArguments.contains(variable)) {
-                for (var reference : entry.getValue()) {
+            } else if (variable.eContainer() == clause
+                    && !bound.contains(variable)
+                    && !inputArguments.contains(variable)) {
+                for (var reference : references) {
                     acceptError(
                             "Variable '%s' is not bound by a positive literal in this block."
                                     .formatted(variable.getName()),
@@ -695,15 +729,15 @@ public class PatternValidator extends ComposedOxstsValidator {
 
     @Check
     public void checkSingletonVariables(Conjunction clause) {
-        for (var entry : occurrencesOf(clause).entrySet()) {
-            var variable = entry.getKey();
-            if (entry.getValue().size() == 1
-                    && variable.eContainer() instanceof PatternQuantifier
-                    && !variable.getName().startsWith(OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME)) {
+        for (var variable : implicitVariablesOf(clause)) {
+            var references = OxstsUtils.referencesTo(variable);
+            if (references.size() == 1
+                    && !isInARefusedLiteral(references.getFirst())
+                    && !variable.getName().startsWith(NamingUtil.SINGLETON_VARIABLE_NAME)) {
                 acceptWarning(
                         "Variable '%s' occurs once; write '_' or '_%s' for a variable used once."
                                 .formatted(variable.getName(), variable.getName()),
-                        entry.getValue().getFirst(),
+                        references.getFirst(),
                         OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE,
                         0,
                         OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE);
@@ -714,10 +748,9 @@ public class PatternValidator extends ComposedOxstsValidator {
     @Check
     public void checkVariableNamedAsAGlobal(Conjunction clause) {
         var scope = scopeProvider.getScope(clause, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
-        for (var entry : occurrencesOf(clause).entrySet()) {
-            var variable = entry.getKey();
-            if (!(variable.eContainer() instanceof PatternQuantifier)
-                    || OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(variable.getName())) {
+        for (var variable : implicitVariablesOf(clause)) {
+            var references = OxstsUtils.referencesTo(variable);
+            if (NamingUtil.SELF_VARIABLE_NAME.equals(variable.getName()) || references.isEmpty()) {
                 continue;
             }
             var named = scope.getSingleElement(QualifiedName.create(variable.getName()));
@@ -725,7 +758,7 @@ public class PatternValidator extends ComposedOxstsValidator {
                 acceptWarning(
                         "'%1$s' is a new variable, not the global '%1$s', which a pattern reads as '%1$s(a)'."
                                 .formatted(variable.getName()),
-                        entry.getValue().getFirst(),
+                        references.getFirst(),
                         OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE,
                         0,
                         OxstsIssueCodes.VARIABLE_NAMED_AS_GLOBAL);
@@ -737,19 +770,14 @@ public class PatternValidator extends ComposedOxstsValidator {
         return OxstsUtils.getPatternParameters(EcoreUtil2.getContainerOfType(clause, PatternDefinition.class));
     }
 
-    private static Map<NamedElement, List<PatternVariableReference>> occurrencesOf(Conjunction clause) {
-        var occurrences = new LinkedHashMap<NamedElement, List<PatternVariableReference>>();
-        for (var reference : EcoreUtil2.getAllContentsOfType(clause, PatternVariableReference.class)) {
-            var variable = reference.getVariable();
-            if (!OxstsUtils.isSingleton(reference) && !variable.eIsProxy()) {
-                occurrences
-                        .computeIfAbsent(variable, key -> {
-                            return new ArrayList<>();
-                        })
-                        .add(reference);
-            }
-        }
-        return occurrences;
+    private static List<PatternVariable> implicitVariablesOf(Conjunction clause) {
+        return EcoreUtil2.eAllOfType(clause, PatternVariable.class).stream()
+                .filter(OxstsUtils::isImplicitVariable)
+                .toList();
+    }
+
+    private static boolean isSingleton(PatternExpression expression) {
+        return expression instanceof PatternVariableReference reference && OxstsUtils.isSingleton(reference);
     }
 
     @Check

@@ -10,7 +10,6 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.server.references.RedefinitionChainCollector;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
-import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
@@ -20,7 +19,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternQuantifier;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -125,7 +123,7 @@ public class OxstsRenameService extends RenameService2 {
         if (element instanceof OxstsModelPackage) {
             throw refusal("Packages cannot be renamed");
         }
-        if (element instanceof PatternVariable && !(element.eContainer() instanceof PatternQuantifier)) {
+        if (element instanceof PatternVariable && !OxstsUtils.isImplicitVariable(element)) {
             throw refusal(NamingUtil.getName(element) + " cannot be renamed");
         }
 
@@ -137,9 +135,7 @@ public class OxstsRenameService extends RenameService2 {
         if (newName.equals(oldName)) {
             return new WorkspaceEdit();
         }
-        if (element instanceof PatternVariable
-                && (OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME.equals(newName)
-                        || OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(newName))) {
+        if (element instanceof PatternVariable && NamingUtil.isReservedVariableName(newName)) {
             throw refusal("A pattern variable cannot be named " + newName);
         }
 
@@ -244,7 +240,7 @@ public class OxstsRenameService extends RenameService2 {
             return;
         }
         for (var variable : EcoreUtil2.eAllOfType(region, PatternVariable.class)) {
-            if (variable.eContainer() instanceof PatternQuantifier && newName.equals(variable.getName())) {
+            if (OxstsUtils.isImplicitVariable(variable) && newName.equals(variable.getName())) {
                 throw refusal(describe(EcoreUtil2.getContainerOfType(region, PatternDefinition.class))
                         + " already has a variable named " + newName);
             }

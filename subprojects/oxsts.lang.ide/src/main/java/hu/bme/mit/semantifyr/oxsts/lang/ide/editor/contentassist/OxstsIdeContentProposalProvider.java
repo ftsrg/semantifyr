@@ -10,7 +10,6 @@ import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
-import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.services.OxstsGrammarAccess;
@@ -37,9 +36,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternQuantifier;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PostfixUnaryExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
@@ -231,16 +228,16 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         for (var description : scope.getAllElements()) {
             var element = description.getEObjectOrProxy();
             var name = description.getName().getFirstSegment();
-            if (element.eContainer() instanceof PatternQuantifier) {
+            if (OxstsUtils.isImplicitVariable(element)) {
                 if (occursBesidesTheCursor((PatternVariable) element, context)) {
                     acceptPatternVariable(name, USED_VARIABLE_PRIORITY, proposed, context, acceptor);
                 }
-            } else if (!(element.eContainer() instanceof PatternVariableReference)) {
+            } else if (!OxstsUtils.isSingletonVariable(element)) {
                 acceptPatternVariable(name, PARAMETER_PRIORITY, proposed, context, acceptor);
             }
         }
         acceptPatternVariable(
-                OxstsDerivedStateComputer.SINGLETON_VARIABLE_NAME,
+                NamingUtil.SINGLETON_VARIABLE_NAME,
                 argument ? ANONYMOUS_VARIABLE_PRIORITY : TERM_ANONYMOUS_VARIABLE_PRIORITY,
                 proposed,
                 context,
@@ -258,14 +255,10 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     }
 
     private static boolean occursBesidesTheCursor(PatternVariable variable, ContentAssistContext context) {
-        for (var reference : EcoreUtil2.eAllOfType(variable.eContainer(), PatternVariableReference.class)) {
-            if (reference.getVariable() == variable) {
-                var node = NodeModelUtils.findActualNodeFor(reference);
-                if (node == null
-                        || context.getOffset() < node.getOffset()
-                        || node.getEndOffset() < context.getOffset()) {
-                    return true;
-                }
+        for (var reference : OxstsUtils.referencesTo(variable)) {
+            var node = NodeModelUtils.findActualNodeFor(reference);
+            if (node == null || context.getOffset() < node.getOffset() || node.getEndOffset() < context.getOffset()) {
+                return true;
             }
         }
         return false;

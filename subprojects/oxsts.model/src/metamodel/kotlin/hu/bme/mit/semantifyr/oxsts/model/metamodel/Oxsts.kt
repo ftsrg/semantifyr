@@ -164,7 +164,7 @@ object Oxsts : MetaPackage(
     }
 
     object Conjunction : MetaClass(PatternQuantifier) {
-        val literals by contains(ONE_OR_MORE) { PatternExpression }
+        val literals by contains(MANY) { PatternExpression }
     }
 
     object PatternExpression : AbstractMetaClass(Element)

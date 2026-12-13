@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Declaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import java.util.ArrayList;
@@ -66,15 +67,11 @@ public class PatternSymbolScope implements IScope {
             }
         }
         var elements = outerScope.getElements(name);
-        var first = Iterables.getFirst(elements, null);
-        if (first == null) {
-            return getMemberDeclarations(name);
+        if (name.getSegmentCount() > 1 && elements.iterator().hasNext()) {
+            return elements;
         }
-        // a global and a class feature of one name are ambiguous, which the validator reports
-        if (name.getSegmentCount() == 1 && isFeature(first)) {
-            return Iterables.concat(elements, getFeatureDeclarations(name));
-        }
-        return elements;
+        // a class member and anything else of one simple name are ambiguous, which the validator reports
+        return Iterables.concat(elements, getMemberDeclarations(name));
     }
 
     @Override
@@ -99,11 +96,24 @@ public class PatternSymbolScope implements IScope {
         if (elements.iterator().hasNext()) {
             return List.of(elements.iterator().next());
         }
-        if (object instanceof Declaration member && member.eContainer() instanceof ClassDeclaration memberOwner) {
-            var name = QualifiedName.create(NamingUtil.getName(memberOwner), NamingUtil.getName(member));
-            return List.of(EObjectDescription.create(name, member));
+        var name = memberNameOrNull(object);
+        if (name == null) {
+            return List.of();
         }
-        return List.of();
+        return List.of(EObjectDescription.create(name, object));
+    }
+
+    public static QualifiedName memberNameOrNull(EObject object) {
+        var name = NamingUtil.getName(object);
+        if (name == null) {
+            return null;
+        }
+        return switch (object.eContainer()) {
+            case ClassDeclaration owner -> QualifiedName.create(NamingUtil.getName(owner), name);
+            case FeatureDeclaration owner
+            when memberNameOrNull(owner) instanceof QualifiedName ownerName -> ownerName.append(name);
+            case null, default -> null;
+        };
     }
 
     @Override
@@ -132,21 +142,30 @@ public class PatternSymbolScope implements IScope {
         }
         var outer = Iterables.filter(outerScope.getAllElements(), description -> {
             var name = description.getName();
-            var ambiguousGlobal = name.getSegmentCount() == 1
-                    && isFeature(description)
-                    && members.byName().containsKey(name.getFirstSegment());
-            return !listedNames.contains(name) && !ambiguousGlobal;
+            var ambiguous = name.getSegmentCount() == 1 && members.byName().containsKey(name.getFirstSegment());
+            return !listedNames.contains(name) && !ambiguous;
         });
         var qualified = Iterables.concat(Iterables.transform(members.classes(), classDeclaration -> {
             var className = QualifiedName.create(NamingUtil.getName(classDeclaration));
-            var classMembers =
-                    domainMemberCollectionProvider.getMembers(classDeclaration).getExportedObjects();
-            return Iterables.transform(classMembers, description -> {
-                return EObjectDescription.create(
-                        className.append(description.getName()), description.getEObjectOrProxy());
-            });
+            var qualifiedMembers = new ArrayList<IEObjectDescription>();
+            for (var description :
+                    domainMemberCollectionProvider.getMembers(classDeclaration).getExportedObjects()) {
+                addQualifiedMember(
+                        className.append(description.getName()), description.getEObjectOrProxy(), qualifiedMembers);
+            }
+            return qualifiedMembers;
         }));
         return Iterables.concat(listed, outer, qualified);
+    }
+
+    private static void addQualifiedMember(
+            QualifiedName name, EObject member, List<IEObjectDescription> qualifiedMembers) {
+        qualifiedMembers.add(EObjectDescription.create(name, member));
+        if (member instanceof FeatureDeclaration feature) {
+            for (var innerFeature : feature.getInnerFeatures()) {
+                addQualifiedMember(name.append(innerFeature.getName()), innerFeature, qualifiedMembers);
+            }
+        }
     }
 
     private List<IEObjectDescription> getMemberDeclarations(QualifiedName name) {
@@ -170,19 +189,7 @@ public class PatternSymbolScope implements IScope {
         return descriptions;
     }
 
-    private List<IEObjectDescription> getFeatureDeclarations(QualifiedName name) {
-        return getMemberDeclarations(name).stream()
-                .filter(description -> {
-                    return description.getEObjectOrProxy() instanceof FeatureDeclaration;
-                })
-                .toList();
-    }
-
-    private boolean isFeature(IEObjectDescription description) {
-        return OxstsPackage.Literals.FEATURE_DECLARATION.isSuperTypeOf(description.getEClass());
-    }
-
-    private EObject getMemberOrNull(ClassDeclaration owner, String name) {
+    private EObject getMemberOrNull(DomainDeclaration owner, String name) {
         var members = domainMemberCollectionProvider
                 .getMembers(owner)
                 .getExportedObjects(OxstsPackage.Literals.DECLARATION, QualifiedName.create(name), false)
@@ -197,15 +204,23 @@ public class PatternSymbolScope implements IScope {
         return EcoreUtil2.getContainerOfType(context, ClassDeclaration.class);
     }
 
-    private ClassDeclaration getOwnerOrNull(QualifiedName name) {
+    private DomainDeclaration getOwnerOrNull(QualifiedName name) {
         var owner = outerScope.getSingleElement(name);
-        if (owner == null || !OxstsPackage.Literals.CLASS_DECLARATION.isSuperTypeOf(owner.getEClass())) {
+        if (owner != null && OxstsPackage.Literals.CLASS_DECLARATION.isSuperTypeOf(owner.getEClass())) {
+            var classDeclaration = (ClassDeclaration) EcoreUtil.resolve(owner.getEObjectOrProxy(), context);
+            if (classDeclaration.eIsProxy()) {
+                return null;
+            }
+            return classDeclaration;
+        }
+        if (name.getSegmentCount() == 1) {
             return null;
         }
-        var classDeclaration = (ClassDeclaration) EcoreUtil.resolve(owner.getEObjectOrProxy(), context);
-        if (classDeclaration.eIsProxy()) {
-            return null;
+        var featureOwner = getOwnerOrNull(name.skipLast(1));
+        if (featureOwner != null
+                && getMemberOrNull(featureOwner, name.getLastSegment()) instanceof FeatureDeclaration feature) {
+            return feature;
         }
-        return classDeclaration;
+        return null;
     }
 }

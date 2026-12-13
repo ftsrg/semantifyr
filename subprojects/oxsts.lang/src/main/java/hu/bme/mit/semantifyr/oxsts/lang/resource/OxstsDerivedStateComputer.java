@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.resource;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
@@ -34,10 +35,6 @@ import org.eclipse.xtext.resource.IDerivedStateComputer;
 
 public class OxstsDerivedStateComputer implements IDerivedStateComputer {
 
-    public static final String SINGLETON_VARIABLE_NAME = "_";
-
-    public static final String SELF_VARIABLE_NAME = "self";
-
     @Inject
     private LinkingHelper linkingHelper;
 
@@ -48,7 +45,7 @@ public class OxstsDerivedStateComputer implements IDerivedStateComputer {
     public void installDerivedState(DerivedStateAwareResource resource, boolean preIndexingPhase) {
         for (var definition : patternDefinitionsOf(resource)) {
             if (OxstsUtils.isClassMember(definition)) {
-                definition.setSelfVariable(createVariable(SELF_VARIABLE_NAME));
+                definition.setSelfVariable(createVariable(NamingUtil.SELF_VARIABLE_NAME));
             }
             var known = new HashSet<String>();
             for (var parameter : OxstsUtils.getPatternParameters(definition)) {
@@ -104,7 +101,7 @@ public class OxstsDerivedStateComputer implements IDerivedStateComputer {
         }
         for (var reference : references) {
             var name = nameOrNull(reference);
-            if (SINGLETON_VARIABLE_NAME.equals(name)) {
+            if (NamingUtil.SINGLETON_VARIABLE_NAME.equals(name)) {
                 reference.setSingletonVariable(createVariable(name));
             } else if (name != null && known.add(name)) {
                 quantifier.getImplicitVariables().add(createVariable(name));
@@ -141,7 +138,7 @@ public class OxstsDerivedStateComputer implements IDerivedStateComputer {
                 return null;
             }
             return qualifiedName.getFirstSegment();
-        } catch (ValueConverterException | IllegalArgumentException e) {
+        } catch (ValueConverterException | IllegalArgumentException _) {
             return null;
         }
     }

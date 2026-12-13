@@ -25,21 +25,23 @@ public class OxstsQualifiedNameProvider extends IQualifiedNameProvider.AbstractI
     private IResourceScopeCache cache;
 
     @Override
-    public QualifiedName getFullyQualifiedName(final EObject obj) {
-        return cache.get(Tuples.pair(obj, CACHE_KEY), obj.eResource(), () -> computeFullyQualifiedName(obj));
+    public QualifiedName getFullyQualifiedName(final EObject element) {
+        return cache.get(Tuples.pair(element, CACHE_KEY), element.eResource(), () -> {
+            return computeFullyQualifiedName(element);
+        });
     }
 
-    public String getFullyQualifiedNameString(final EObject obj) {
-        return converter.toString(getFullyQualifiedName(obj));
+    public String getFullyQualifiedNameString(final EObject element) {
+        return converter.toString(getFullyQualifiedName(element));
     }
 
-    public String getFullyQualifiedNameStringOrNull(final EObject obj) {
-        var name = getFullyQualifiedName(obj);
+    public String getFullyQualifiedNameStringOrNull(final EObject element) {
+        var name = getFullyQualifiedName(element);
         return name == null ? null : converter.toString(name);
     }
 
-    protected QualifiedName computeFullyQualifiedName(EObject obj) {
-        var name = NamingUtil.getName(obj);
+    protected QualifiedName computeFullyQualifiedName(EObject element) {
+        var name = NamingUtil.getName(element);
 
         if (Strings.isEmpty(name)) {
             return null;
@@ -47,12 +49,13 @@ public class OxstsQualifiedNameProvider extends IQualifiedNameProvider.AbstractI
 
         var qualifiedName = converter.toQualifiedName(name);
 
-        while (obj.eContainer() != null) {
-            obj = obj.eContainer();
-            var parentsQualifiedName = getFullyQualifiedName(obj);
+        var container = element.eContainer();
+        while (container != null) {
+            var parentsQualifiedName = getFullyQualifiedName(container);
             if (parentsQualifiedName != null) {
                 return parentsQualifiedName.append(qualifiedName);
             }
+            container = container.eContainer();
         }
 
         return qualifiedName;

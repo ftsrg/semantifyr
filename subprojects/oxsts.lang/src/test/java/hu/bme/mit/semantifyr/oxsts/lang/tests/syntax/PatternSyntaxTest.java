@@ -111,7 +111,7 @@ public class PatternSyntaxTest {
                     node == other
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         assertThat(literals.get(0)).isInstanceOf(PatternAtom.class);
         var negated = (PatternAtom) literals.get(1);
@@ -131,7 +131,7 @@ public class PatternSyntaxTest {
                     )
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         assertThat(namesOf((PatternAtom) literals.getFirst())).containsExactly("source", "target");
     }
@@ -146,7 +146,7 @@ public class PatternSyntaxTest {
                     min { next(node, other) -> weight(other) } <= max { next(node, other) -> weight(other) }
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         var arithmetic = (PatternComparison) literals.get(1);
         assertThat(arithmetic.getOp()).isEqualTo(ComparisonOp.GREATER_EQ);
@@ -175,7 +175,7 @@ public class PatternSyntaxTest {
                     weight(node) != nothing
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         assertThat(constantOf(literals.get(0))).isInstanceOf(LiteralInteger.class);
         assertThat(constantOf(literals.get(1))).isInstanceOf(LiteralReal.class);
@@ -216,6 +216,25 @@ public class PatternSyntaxTest {
     }
 
     @Test
+    void anEmptyBlockAfterAFeatureHoldsItsInnerFeaturesAndAfterAPredicateIsAnEmptyPatternBlock() {
+        var declarations = parse("""
+                class Hub {
+                    refers far: Node[0..*] {}
+
+                    error pred crowded() {}
+                }
+                """);
+
+        var hub = (ClassDeclaration) declarations.get(2);
+        var far = (FeatureDeclaration) hub.getMembers().get(0);
+        assertThat(far.getBodies()).isEmpty();
+        assertThat(far.getInnerFeatures()).isEmpty();
+        var crowded = (PatternDeclaration) hub.getMembers().get(1);
+        assertThat(crowded.getBodies()).hasSize(1);
+        assertThat(crowded.getBodies().getFirst().getLiterals()).isEmpty();
+    }
+
+    @Test
     void aPlusBeforeANameAndACommaIsAClosureAndAnyOtherAnAddition() {
         var declarations = parse("""
                 pred reaches(source: Node, target: Node) {
@@ -228,7 +247,8 @@ public class PatternSyntaxTest {
                 }
                 """);
 
-        var closure = (PatternAtom) firstBlockOf(declarations.subList(2, 3)).getFirst();
+        var closure =
+                (PatternAtom) literalsOfFirstPattern(declarations.subList(2, 3)).getFirst();
         assertThat(closure.isTransitiveClosure()).isTrue();
         var sum = (PatternComparison) ((PatternDeclaration) declarations.get(3))
                 .getBodies()
@@ -266,7 +286,7 @@ public class PatternSyntaxTest {
                     (limit + 1) > 2
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         assertThat(literals).hasSize(3);
         assertThat(((PatternComparison) literals.get(1)).getRight()).isInstanceOf(PatternVariableReference.class);
@@ -281,9 +301,7 @@ public class PatternSyntaxTest {
                 }
                 """);
 
-        assertThat(parsedPackage.getResourceErrors()).anySatisfy(error -> {
-            assertThat(error).isInstanceOf(XtextSyntaxDiagnostic.class);
-        });
+        assertThat(parsedPackage.getResourceErrors()).hasAtLeastOneElementOfType(XtextSyntaxDiagnostic.class);
     }
 
     @Test
@@ -295,7 +313,7 @@ public class PatternSyntaxTest {
                     - 1
                 }
                 """);
-        var literals = firstBlockOf(declarations);
+        var literals = literalsOfFirstPattern(declarations);
 
         assertThat(literals).hasSize(2);
         assertThat(((PatternArithmetic) ((PatternComparison) literals.get(1)).getRight()).getOp())
@@ -308,7 +326,7 @@ public class PatternSyntaxTest {
         return parsedPackage.getOxstsPackage().getDeclarations();
     }
 
-    private static List<PatternExpression> firstBlockOf(List<Declaration> declarations) {
+    private static List<PatternExpression> literalsOfFirstPattern(List<Declaration> declarations) {
         var pattern = declarations.stream()
                 .filter(PatternDeclaration.class::isInstance)
                 .map(PatternDeclaration.class::cast)

@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.conversion;
 
 import com.google.inject.Inject;
-import hu.bme.mit.semantifyr.oxsts.lang.resource.OxstsDerivedStateComputer;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import org.eclipse.xtext.conversion.IValueConverter;
 import org.eclipse.xtext.conversion.ValueConverterException;
 import org.eclipse.xtext.nodemodel.INode;
@@ -24,8 +24,8 @@ public class PatternVariableNameValueConverter implements IValueConverter<String
 
     @Override
     public String toString(String value) throws ValueConverterException {
-        if (OxstsDerivedStateComputer.SELF_VARIABLE_NAME.equals(identifierValueConverter.toValue(value, null))) {
-            return OxstsDerivedStateComputer.SELF_VARIABLE_NAME;
+        if (NamingUtil.SELF_VARIABLE_NAME.equals(identifierValueConverter.toValue(value, null))) {
+            return NamingUtil.SELF_VARIABLE_NAME;
         }
         return identifierValueConverter.toString(value);
     }
