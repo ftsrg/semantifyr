@@ -11,7 +11,7 @@ Edit and verify Semantifyr and Gamma models with [Semantifyr](https://semantifyr
 ## Features
 
 - Editing the Semantifyr Language and Gamma: highlighting, diagnostics, completion, hover, navigation, and formatting.
-- Verification: each case is a test in the Testing view.
+- Verification: each case is a test in the Testing view. **Semantifyr: Choose Portfolio** sets the portfolio its runs use.
 - Witness and trace: **Show Witness** opens the witness of a verdict beside the model, and **Validate Witness** verifies it again.
 - **Semantifyr: Compile Gamma File** writes the Semantifyr model that a Gamma model compiles to.
 
