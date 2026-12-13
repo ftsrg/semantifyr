@@ -327,6 +327,105 @@ class CastInliningTest : InliningTestBase() {
         }
     }
 
+    @Test
+    fun `a cast of an any variable whose initial value is of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_initialized_any_variable
+                @VerificationCase
+                class Case {
+                    var anything: any := true
+                    var count: int := 0
+                    redefine tran {
+                        count := anything as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an any variable assigned a value of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_assigned_any_variable
+                @VerificationCase
+                class Case {
+                    var anything: any := 0
+                    var count: int := 0
+                    redefine tran {
+                        anything := true
+                        count := anything as int
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of an any parameter bound to a value of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_bound_any_parameter
+                @VerificationCase
+                class Case {
+                    var flag: bool := false
+                    var count: int := 0
+                    tran take(anything: any) {
+                        count := anything as int
+                    }
+                    redefine tran {
+                        inline take(flag)
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
+    fun `a cast of a call that expands to a value of another type is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_an_any_call
+                @VerificationCase
+                class Case {
+                    var count: int := 0
+                    var flag: bool := false
+                    prop anything(): any {
+                        return count
+                    }
+                    redefine tran {
+                        flag := anything() as bool
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
     private fun assertCastRefused(prepared: Prepared) {
         val prefix = SourceLocation.prefixFor(prepared.inlinedOxsts.classDeclaration.eAllOfType<CastExpression>().single())
         assertThat(prefix).isNotEmpty()

@@ -75,10 +75,19 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
+    private val castValueChecker: CastValueChecker,
 ) : ExpressionVisitor<Unit>() {
+
+    private class ErasedCast(
+        val cast: CastExpression,
+        val castType: TypeEvaluation,
+    )
 
     private val processorQueue = ArrayDeque<Expression>()
     private val dispatches = mutableMapOf<EObject, MutableList<Dispatch>>()
+
+    // keyed by the expression the cast's body has expanded to so far
+    private val erasedCasts = mutableMapOf<Expression, MutableList<ErasedCast>>()
 
     // returns the condition under which every holder the expression reads through is present, null when it needs none
     fun process(expression: Expression): Expression? {
@@ -88,8 +97,10 @@ class ExpressionCallInliner @AssistedInject constructor(
             "A processed expression is held by a single-valued feature"
         }
         dispatches.clear()
+        erasedCasts.clear()
         visit(expression)
         processAll()
+        checkErasedCasts()
         return presenceConditionOf(container.eGet(containingFeature) as EObject)
     }
 
@@ -169,6 +180,11 @@ class ExpressionCallInliner @AssistedInject constructor(
 
     private fun replace(expression: Expression, replacement: Expression) {
         EcoreUtil2.replace(expression, replacement)
+        erasedCasts.remove(expression)?.let {
+            erasedCasts.getOrPut(replacement) {
+                mutableListOf()
+            }.addAll(it)
+        }
         val replacedDispatches = dispatches.remove(expression) ?: return
         dispatches.getOrPut(replacement) {
             mutableListOf()
@@ -318,8 +334,19 @@ class ExpressionCallInliner @AssistedInject constructor(
         checkCastIsNarrowing(expression, bodyType, castType)
         checkCompileTimeValueFits(expression, castType)
 
+        erasedCasts.getOrPut(expression.body) {
+            mutableListOf()
+        } += ErasedCast(expression, castType)
         processorQueue.addFirst(expression.body)
         replace(expression, expression.body)
+    }
+
+    private fun checkErasedCasts() {
+        for ((body, casts) in erasedCasts) {
+            for (erasedCast in casts) {
+                castValueChecker.checkExpandedBody(body, erasedCast.castType, erasedCast.cast, instance)
+            }
+        }
     }
 
     private fun checkCastIsNarrowing(
