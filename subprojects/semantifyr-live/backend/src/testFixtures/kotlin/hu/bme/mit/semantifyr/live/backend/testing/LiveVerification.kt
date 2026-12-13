@@ -33,7 +33,6 @@ suspend fun verifyEndToEnd(
     verifyCommand: String = "oxsts.case.verify",
     verifyTimeout: Duration = 1.minutes,
 ) {
-    StagedTestSupport.assumeStaged()
     withRealServer(config(temporaryDirectory)) { client, port ->
         client.webSocket("ws://localhost:$port/ws/lsp/$flavor") {
             send(Frame.Text(LspWire.initializeRequest()))

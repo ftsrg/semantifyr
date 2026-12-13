@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.live.backend.lsp.service.ReadDocumentResult
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SemantifyrLiveMethods
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
 import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport
-import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport.compiledModel
 import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport.config
 import hu.bme.mit.semantifyr.live.backend.testing.awaitPublishDiagnostics
 import hu.bme.mit.semantifyr.live.backend.testing.awaitResponseFor
@@ -46,7 +45,6 @@ class LiveVerificationTest {
 
     @Test
     suspend fun `an oxsts witness validates twice as valid, leaves the witness as it was and keeps its report beside the case's artifacts, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         val documentUri = "file:///workspace/snippet.semantifyr"
         val modelSource = StagedTestSupport.oxstsSmokeModel.readText()
         withRealServer(config(temporaryDirectory)) { client, port ->
@@ -126,7 +124,6 @@ class LiveVerificationTest {
 
     @Test
     suspend fun `a gamma verification returns its gamma trace, which opens without errors, and a witness that re-verifies, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         val documentUri = "file:///workspace/snippet.gamma"
         val modelSource = StagedTestSupport.gammaSmokeDirectory.resolve("smoke.gamma").readText()
         withRealServer(config(temporaryDirectory)) { client, port ->
@@ -183,7 +180,7 @@ class LiveVerificationTest {
         verifyCompiledCase(
             temporaryDirectory = temporaryDirectory,
             flavor = "oxsts-with-gamma-library",
-            modelSource = compiledModel(StagedTestSupport.gammaCompiledModel, "semantifyr.live.gammaCompiledModel"),
+            modelSource = StagedTestSupport.gammaCompiledModel.readText(),
             caseName = "OnReachable",
             expectedStatus = expectedStatus(StagedTestSupport.gammaSmokeDirectory, "smoke.gamma", "OnReachable"),
         )
@@ -194,7 +191,7 @@ class LiveVerificationTest {
         verifyCompiledCase(
             temporaryDirectory = temporaryDirectory,
             flavor = "oxsts-with-sysml-library",
-            modelSource = compiledModel(StagedTestSupport.sysmlCompiledModel, "semantifyr.live.sysmlCompiledModel"),
+            modelSource = StagedTestSupport.sysmlCompiledModel.readText(),
             caseName = "SwitchOnReachable",
             expectedStatus = expectedStatus(StagedTestSupport.sysmlSmokeDirectory, "smoke.sysml", "SwitchOnReachable"),
         )
