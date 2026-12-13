@@ -9,6 +9,8 @@ import type { LanguageClient } from "vscode-languageclient/node";
 import {
     caseOutcomeOf,
     discoverVerificationCases,
+    installHintsOf,
+    requestPortfolios,
     validateWitness,
     type VerificationCaseLocation,
     type VerificationCaseResult,
@@ -316,20 +318,20 @@ export class VerificationTestController {
                     break;
                 }
                 case VerificationStatus.Inconclusive:
-                    run.errored(testItem, new TestMessage(`Inconclusive: ${outcome.message ?? 'no message'}`));
+                    run.errored(testItem, await this.messageWithInstallHints(`Inconclusive: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
                     break;
                 case VerificationStatus.Timeout:
-                    run.errored(testItem, new TestMessage(`Timed out: ${outcome.message ?? 'no message'}`));
+                    run.errored(testItem, await this.messageWithInstallHints(`Timed out: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
                     break;
                 case VerificationStatus.Cancelled:
                     run.skipped(testItem);
                     break;
                 case VerificationStatus.NotSupported:
-                    run.errored(testItem, new TestMessage(`Not supported by the chosen portfolio: ${outcome.message ?? 'no message'}`));
+                    run.errored(testItem, await this.messageWithInstallHints(`Not supported by the chosen portfolio: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
                     break;
                 case VerificationStatus.Errored:
                 default:
-                    run.errored(testItem, new TestMessage(outcome.message ?? 'Test run failed'));
+                    run.errored(testItem, await this.messageWithInstallHints(outcome.message ?? 'Test run failed', outcome.portfolioId));
                     break;
             }
         } catch (e: unknown) {
@@ -339,6 +341,11 @@ export class VerificationTestController {
                 run.errored(testItem, new TestMessage(e instanceof Error ? e.message : 'Test run failed'));
             }
         }
+    }
+
+    protected async messageWithInstallHints(text: string, portfolioId: string | null): Promise<TestMessage> {
+        const { portfolios } = await requestPortfolios(this.client);
+        return new TestMessage([text, ...installHintsOf(portfolios, portfolioId)].join('\n'));
     }
 
     protected witnessValidator(caseLocation: VerificationCaseLocation, result: VerificationCaseResult): WitnessValidator | undefined {

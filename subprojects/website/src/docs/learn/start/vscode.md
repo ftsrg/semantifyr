@@ -16,5 +16,6 @@ Usage:
 1. Open a folder that holds a `.semantifyr`, `.gamma`, or `.gcd` file. The *Testing* view lists the verification cases of its models.
 2. Run a case from the *Testing* view. Its verdict is the test's result.
 3. If a case has a witness, run **Show Witness** on its result to open the witness and the trace beside the model.
+4. To verify with another [portfolio](../backends/portfolios-and-verdicts.mdx), run **Semantifyr: Choose Portfolio** from the Command Palette. A run left undecided because no backend of its portfolio is installed says how to install one.
 
 Its settings are under Semantifyr in VS Code's settings.
