@@ -120,5 +120,6 @@ data class VerificationConfig(
     fun withEnv(env: Map<String, String?>) = copy(
         concurrency = env["SEMANTIFYR_LIVE_VERIFY_CONCURRENCY"]?.toIntOrNull() ?: concurrency,
         timeout = env["SEMANTIFYR_LIVE_VERIFY_TIMEOUT_SECONDS"]?.toLongOrNull()?.seconds ?: timeout,
+        maxPendingPerSession = env["SEMANTIFYR_LIVE_MAX_PENDING_PER_SESSION"]?.toIntOrNull() ?: maxPendingPerSession,
     )
 }
