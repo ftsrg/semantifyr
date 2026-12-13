@@ -179,6 +179,23 @@ public class TypeValidationTest {
     }
 
     @Test
+    void comparingAnIntWithAStringIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var number: int := 0
+                var result: bool := false
+                redefine tran {
+                    result := number == "hi"
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
+    }
+
+    @Test
     void assigningSubclassInstanceToBaseFieldPasses() {
         var parsedPackage = parseHelper.parse("""
             package test
