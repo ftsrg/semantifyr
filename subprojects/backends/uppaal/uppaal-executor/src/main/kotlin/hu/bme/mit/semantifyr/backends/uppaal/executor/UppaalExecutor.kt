@@ -18,6 +18,7 @@ val UppaalExecutorKey = ExecutorKey<UppaalExecutor>(
     unavailableHints = listOf(
         "Install Uppaal (https://uppaal.org) and ensure the '$UPPAAL_BINARY' binary is on PATH.",
         "On a typical Uppaal install the binary is under <uppaal>/bin-Linux/$UPPAAL_BINARY.",
+        "Uppaal verifies only with an active licence: get a key at https://uppaal.org and run '$UPPAAL_BINARY --key <key>'.",
     ),
 ) {
     UppaalExecutor.autoDetect()
