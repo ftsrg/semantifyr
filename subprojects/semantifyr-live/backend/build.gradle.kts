@@ -25,6 +25,7 @@ val sysmlLibrary = isolated.rootProject.projectDirectory.dir("subprojects/fronte
 val gammaSmoke = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/smoke")
 val sysmlSmoke = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/smoke")
 val theta = artifactsOf("theta-xsts-cli", ":theta-executor")
+val servedExampleManifests = artifactsOf("served-example-manifests", ":semantifyr-live-frontend")
 
 dependencies {
     implementation(libs.bundles.ktor.server)
@@ -144,7 +145,10 @@ fun Test.readsPath(
     inputs.files(path).withPathSensitivity(PathSensitivity.RELATIVE)
     val module = layout.projectDirectory.asFile
     jvmArgumentProviders += CommandLineArgumentProvider {
-        listOf("-D$property=${path.singleFile.relativeTo(module).invariantSeparatorsPath}")
+        val paths = path.files.map {
+            it.relativeTo(module).invariantSeparatorsPath
+        }
+        listOf("-D$property=${paths.joinToString(File.pathSeparator)}")
     }
 }
 
@@ -169,6 +173,10 @@ testing {
             }
         }
     }
+}
+
+tasks.named<Test>("test") {
+    readsPath("semantifyr.live.servedExampleManifests", servedExampleManifests)
 }
 
 tasks.named<Test>("integrationTest") {

@@ -6,9 +6,11 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.minutes
@@ -30,6 +32,17 @@ class BackendConfigTest {
     }
 
     @Test
+    fun `the default pending cap admits Verify all of every served example`() {
+        val largestCaseCount = System.getProperty("semantifyr.live.servedExampleManifests").split(File.pathSeparator).flatMap {
+            CaseManifest.load(Path.of(it).parent).models
+        }.maxOf {
+            it.cases.size
+        }
+
+        assertThat(BackendConfig().verification.maxPendingPerSession).isGreaterThan(largestCaseCount)
+    }
+
+    @Test
     fun `env vars override defaults`() {
         val config = BackendConfig().withEnv(
             mapOf(
@@ -39,6 +52,7 @@ class BackendConfigTest {
                 "SEMANTIFYR_LIVE_ROOT_WORK_DIR" to "/tmp/sessions",
                 "SEMANTIFYR_LIVE_VERIFY_CONCURRENCY" to "2",
                 "SEMANTIFYR_LIVE_VERIFY_TIMEOUT_SECONDS" to "180",
+                "SEMANTIFYR_LIVE_MAX_PENDING_PER_SESSION" to "16",
             ),
         )
         assertThat(config.server.port).isEqualTo(9090)
@@ -47,6 +61,7 @@ class BackendConfigTest {
         assertThat(config.sessionManager.rootWorkDirectory).isEqualTo("/tmp/sessions")
         assertThat(config.verification.concurrency).isEqualTo(2)
         assertThat(config.verification.timeout).isEqualTo(180.seconds)
+        assertThat(config.verification.maxPendingPerSession).isEqualTo(16)
     }
 
     @Test
