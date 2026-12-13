@@ -15,17 +15,20 @@ import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
+import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.EcoreUtil2
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 @InjectWithGamma
 class GammaCompilationTests {
@@ -95,6 +98,43 @@ class GammaCompilationTests {
         val caseDirectory = temporaryDirectory.resolve("artifacts").resolve(gammaVerificationCase.qualifiedName)
         assertThat(caseDirectory.resolve("model.semantifyr").readText()).contains("import _library::_control")
         assertThat(caseDirectory.resolve("imports").resolve("Control.semantifyr").readText()).startsWith("package _library::_control")
+    }
+
+    @Test
+    suspend fun `a case whose model does not map fails as a compilation failure before any backend runs`(@TempDir temporaryDirectory: Path) {
+        val helper = GammaFrontendTestHelper()
+        val backend = FakeBackend.verdict("fake", VerificationVerdict.Passed)
+        val frontend = helper.buildFrontend(
+            portfolio = SingleBackendPortfolio(backend, FakeConfig()),
+            outputDirectory = temporaryDirectory.resolve("artifacts"),
+        )
+        val model = temporaryDirectory.resolve("Guarded.gamma")
+        model.writeText(
+            """
+            package guarded
+
+            statechart Machine {
+                var count : integer
+                region Main {
+                    initial MainInitial
+                    state Idle
+                }
+                transition from MainInitial to Idle [count = 0]
+            }
+
+            verification case IdleReachable of Machine {
+                EF state Main.Idle
+            }
+            """.trimIndent(),
+        )
+        val gammaVerificationCase = helper.discover(model).single()
+
+        val exception = assertThrows<CompilationFailedException> {
+            frontend.verify(gammaVerificationCase)
+        }
+
+        assertThat(exception).hasMessageContaining("an initial transition with a trigger or guard")
+        assertThat(backend.invocations.get()).isZero()
     }
 
     @Test
