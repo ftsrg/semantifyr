@@ -9,10 +9,13 @@ package hu.bme.mit.semantifyr.cli.common.options
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.testing.test
+import hu.bme.mit.semantifyr.cli.common.CommandExit
+import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.withTemporaryRoot
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createFile
@@ -57,6 +60,19 @@ class ArtifactOptionGroupTest {
         artifactOptions.removeTemporaryDirectoryIfEmpty()
 
         assertThat(temporaryRoot).isEmptyDirectory()
+    }
+
+    @Test
+    suspend fun `a default artifact directory that cannot be created is an output error`(@TempDir directory: Path) {
+        val artifactOptions = defaultArtifactOptions()
+
+        val exit = assertThrows<CommandExit> {
+            withTemporaryRoot(directory.resolve("absent")) {
+                artifactOptions.resolvedOutputDirectory
+            }
+        }
+
+        assertThat(exit.statusCode).isEqualTo(ExitCode.Output.code)
     }
 
     @Test
