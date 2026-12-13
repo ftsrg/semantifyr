@@ -15,12 +15,18 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AG;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CastExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SelfReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.validation.Check;
@@ -40,6 +46,35 @@ public class ExpressionValidator extends ComposedOxstsValidator {
                     "'self' is the instance of the enclosing class, and this expression is in no class.",
                     selfReference,
                     OxstsIssueCodes.SELF_OUTSIDE_CLASS);
+        }
+    }
+
+    @Check
+    public void checkReferencedTransitionOrPropertyIsCalled(ElementReference reference) {
+        checkCalled(reference, reference.getElement());
+    }
+
+    @Check
+    public void checkNavigatedTransitionOrPropertyIsCalled(NavigationSuffixExpression navigation) {
+        checkCalled(navigation, navigation.getMember());
+    }
+
+    private void checkCalled(Expression expression, EObject element) {
+        if (element == null
+                || element.eIsProxy()
+                || expression.eContainer() instanceof CallSuffixExpression call && call.getPrimary() == expression) {
+            return;
+        }
+        var message = switch (element) {
+            case TransitionDeclaration transition ->
+                "'" + transition.getName() + "' is a transition, which has no value; run it with an inline call.";
+            case PropertyDeclaration property ->
+                "'" + property.getName() + "' is a property; call it to read its value, as in '" + property.getName()
+                        + "()'.";
+            default -> null;
+        };
+        if (message != null) {
+            acceptError(message, expression, OxstsIssueCodes.TYPE_MISMATCH);
         }
     }
 

@@ -15,7 +15,10 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import java.util.ArrayList;
 import org.apache.logging.log4j.core.LogEvent;
+import org.eclipse.xtext.diagnostics.Diagnostic;
+import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
+import org.eclipse.xtext.validation.Issue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -83,8 +86,16 @@ public class TransitionCallValidationTest {
         assertErrorAt(parsedPackage, OxstsIssueCodes.INCORRECT_CALLED_ELEMENT, 13);
     }
 
-    @Test
-    void aTransitionNamedWithoutACallFailsNoCheck() {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "flag := worker.step",
+                "assume(worker.step)",
+                "flag := step",
+                "flag := worker.isDone",
+                "flag := ready",
+            })
+    void aTransitionOrPropertyNamedWithoutACallIsRejected(String statement) {
         var loggedErrors = new ArrayList<LogEvent>();
         var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
             return parseHelper.parse("""
@@ -92,18 +103,58 @@ public class TransitionCallValidationTest {
                     class Worker {
                         tran step() {
                         }
+                        prop isDone(): bool {
+                            return true
+                        }
                     }
                     class Host {
                         contains worker: Worker
                         var flag: bool := false
+                        tran step() {
+                        }
+                        prop ready(): bool {
+                            return true
+                        }
                         redefine tran {
-                            flag := worker.step
+                            %s
+                        }
+                    }
+                    """.formatted(statement), CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 18);
+    }
+
+    @Test
+    void aNavigationThroughATransitionIsRejected() {
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return parseHelper.parse("""
+                    package test
+                    class Worker {
+                        var count: int := 0
+                        tran step() {
+                        }
+                    }
+                    class Host {
+                        contains worker: Worker
+                        var count: int := 0
+                        redefine tran {
+                            count := worker.step.count
                         }
                     }
                     """, CheckMode.ALL);
         });
 
-        parsedPackage.assertNoResourceErrors();
         assertThat(loggedErrors).isEmpty();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR;
+                })
+                .extracting(Issue::getCode)
+                .containsExactlyInAnyOrder(OxstsIssueCodes.TYPE_MISMATCH, Diagnostic.LINKING_DIAGNOSTIC);
+        assertErrorAt(parsedPackage, OxstsIssueCodes.TYPE_MISMATCH, 11);
     }
 }
