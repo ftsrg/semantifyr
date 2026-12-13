@@ -14,6 +14,7 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.switch
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -42,21 +43,15 @@ suspend fun SuspendingCliktCommand.verifyCase(
         verify()
     } catch (exception: CancellationException) {
         throw exception
+    } catch (exception: CompilationFailedException) {
+        echoCaseFailure(output, "COMPILATION_ERROR", CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, exception.message))
+        echo("error: Compiling $caseName failed: ${exception.message}", err = true)
+        return ExitCode.Compilation
     } catch (exception: Exception) {
         val message = exception.message ?: exception::class.simpleName
-        when (output) {
-            VerifyOutput.Text -> {
-                echo("  COMPILATION_ERROR")
-            }
-            VerifyOutput.Quiet -> {
-                echo("COMPILATION_ERROR")
-            }
-            VerifyOutput.Json -> {
-                echo(jsonLineFormat.encodeToString(CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, message)))
-            }
-        }
-        echo("error: Compiling $caseName failed: $message", err = true)
-        return ExitCode.Compilation
+        echoCaseFailure(output, "INTERNAL_ERROR", CaseFailureLine(caseName, ExitCode.Internal.code, CasePhase.Verification, message))
+        echo("error: Verifying $caseName failed: $message", err = true)
+        return ExitCode.Internal
     }
     val report = outcome.reportPath.toAbsolutePath().normalize()
     val result = outcome.report.result
@@ -77,6 +72,24 @@ suspend fun SuspendingCliktCommand.verifyCase(
         }
     }
     return exitCode
+}
+
+private fun SuspendingCliktCommand.echoCaseFailure(
+    output: VerifyOutput,
+    tag: String,
+    line: CaseFailureLine,
+) {
+    when (output) {
+        VerifyOutput.Text -> {
+            echo("  $tag")
+        }
+        VerifyOutput.Quiet -> {
+            echo(tag)
+        }
+        VerifyOutput.Json -> {
+            echo(jsonLineFormat.encodeToString(line))
+        }
+    }
 }
 
 fun verdictTag(verdict: VerificationVerdict): String {

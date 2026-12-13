@@ -29,6 +29,9 @@ data class VerifyOutcomeLine(
 enum class CasePhase {
     @SerialName("compilation")
     Compilation,
+
+    @SerialName("verification")
+    Verification,
 }
 
 @Serializable
