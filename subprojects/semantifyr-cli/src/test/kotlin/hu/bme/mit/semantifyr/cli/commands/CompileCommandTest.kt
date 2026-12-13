@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
 import kotlin.io.path.exists
 import kotlin.io.path.isWritable
 import kotlin.io.path.listDirectoryEntries
@@ -75,6 +76,16 @@ class CompileCommandTest {
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(3)
         assertThat(temporaryRoot).isEmptyDirectory()
+    }
+
+    @Test
+    suspend fun `an output that cannot be written is an output error`(@TempDir directory: Path) {
+        val file = directory.resolve("file").createFile()
+
+        val result = runCli("compile", "-o", file.resolve("smoke.inlined.semantifyr").toString(), "-d", directory.resolve("artifacts").toString(), smokeModel.toString())
+
+        assertThat(result.statusCode).describedAs(result.output).isEqualTo(10)
+        assertThat(result.stderr).contains("cannot be written")
     }
 
     @Test

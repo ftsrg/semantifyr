@@ -30,6 +30,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.eclipse.xtext.resource.FileExtensionProvider
 import org.eclipse.xtext.resource.SaveOptions
 import org.eclipse.xtext.serializer.ISerializer
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.bufferedWriter
@@ -97,7 +98,11 @@ class CompileCommand @Inject constructor(
         if (Files.exists(directory) && !Files.isDirectory(directory)) {
             throw CommandExit(ExitCode.Usage, "--output '$directory' is a file, but $caseCount cases are selected. Provide a directory or omit the flag.")
         }
-        Files.createDirectories(directory)
+        try {
+            Files.createDirectories(directory)
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "Output '$directory' cannot be written: ${exception.message}")
+        }
         return directory
     }
 
@@ -119,9 +124,13 @@ class CompileCommand @Inject constructor(
         inlinedOxsts: InlinedOxsts,
         target: Path,
     ) {
-        Files.createDirectories(target.toAbsolutePath().parent)
-        target.bufferedWriter().use {
-            serializer.serialize(inlinedOxsts, it, SaveOptions.defaultOptions())
+        try {
+            Files.createDirectories(target.toAbsolutePath().parent)
+            target.bufferedWriter().use {
+                serializer.serialize(inlinedOxsts, it, SaveOptions.defaultOptions())
+            }
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "Output '$target' cannot be written: ${exception.message}")
         }
     }
 }

@@ -38,6 +38,7 @@ import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import java.io.IOException
+import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
@@ -93,8 +94,10 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         .multiple()
         .help("An artifact to skip, repeatable.")
 
+    private var temporaryDirectory: Path? = null
+
     val resolvedOutputDirectory by lazy {
-        artifactDirectory ?: createTempDirectory(Path(System.getProperty("java.io.tmpdir")), "semantifyr-")
+        artifactDirectory ?: createTemporaryDirectory()
     }
 
     val resolved by lazy {
@@ -107,12 +110,21 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         ArtifactConfig(enabled = resolved, enabledCompilationSteps = compilationSteps)
     }
 
-    fun removeTemporaryDirectoryIfEmpty() {
-        if (artifactDirectory != null) {
-            return
+    private fun createTemporaryDirectory(): Path {
+        val root = Path(System.getProperty("java.io.tmpdir"))
+        try {
+            return createTempDirectory(root, "semantifyr-").also {
+                temporaryDirectory = it
+            }
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "A temporary artifact directory cannot be created in '$root': ${exception.message}")
         }
-        if (resolvedOutputDirectory.listDirectoryEntries().isEmpty()) {
-            resolvedOutputDirectory.deleteExisting()
+    }
+
+    fun removeTemporaryDirectoryIfEmpty() {
+        val directory = temporaryDirectory ?: return
+        if (directory.listDirectoryEntries().isEmpty()) {
+            directory.deleteExisting()
         }
     }
 
