@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.language
 import com.google.inject.Inject
 import com.google.inject.Provider
 import com.google.inject.name.Named
+import hu.bme.mit.semantifyr.lang.ide.server.CompletionTriggerCharacters
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService
@@ -60,6 +61,7 @@ class LanguageServices @Inject constructor(
     val formattingService: FormattingService,
     val renameService: IRenameService2,
     val builtinLibrary: BuiltinLibrary,
+    private val completionTriggerCharacters: CompletionTriggerCharacters,
     @param:Named(Constants.LANGUAGE_NAME)
     val languageName: String,
 ) {
@@ -86,13 +88,7 @@ class LanguageServices @Inject constructor(
         return ServerCapabilities().apply {
             textDocumentSync = Either.forLeft(TextDocumentSyncKind.Full)
             executeCommandProvider = ExecuteCommandOptions(commands)
-            completionProvider = CompletionOptions(
-                false,
-                listOf(
-                    ".",
-                    ":",
-                ),
-            )
+            completionProvider = CompletionOptions(false, completionTriggerCharacters.characters())
             hoverProvider = Either.forLeft(true)
             signatureHelpProvider = SignatureHelpOptions(
                 listOf(

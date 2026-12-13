@@ -55,6 +55,9 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
     @Inject
     protected ServerSettings serverSettings;
 
+    @Inject
+    protected CompletionTriggerCharacters completionTriggerCharacters;
+
     @Override
     public void cancelProgress(WorkDoneProgressCancelParams params) {
         workManager.cancelProgress(params);
@@ -82,7 +85,7 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
         capabilities.setInlayHintProvider(isBoundByAnyLanguage(InlayHintService.class));
         capabilities.setTypeHierarchyProvider(isBoundByAnyLanguage(TypeHierarchyService.class));
         capabilities.setCallHierarchyProvider(isBoundByAnyLanguage(CallHierarchyService.class));
-        capabilities.getCompletionProvider().setTriggerCharacters(List.of(".", ":"));
+        capabilities.getCompletionProvider().setTriggerCharacters(completionTriggerCharacters.characters());
         return capabilities;
     }
 

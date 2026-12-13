@@ -108,7 +108,7 @@ class ExtendedLanguageServerTest {
     }
 
     @Test
-    void completionOpensAfterANavigationAndAQualifier() {
+    void completionOpensAfterTheBoundTriggerCharacters() {
         var capabilities = server.createServerCapabilities(new InitializeParams());
 
         assertThat(capabilities.getCompletionProvider().getTriggerCharacters()).containsExactly(".", ":");
@@ -233,6 +233,8 @@ class ExtendedLanguageServerTest {
                 bind(IRequestManager.class).to(LockingRequestManager.class);
                 bind(IResourceServiceProvider.Registry.class).toInstance(registry);
                 bind(WorkspaceManager.class).toProvider(() -> workspaceManager);
+                bind(CompletionTriggerCharacters.class)
+                        .toInstance(CompletionTriggerCharacters.NAVIGATION_AND_QUALIFIER);
             }
         });
     }
