@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.transformation.BackendNameMangler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
@@ -51,6 +52,7 @@ class SpinVariableTransformer @Inject constructor(
     fun kindOf(variableDeclaration: VariableDeclaration): SpinVariableKind? {
         val domain = variableDeclaration.typeSpecification?.domain
         return when {
+            OxstsUtils.isLoopVariable(variableDeclaration) -> SpinVariableKind.Integer
             domain is EnumDeclaration -> SpinVariableKind.Enum
             domain === builtinSymbolResolver.intDatatype(variableDeclaration) -> SpinVariableKind.Integer
             domain === builtinSymbolResolver.clockDatatype(variableDeclaration) -> SpinVariableKind.Integer
@@ -60,9 +62,16 @@ class SpinVariableTransformer @Inject constructor(
     }
 
     private fun resolveKind(variableDeclaration: VariableDeclaration): SpinVariableKind {
+        kindOf(variableDeclaration)?.let {
+            return it
+        }
         val domain = variableDeclaration.typeSpecification?.domain
             ?: error("Variable ${variableDeclaration.name} has no type specification")
-        return kindOf(variableDeclaration) ?: throw BackendUnsupportedException("Spin does not support variables of type ${domain.name} (${variableDeclaration.name})")
+        throw BackendUnsupportedException("Spin does not support variables of type ${domain.name} (${variableDeclaration.name})")
+    }
+
+    fun boundNameOf(loopVariable: VariableDeclaration): String {
+        return mangler.boundNameOf(loopVariable)
     }
 
     fun nameOf(enumDeclaration: EnumDeclaration): String {

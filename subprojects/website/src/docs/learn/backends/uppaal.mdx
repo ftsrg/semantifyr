@@ -29,7 +29,8 @@ The backend declares every integer with its static bound, or with a 31-bit range
 The backend answers Not supported, naming each construct, or the variable it concerns, and its source line, when a case holds one of these:
 
 - Variables of type `real`, `string`, or `any`: the Uppaal transformation declares integer, boolean, enumeration, and clock variables only.
-- For-operations: the Uppaal transformation has no loop.
+- For-operations over anything but a range, such as a loop over a feature's instances: the Uppaal transformation loops over an integer range only.
+- For-operations over an unbounded range: the Uppaal transformation stores the last value of the range when the loop starts.
 - String literals: Uppaal has no strings.
 - Array literals: the backend receives arrays split into one variable per slot and has no form for an array value.
 - Array indexing: the backend receives arrays split into one variable per slot and has no form for indexing.

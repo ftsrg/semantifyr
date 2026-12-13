@@ -45,8 +45,8 @@ class UppaalModelTransformer @Inject constructor(
         return UppaalNta(declarations, listOf(template))
     }
 
-    private fun collectLocalVariables(inlinedOxsts: InlinedOxsts): List<LocalVarDeclarationOperation> {
-        val result = mutableListOf<LocalVarDeclarationOperation>()
+    private fun collectLocalVariables(inlinedOxsts: InlinedOxsts): List<VariableDeclaration> {
+        val result = mutableListOf<VariableDeclaration>()
         collectLocalVariablesFrom(inlinedOxsts.initTransition, result)
         collectLocalVariablesFrom(inlinedOxsts.mainTransition, result)
         return result
@@ -54,13 +54,13 @@ class UppaalModelTransformer @Inject constructor(
 
     private fun collectLocalVariablesFrom(
         root: EObject,
-        sink: MutableList<LocalVarDeclarationOperation>,
+        sink: MutableList<VariableDeclaration>,
     ) {
         val iterator = root.eAllContents()
         while (iterator.hasNext()) {
             val next = iterator.next()
-            if (next is LocalVarDeclarationOperation) {
-                sink += next
+            if (next is LocalVarDeclarationOperation || OxstsUtils.isLoopVariable(next)) {
+                sink += next as VariableDeclaration
             }
         }
     }
