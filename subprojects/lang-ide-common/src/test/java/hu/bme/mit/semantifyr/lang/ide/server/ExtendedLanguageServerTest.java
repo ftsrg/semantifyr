@@ -19,12 +19,16 @@ import com.google.gson.JsonParser;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import hu.bme.mit.semantifyr.executor.AvailabilityReport;
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.verifier.ErroringPortfolio;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +51,7 @@ import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
+import org.eclipse.lsp4j.jsonrpc.services.GenericEndpoint;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.WorkspaceManager;
 import org.eclipse.xtext.ide.server.concurrent.IRequestManager;
@@ -85,6 +90,26 @@ class ExtendedLanguageServerTest {
     private final CallHierarchyService callHierarchyService = mock(CallHierarchyService.class);
 
     private final XtextResource resource = mock(XtextResource.class);
+
+    private final VerificationPortfolio available =
+            new ErroringPortfolio("available", AvailabilityReport.Available.INSTANCE);
+
+    private final VerificationPortfolio unavailable = new ErroringPortfolio(
+            "unavailable",
+            new AvailabilityReport.Unavailable(
+                    "theta-xsts-cli is not on PATH", List.of("Put theta-xsts-cli on PATH.")));
+
+    private final PortfolioProvider portfolioProvider = new PortfolioProvider() {
+        @Override
+        public List<VerificationPortfolio> getPortfolios() {
+            return List.of(available, unavailable);
+        }
+
+        @Override
+        public VerificationPortfolio getDefaultPortfolio() {
+            return available;
+        }
+    };
 
     private final Injector injector = createInjector();
 
@@ -128,6 +153,42 @@ class ExtendedLanguageServerTest {
         server.didChangeConfiguration(new DidChangeConfigurationParams(timeoutSettings()));
 
         assertThat(injector.getInstance(ServerSettings.class).resolveTimeout()).isEqualTo(Duration.ofSeconds(42));
+    }
+
+    @Test
+    void thePortfoliosRequestAnswersEveryPortfolioAndTheInstallHintsOfOneThatCannotRun() throws Exception {
+        var answer = new GenericEndpoint(server)
+                .request("semantifyr/portfolios", null)
+                .get(10, TimeUnit.SECONDS);
+
+        assertThat(answer).isEqualTo(JsonParser.parseString("""
+                {
+                    "portfolios": [
+                        {
+                            "id": "available",
+                            "displayName": "available",
+                            "description": "test-only",
+                            "combined": false,
+                            "backends": [],
+                            "unavailable": null
+                        },
+                        {
+                            "id": "unavailable",
+                            "displayName": "unavailable",
+                            "description": "test-only",
+                            "combined": false,
+                            "backends": [],
+                            "unavailable": {
+                                "reason": "theta-xsts-cli is not on PATH",
+                                "hints": [
+                                    "Put theta-xsts-cli on PATH."
+                                ]
+                            }
+                        }
+                    ],
+                    "defaultPortfolio": "available"
+                }
+                """));
     }
 
     @Test
@@ -226,6 +287,7 @@ class ExtendedLanguageServerTest {
                 bind(IRequestManager.class).to(LockingRequestManager.class);
                 bind(IResourceServiceProvider.Registry.class).toInstance(registry);
                 bind(WorkspaceManager.class).toProvider(() -> workspaceManager);
+                bind(PortfolioProvider.class).toInstance(portfolioProvider);
             }
         });
     }

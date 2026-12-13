@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
@@ -142,6 +143,13 @@ public class ServerSettings {
             return portfolioProvider.getDefaultPortfolio();
         }
         return portfolio;
+    }
+
+    public PortfoliosResponse describePortfolios() {
+        return PortfoliosResponse.of(
+                portfolioProvider.getPortfolios(),
+                portfolioProvider.getDefaultPortfolio(),
+                resolveExecutionEnvironment());
     }
 
     public Duration resolveTimeout() {

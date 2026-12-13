@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class ErroringPortfolio(
     override val id: String = "erroring",
+    private val availability: AvailabilityReport = AvailabilityReport.Available,
 ) : VerificationPortfolio() {
     override val displayName: String = id
     override val description: String = "test-only"
@@ -26,7 +27,7 @@ class ErroringPortfolio(
     val invocations = AtomicInteger(0)
 
     override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-        return AvailabilityReport.Available
+        return availability
     }
 
     override suspend fun verify(
