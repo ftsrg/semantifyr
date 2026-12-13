@@ -49,7 +49,6 @@ class LiveCompiledOxstsTest {
 
     @Test
     suspend fun `the gamma flavor returns the compiled oxsts of its document and follows its edits`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         val modelSource = StagedTestSupport.gammaSmokeDirectory.resolve("smoke.gamma").readText()
         withRealServer(config(temporaryDirectory)) { client, port ->
             client.webSocket("ws://localhost:$port/ws/lsp/gamma") {
@@ -67,7 +66,6 @@ class LiveCompiledOxstsTest {
 
     @Test
     suspend fun `the gamma flavor answers a model that does not compile with an errored result and keeps the session open`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         withRealServer(config(temporaryDirectory)) { client, port ->
             client.webSocket("ws://localhost:$port/ws/lsp/gamma") {
                 openGammaModel("package Broken\n\n} component ;; {\n")
@@ -83,7 +81,6 @@ class LiveCompiledOxstsTest {
 
     @Test
     suspend fun `the oxsts flavor does not offer the command`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         withRealServer(config(temporaryDirectory)) { client, port ->
             client.webSocket("ws://localhost:$port/ws/lsp/oxsts") {
                 send(Frame.Text(LspWire.initializeRequest()))
@@ -98,7 +95,6 @@ class LiveCompiledOxstsTest {
 
     @Test
     suspend fun `the compiled oxsts given to the gamma session goes to its definitions in the gamma library and on inside it`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
         val modelSource = StagedTestSupport.gammaSmokeDirectory.resolve("smoke.gamma").readText()
         val compiledUri = "file:///workspace/.live-derived/model-oxsts/smoke.semantifyr"
         withRealServer(config(temporaryDirectory)) { client, port ->

@@ -53,7 +53,6 @@ dependencies {
     testFixturesApi(libs.bundles.ktor.client.test)
     testFixturesApi(libs.ktor.client.core)
     testFixturesImplementation(libs.assertj.core)
-    testFixturesImplementation(libs.junit.api)
     testFixturesImplementation(libs.ktor.http)
     testFixturesImplementation(libs.ktor.serialization)
     testFixturesImplementation(libs.ktor.utils)
