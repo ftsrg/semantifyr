@@ -5,6 +5,8 @@
  */
 
 import type {
+    PortfolioInfo,
+    PortfoliosResponse,
     Range,
     VerificationCaseResult,
     VerificationCaseSpecification,
@@ -32,6 +34,17 @@ export async function discoverVerificationCases(
         arguments: [fileUri],
     }) as VerificationCaseSpecification[] | null | undefined;
     return result ?? [];
+}
+
+export async function requestPortfolios(client: LspClient): Promise<PortfoliosResponse> {
+    return await client.sendRequest("semantifyr/portfolios") as PortfoliosResponse;
+}
+
+export function installHintsOf(portfolios: readonly PortfolioInfo[], portfolioId: string | null): string[] {
+    const portfolio = portfolios.find((candidate) => {
+        return candidate.id === portfolioId;
+    });
+    return portfolio?.unavailable?.hints ?? [];
 }
 
 export interface VerificationCaseLocation {
