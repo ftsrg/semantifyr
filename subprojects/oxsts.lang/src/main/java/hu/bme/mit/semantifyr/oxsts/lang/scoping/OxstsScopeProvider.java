@@ -92,6 +92,9 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
                 return scopeFor(declaration.getParameters());
             } else if (parent instanceof CallSuffixExpression callExpression) {
+                if (isUnresolved(callExpression.getPrimary())) {
+                    return IScope.NULLSCOPE;
+                }
                 var called = metaConstantExpressionEvaluatorProvider.evaluate(callExpression.getPrimary());
                 if (called instanceof ParametricDeclaration parametricDeclaration) {
                     return scopeFor(parametricDeclaration.getParameters());
@@ -168,5 +171,15 @@ public class OxstsScopeProvider extends AbstractOxstsScopeProvider {
 
     protected IScope scopeFor(Iterable<? extends Element> elements) {
         return Scopes.scopeFor(elements, QualifiedName.wrapper(NamingUtil::getName), IScope.NULLSCOPE);
+    }
+
+    private static boolean isUnresolved(Expression primary) {
+        return switch (primary) {
+            case NavigationSuffixExpression navigation ->
+                navigation.getMember() == null || navigation.getMember().eIsProxy();
+            case ElementReference reference ->
+                reference.getElement() == null || reference.getElement().eIsProxy();
+            case null, default -> false;
+        };
     }
 }
