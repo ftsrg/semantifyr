@@ -701,7 +701,7 @@ public class PatternValidationTest {
     }
 
     @Test
-    void aMultiplicityReadsNoDerivedFeatureAndCallsNoPattern() {
+    void aContainmentMultiplicityReadsNoDerivedFeatureAndCallsNoPattern() {
         var parsedPackage = validate("""
                 pred big(graph: Graph) {
                     count { nodes(graph, _) } > 1
@@ -713,8 +713,8 @@ public class PatternValidationTest {
                         weight(heavyNodes) > 1
                     }
 
-                    var slots: int[if big(self) then 1 else 2] := [0, ...]
-                    var marks: int[if heavyNodes == nothing then 1 else 2] := [0, ...]
+                    contains spares: Node[if big(self) then 1 else 2]
+                    contains extras: Node[if heavyNodes == nothing then 1 else 2]
                 }
                 """);
 

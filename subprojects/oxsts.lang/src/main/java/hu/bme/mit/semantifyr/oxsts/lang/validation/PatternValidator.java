@@ -43,6 +43,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternUnary;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -927,7 +928,12 @@ public class PatternValidator extends ComposedOxstsValidator {
     }
 
     @Check
-    public void checkMultiplicityReadsNoPattern(DefiniteMultiplicity multiplicity) {
+    public void checkContainmentMultiplicityReadsNoPattern(DefiniteMultiplicity multiplicity) {
+        if (!(multiplicity.eContainer() instanceof TypeSpecification typeSpecification
+                && typeSpecification.eContainer() instanceof FeatureDeclaration holder
+                && holder.getKind() == FeatureKind.CONTAINMENT)) {
+            return;
+        }
         var read = new ArrayList<NamedElement>();
         for (var reference : EcoreUtil2.getAllContentsOfType(multiplicity, ElementReference.class)) {
             read.add(reference.getElement());
@@ -939,7 +945,7 @@ public class PatternValidator extends ComposedOxstsValidator {
             if (element instanceof PatternDeclaration
                     || element instanceof FeatureDeclaration feature && OxstsUtils.isDerivedByPattern(feature)) {
                 acceptError(
-                        "A multiplicity cannot read '%s': patterns are evaluated after instantiation."
+                        "A containment's multiplicity cannot read '%s': patterns are evaluated after instantiation."
                                 .formatted(element.getName()),
                         multiplicity,
                         OxstsPackage.Literals.DEFINITE_MULTIPLICITY__EXPRESSION,

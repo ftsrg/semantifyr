@@ -161,7 +161,7 @@ class Queue {
 }
 ```
 
-The feature reads like any other in a compile-time expression, and `inline for` iterates its instances in the order of the instance tree. Its instances exist only once the patterns are evaluated, so no multiplicity or `subsets` reads it. Nor does a binding a pattern reads, directly or through the features it reads, where a feature reads the bindings of the features that redefine or subset it and of its opposite.
+The feature reads like any other in a compile-time expression, and `inline for` iterates its instances in the order of the instance tree. Its instances exist only once the patterns are evaluated, after instantiation, so no `subsets` and no multiplicity of a `contains` reads it; a variable's size may. Nor does a binding a pattern reads, directly or through the features it reads, where a feature reads the bindings of the features that redefine or subset it and of its opposite.
 
 ## Pattern Calls
 

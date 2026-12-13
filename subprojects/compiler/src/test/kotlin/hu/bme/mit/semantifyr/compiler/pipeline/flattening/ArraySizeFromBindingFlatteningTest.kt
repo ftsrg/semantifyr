@@ -96,6 +96,47 @@ class ArraySizeFromBindingFlatteningTest : FlatteningTestBase() {
     }
 
     @Test
+    fun `a size reading a feature derived by a pattern takes the matches of its instance`() {
+        val flattened = flatten(
+            "Host",
+            """
+            package flattening::size_from_pattern
+
+            class Item {
+                refers weight: int = 1
+            }
+
+            class Heavy : Item {
+                redefine refers weight: int = 2
+            }
+
+            class Shelf {
+                contains item: Item
+                derived refers heavy: Item[0..1] {
+                    item(self, heavy)
+                    weight(heavy) > 1
+                }
+                var slots: int[if heavy == nothing then 1 else 3] := [0, ...]
+            }
+
+            @VerificationCase
+            class Host {
+                contains light: Shelf
+                contains loaded: Shelf {
+                    redefine contains item: Heavy
+                }
+                redefine prop {
+                    return AG loaded.slots[2] == 0
+                }
+            }
+            """,
+        )
+
+        assertThat(flattened.slotNames("light")).hasSize(1)
+        assertThat(flattened.slotNames("loaded")).hasSize(3)
+    }
+
+    @Test
     fun `a size of none has no storage and the declaration with its initial value stands`() {
         val flattened = flatten(
             "Host",
