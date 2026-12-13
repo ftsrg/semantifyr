@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.fakeMetadata
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import java.nio.file.Path
 
 fun fakePortfolio(id: String, vararg verdicts: VerificationVerdict): SingleBackendPortfolio<FakeConfig> {
     val remaining = ArrayDeque(verdicts.toList())
@@ -28,6 +29,16 @@ class FakePortfolioProvider(
 ) : PortfolioProvider {
     override val portfolios = listOf(portfolio)
     override val defaultPortfolio = portfolio
+}
+
+inline fun <T> withTemporaryRoot(root: Path, block: () -> T): T {
+    val previous = System.getProperty("java.io.tmpdir")
+    System.setProperty("java.io.tmpdir", root.toString())
+    try {
+        return block()
+    } finally {
+        System.setProperty("java.io.tmpdir", previous)
+    }
 }
 
 inline fun <reified T> jsonLines(output: String): List<T> {

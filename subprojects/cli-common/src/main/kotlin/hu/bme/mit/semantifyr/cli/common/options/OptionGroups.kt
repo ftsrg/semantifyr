@@ -38,8 +38,9 @@ import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import java.io.IOException
-import java.nio.file.Files
+import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.isWritable
 import kotlin.io.path.listDirectoryEntries
@@ -93,7 +94,7 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         .help("An artifact to skip, repeatable.")
 
     val resolvedOutputDirectory by lazy {
-        artifactDirectory ?: Files.createTempDirectory("semantifyr-")
+        artifactDirectory ?: createTempDirectory(Path(System.getProperty("java.io.tmpdir")), "semantifyr-")
     }
 
     val resolved by lazy {
@@ -116,7 +117,8 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
     }
 
     fun checkOutputDirectory() {
-        val directory = resolvedOutputDirectory
+        // the temporary directory is created at first use, so a command that stops before leaves none
+        val directory = artifactDirectory ?: return
         try {
             directory.createDirectories()
         } catch (exception: IOException) {
