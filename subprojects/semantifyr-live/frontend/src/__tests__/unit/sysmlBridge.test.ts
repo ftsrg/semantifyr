@@ -14,9 +14,9 @@ const sysmlRange = { start: { line: 4, character: 0 }, end: { line: 9, character
 const oxstsRange = { start: { line: 40, character: 0 }, end: { line: 60, character: 1 } }
 const report = { verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, trace: { steps: [] } } as unknown as VerificationReport
 const nameMap = { modelHash: 'abc' }
-const sysmlElements: Record<string, { element: string; document?: string }> = {
-  'semantifyr::sysml::model::Lamp::behavior': { element: 'Lamp::behavior' },
-  'semantifyr::sysml::parts::Switch::state': { element: 'Switch::state', document: 'parts/switch.sysml' },
+const sysmlElements: Record<string, { path: string; document?: string }> = {
+  'semantifyr::sysml::model::Lamp::behavior': { path: 'Lamp::behavior' },
+  'semantifyr::sysml::parts::Switch::state': { path: 'Switch::state', document: 'parts/switch.sysml' },
 }
 const witnessUri = 'file:///workspace/.artifacts/case/witness.semantifyr'
 

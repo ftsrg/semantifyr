@@ -105,7 +105,7 @@ class SysMLv2Frontend private constructor(
         val outcome = try {
             verifier.verify(case, progress)
         } catch (exception: LocatedDiagnosticException) {
-            throw relocatorOf().relocate(exception)
+            throw relocator().relocate(exception)
         }
         logger.info { "SysMLv2 case '${case.qualifiedName}' -> ${outcome.report.result.verdict}" }
         if (outcome.report.trace == null) {
@@ -117,7 +117,7 @@ class SysMLv2Frontend private constructor(
         return SysMLv2VerificationResult(outcome, tracePath)
     }
 
-    private fun relocatorOf(): SysMLDiagnosticRelocator {
+    private fun relocator(): SysMLDiagnosticRelocator {
         val nameMapPath = nameMapPath(compiledOxstsPath)
         val qualifiedNameProvider = sysmlConfiguration.oxstsInjector.getInstance(OxstsQualifiedNameProvider::class.java)
         return SysMLDiagnosticRelocator(sysmlConfiguration.sourcePath, qualifiedNameProvider) { names ->

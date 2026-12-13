@@ -55,7 +55,7 @@ interface ServerDiagnostic {
 }
 
 interface SysmlElement {
-  element: string
+  path: string
   document?: string
 }
 
@@ -216,7 +216,7 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     const message = result.errors
       .map((error) => {
         const element = error.qualifiedName === null ? null : elements[names.indexOf(error.qualifiedName)]
-        const location = element ? `${element.document ?? fileNameOf(options.fileUri)}: ${element.element}` : error.location
+        const location = element ? `${element.document ?? fileNameOf(options.fileUri)}: ${element.path}` : error.location
         return `${location}: ${error.description}`
       })
       .join('\n')

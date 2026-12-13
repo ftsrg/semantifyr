@@ -10,6 +10,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SysMLElement(
-    val element: String,
+    val path: String,
     val document: String? = null,
 )

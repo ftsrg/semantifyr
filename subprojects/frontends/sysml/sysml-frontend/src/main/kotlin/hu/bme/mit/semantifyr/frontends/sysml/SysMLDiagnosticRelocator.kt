@@ -20,24 +20,28 @@ class SysMLDiagnosticRelocator(
 ) {
 
     fun relocate(exception: LocatedDiagnosticException): LocatedDiagnosticException {
-        val names = exception.diagnostics.mapNotNull {
+        val qualifiedNames = exception.diagnostics.map {
             qualifiedNameProvider.getFullyQualifiedNameStringOrNull(it.location)
-        }.distinct()
+        }
+        val names = qualifiedNames.filterNotNull().distinct()
         val elements = names.zip(elementsOf(names)).toMap()
-        val message = exception.diagnostics.joinToString("\n") {
-            "${locationTextOf(it.location, elements)}: ${it.description}"
+        val message = exception.diagnostics.zip(qualifiedNames).joinToString("\n") { (diagnostic, qualifiedName) ->
+            val element = qualifiedName?.let {
+                elements[it]
+            }
+            "${locationTextOf(diagnostic.location, element)}: ${diagnostic.description}"
         }
         return LocatedDiagnosticException(exception.diagnostics, message)
     }
 
     private fun locationTextOf(
         location: EObject,
-        elements: Map<String, SysMLElement?>,
+        element: SysMLElement?,
     ): String {
-        val element = qualifiedNameProvider.getFullyQualifiedNameStringOrNull(location)?.let {
-            elements[it]
-        } ?: return SourceLocation.positionOf(location)
-        return "${element.document ?: sourcePath.fileName}: ${element.element}"
+        if (element == null) {
+            return SourceLocation.positionOf(location)
+        }
+        return "${element.document ?: sourcePath.fileName}: ${element.path}"
     }
 
 }
