@@ -39,32 +39,34 @@ class PatternRelinkTest extends OxstsLanguageServerTest {
 
     @Test
     void aFeatureAPatternNamesBySimpleNameIsRelinkedWhenItsClassChangesInAnotherFile() {
-        var queues = writeFile("queues.semantifyr", queues("test", "capacity"));
+        var queuesModel = writeFile("queues.semantifyr", queues("test", "capacity"));
         var patterns = writeFile("patterns.semantifyr", PATTERNS);
         initialize();
-        open(queues, queues("test", "capacity"));
+        open(queuesModel, queues("test", "capacity"));
         open(patterns, PATTERNS);
         assertThat(errorsOf(patterns)).isEmpty();
 
         var renamed = queues("test", "size");
         languageServer.didChange(new DidChangeTextDocumentParams(
-                new VersionedTextDocumentIdentifier(queues, 2), List.of(new TextDocumentContentChangeEvent(renamed))));
+                new VersionedTextDocumentIdentifier(queuesModel, 2),
+                List.of(new TextDocumentContentChangeEvent(renamed))));
 
         assertThat(errorsOf(patterns)).containsExactly(Diagnostic.LINKING_DIAGNOSTIC + "@3");
     }
 
     @Test
     void aFeatureAPatternNamesThroughAnImportIsRelinkedWhenItsClassChangesInAnotherPackage() {
-        var queues = writeFile("queues.semantifyr", queues("test::queues", "capacity"));
+        var queuesModel = writeFile("queues.semantifyr", queues("test::queues", "capacity"));
         var patterns = writeFile("patterns.semantifyr", IMPORTING_PATTERNS);
         initialize();
-        open(queues, queues("test::queues", "capacity"));
+        open(queuesModel, queues("test::queues", "capacity"));
         open(patterns, IMPORTING_PATTERNS);
         assertThat(errorsOf(patterns)).isEmpty();
 
         var renamed = queues("test::queues", "size");
         languageServer.didChange(new DidChangeTextDocumentParams(
-                new VersionedTextDocumentIdentifier(queues, 2), List.of(new TextDocumentContentChangeEvent(renamed))));
+                new VersionedTextDocumentIdentifier(queuesModel, 2),
+                List.of(new TextDocumentContentChangeEvent(renamed))));
 
         assertThat(errorsOf(patterns)).containsExactly(Diagnostic.LINKING_DIAGNOSTIC + "@5");
     }

@@ -36,7 +36,7 @@ class ParentInstantiationTest : InliningTestBase() {
                     contains extra: Leaf
                 }
             }
-        """
+        """.trimIndent()
 
         val (parents, holders) = prepare("Case", model, OptimizationConfig.NONE) { prepared ->
             val parent = prepared.compilationInjector.getInstance(BuiltinSymbolResolver::class.java).anythingParent(prepared.inlinedOxsts)

@@ -27,10 +27,10 @@ public class InheritanceHandlerTest {
     void aClassIsASubDomainOfItselfAndOfEveryClassItInheritsFrom() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Device { }
-            class Lamp : Device { }
-            class Spotlight : Lamp { }
-            class Switch { }
+            class Device
+            class Lamp : Device
+            class Spotlight : Lamp
+            class Switch
             """);
         parsedPackage.assertNoResourceErrors();
         var device = parsedPackage.classByName("Device").eObject();

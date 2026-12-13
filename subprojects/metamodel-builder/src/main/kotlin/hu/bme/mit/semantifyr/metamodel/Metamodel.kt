@@ -126,11 +126,11 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
         transient: Boolean = false,
         type: () -> MetaClass,
     ): MetaFeature {
-        return MetaReference(bounds, true, transient, type)
+        return MetaReference(bounds, containment = true, transient = transient, type = type)
     }
 
     protected fun refers(bounds: Bounds = Bounds.OPTIONAL, type: () -> MetaClass): MetaFeature {
-        return MetaReference(bounds, false, false, type)
+        return MetaReference(bounds, containment = false, transient = false, type = type)
     }
 
     protected fun <T> attribute(

@@ -25,8 +25,8 @@ public class SubsettingTest {
 
     private static final String HOLDERS = """
             package test
-            class Item { }
-            class SpecialItem : Item { }
+            class Item
+            class SpecialItem : Item
             class Holder {
                 contains items: Item[0..*]
                 contains first: Item[1] subsets items
@@ -99,7 +99,7 @@ public class SubsettingTest {
     void aContainmentOfAClassSubsetsChildrenBesideAnExplicitSupersetAndAGlobalOneDoesNot() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item
             global containment spare: Item
             class Holder {
                 contains held: Item
@@ -123,7 +123,7 @@ public class SubsettingTest {
     void aRedefinitionOfChildrenHoldsTheContainmentsOfItsClassButNotItself() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Item { }
+            class Item
             class Holder {
                 redefine contains children: Item[0..*]
                 contains first: Item subsets children

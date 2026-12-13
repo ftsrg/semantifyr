@@ -53,7 +53,7 @@ public class OppositeHandlerTest {
     void aContainmentWithoutAnOppositeOfItsOwnHasTheParentOfAnything() {
         var parsedPackage = parseHelper.parse("""
             package test
-            class Room { }
+            class Room
             class House {
                 contains rooms: Room[0..*]
             }
