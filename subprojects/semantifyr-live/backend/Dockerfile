@@ -5,7 +5,7 @@
 FROM eclipse-temurin:25-jre-noble
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl gcc libc6-dev libgomp1 libmpfr-dev spin \
+ && apt-get install -y --no-install-recommends curl gcc libc6-dev libgomp1 libmpfr-dev spin tini \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --create-home semantifyr
@@ -25,4 +25,5 @@ EXPOSE 8080
 
 USER semantifyr
 
-ENTRYPOINT ["/opt/semantifyr/backend/bin/semantifyr-live-backend", "start"]
+# the JVM does not reap the descendants a killed backend leaves orphaned
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/semantifyr/backend/bin/semantifyr-live-backend", "start"]
