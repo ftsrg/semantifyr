@@ -146,12 +146,19 @@ public class PatternSymbolScope implements IScope {
             return !listedNames.contains(name) && !ambiguous;
         });
         var qualified = Iterables.concat(Iterables.transform(members.classes(), classDeclaration -> {
-            var className = QualifiedName.create(NamingUtil.getName(classDeclaration));
+            var simpleName = QualifiedName.create(NamingUtil.getName(classDeclaration));
+            var fullName = qualifiedNameProvider.getFullyQualifiedName(classDeclaration);
+            var classNames = fullName == null || fullName.equals(simpleName)
+                    ? List.of(simpleName)
+                    : List.of(simpleName, fullName);
+            var exportedMembers =
+                    domainMemberCollectionProvider.getMembers(classDeclaration).getExportedObjects();
             var qualifiedMembers = new ArrayList<IEObjectDescription>();
-            for (var description :
-                    domainMemberCollectionProvider.getMembers(classDeclaration).getExportedObjects()) {
-                addQualifiedMember(
-                        className.append(description.getName()), description.getEObjectOrProxy(), qualifiedMembers);
+            for (var className : classNames) {
+                for (var description : exportedMembers) {
+                    addQualifiedMember(
+                            className.append(description.getName()), description.getEObjectOrProxy(), qualifiedMembers);
+                }
             }
             return qualifiedMembers;
         }));

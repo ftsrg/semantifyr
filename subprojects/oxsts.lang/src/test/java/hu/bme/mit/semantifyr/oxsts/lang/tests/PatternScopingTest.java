@@ -441,6 +441,32 @@ public class PatternScopingTest {
     }
 
     @Test
+    void theSymbolsOfABlockListAClassMemberUnderTheFullyQualifiedNameOfItsClass() throws Exception {
+        var model = parse(resourceSetProvider.get(), """
+            package example::model
+
+            class Node {
+                refers next: Node[0..*]
+            }
+
+            pred linked(source: Node, target: Node) {
+                example::model::Node::next(source, target)
+            }
+            """);
+        var atom = EcoreUtil2.getAllContentsOfType(resolve(model).patternByName("linked"), PatternAtom.class)
+                .getFirst();
+
+        var names = new ArrayList<String>();
+        for (var description : scopeProvider
+                .getScope(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL)
+                .getAllElements()) {
+            names.add(description.getName().toString("::"));
+        }
+
+        assertThat(names).contains("example::model::Node::next");
+    }
+
+    @Test
     void aUseOfAParameterLinksToTheParameterAndTwoUsesOfANameLinkToOneVariableOfTheBlock() throws Exception {
         var model = parse(resourceSetProvider.get(), STATECHARTS + """
 
