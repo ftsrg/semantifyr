@@ -332,19 +332,19 @@ class SessionVerificationManagerTest {
     }
 
     @Test
-    suspend fun `more cases than permits all finish and the surplus waits for a permit`() {
+    suspend fun `more cases than permits each get their own result and the surplus waits for a permit`() {
         manager = managerOf(VerificationConfig(concurrency = 2))
         val running = AtomicInteger()
         val twoRunning = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val futures = (1..3).map { line ->
+        val futures = (1..3).associateWith { line ->
             launch(VerificationKind.Verify, documentUri, line) {
                 running.incrementAndGet()
                 if (running.get() == 2) {
                     twoRunning.complete(Unit)
                 }
                 release.await()
-                result(VerificationKind.Verify)
+                resultOfLine(line)
             }
         }
         twoRunning.await()
@@ -355,8 +355,12 @@ class SessionVerificationManagerTest {
             },
         ).containsExactlyInAnyOrder(VerificationState.Running, VerificationState.Running, VerificationState.Queued)
         release.complete(Unit)
-        for (future in futures) {
-            assertThat(future.await()).isEqualTo(result(VerificationKind.Verify))
+        for ((line, future) in futures) {
+            assertThat(future.await()).isEqualTo(resultOfLine(line))
         }
+    }
+
+    private fun resultOfLine(line: Int): VerificationCaseResult {
+        return VerificationCaseResult(VerificationStatus.PASSED, "the case on line $line", "smart", null, null, null)
     }
 }
