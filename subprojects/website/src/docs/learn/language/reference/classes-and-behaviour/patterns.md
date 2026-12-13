@@ -28,9 +28,9 @@ pred step(origin: State, destination: State) {
 }
 ```
 
-A block holds when all of its literals hold, and a body of several blocks joined by `or`, as the branches of a transition, holds when one of them does. A literal may end with `;`. A `+` or `-` after a term continues it, so a literal does not start with a sign, and a literal starting with `(` after a line ending in a name reads as a call of that name unless a `;` ends the line. A literal either compares two values or calls a class, a feature, or another pattern. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the block hold, and `_` for one used nowhere else.
+A block of one or more literals holds when all of them hold, and a body of several blocks joined by `or`, as the branches of a transition, holds when one of them does. A literal may end with `;`. A `+` or `-` after a term continues it, so a literal does not start with a sign, and a literal starting with `(` after a line ending in a name reads as a call of that name unless a `;` ends the line. A literal either compares two values or calls a class, a feature, or another pattern. `Transition(transition)` holds for the instances of `Transition`, and `source(transition, origin)` where `origin` is the source of `transition`. A variable that is not a parameter, as `transition`, stands for any instance that makes the block hold, and `_` for one used nowhere else, as an argument of a call or an instance compared with `==` or `!=`, never in a term.
 
-A call negated with `!` holds where the call does not, and a variable of a negated call is either bound elsewhere or used only there. A pattern calls itself only through the transitive closure of a relation of two instances, written `+` between the name and its arguments: `next+(origin, destination)` is a closure, `size + (limit)` an addition.
+A call negated with `!` holds where the call does not, and a variable of a negated call is either bound elsewhere or used only there. A name used only inside negated calls, aggregations, or `== nothing` tests is a separate variable in each. A pattern calls itself only through the transitive closure of a relation of two instances, written `+` between the name and its arguments: `next+(origin, destination)` is a closure, `size + (limit)` an addition.
 
 ```oxsts
 class State {
@@ -56,11 +56,11 @@ pred adjacent(first: State, second: State) {
 
 The standard library's [`uncontained` and `siblings`](../library-and-output/standard-library.md#patterns) read the containment tree through the [`parent` of `Anything`](features.md#container), and `Anything::children+(ancestor, descendant)` relates an instance to every instance it contains, directly or through others.
 
-A pattern names a class, a feature, or a pattern as an expression does, through its package and its imports. A feature is named by its simple name when no other class and no global feature has that name, and by its qualified name, as `Class::feature`, otherwise. A global feature is called with its instance alone, as `globalEvent(event)`; a variable named as a global is a new variable, and a warning says so.
+A pattern names a class, a feature, or a pattern as an expression does, through its package and its imports. A feature is named by its simple name when nothing else the pattern sees has that name: no class, pattern, global feature, or feature of another class. Otherwise it is named through its class, as `Class::feature`, or by its qualified name, and a feature declared in the block of another through that feature, as `Lamp::light::bulb`. In a class, its own features come first. A global feature is called with its instance alone, as `globalEvent(event)`, and a global data feature without a holder, as the term `limit()` or the relation `limit(value)`; a variable named as a global is a new variable, and a warning says so.
 
 ## Values
 
-A data feature is called as a term, `capacity(queue)`, or as a relation, `capacity(queue, size)`, where the variable `size` takes its value and its type. Values are compared with `==`, `!=`, `<`, `<=`, `>`, and `>=`, computed with `+`, `-`, `*`, and `/`, and written as the literals of the language: `1`, `1.5`, `2e3`, `true`, `"text"`, or `Color::Red`. A pattern has data parameters too:
+A data feature is called as a term, `capacity(queue)`, or as a relation, `capacity(queue, size)`, where the variable `size` takes its value and its type. A comparison binds no variable. Values are compared with `==`, `!=`, `<`, `<=`, `>`, and `>=`, computed with `+`, `-`, `*`, and `/`, and written as the literals of the language: `1`, `1.5`, `2e3`, `true`, `"text"`, or `Color::Red`. A pattern has data parameters too:
 
 ```oxsts
 class Message
