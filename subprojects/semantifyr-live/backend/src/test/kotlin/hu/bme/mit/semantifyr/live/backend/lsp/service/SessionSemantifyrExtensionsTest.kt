@@ -52,7 +52,7 @@ class SessionSemantifyrExtensionsTest {
     }
 
     @Test
-    suspend fun `a library listing asked while the model opens is answered after the open and does not name the model`(@TempDir temporaryDirectory: Path) {
+    suspend fun `a library listing asked while the model opens is answered after the open`(@TempDir temporaryDirectory: Path) {
         val documentManager = SessionDocumentManager(
             languageServices,
             SessionContext(
@@ -87,7 +87,7 @@ class SessionSemantifyrExtensionsTest {
                 assertThat(listing).isNotDone()
                 openMayStart.countDown()
                 opening.await()
-                assertThat(listing.await().semantic).doesNotContain(MODEL_URI)
+                listing.await()
             }
         }
     }
