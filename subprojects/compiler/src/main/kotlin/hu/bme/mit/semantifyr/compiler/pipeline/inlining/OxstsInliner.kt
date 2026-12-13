@@ -33,6 +33,7 @@ class OxstsInliner @Inject constructor(
     private val propertyExpressionNormalizationPass: PropertyExpressionNormalizationPass,
     private val clockBoundChecker: ClockBoundChecker,
     private val witnessTimeScaler: WitnessTimeScaler,
+    private val castValueChecker: CastValueChecker,
 ) {
 
     private val logger by loggerFactory()
@@ -52,6 +53,7 @@ class OxstsInliner @Inject constructor(
         inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property)
 
         clockBoundChecker.check(inlinedOxsts)
+        castValueChecker.checkVariableCasts(inlinedOxsts, instanceTree.rootInstance)
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
 
         logger.debug { "Resetting transition call tracer state" }
