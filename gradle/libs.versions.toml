@@ -31,13 +31,13 @@ sonarqube = "7.5.0.8588"
 ktor = "3.6.1"
 micrometer = "1.18.0"
 dokka = "2.3.0"
-theta = "8.6.0"
+theta = "8.13.0"
 theta-image = "ftsrg/theta-xsts-cli"
-z3 = "4.14.0"
-mathsat5 = "5.6.11-sosy1"
-cvc5 = "1.4.2"
-bitwuzla = "0.7.0-13.1-g595512ae"
-opensmt = "2.9.0-gef441e1c"
+z3 = "5.3.3"
+mathsat = "5.6.15"
+cvc5 = "2026-02-26-d22638a"
+bitwuzla = "0.9.0-gd13ef925"
+opensmt = "2.9.2-ge4c80308"
 gson = "2.15.0"
 
 [libraries]
@@ -119,8 +119,8 @@ dokka-plugin = { group = "org.jetbrains.dokka", name = "dokka-gradle-plugin", ve
 theta-xsts-cli = { group = "hu.bme.mit.ftsrg.theta", name = "theta-xsts-cli", version.ref = "theta" }
 theta-libz3legacy = { group = "hu.bme.mit.ftsrg.theta.lib", name = "libz3legacy", version.ref = "theta" }
 theta-libz3javalegacy = { group = "hu.bme.mit.ftsrg.theta.lib", name = "libz3javalegacy", version.ref = "theta" }
-javasmt-z3 = { group = "org.sosy-lab", name = "javasmt-solver-z3", version.ref = "z3" }
-javasmt-mathsat5 = { group = "org.sosy-lab", name = "javasmt-solver-mathsat5", version.ref = "mathsat5" }
+z3 = { group = "com.microsoft", name = "z3", version.ref = "z3" }
+javasmt-mathsat = { group = "org.sosy-lab", name = "javasmt-solver-mathsat", version.ref = "mathsat" }
 javasmt-cvc5 = { group = "org.sosy-lab", name = "javasmt-solver-cvc5", version.ref = "cvc5" }
 javasmt-bitwuzla = { group = "org.sosy-lab", name = "javasmt-solver-bitwuzla", version.ref = "bitwuzla" }
 javasmt-opensmt = { group = "org.sosy-lab", name = "javasmt-solver-opensmt", version.ref = "opensmt" }
