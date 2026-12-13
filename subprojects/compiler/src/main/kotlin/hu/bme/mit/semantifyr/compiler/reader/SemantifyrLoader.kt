@@ -92,8 +92,9 @@ class SemantifyrLoader @Inject constructor(
         )
     }
 
+    // the parse result's root does not install the derived state, which would change the copied set under its reader
     private fun isOxstsModel(resource: Resource): Boolean {
-        val root = resource.contents.singleOrNull()
+        val root = (resource as? XtextResource)?.parseResult?.rootASTElement ?: resource.contents.singleOrNull()
         return root is OxstsModelPackage || root is InlinedOxsts
     }
 
