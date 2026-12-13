@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.cli.commands
 
 import hu.bme.mit.semantifyr.cli.SMOKE_CASE
+import hu.bme.mit.semantifyr.cli.common.withTemporaryRoot
 import hu.bme.mit.semantifyr.cli.runCli
 import hu.bme.mit.semantifyr.cli.smokeModel
 import hu.bme.mit.semantifyr.cli.testModels
@@ -64,6 +65,16 @@ class CompileCommandTest {
         } finally {
             caseDirectory.parent.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    suspend fun `a compile that stops before its cases leaves no temporary directory`(@TempDir temporaryRoot: Path) {
+        val result = withTemporaryRoot(temporaryRoot) {
+            runCli("compile", "--case-name", "absent", smokeModel.toString())
+        }
+
+        assertThat(result.statusCode).describedAs(result.output).isEqualTo(3)
+        assertThat(temporaryRoot).isEmptyDirectory()
     }
 
     @Test
