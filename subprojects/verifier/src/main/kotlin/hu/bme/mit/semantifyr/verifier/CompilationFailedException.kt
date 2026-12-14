@@ -7,5 +7,5 @@
 package hu.bme.mit.semantifyr.verifier
 
 class CompilationFailedException(
-    cause: Exception,
+    override val cause: Exception,
 ) : Exception(cause.message ?: cause::class.simpleName, cause)

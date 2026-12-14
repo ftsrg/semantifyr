@@ -41,6 +41,5 @@ class CaseVerificationTest {
         val line = jsonLines<CaseFailureLine>(result.stdout).single()
         assertThat(line.exitCode).isEqualTo(ExitCode.Internal.code)
         assertThat(line.phase).isEqualTo(CasePhase.Verification)
-        assertThat(result.stderr).contains("Verifying model::Case failed: report.json cannot be written")
     }
 }

@@ -14,9 +14,14 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.switch
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.logging.debug
+import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
+import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException
+
+private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.cli.common.CaseVerification")
 
 enum class VerifyOutput {
     Text,
@@ -46,11 +51,12 @@ suspend fun SuspendingCliktCommand.verifyCase(
     } catch (exception: CompilationFailedException) {
         echoCaseFailure(output, "COMPILATION_ERROR", CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, exception.message))
         echo("error: Compiling $caseName failed: ${exception.message}", err = true)
+        logger.debug(exception.cause) { "Compiling $caseName failed" }
         return ExitCode.Compilation
     } catch (exception: Exception) {
         val message = exception.message ?: exception::class.simpleName
         echoCaseFailure(output, "INTERNAL_ERROR", CaseFailureLine(caseName, ExitCode.Internal.code, CasePhase.Verification, message))
-        echo("error: Verifying $caseName failed: $message", err = true)
+        logger.error(exception) { "Verifying $caseName failed" }
         return ExitCode.Internal
     }
     val report = outcome.reportPath.toAbsolutePath().normalize()
