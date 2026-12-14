@@ -283,6 +283,7 @@ public class PatternClauseAnalyzer {
     private PatternType resolveTypeOrNull(
             PatternExpression expression, Map<NamedElement, PatternType> types, Map<PatternAtom, Kind> readKinds) {
         return switch (expression) {
+            case null -> null;
             case PatternConstant constant -> constantTypeOrNull(constant);
             case PatternVariableReference reference -> types.get(reference.getVariable());
             case PatternAtom atom -> {
