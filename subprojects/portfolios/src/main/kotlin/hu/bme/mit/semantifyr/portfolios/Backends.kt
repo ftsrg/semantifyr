@@ -20,17 +20,16 @@ import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 class RegisteredBackend<C : BackendConfig>(
     val backend: VerificationBackend<C>,
-    val displayName: String,
     val binary: String,
 ) {
     val id = backend.id
 }
 
 object Backends {
-    val Theta = RegisteredBackend(ThetaBackend(), "Theta", THETA_BINARY)
-    val Nuxmv = RegisteredBackend(NuxmvBackend(), "nuXmv", NUXMV_BINARY)
-    val Spin = RegisteredBackend(SpinBackend(), "Spin", SPIN_BINARY)
-    val Uppaal = RegisteredBackend(UppaalBackend(), "Uppaal", UPPAAL_BINARY)
+    val Theta = RegisteredBackend(ThetaBackend(), THETA_BINARY)
+    val Nuxmv = RegisteredBackend(NuxmvBackend(), NUXMV_BINARY)
+    val Spin = RegisteredBackend(SpinBackend(), SPIN_BINARY)
+    val Uppaal = RegisteredBackend(UppaalBackend(), UPPAAL_BINARY)
 
     val all = listOf(
         Theta,
@@ -45,12 +44,6 @@ object Backends {
         }.toSet()
         return all.filter {
             it.id in backendIds
-        }
-    }
-
-    fun byId(id: String): RegisteredBackend<*> {
-        return all.single {
-            it.id == id
         }
     }
 }

@@ -115,6 +115,7 @@ class FakeBackend(
     override val executorKey: ExecutorKey<BackendExecutor> = FakeExecutorKey,
     private val behavior: suspend () -> BackendVerificationResult,
 ) : VerificationBackend<FakeConfig>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker

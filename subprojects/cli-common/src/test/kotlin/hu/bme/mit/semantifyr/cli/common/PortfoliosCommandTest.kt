@@ -96,12 +96,12 @@ class PortfoliosCommandTest {
         assertThat(result.stdout.trimEnd().lines()).containsExactly(
             "racing  Stated racing  available",
             "    The racing portfolio of the test.",
-            "    ${Backends.Nuxmv.displayName} ${NuxmvConfig.Ic3Invar.id}, exact",
-            "    ${Backends.Spin.displayName} ${SpinConfig.SafeDfs.id}, under-approximating",
-            "    ${Backends.Uppaal.displayName} ${UppaalConfig.OverApproximation.id}, over-approximating",
+            "    ${Backends.Nuxmv.backend.displayName} ${NuxmvConfig.Ic3Invar.id}, exact",
+            "    ${Backends.Spin.backend.displayName} ${SpinConfig.SafeDfs.id}, under-approximating",
+            "    ${Backends.Uppaal.backend.displayName} ${UppaalConfig.OverApproximation.id}, over-approximating",
             "absent  Stated absent  unavailable: no backend is installed",
             "    The absent portfolio of the test.",
-            "    ${Backends.Spin.displayName} ${SpinConfig.SafeDfs.id}, under-approximating",
+            "    ${Backends.Spin.backend.displayName} ${SpinConfig.SafeDfs.id}, under-approximating",
             "    hint: Install Spin.",
             "    hint: Install nuXmv.",
         )

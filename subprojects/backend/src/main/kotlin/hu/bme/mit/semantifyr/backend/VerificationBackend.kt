@@ -71,6 +71,8 @@ abstract class VerificationBackend<T : BackendConfig> {
 
     abstract val id: String
 
+    abstract val displayName: String
+
     abstract val executorKey: ExecutorKey<BackendExecutor>
 
     abstract suspend fun verify(

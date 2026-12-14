@@ -43,6 +43,7 @@ import kotlinx.coroutines.ensureActive
 
 class NuxmvBackend : VerificationBackend<NuxmvConfig>() {
     override val id = "nuxmv"
+    override val displayName = "nuXmv"
     override val executorKey = NuxmvExecutorKey
 
     override suspend fun verify(

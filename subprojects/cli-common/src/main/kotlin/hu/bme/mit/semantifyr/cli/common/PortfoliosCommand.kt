@@ -36,7 +36,7 @@ class PortfoliosCommand @Inject constructor(
             echo("${portfolio.id}  ${portfolio.displayName}  $state")
             echo("    ${portfolio.description}")
             for (leg in portfolio.legs) {
-                echo("    ${Backends.byId(leg.backend.id).displayName} ${leg.config.id}, ${soundnessWords(leg.config.soundness)}")
+                echo("    ${leg.backend.displayName} ${leg.config.id}, ${soundnessWords(leg.config.soundness)}")
             }
             if (availability is AvailabilityReport.Unavailable) {
                 for (hint in availability.hints) {
