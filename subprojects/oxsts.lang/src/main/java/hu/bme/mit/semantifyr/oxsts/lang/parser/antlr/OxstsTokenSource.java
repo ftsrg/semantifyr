@@ -49,13 +49,13 @@ public class OxstsTokenSource implements TokenSource {
         return delegate.getSourceName();
     }
 
-    private boolean isFollowedByClosureArguments() {
+    protected boolean isFollowedByClosureArguments() {
         return bufferNextVisible().getType() == InternalOxstsParser.LeftParenthesis
                 && isName(bufferNextVisible())
                 && bufferNextVisible().getType() == InternalOxstsParser.Comma;
     }
 
-    private Token bufferNextVisible() {
+    protected Token bufferNextVisible() {
         Token token;
         do {
             token = delegate.nextToken();
@@ -71,7 +71,7 @@ public class OxstsTokenSource implements TokenSource {
                 || type == InternalOxstsParser.RULE_ML_COMMENT;
     }
 
-    private static boolean isName(Token token) {
+    protected static boolean isName(Token token) {
         return token.getType() != Token.EOF
                 && token.getText() != null
                 && NAME.matcher(token.getText()).matches();
