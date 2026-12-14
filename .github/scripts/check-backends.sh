@@ -21,12 +21,11 @@ available() {
         nuxmv) nuXmv -h > /dev/null 2>&1; [ $? -eq 2 ] ;;
         uppaal)
             # verifyta answers -v without a licence and refuses only a verification
-            model=$(mktemp -d)
-            printf '<nta><template><name>P</name><location id="a"/><init ref="a"/></template><system>system P;</system><queries><query><formula>A[] true</formula></query></queries></nta>\n' > "$model/model.xml"
-            verifyta -q -s "$model/model.xml" > "$model/output" 2>&1
+            output=$(mktemp)
+            verifyta -q -s "$(dirname "$0")/../../subprojects/backends/uppaal/uppaal-executor/src/main/resources/hu/bme/mit/semantifyr/backends/uppaal/executor/probe.xml" > "$output" 2>&1
             status=$?
-            [ "$status" -eq 0 ] || cat "$model/output" >&2
-            rm -rf "$model"
+            [ "$status" -eq 0 ] || cat "$output" >&2
+            rm -f "$output"
             return "$status"
             ;;
         docker) [ "$(docker info --format '{{.OSType}}' 2> /dev/null)" = linux ] ;;
