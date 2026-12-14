@@ -26,7 +26,6 @@ The backend answers Not supported, naming each construct, or the variable it con
 
 - Variables of type `real`, `string`, or `any`: Promela has integer, boolean, and mtype variables only.
 - For-operations over anything but a range, such as a loop over a feature's instances: the Promela transformation loops over an integer range only.
-- For-operations over an unbounded range: the Promela transformation stores the end of the range when the loop starts.
 - Real literals: Promela has no real numbers.
 - String literals: Promela has no strings.
 - Array literals: the backend receives arrays split into one variable per slot and has no form for an array value.

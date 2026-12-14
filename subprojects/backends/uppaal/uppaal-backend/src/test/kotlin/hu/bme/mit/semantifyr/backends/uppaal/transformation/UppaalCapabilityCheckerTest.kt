@@ -142,9 +142,6 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
                     for (worker in [0, 1]) {
                         counter := counter + worker
                     }
-                    for (index in 0..*) {
-                        counter := index
-                    }
                 }
                 prop {
                     AG true
@@ -157,7 +154,6 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
             "variables of type any",
             "for-operations over anything but a range",
             "array literals",
-            "for-operations over unbounded ranges",
         )
     }
 

@@ -59,9 +59,6 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
                     for (worker in [0, 1]) {
                         counter := counter + worker
                     }
-                    for (index in 0..*) {
-                        counter := index
-                    }
                 }
                 prop {
                     AG (if counter < 3 then 1 else 0) == 1
@@ -77,7 +74,6 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
             "string literals",
             "for-operations over anything but a range",
             "array literals",
-            "for-operations over unbounded ranges",
             "non-boolean if-then-else inside a property",
             "unbounded integer variables",
         )

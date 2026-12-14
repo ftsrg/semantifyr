@@ -30,7 +30,6 @@ The backend answers Not supported, naming each construct, or the variable it con
 
 - Variables of type `real`, `string`, or `any`: the Uppaal transformation declares integer, boolean, enumeration, and clock variables only.
 - For-operations over anything but a range, such as a loop over a feature's instances: the Uppaal transformation loops over an integer range only.
-- For-operations over an unbounded range: the Uppaal transformation stores the last value of the range when the loop starts.
 - String literals: Uppaal has no strings.
 - Array literals: the backend receives arrays split into one variable per slot and has no form for an array value.
 - Array indexing: the backend receives arrays split into one variable per slot and has no form for indexing.

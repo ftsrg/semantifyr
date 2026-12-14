@@ -20,7 +20,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInfinity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
@@ -68,11 +67,10 @@ class SpinCapabilityChecker @Inject constructor(
     }
 
     private fun describeUnsupportedRange(operation: ForOperation): String? {
-        val range = operation.rangeExpression as? RangeExpression ?: return "for-operations over anything but a range"
-        if (range.right is LiteralInfinity) {
-            return "for-operations over unbounded ranges"
+        if (operation.rangeExpression is RangeExpression) {
+            return null
         }
-        return null
+        return "for-operations over anything but a range"
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {
