@@ -487,6 +487,7 @@ export function createVerification(options: VerificationOptions): Verification {
       const location = witnessValidationLocation(target.caseInfo.location, witnessUri, connection.flavor.validateWitnessByCase)
       dispatchAutoValidation(connection.client, command, caseId, location, updaterFor(key), {
         validationPortfolioId: options.validationPortfolioId(),
+        installHints: options.installHints,
       })
     },
     select,

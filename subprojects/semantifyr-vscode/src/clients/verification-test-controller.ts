@@ -17,6 +17,8 @@ import {
     verifyCase,
     VerificationStatus,
     type VerificationCaseSpecification,
+    type WitnessValidationResult,
+    WitnessValidationStatus,
     witnessValidationLocation,
 } from "@semantifyr/editor-common";
 import { renderValidation, validatableWitnessMessageContext, witnessMessageContext, type WitnessValidator, type WitnessView } from "../witness.js";
@@ -34,6 +36,12 @@ export interface VerificationTestControllerConfig {
 }
 
 const rediscoveryDelayMs = 500;
+
+const decidedValidations: ReadonlySet<WitnessValidationStatus> = new Set([
+    WitnessValidationStatus.Valid,
+    WitnessValidationStatus.Invalid,
+    WitnessValidationStatus.Cancelled,
+]);
 
 export class VerificationTestController {
 
@@ -343,9 +351,24 @@ export class VerificationTestController {
         }
     }
 
-    protected async messageWithInstallHints(text: string, portfolioId: string | null): Promise<TestMessage> {
+    private async installHints(portfolioId: string | null): Promise<string[]> {
         const { portfolios } = await requestPortfolios(this.client);
-        return new TestMessage([text, ...installHintsOf(portfolios, portfolioId)].join('\n'));
+        return installHintsOf(portfolios, portfolioId);
+    }
+
+    protected async messageWithInstallHints(text: string, portfolioId: string | null): Promise<TestMessage> {
+        return new TestMessage([text, ...await this.installHints(portfolioId)].join('\n'));
+    }
+
+    private async withInstallHints(validation: WitnessValidationResult | null): Promise<WitnessValidationResult | null> {
+        if (validation === null || decidedValidations.has(validation.status)) {
+            return validation;
+        }
+        const hints = await this.installHints(validation.portfolioId);
+        if (hints.length === 0) {
+            return validation;
+        }
+        return { ...validation, message: [...(validation.message === null ? [] : [validation.message]), ...hints].join('\n') };
     }
 
     protected witnessValidator(caseLocation: VerificationCaseLocation, result: VerificationCaseResult): WitnessValidator | undefined {
@@ -357,7 +380,7 @@ export class VerificationTestController {
         const location = witnessValidationLocation(caseLocation, witnessUri, this.config.validateWitnessByCase ?? false);
         return async (token) => {
             const portfolio = readVerificationSettings().validationPortfolio;
-            return await validateWitness(this.client, command, location, { token, ...(portfolio === undefined ? {} : { portfolio }) });
+            return await this.withInstallHints(await validateWitness(this.client, command, location, { token, ...(portfolio === undefined ? {} : { portfolio }) }));
         };
     }
 }

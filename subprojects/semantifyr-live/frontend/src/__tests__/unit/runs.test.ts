@@ -328,6 +328,39 @@ describe('dispatchAutoValidation', () => {
       expect(last.cases[0]!.validationPortfolioIdUsed).toBe('smart');
     });
   });
+
+  it.each([
+    ['inconclusive', 'No backend ran\nInstall Spin'],
+    ['invalid', 'No backend ran'],
+  ] as const)('shows the install hints of its portfolio with a validation left undecided only, here %s', async (status, message) => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
+      return { status, message: 'No backend ran', portfolioId: 'spin-safe-dfs', report: null };
+    });
+    const client = clientOf({ sendRequest, sendNotification: () => {} });
+    const { states, setState } = captureStates();
+    setState({
+      phase: 'done',
+      discovery: 'discovered',
+      cases: [{ caseInfo: sampleCase('a'), status: 'failed', report: sampleReport, witnessUri: failedResult.witnessUri! }],
+    });
+
+    dispatchAutoValidation(
+      client,
+      'oxsts.case.validateWitness',
+      'a',
+      { uri: 'inmemory:///workspace/snippet.witness.semantifyr', range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } } },
+      setState,
+      {
+        installHints: (portfolioId) => {
+          return portfolioId === 'spin-safe-dfs' ? ['Install Spin'] : [];
+        },
+      },
+    );
+
+    await vi.waitFor(() => {
+      expect(states.at(-1)!.cases[0]!.validationMessage).toBe(message);
+    });
+  });
 });
 
 describe('the wait of a case', () => {

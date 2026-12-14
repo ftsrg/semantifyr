@@ -466,6 +466,26 @@ describe('witness validation', () => {
         expect(event.message.message).toBe('property violated\nValidation: Witness valid (portfolio smart)');
     });
 
+    it.each([
+        ['inconclusive', 'Validation inconclusive (portfolio theta) - no backend of theta is available\nPut theta-xsts-cli on PATH.\nOr install Docker.'],
+        ['invalid', 'Witness invalid (portfolio theta) - no backend of theta is available'],
+    ] as const)('shows the install hints of a validation portfolio that cannot run with a validation left undecided only, here %s', async (status, validation) => {
+        state.configuration.set('semantifyr.verification.autoValidate', true);
+        await setUp(byCase);
+        portfolios = { portfolios: [smart, theta], defaultPortfolio: 'smart' };
+        verify = () => {
+            return result('failed', counterexample, 'property violated');
+        };
+        validate = () => {
+            return { status, message: 'no backend of theta is available', portfolioId: 'theta', report: null };
+        };
+
+        const testRun = await run([caseItem('lamp::Safe')]);
+
+        const event = testRun.events.at(-1) as { kind: string; message: { message: string } };
+        expect(event.message.message).toBe(`property violated\nValidation: ${validation}`);
+    });
+
     it('validates the witness of an OXSTS case at the witness model, which may lie outside the workspace', async () => {
         state.configuration.set('semantifyr.verification.autoValidate', true);
         await setUp({ validateWitnessCommand: 'oxsts.case.validateWitness' });
