@@ -26,7 +26,7 @@ enum class ExitCode(
     ;
 
     companion object {
-        private val precedence = listOf(
+        val precedence = listOf(
             Failed,
             Internal,
             Errored,
