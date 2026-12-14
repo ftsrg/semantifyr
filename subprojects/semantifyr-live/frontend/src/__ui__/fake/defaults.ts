@@ -103,7 +103,7 @@ export const PORTFOLIOS: PortfoliosResponse = {
     },
     {
       id: 'spin-safe-dfs',
-      displayName: 'Spin',
+      displayName: 'Spin safe-dfs',
       description: 'Runs the safe-dfs configuration of spin alone.',
       unavailable: null,
       combined: false,
