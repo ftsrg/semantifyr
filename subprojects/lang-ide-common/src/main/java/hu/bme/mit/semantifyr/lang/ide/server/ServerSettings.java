@@ -102,7 +102,9 @@ public class ServerSettings {
         ServerSettingsPayload.Artifacts artifacts = payload.artifacts();
         ServerSettingsPayload.Optimization optimization = payload.optimization();
         return new ServerSettingsPayload(
-                requireNonNullElse(payload.portfolio(), defaults.portfolio()),
+                payload.portfolio() != null && !payload.portfolio().isBlank()
+                        ? payload.portfolio()
+                        : defaults.portfolio(),
                 requireNonNullElse(payload.timeoutSeconds(), defaults.timeoutSeconds()),
                 new ServerSettingsPayload.Theta(
                         requireNonNullElse(

@@ -7,14 +7,10 @@
 import { workspace } from "vscode";
 import type { ArtifactsLocation, ServerSettings, ThetaExecutor } from "@semantifyr/editor-common";
 
-function nonEmpty(value: string | undefined): string | undefined {
-    return value === "" ? undefined : value;
-}
-
 export function readSemantifyrSettings(): ServerSettings {
     const config = workspace.getConfiguration("semantifyr");
     return {
-        portfolio: nonEmpty(config.get<string>("portfolio")),
+        portfolio: config.get<string>("portfolio"),
         timeoutSeconds: config.get<number>("timeoutSeconds"),
         theta: {
             executor: config.get<ThetaExecutor>("theta.executor"),
@@ -39,7 +35,7 @@ export function readVerificationSettings(): VerificationSettings {
     const config = workspace.getConfiguration("semantifyr");
     return {
         autoValidate: config.get<boolean>("verification.autoValidate"),
-        validationPortfolio: nonEmpty(config.get<string>("verification.validationPortfolio")),
+        validationPortfolio: config.get<string>("verification.validationPortfolio"),
     };
 }
 

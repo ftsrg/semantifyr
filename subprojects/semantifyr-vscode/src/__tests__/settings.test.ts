@@ -45,10 +45,6 @@ describe('readSemantifyrSettings', () => {
     it('sends an unset Theta image empty, so the server takes its own', () => {
         expect(readSemantifyrSettings().theta?.dockerImage).toBe('');
     });
-
-    it('sends no portfolio while the setting is empty, so the server takes its default', () => {
-        expect(readSemantifyrSettings().portfolio).toBeUndefined();
-    });
 });
 
 describe('readVerificationSettings', () => {
@@ -75,16 +71,16 @@ describe('settings reaching the server', () => {
     it('sends the settings on start and on each change of a Semantifyr setting', async () => {
         const client = createLspClient('/extension/bin/oxsts.lang.ide', 'oxsts') as unknown as LanguageClient;
         const received: unknown[] = [];
-        client.server.onNotification('workspace/didChangeConfiguration', (parameters: { settings: { semantifyr: { portfolio?: string } } }) => {
+        client.server.onNotification('workspace/didChangeConfiguration', (parameters: { settings: { semantifyr: { portfolio: string } } }) => {
             received.push(parameters.settings.semantifyr.portfolio);
         });
 
         const subscription = registerSemantifyrSettingsSync(client as never);
-        await expect.poll(() => received).toEqual([undefined]);
+        await expect.poll(() => received).toEqual(['']);
 
         state.configuration.set('semantifyr.portfolio', 'theta');
         state.configurationChanged.fire({ affectsConfiguration: (section) => section === 'semantifyr' });
-        await expect.poll(() => received).toEqual([undefined, 'theta']);
+        await expect.poll(() => received).toEqual(['', 'theta']);
 
         state.configurationChanged.fire({ affectsConfiguration: (section) => section === 'editor' });
         subscription.dispose();
@@ -96,6 +92,6 @@ describe('settings reaching the server', () => {
         });
         await client.sendNotification('test/marker');
         await marked;
-        expect(received).toEqual([undefined, 'theta']);
+        expect(received).toEqual(['', 'theta']);
     });
 });

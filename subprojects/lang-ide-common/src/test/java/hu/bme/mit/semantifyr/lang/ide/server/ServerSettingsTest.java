@@ -61,6 +61,14 @@ class ServerSettingsTest {
     }
 
     @Test
+    void aBlankPortfolioIsTheDefaultPortfolio() {
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
+        settings.apply(new ServerSettingsPayload("", null, null, null, null));
+
+        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
+    }
+
+    @Test
     void anUnknownPortfolioSetOrAskedForIsAnErrorNamingIt() {
         ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(new ServerSettingsPayload("bogus", null, null, null, null));
