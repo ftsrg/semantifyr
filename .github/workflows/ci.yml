@@ -240,6 +240,8 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.reference }}
         run: docker run -d --name live -p 8080:8080 --cap-drop ALL --security-opt no-new-privileges:true "$IMAGE"
+      - name: Check that tini runs as PID 1
+        run: test "$(docker exec live cat /proc/1/comm)" = tini
       - name: Smoke test
         timeout-minutes: 10
         uses: ./.github/actions/smoke-test
