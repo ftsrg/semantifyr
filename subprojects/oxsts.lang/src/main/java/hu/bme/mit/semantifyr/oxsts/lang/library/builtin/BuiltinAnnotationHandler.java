@@ -76,6 +76,12 @@ public class BuiltinAnnotationHandler {
         return isTransitivelyAnnotatedWith(transitionDeclaration, traceAnnotation);
     }
 
+    public boolean isPropertyTraced(PropertyDeclaration propertyDeclaration) {
+        var traceAnnotation = builtinSymbolResolver.traceAnnotation(propertyDeclaration);
+
+        return isTransitivelyAnnotatedWith(propertyDeclaration, traceAnnotation);
+    }
+
     protected boolean isTransitivelyAnnotatedWith(
             RedefinableDeclaration annotatedElement, AnnotationDeclaration annotation) {
         var element = annotatedElement;
