@@ -328,7 +328,22 @@ class SpinModelTransformerTest : SpinTransformationTestBase() {
             """,
         )
 
-        assertThat(withLoop.vectorSize - withoutLoop.vectorSize).isEqualTo(8)
+        val withTwoMoreIntegers = transform(
+            """
+                var counter : int := 0
+                var first : int := 0
+                var second : int := 0
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(withLoop.vectorSize - withoutLoop.vectorSize).isEqualTo(withTwoMoreIntegers.vectorSize - withoutLoop.vectorSize)
     }
 
     @Test
