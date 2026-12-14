@@ -202,17 +202,23 @@ class ThetaCapabilityCheckerTest : ThetaTransformationTestBase() {
             }
         }
 
-        for (config in listOf(ThetaConfig.CegarExpl, ThetaConfig.CegarExplPredCombined, ThetaConfig.CegarPredCart)) {
-            assertThat(refusals.getValue(config)).describedAs(config.id).containsExactly(
-                "index: for-operations whose bounds read a variable other than an enclosing loop's",
-            )
-        }
-        for (config in listOf(ThetaConfig.BoundedKInduction, ThetaConfig.BoundedBmc, ThetaConfig.BoundedImc, ThetaConfig.Ic3, ThetaConfig.Chc)) {
-            assertThat(refusals.getValue(config)).describedAs(config.id).containsExactlyInAnyOrder(
-                "outer: for-operations",
-                "inner: for-operations",
-                "index: for-operations",
-            )
+        val cegar = setOf(
+            ThetaConfig.CegarExpl,
+            ThetaConfig.CegarExplPredCombined,
+            ThetaConfig.CegarPredCart,
+        )
+        for (config in ThetaConfig.entries) {
+            if (config in cegar) {
+                assertThat(refusals.getValue(config)).describedAs(config.id).containsExactly(
+                    "index: for-operations whose bounds read a variable other than an enclosing loop's",
+                )
+            } else {
+                assertThat(refusals.getValue(config)).describedAs(config.id).containsExactlyInAnyOrder(
+                    "outer: for-operations",
+                    "inner: for-operations",
+                    "index: for-operations",
+                )
+            }
         }
     }
 
