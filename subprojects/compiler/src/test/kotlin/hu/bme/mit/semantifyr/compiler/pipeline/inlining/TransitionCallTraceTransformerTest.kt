@@ -100,7 +100,7 @@ class TransitionCallTraceTransformerTest {
         assertThatThrownBy {
             transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, mapOf(parameter to temporary))
         }.isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("No recording variable for a run-time argument of type 'clock'")
+            .hasMessage("No recording variable for a run-time value of type 'clock'")
     }
 
     @Test

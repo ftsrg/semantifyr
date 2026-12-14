@@ -6,12 +6,14 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.context
 
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.PropertyObservation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
 class TransitionCallTraceMap(
     private val traceMap: Map<VariableDeclaration, TransitionCallTrace>,
+    val propertyObservations: List<PropertyObservation> = emptyList(),
 ) {
 
     val tracerVariables: Set<VariableDeclaration>
@@ -23,11 +25,19 @@ class TransitionCallTraceMap(
         }
     }.toSet()
 
-    val observedVariables = traceMap.flatMap { (tracer, trace) ->
+    val callVariables = traceMap.flatMap { (tracer, trace) ->
         listOf(tracer) + trace.recordedArguments.map {
             it.variable
         }
     }.toSet()
+
+    val propertyVariables = propertyObservations.filterIsInstance<PropertyObservation.Recorded>().map {
+        it.variable
+    }.toSet()
+
+    val recordedVariables = argumentVariables + propertyVariables
+
+    val observedVariables = callVariables + propertyVariables
 
     fun getTransitionCallTrace(variable: VariableDeclaration): TransitionCallTrace {
         return traceMap[variable] ?: error("No transition call trace was found for '${variable.name}'")

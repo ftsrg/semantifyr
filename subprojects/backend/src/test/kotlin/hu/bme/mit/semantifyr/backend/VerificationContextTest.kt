@@ -353,7 +353,7 @@ class VerificationContextTest {
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        assertThat(result.message).endsWith("the recorded argument ${argument.name} has no value in state 1")
+        assertThat(result.message).endsWith("the recorded value ${argument.name} has no value in state 1")
     }
 
     @Test

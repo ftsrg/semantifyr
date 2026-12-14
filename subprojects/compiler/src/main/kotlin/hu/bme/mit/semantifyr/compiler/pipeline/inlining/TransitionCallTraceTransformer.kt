@@ -84,6 +84,7 @@ class TransitionCallTraceTransformer @Inject constructor(
 
     private var tracerCount = 0
     private val tracerAssignments = mutableMapOf<AssignmentOperation, TransitionCallTrace>()
+    private val propertyObservations = mutableListOf<PropertyObservation>()
 
     // inlined sequences are spliced into their parent, so the enclosing call is recorded per pending inline operation
     private val enclosingTraces = mutableMapOf<InlineOperation, TransitionCallTrace>()
@@ -150,14 +151,18 @@ class TransitionCallTraceTransformer @Inject constructor(
         enclose(expansion, enclosingTrace)
     }
 
+    fun observeProperties(observations: List<PropertyObservation>) {
+        propertyObservations += observations
+    }
+
     fun traceMap(): TransitionCallTraceMap {
         return traceMapOf(tracerAssignments.entries)
     }
 
     fun resetTracers() {
-        val observedVariables = traceMap().observedVariables
+        val callVariables = traceMap().callVariables
         for (branch in inlinedOxsts.mainTransition.branches) {
-            for (variable in observedVariables.reversed()) {
+            for (variable in callVariables.reversed()) {
                 branch.steps.addFirst(createReset(variable))
             }
         }
@@ -167,7 +172,7 @@ class TransitionCallTraceTransformer @Inject constructor(
         val (calledTraces, uncalledTraces) = tracerAssignments.entries.partition {
             EcoreUtil.isAncestor(inlinedOxsts, it.key)
         }
-        val uncalledVariables = traceMapOf(uncalledTraces).observedVariables
+        val uncalledVariables = traceMapOf(uncalledTraces).callVariables
         for ((assignment, _) in uncalledTraces) {
             tracerAssignments.remove(assignment)
         }
@@ -188,6 +193,7 @@ class TransitionCallTraceTransformer @Inject constructor(
             traces.associate {
                 it.key.assignedVariable to it.value
             },
+            propertyObservations.toList(),
         )
     }
 
@@ -209,16 +215,27 @@ class TransitionCallTraceTransformer @Inject constructor(
         argument: Expression,
     ): VariableDeclaration {
         val domain = recordedDomainOf(parameter, argument)
+        if (domain is RecordDeclaration) {
+            sourceError(argument, "Record arguments of the traced transition '${transitionDeclaration.name}' are not yet supported by the compiler, the witness cannot record a record value.")
+        }
+        return createRecordingVariable(TransitionTracerNames.argumentName(tracerIndex, parameter.name), domain, parameter)
+    }
+
+    fun createRecordingVariable(
+        name: String,
+        domain: DomainDeclaration?,
+        context: EObject,
+    ): VariableDeclaration {
         val typeSpecification = OxstsFactory.createTypeSpecification().also {
             it.domain = domain
         }
         val initialValue = when {
-            domain === builtinSymbolResolver.intDatatype(parameter) -> OxstsFactory.createLiteralInteger(0)
-            domain === builtinSymbolResolver.boolDatatype(parameter) -> OxstsFactory.createLiteralBoolean(false)
-            domain === builtinSymbolResolver.realDatatype(parameter) -> OxstsFactory.createLiteralReal().also {
+            domain === builtinSymbolResolver.intDatatype(context) -> OxstsFactory.createLiteralInteger(0)
+            domain === builtinSymbolResolver.boolDatatype(context) -> OxstsFactory.createLiteralBoolean(false)
+            domain === builtinSymbolResolver.realDatatype(context) -> OxstsFactory.createLiteralReal().also {
                 it.value = 0.0
             }
-            domain === builtinSymbolResolver.stringDatatype(parameter) -> OxstsFactory.createLiteralString().also {
+            domain === builtinSymbolResolver.stringDatatype(context) -> OxstsFactory.createLiteralString().also {
                 it.value = ""
             }
             domain is EnumDeclaration -> OxstsFactory.createElementReference(domain.literals.first())
@@ -231,17 +248,14 @@ class TransitionCallTraceTransformer @Inject constructor(
                 }
                 OxstsFactory.createLiteralNothing()
             }
-            domain === builtinSymbolResolver.anyDatatype(parameter) -> OxstsFactory.createLiteralInteger(0)
-            domain is RecordDeclaration -> {
-                sourceError(argument, "Record arguments of the traced transition '${transitionDeclaration.name}' are not yet supported by the compiler, the witness cannot record a record value.")
-            }
-            else -> error("No recording variable for a run-time argument of type '${domain?.name}'")
+            domain === builtinSymbolResolver.anyDatatype(context) -> OxstsFactory.createLiteralInteger(0)
+            else -> error("No recording variable for a run-time value of type '${domain?.name}'")
         }
         return createObservationVariable(
-            name = TransitionTracerNames.argumentName(tracerIndex, parameter.name),
+            name = name,
             typeSpecification = typeSpecification,
             initialValue = initialValue,
-            context = parameter,
+            context = context,
         )
     }
 
@@ -259,7 +273,7 @@ class TransitionCallTraceTransformer @Inject constructor(
         return domain
     }
 
-    private fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
+    fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
         if (domain is FeatureDeclaration) {
             return domain.typeSpecification.domain
         }
