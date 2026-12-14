@@ -36,6 +36,7 @@ import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaArtifacts
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaHornCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaModelTransformer
+import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaMonolithicCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.XstsModelCreator
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.debug
@@ -76,7 +77,10 @@ class ThetaBackend : VerificationBackend<ThetaConfig>() {
         if (config.soundness == SoundnessDirection.OverApproximating) {
             return injector.getInstance(ThetaHornCapabilityChecker::class.java)
         }
-        return injector.getInstance(ThetaCapabilityChecker::class.java)
+        if (config.unrollsLoops) {
+            return injector.getInstance(ThetaCapabilityChecker::class.java)
+        }
+        return injector.getInstance(ThetaMonolithicCapabilityChecker::class.java)
     }
 }
 
