@@ -140,6 +140,7 @@ class ThetaVerificationContext @AssistedInject constructor(
         val result = executor.execute(spec)
 
         if (result.exitCode != 0) {
+            checkRejection()
             val failure = artifactManager.logFile.takeIf {
                 it.exists()
             }?.useLines {
@@ -157,6 +158,15 @@ class ThetaVerificationContext @AssistedInject constructor(
         }?.useLines {
             thetaLogVerdictParser.parse(it)
         }
+    }
+
+    private fun checkRejection() {
+        val rejection = artifactManager.errorFile.takeIf {
+            it.exists()
+        }?.useLines {
+            thetaLogVerdictParser.rejection(it)
+        } ?: return
+        error("Theta rejected the model: $rejection")
     }
 
     override fun interpret(rawVerdict: ThetaVerdict?, artifacts: ThetaArtifacts): VerificationVerdict {
