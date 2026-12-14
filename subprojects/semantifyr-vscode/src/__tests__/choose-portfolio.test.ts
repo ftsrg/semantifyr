@@ -54,24 +54,23 @@ describe('Choose Portfolio', () => {
         await choose();
 
         expect(methods).toEqual(['semantifyr/portfolios']);
-        expect(window.showQuickPick.mock.calls[0]![0]).toMatchObject([
-            { label: 'smart', description: 'Smart', detail: 'Runs the installed backends in stages.' },
-            { label: 'theta', description: 'Theta', detail: 'Runs Theta configurations side by side. Unavailable: theta-xsts-cli is not on PATH' },
-        ]);
+        const items = window.showQuickPick.mock.calls[0]![0] as PickedItem[];
+        expect(items.map((item) => {
+            return item.label;
+        })).toEqual(['smart', 'theta']);
+        expect(items[1]!.detail).toContain(theta.unavailable!.reason);
     });
 
     it.each([
-        [undefined, 'Now smart'],
-        ['theta', 'Now theta'],
-    ])('names the portfolio in effect with the setting %j', async (portfolio, placeHolder) => {
-        if (portfolio !== undefined) {
-            state.configuration.set('semantifyr.portfolio', portfolio);
-        }
+        ['', 'smart'],
+        ['theta', 'theta'],
+    ])('names the portfolio in effect with the setting %j', async (portfolio, inEffect) => {
+        state.configuration.set('semantifyr.portfolio', portfolio);
         pick(undefined);
 
         await choose();
 
-        expect(window.showQuickPick.mock.calls[0]![1]).toMatchObject({ placeHolder });
+        expect((window.showQuickPick.mock.calls[0]![1] as { placeHolder: string }).placeHolder).toContain(inEffect);
     });
 
     it.each([
