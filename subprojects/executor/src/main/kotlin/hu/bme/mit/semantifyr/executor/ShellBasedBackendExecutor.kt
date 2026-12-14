@@ -37,7 +37,6 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
         val contained = try {
             ContainedProcess.start(listOf(binary) + probeArgs) {
                 redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                redirectError(ProcessBuilder.Redirect.DISCARD)
             }
         } catch (_: IOException) {
             logger.debug { "$binary is not on PATH" }
@@ -47,7 +46,7 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
             if (!contained.process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
             } else if (contained.process.exitValue() != expectedExitCode) {
-                AvailabilityReport.Unavailable("$probeCommand exited with code ${contained.process.exitValue()}")
+                AvailabilityReport.Unavailable(refusalOf(probeCommand, contained.process))
             } else {
                 AvailabilityReport.Available
             }
@@ -56,6 +55,15 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
         }
         logger.debug { "$binary probe: $report" }
         return report
+    }
+
+    // a binary that refuses names its cause first, such as a missing licence
+    private fun refusalOf(probeCommand: String, process: Process): String {
+        val refusal = "$probeCommand exited with code ${process.exitValue()}"
+        val cause = process.errorStream.bufferedReader().readLines().firstOrNull {
+            it.isNotBlank()
+        } ?: return refusal
+        return "$refusal: ${cause.trim()}"
     }
 
     protected suspend fun runProcess(

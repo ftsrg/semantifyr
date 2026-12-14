@@ -348,6 +348,13 @@ class ShellBasedBackendExecutorTest {
     }
 
     @Test
+    fun `a tool that exits with another code and an error line is unavailable with both`() {
+        val script = probeScript("refusing", "echo 'no licence' >&2\nexit 3", "echo no licence 1>&2\r\nexit /b 3")
+
+        assertThat(StubExecutor(script).probe()).isEqualTo(AvailabilityReport.Unavailable("$script -V exited with code 3: no licence"))
+    }
+
+    @Test
     fun `a tool that does not answer in time is unavailable for the timeout`() {
         val script = probeScript("silent", "sleep 30", "ping -n 30 127.0.0.1 > nul")
 
