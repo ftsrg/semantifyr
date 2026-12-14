@@ -18,7 +18,7 @@ class ThetaHornCapabilityChecker @Inject constructor(
     thetaDomainTransformer: ThetaDomainTransformer,
     wholeDelayLowering: WholeDelayLowering,
     private val clockTestAnalysis: ClockTestAnalysis,
-) : ThetaCapabilityChecker(thetaDomainTransformer, wholeDelayLowering) {
+) : ThetaMonolithicCapabilityChecker(thetaDomainTransformer, wholeDelayLowering) {
 
     override fun checkModel(inlinedOxsts: InlinedOxsts, transitionCallTraces: TransitionCallTraceMap): List<UnsupportedConstruct> {
         val unclosedTests = clockTestAnalysis.unclosedTests(inlinedOxsts.mainTransition).map {
