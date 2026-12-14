@@ -51,7 +51,7 @@ class ThetaFullPortfolio(
         val availability = availability(environment)
         if (availability is AvailabilityReport.Unavailable) {
             logger.info { "$id: no available Theta executor on this host" }
-            return PortfolioOutcome.NoDecision(availability.reason, emptyList()).toBackendVerificationResult(startedAt)
+            return PortfolioOutcome.Unavailable(availability).toBackendVerificationResult(startedAt)
         }
         progress.reportProgress("racing ${tasks.size} Theta configurations")
         val outcome = firstDecisive(startCase(parentInjector, request, gate, environment, progress, readBack)) {

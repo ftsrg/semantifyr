@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { installHintsOf, type PortfolioInfo, type Range } from '@semantifyr/editor-common'
+import type { PortfolioInfo, Range } from '@semantifyr/editor-common'
 
 import { defaultExampleOf, findExample, liveFlavors, type LiveExample, type LiveFlavor } from '../../examples'
 import { readAddress, resolveAddress, type InitialDocument } from './address'
@@ -220,9 +220,6 @@ export function createLive(options: LiveOptions): Live {
     discoveryTimeoutMs: options.discoveryTimeoutMs ?? DISCOVERY_TIMEOUT_MS,
     portfolioId: verificationPortfolioId,
     validationPortfolioId,
-    installHints: (portfolioId) => {
-      return installHintsOf(catalog.get().portfolios, portfolioId)
-    },
     current: () => {
       const { flavor, runtime } = workspace.get()
       const record = currentDocument()
