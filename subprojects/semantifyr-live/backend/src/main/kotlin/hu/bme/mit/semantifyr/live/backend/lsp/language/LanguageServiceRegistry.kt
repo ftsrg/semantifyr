@@ -11,6 +11,7 @@ import com.google.inject.Inject
 import com.google.inject.Injector
 import com.google.inject.Module
 import com.google.inject.Singleton
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.Language
@@ -32,6 +33,7 @@ class LiveLanguageServiceRegistry @Inject constructor(
     verificationExecutor: VerificationExecutor,
     workDispatcherHolder: WorkDispatcherHolder,
     registry: MeterRegistry,
+    serverSettings: ServerSettings,
 ) : LanguageServiceRegistry {
 
     private val globalsModule: Module = object : AbstractModule() {
@@ -41,6 +43,7 @@ class LiveLanguageServiceRegistry @Inject constructor(
             bind(VerificationExecutor::class.java).toInstance(verificationExecutor)
             bind(WorkDispatcherHolder::class.java).toInstance(workDispatcherHolder)
             bind(MeterRegistry::class.java).toInstance(registry)
+            bind(ServerSettings::class.java).toInstance(serverSettings)
         }
     }
 
