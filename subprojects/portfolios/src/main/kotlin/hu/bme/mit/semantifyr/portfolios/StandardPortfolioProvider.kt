@@ -20,13 +20,13 @@ class StandardPortfolioProvider : PortfolioProvider {
         Portfolios.AllAgree,
         Portfolios.ThetaFull,
     ) + ThetaConfig.entries.map {
-        SingleBackendPortfolio(Backends.Theta.backend, it, Backends.Theta.displayName)
+        SingleBackendPortfolio(Backends.Theta.backend, it)
     } + UppaalConfig.entries.map {
-        SingleBackendPortfolio(Backends.Uppaal.backend, it, Backends.Uppaal.displayName)
+        SingleBackendPortfolio(Backends.Uppaal.backend, it)
     } + NuxmvConfig.entries.map {
-        SingleBackendPortfolio(Backends.Nuxmv.backend, it, Backends.Nuxmv.displayName)
+        SingleBackendPortfolio(Backends.Nuxmv.backend, it)
     } + SpinConfig.entries.map {
-        SingleBackendPortfolio(Backends.Spin.backend, it, Backends.Spin.displayName)
+        SingleBackendPortfolio(Backends.Spin.backend, it)
     }
 
     override val defaultPortfolio = Portfolios.Default

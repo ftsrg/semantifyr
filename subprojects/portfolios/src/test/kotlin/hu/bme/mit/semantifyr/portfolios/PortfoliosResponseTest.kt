@@ -55,7 +55,7 @@ class PortfoliosResponseTest {
             },
         ).containsExactly("theta", "nuxmv", "spin", "uppaal")
         assertThat(single.combined).isFalse()
-        assertThat(single.backends).containsExactly(BackendInfo(Backends.Nuxmv.id, Backends.Nuxmv.displayName))
+        assertThat(single.backends).containsExactly(BackendInfo(Backends.Nuxmv.id, Backends.Nuxmv.backend.displayName))
         assertThat(response.defaultPortfolio).isEqualTo(available.id)
     }
 }

@@ -58,6 +58,7 @@ private class RecordingBackend(
         return UnlimitedCapabilityChecker
     }
     override val id = "fake"
+    override val displayName = id
 
     val starts = mutableListOf<String>()
     val directories = mutableListOf<String>()

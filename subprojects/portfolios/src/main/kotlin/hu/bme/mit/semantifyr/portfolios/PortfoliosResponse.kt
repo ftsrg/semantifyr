@@ -64,7 +64,7 @@ data class PortfoliosResponse(
                 backends = backends.map {
                     BackendInfo(
                         id = it.id,
-                        displayName = it.displayName,
+                        displayName = it.backend.displayName,
                     )
                 },
                 unavailable = when (availability) {

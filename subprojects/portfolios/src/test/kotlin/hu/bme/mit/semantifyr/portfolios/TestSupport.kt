@@ -53,6 +53,7 @@ class PassingBackend<T : BackendConfig>(
     override val id: String = "passing",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
@@ -72,6 +73,7 @@ class FailingBackend<T : BackendConfig>(
     override val id: String = "failing",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
@@ -91,6 +93,7 @@ class NotSupportedBackend<T : BackendConfig>(
     override val id: String = "not-supported",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
@@ -116,6 +119,7 @@ class SlowBackend<T : BackendConfig>(
     private val delayMillis: Long = 10_000,
     private val verdict: VerificationVerdict = VerificationVerdict.Passed,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
@@ -158,6 +162,7 @@ class ScriptedBackend<T : BackendConfig>(
     private val answers: Map<String, ScriptedAnswer> = emptyMap(),
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker

@@ -51,6 +51,7 @@ import java.nio.file.Path
 class ThetaBackend : VerificationBackend<ThetaConfig>() {
 
     override val id = "theta"
+    override val displayName = "Theta"
     override val executorKey = ThetaExecutorKey
 
     override suspend fun verify(

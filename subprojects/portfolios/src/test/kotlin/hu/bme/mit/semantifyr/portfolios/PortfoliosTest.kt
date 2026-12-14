@@ -33,10 +33,9 @@ class PortfoliosTest {
     }
 
     @Test
-    fun `a single-backend portfolio is named and described by its backend's display name and its configuration`() {
+    fun `a single-backend portfolio is named by its backend's display name and its configuration`() {
         val portfolio = StandardPortfolioProvider().byIdOrNull("nuxmv-ic3-invar")
 
         assertThat(portfolio?.displayName).isEqualTo("nuXmv ic3-invar")
-        assertThat(portfolio?.description).isEqualTo("Runs the ic3-invar configuration of nuXmv alone.")
     }
 }

@@ -23,14 +23,13 @@ import kotlin.time.Clock
 class SingleBackendPortfolio<T : BackendConfig>(
     backend: VerificationBackend<T>,
     configuration: T,
-    backendDisplayName: String = backend.id,
 ) : VerificationPortfolio() {
 
     private val leg = PortfolioLeg(backend, configuration)
 
     override val id: String = "${backend.id}-${configuration.id}"
-    override val displayName: String = "$backendDisplayName ${configuration.id}"
-    override val description: String = "Runs the ${configuration.id} configuration of $backendDisplayName alone."
+    override val displayName: String = "${backend.displayName} ${configuration.id}"
+    override val description: String = "Runs the ${configuration.id} configuration of ${backend.displayName} alone."
     override val legs = listOf(leg)
 
     override suspend fun verify(
