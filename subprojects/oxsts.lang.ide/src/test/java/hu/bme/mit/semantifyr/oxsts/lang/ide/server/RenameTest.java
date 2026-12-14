@@ -70,7 +70,9 @@ class RenameTest extends OxstsLanguageServerTest {
         var model = MarkedText.of(MarkedText.markEvery(InlineModels.TRAFFIC_LIGHT, "setColor"));
         var document = openModel(model.text());
 
-        assertThatThrownBy(() -> rename(document, model.positions().getFirst(), "color"))
+        assertThatThrownBy(() -> {
+                    rename(document, model.positions().getFirst(), "color");
+                })
                 .cause()
                 .isInstanceOf(ResponseErrorException.class)
                 .hasMessage("example::lights::TrafficLight already declares color");
@@ -102,7 +104,9 @@ class RenameTest extends OxstsLanguageServerTest {
                 """);
         var document = openModel(model.text());
 
-        assertThatThrownBy(() -> rename(document, model.position(), "Gadget"))
+        assertThatThrownBy(() -> {
+                    rename(document, model.position(), "Gadget");
+                })
                 .cause()
                 .isInstanceOf(ResponseErrorException.class)
                 .hasMessage("Gadget in snippet.semantifyr already refers to example::b::Gadget");
@@ -113,7 +117,9 @@ class RenameTest extends OxstsLanguageServerTest {
         var model = MarkedText.of(MarkedText.markEvery(InlineModels.TRAFFIC_LIGHT, "redefine tran {", "main()"));
         var document = openModel(model.text());
 
-        assertThatThrownBy(() -> rename(document, model.positions().get(2), "toggle"))
+        assertThatThrownBy(() -> {
+                    rename(document, model.positions().get(2), "toggle");
+                })
                 .cause()
                 .isInstanceOf(ResponseErrorException.class)
                 .hasMessage("main has no name of its own to rename");
@@ -160,10 +166,108 @@ class RenameTest extends OxstsLanguageServerTest {
                 """);
         var document = openModel(model.text());
 
-        assertThatThrownBy(() -> rename(document, model.position(), "other"))
+        assertThatThrownBy(() -> {
+                    rename(document, model.position(), "other");
+                })
                 .cause()
                 .isInstanceOf(ResponseErrorException.class)
                 .hasMessage("example::roads::stuck already has a variable named other");
+    }
+
+    @Test
+    void renameOfSelfOrOfUnderscoreAndRenameToThemAreRefused() {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+
+                    error pred looping() {
+                        next(<|>self, <|>_)
+                        next(<|>middle, self)
+                    }
+                }
+                """);
+        var document = openModel(model.text());
+        var positions = model.positions();
+
+        assertThatThrownBy(() -> {
+                    rename(document, positions.get(0), "this");
+                })
+                .cause()
+                .hasMessage("self cannot be renamed");
+        assertThatThrownBy(() -> {
+                    rename(document, positions.get(1), "other");
+                })
+                .cause()
+                .hasMessage("_ cannot be renamed");
+        assertThatThrownBy(() -> {
+                    rename(document, positions.get(2), "self");
+                })
+                .cause()
+                .hasMessage("A pattern variable cannot be named self");
+        assertThatThrownBy(() -> {
+                    rename(document, positions.get(2), "_");
+                })
+                .cause()
+                .hasMessage("A pattern variable cannot be named _");
+    }
+
+    @Test
+    void renameOfAPatternParameterEditsItsUsesInEveryBlock() throws Exception {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred twoSteps(<|>source: Road, target: Road) {
+                    next(<|>source, middle)
+                    next(middle, target)
+                } or {
+                    next(<|>source, target)
+                }
+                """);
+        var document = openModel(model.text());
+
+        var edit = rename(document, model.positions().getFirst(), "origin");
+
+        assertThat(edit.getChanges().get(document.getUri()))
+                .containsExactlyInAnyOrderElementsOf(nameEdits(model.positions(), "source", "origin"));
+    }
+
+    @Test
+    void renameOfAPatternParameterOrOfADerivedFeatureToTheNameOfAVariableOfItsBodyIsRefused() {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+
+                    derived refers <|>twoSteps: Road[0..*] {
+                        next(self, middle)
+                        next(middle, twoSteps)
+                    }
+                }
+
+                pred adjacent(<|>source: Road, target: Road) {
+                    next(source, middle)
+                    next(middle, target)
+                }
+                """);
+        var document = openModel(model.text());
+
+        assertThatThrownBy(() -> {
+                    rename(document, model.positions().getFirst(), "middle");
+                })
+                .cause()
+                .hasMessage("example::roads::Road::twoSteps already has a variable named middle");
+        assertThatThrownBy(() -> {
+                    rename(document, model.positions().getLast(), "middle");
+                })
+                .cause()
+                .hasMessage("example::roads::adjacent already has a variable named middle");
     }
 
     private WorkspaceEdit rename(TextDocumentIdentifier document, Position position, String newName)
