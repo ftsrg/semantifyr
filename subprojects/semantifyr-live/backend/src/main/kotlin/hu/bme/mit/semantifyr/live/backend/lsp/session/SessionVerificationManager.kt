@@ -105,6 +105,12 @@ class SessionVerificationManager @Inject constructor(
 
     private val caseLocationsByWitnessUri = ConcurrentHashMap<String, Location>()
 
+    private val rejected = VerificationKind.entries.associateWith {
+        Counter.builder("semantifyr.live.verifications.rejected")
+            .tag("kind", it.name.lowercase())
+            .register(registry)
+    }
+
     fun launch(
         request: VerificationCaseRequest,
         kind: VerificationKind,
@@ -114,10 +120,7 @@ class SessionVerificationManager @Inject constructor(
         val entry = register(request.toLocation(), kind, portfolioId)
         if (entry == null) {
             val limit = backendConfig.verification.maxPendingPerSession
-            Counter.builder("semantifyr.live.verifications.rejected")
-                .tag("kind", kind.name.lowercase())
-                .register(registry)
-                .increment()
+            rejected.getValue(kind).increment()
             logger.warn { "Verification refused, the session has $limit pending verifications" }
             val message = "The session already has $limit pending verifications, wait for some to finish or cancel them"
             return CompletableFuture.completedFuture(erroredResult(kind, portfolioId, message))

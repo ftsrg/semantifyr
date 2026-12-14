@@ -296,6 +296,13 @@ class SessionVerificationManagerTest {
     }
 
     @Test
+    fun `a new manager counts no refusal of either kind`() {
+        for (kind in VerificationKind.entries) {
+            assertThat(registry.get("semantifyr.live.verifications.rejected").tag("kind", kind.name.lowercase()).counter().count()).isZero()
+        }
+    }
+
+    @Test
     suspend fun `a request beyond the pending cap is refused with an error and counted`() {
         manager = managerOf(VerificationConfig(concurrency = 1, maxPendingPerSession = 2))
         val release = occupyGate()

@@ -725,7 +725,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(semantifyr_live_verifications_rejected_total{instance=\"$instance\"}[1h])) or vector(0)",
+          "expr": "sum(increase(semantifyr_live_verifications_rejected_total{instance=\"$instance\"}[1h]))",
           "legendFormat": "refused",
           "refId": "A",
           "instant": true,
