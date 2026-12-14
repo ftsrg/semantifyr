@@ -200,3 +200,41 @@ class StateRangeViolated {
         return AG seen <= 2
     }
 }
+
+@VerificationCase
+@Tag("expect-pass")
+class NestedRangeReach {
+    var x: int := 0
+
+    redefine tran {
+        assume(x == 0)
+        for (outer in 0..2) {
+            for (inner in 0..outer) {
+                x := x + 1
+            }
+        }
+    }
+
+    redefine prop {
+        return EF x == 6
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class NestedRangeViolated {
+    var x: int := 0
+
+    redefine tran {
+        assume(x == 0)
+        for (outer in 0..2) {
+            for (inner in 0..outer) {
+                x := x + 1
+            }
+        }
+    }
+
+    redefine prop {
+        return AG x <= 5
+    }
+}
