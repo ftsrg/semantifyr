@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import type { PortfolioInfo } from '@semantifyr/editor-common'
+
 import {
   ApiError,
   type AdminConfigResponse,
@@ -12,7 +14,6 @@ import {
   type FlavorInfo,
   type InfoResponse,
   type LiveServerApi,
-  type PortfolioInfo,
 } from '../lib/api'
 import { createStore, type Store } from '../lib/stores/store'
 

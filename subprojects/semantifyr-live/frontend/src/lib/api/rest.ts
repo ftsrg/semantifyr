@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { normalizeBaseUrl } from '@semantifyr/editor-common'
+import { normalizeBaseUrl, type PortfoliosResponse } from '@semantifyr/editor-common'
 
 import type {
   AdminConfigResponse,
@@ -13,7 +13,6 @@ import type {
   FlavorInfo,
   FlavorsResponse,
   InfoResponse,
-  PortfoliosResponse,
 } from './types'
 
 export interface LiveServerApi {

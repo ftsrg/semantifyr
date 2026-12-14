@@ -6,45 +6,33 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
-import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
-import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
-import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import com.google.inject.Inject
+import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
-import hu.bme.mit.semantifyr.live.backend.data.PortfolioResponse
-import hu.bme.mit.semantifyr.portfolios.Backends
-import hu.bme.mit.semantifyr.portfolios.Portfolios
-import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse
 
-object PortfolioRegistry {
+@Singleton
+class PortfolioRegistry @Inject constructor(
+    private val portfolioProvider: PortfolioProvider,
+) {
 
-    val portfolios: List<VerificationPortfolio> = listOf(
-        Portfolios.SmartFull,
-        Portfolios.AllAgree,
-        Portfolios.ThetaFull,
-        SingleBackendPortfolio(Backends.Nuxmv.backend, NuxmvConfig.Ic3Invar),
-        SingleBackendPortfolio(Backends.Spin.backend, SpinConfig.SafeDfs),
-        SingleBackendPortfolio(Backends.Uppaal.backend, UppaalConfig.Default),
-    )
+    private val portfolios = ids.map {
+        portfolioProvider.byIdOrNull(it) ?: error("The portfolio provider has no portfolio '$it'")
+    }
 
-    fun snapshot(environment: ExecutionEnvironment = ExecutionEnvironment.Empty): List<PortfolioResponse> {
-        return portfolios.map {
-            val backends = Backends.of(it)
-            PortfolioResponse(
-                id = it.id,
-                displayName = backends.singleOrNull()?.displayName ?: it.displayName,
-                description = it.description,
-                available = it.availability(environment) is AvailabilityReport.Available,
-                combined = backends.size > 1,
-                backends = backends.map { backend ->
-                    BackendResponse(
-                        id = backend.id,
-                        displayName = backend.displayName,
-                    )
-                },
-            )
-        }
+    fun describe(): PortfoliosResponse {
+        return PortfoliosResponse.of(portfolios, portfolioProvider.defaultPortfolio, ExecutionEnvironment.Empty)
+    }
+
+    companion object {
+        private val ids = listOf(
+            "smart",
+            "all-agree",
+            "theta",
+            "nuxmv-ic3-invar",
+            "spin-safe-dfs",
+            "uppaal-default",
+        )
     }
 }

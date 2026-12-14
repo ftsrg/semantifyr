@@ -6,25 +6,6 @@
 
 import type { Location } from '@semantifyr/editor-common'
 
-export interface BackendInfo {
-  id: string
-  displayName: string
-}
-
-export interface PortfolioInfo {
-  id: string
-  displayName: string
-  description: string
-  available: boolean
-  combined: boolean
-  backends: BackendInfo[]
-}
-
-export interface PortfoliosResponse {
-  portfolios: PortfolioInfo[]
-  defaultPortfolio: string
-}
-
 export interface FlavorInfo {
   id: string
   displayName: string

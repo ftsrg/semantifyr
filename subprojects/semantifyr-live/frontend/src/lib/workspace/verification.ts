@@ -55,6 +55,7 @@ interface VerificationOptions {
   current: () => VerificationSubject | null
   portfolioId: () => string | undefined
   validationPortfolioId: () => string | undefined
+  installHints: (portfolioId: string | null) => readonly string[]
   discoveryDelayMs: number
   // the waits before asking a session again whose discovery failed; once they are spent, initialization fails with the reason
   discoveryRetryMs: readonly number[]
@@ -276,6 +277,7 @@ export function createVerification(options: VerificationOptions): Verification {
         connection.runtime.addProgressListener,
         {
           portfolioId: options.portfolioId(),
+          installHints: options.installHints,
           getAutoValidateRequest: () => {
             return autoValidateRequest(connection.flavor)
           },
@@ -319,6 +321,7 @@ export function createVerification(options: VerificationOptions): Verification {
         connection.runtime.addProgressListener,
         {
           portfolioId: options.portfolioId(),
+          installHints: options.installHints,
           getAutoValidateRequest: () => {
             return autoValidateRequest(connection.flavor)
           },

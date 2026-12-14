@@ -49,8 +49,8 @@ export const servedServer: NonNullable<LiveOptions['server']> = {
   fetchPortfolios: async () => {
     return {
       portfolios: [
-        { id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] },
-        { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+        { id: 'smart', displayName: 'Smart full', description: '', unavailable: null, combined: true, backends: [] },
+        { id: 'theta', displayName: 'Theta', description: '', unavailable: null, combined: false, backends: [] },
       ],
       defaultPortfolio: 'smart',
     };

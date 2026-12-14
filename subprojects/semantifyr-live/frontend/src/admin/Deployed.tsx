@@ -81,14 +81,14 @@ export function Deployed({ store }: { store: AdminStore }): React.JSX.Element | 
           <ul className="admin-rows">
             {portfolios.map((portfolio) => {
               return (
-                <li key={portfolio.id} className={`admin-row${portfolio.available ? '' : ' is-unavailable'}`}>
+                <li key={portfolio.id} className={`admin-row${portfolio.unavailable === null ? '' : ' is-unavailable'}`}>
                   <span className="admin-row-name" title={portfolio.id}>{portfolio.displayName}</span>
                   <span className="admin-backends">
                     {portfolio.backends.map((backend) => {
                       return <span key={backend.id} className="tag">{backend.displayName}</span>
                     })}
                   </span>
-                  <span className="admin-row-meta">{portfolio.available ? '' : 'unavailable'}</span>
+                  <span className="admin-row-meta">{portfolio.unavailable === null ? '' : 'unavailable'}</span>
                 </li>
               )
             })}
