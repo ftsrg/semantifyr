@@ -7,6 +7,7 @@
 import vscode, { ConfigurationTarget, type Disposable, type QuickPickItem } from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { type PortfolioInfo, requestPortfolios } from "@semantifyr/editor-common";
+import { readSemantifyrSettings } from "./settings.js";
 
 interface PortfolioItem extends QuickPickItem {
     portfolioId: string;
@@ -24,10 +25,10 @@ function itemOf(portfolio: PortfolioInfo): PortfolioItem {
 
 async function choosePortfolio(client: LanguageClient) {
     const configuration = vscode.workspace.getConfiguration("semantifyr");
-    const { portfolios } = await requestPortfolios(client);
+    const { portfolios, defaultPortfolio } = await requestPortfolios(client);
     const picked = await vscode.window.showQuickPick(portfolios.map(itemOf), {
         title: "Choose Portfolio",
-        placeHolder: `Now ${configuration.get<string>("portfolio")}`,
+        placeHolder: `Now ${readSemantifyrSettings().portfolio ?? defaultPortfolio}`,
         matchOnDescription: true,
         matchOnDetail: true,
     });

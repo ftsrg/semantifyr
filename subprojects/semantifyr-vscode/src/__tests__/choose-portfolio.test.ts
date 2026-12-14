@@ -61,6 +61,20 @@ describe('Choose Portfolio', () => {
     });
 
     it.each([
+        [undefined, 'Now smart'],
+        ['theta', 'Now theta'],
+    ])('names the portfolio in effect with the setting %j', async (portfolio, placeHolder) => {
+        if (portfolio !== undefined) {
+            state.configuration.set('semantifyr.portfolio', portfolio);
+        }
+        pick(undefined);
+
+        await choose();
+
+        expect(window.showQuickPick.mock.calls[0]![1]).toMatchObject({ placeHolder });
+    });
+
+    it.each([
         [undefined, ConfigurationTarget.Global],
         ['smart', ConfigurationTarget.Workspace],
     ])('sets the picked portfolio where the setting takes effect, with the workspace value %j', async (workspaceValue, target) => {
