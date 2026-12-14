@@ -162,6 +162,7 @@ public class OxstsSemanticHighlightingCalculator extends DefaultSemanticHighligh
             case AnnotationDeclaration _ -> SemanticTokenTypes.Decorator;
             case VariableDeclaration _ -> SemanticTokenTypes.Variable;
             case PropertyDeclaration _ -> SemanticTokenTypes.Function;
+            case PatternDeclaration _ -> SemanticTokenTypes.Function;
             case TransitionDeclaration _ -> SemanticTokenTypes.Method;
             case FeatureDeclaration _ -> SemanticTokenTypes.Property;
             case ParameterDeclaration _ -> SemanticTokenTypes.Parameter;

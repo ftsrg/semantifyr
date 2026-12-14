@@ -25,7 +25,10 @@ class OxstsSignatureHelpTest extends OxstsLanguageServerTest {
     }
 
     private SignatureHelp signatureHelp(String members) throws Exception {
-        var model = MarkedText.of(InlineModels.crossing(members));
+        return signatureHelp(MarkedText.of(InlineModels.crossing(members)));
+    }
+
+    private SignatureHelp signatureHelp(MarkedText model) throws Exception {
         var document = openModel(model.text());
         return languageServer
                 .signatureHelp(new SignatureHelpParams(document, model.position()))
@@ -90,5 +93,29 @@ class OxstsSignatureHelpTest extends OxstsLanguageServerTest {
                     })
                     .containsExactly("color: LightColor", "static times: int");
         });
+    }
+
+    @Test
+    void signatureHelpInAPatternCallHighlightsTheParameterAtTheCursor() throws Exception {
+        var signatureHelp = signatureHelp(MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred adjacent(source: Road, target: Road) {
+                    next(source, target)
+                }
+
+                pred near(road: Road) {
+                    adjacent(road, <|>_)
+                }
+                """));
+
+        assertThat(signatureHelp.getSignatures()).singleElement().satisfies(signature -> {
+            assertThat(signature.getLabel()).isEqualTo("adjacent(source: Road, target: Road)");
+        });
+        assertThat(signatureHelp.getActiveParameter()).isEqualTo(1);
     }
 }

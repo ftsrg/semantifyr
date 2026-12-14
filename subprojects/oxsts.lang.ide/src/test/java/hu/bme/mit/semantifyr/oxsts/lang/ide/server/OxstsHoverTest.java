@@ -23,13 +23,25 @@ class OxstsHoverTest extends OxstsLanguageServerTest {
     }
 
     private String hover(String members) throws Exception {
-        var model = MarkedText.of(InlineModels.crossing(members));
+        return hover(MarkedText.of(InlineModels.crossing(members)));
+    }
+
+    private String hover(MarkedText model) throws Exception {
         var document = openModel(model.text());
         var hover = languageServer
                 .hover(new HoverParams(document, model.position()))
                 .get();
         return hover.getContents().getRight().getValue();
     }
+
+    private static final String ROADS = """
+            package example::roads
+
+            class Road {
+                refers next: Road[0..*]
+            }
+
+            """;
 
     @Test
     void hoverOnACallIntoALibraryClassShowsTheSignatureAndTheComment() throws Exception {
@@ -185,5 +197,38 @@ class OxstsHoverTest extends OxstsLanguageServerTest {
                 Redefines `tran` in `Anything`.
 
                 The main transition every class inherits, which defines the steps of the system.""");
+    }
+
+    @Test
+    void hoverOnAPatternShowsItsDeclarationWithItsOwner() throws Exception {
+        var contents = hover(MarkedText.of(ROADS + """
+                error pred <|>looping(road: Road) {
+                    next(road, road)
+                }
+                """));
+
+        assertThat(contents).isEqualTo("""
+                `example::roads`
+
+                ```oxsts
+                error pred looping(road: Road)
+                ```""");
+    }
+
+    @Test
+    void hoverOnAPatternVariableShowsItsTypeWithItsPattern() throws Exception {
+        var contents = hover(MarkedText.of(ROADS + """
+                pred twoSteps(source: Road, target: Road) {
+                    next(source, mid<|>dle)
+                    next(middle, target)
+                }
+                """));
+
+        assertThat(contents).isEqualTo("""
+                `example::roads::twoSteps`
+
+                ```oxsts
+                variable middle: Road
+                ```""");
     }
 }

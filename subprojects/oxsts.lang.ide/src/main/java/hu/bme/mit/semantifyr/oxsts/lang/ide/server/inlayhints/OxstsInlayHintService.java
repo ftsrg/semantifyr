@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.server.inlayhints;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
+import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.PatternVariableTypes;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation;
@@ -25,11 +26,13 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.VariableTypeEvaluator;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
@@ -37,6 +40,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +84,9 @@ public class OxstsInlayHintService implements InlayHintService {
     @Inject
     private ConstantExpressionEvaluatorProvider constantExpressionEvaluatorProvider;
 
+    @Inject
+    private PatternVariableTypes patternVariableTypes;
+
     @Override
     public List<InlayHint> computeInlayHints(
             Document document, XtextResource resource, InlayHintParams params, CancelIndicator cancelIndicator) {
@@ -93,6 +103,9 @@ public class OxstsInlayHintService implements InlayHintService {
                     addMultiplicityHint(document, feature, hints);
                     addValueHint(document, feature, hints);
                 }
+                case PatternAtom atom -> addPatternParameterHints(document, atom, hints);
+                case PatternVariable variable
+                when OxstsUtils.isImplicitVariable(variable) -> addPatternVariableTypeHint(document, variable, hints);
                 default -> {}
             }
         }
@@ -124,15 +137,49 @@ public class OxstsInlayHintService implements InlayHintService {
             if (isNamedLike(argument.getExpression(), parameter)) {
                 continue;
             }
-            var label = new InlayHintLabelPart(parameter.getName() + ":");
-            label.setLocation(documentExtensions.newLocation(parameter));
-            var hint = new InlayHint();
-            hint.setPosition(document.getPosition(startOffset(argument)));
-            hint.setLabel(List.of(label));
-            hint.setKind(InlayHintKind.Parameter);
-            hint.setPaddingRight(true);
-            hints.add(hint);
+            hints.add(parameterHint(document, argument, parameter));
         }
+    }
+
+    private InlayHint parameterHint(Document document, EObject argument, NamedElement parameter) {
+        var label = new InlayHintLabelPart(parameter.getName() + ":");
+        label.setLocation(documentExtensions.newLocation(parameter));
+        var hint = new InlayHint();
+        hint.setPosition(document.getPosition(startOffset(argument)));
+        hint.setLabel(List.of(label));
+        hint.setKind(InlayHintKind.Parameter);
+        hint.setPaddingRight(true);
+        return hint;
+    }
+
+    private void addPatternParameterHints(Document document, PatternAtom atom, List<InlayHint> hints) {
+        if (!(atom.getSymbol() instanceof PatternDeclaration pattern) || pattern.eIsProxy()) {
+            return;
+        }
+        var arguments = atom.getArguments();
+        var parameters = pattern.getParameters();
+        for (var position = 0; position < arguments.size() && position < parameters.size(); position++) {
+            var argument = arguments.get(position);
+            var parameter = parameters.get(position);
+            if (isNamedLike(argument, parameter)) {
+                continue;
+            }
+            hints.add(parameterHint(document, argument, parameter));
+        }
+    }
+
+    private boolean isNamedLike(PatternVariableReference argument, NamedElement parameter) {
+        var variable = argument.getVariable();
+        return variable != null && !variable.eIsProxy() && Objects.equals(variable.getName(), parameter.getName());
+    }
+
+    private void addPatternVariableTypeHint(Document document, PatternVariable variable, List<InlayHint> hints) {
+        var references = OxstsUtils.referencesTo(variable);
+        var domain = patternVariableTypes.domainOrNull(variable);
+        if (references.isEmpty() || domain == null) {
+            return;
+        }
+        hints.add(typeHint(document, references.getFirst(), domain));
     }
 
     private boolean isNamedLike(Expression expression, NamedElement parameter) {
@@ -149,14 +196,17 @@ public class OxstsInlayHintService implements InlayHintService {
         if (!(variableTypeEvaluator.evaluate(loopVariable) instanceof ImmutableTypeEvaluation type)) {
             return;
         }
-        var domain = type.getDomain();
+        hints.add(typeHint(document, loopVariable, type.getDomain()));
+    }
+
+    private InlayHint typeHint(Document document, EObject typed, DomainDeclaration domain) {
         var label = new InlayHintLabelPart(NamingUtil.getName(domain));
         label.setLocation(documentExtensions.newLocation(domain));
         var hint = new InlayHint();
-        hint.setPosition(document.getPosition(endOffset(loopVariable)));
+        hint.setPosition(document.getPosition(endOffset(typed)));
         hint.setLabel(List.of(new InlayHintLabelPart(": "), label));
         hint.setKind(InlayHintKind.Type);
-        hints.add(hint);
+        return hint;
     }
 
     private void addMultiplicityHint(Document document, FeatureDeclaration feature, List<InlayHint> hints) {

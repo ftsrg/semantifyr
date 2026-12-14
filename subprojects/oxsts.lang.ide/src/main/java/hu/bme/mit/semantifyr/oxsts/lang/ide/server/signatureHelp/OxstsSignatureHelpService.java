@@ -16,6 +16,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,12 +111,22 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
                         annotation.getDeclaration(),
                         offset);
             }
+            case PatternAtom atom
+            when atom.getSymbol() instanceof PatternDeclaration pattern -> {
+                var nameNodes = NodeModelUtils.findNodesForFeature(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
+                yield getSignatureHelp(
+                        element,
+                        nameNodes.isEmpty() ? null : nameNodes.getLast(),
+                        atom.getArguments(),
+                        pattern,
+                        offset);
+            }
             default -> null;
         };
     }
 
     protected SignatureHelp getSignatureHelp(
-            EObject element, INode calleeNode, List<Argument> arguments, EObject callee, int offset) {
+            EObject element, INode calleeNode, List<? extends EObject> arguments, EObject callee, int offset) {
         if (calleeNode == null || !(callee instanceof ParametricDeclaration declaration) || declaration.eIsProxy()) {
             return null;
         }
@@ -130,7 +142,7 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
         return signatureHelp;
     }
 
-    protected ArgumentList findArgumentList(INode node, int calleeEndOffset, List<Argument> arguments) {
+    protected ArgumentList findArgumentList(INode node, int calleeEndOffset, List<? extends EObject> arguments) {
         var argumentNodes = arguments.stream()
                 .map(NodeModelUtils::getNode)
                 .filter(Objects::nonNull)
@@ -192,9 +204,10 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
         return signature;
     }
 
-    protected int getActiveParameter(ParametricDeclaration declaration, List<Argument> arguments, int argumentIndex) {
-        if (argumentIndex < arguments.size()) {
-            var named = arguments.get(argumentIndex).getParameter();
+    protected int getActiveParameter(
+            ParametricDeclaration declaration, List<? extends EObject> arguments, int argumentIndex) {
+        if (argumentIndex < arguments.size() && arguments.get(argumentIndex) instanceof Argument argument) {
+            var named = argument.getParameter();
             if (named != null && !named.eIsProxy()) {
                 var parameters = declaration.getParameters();
                 for (var index = 0; index < parameters.size(); index++) {
