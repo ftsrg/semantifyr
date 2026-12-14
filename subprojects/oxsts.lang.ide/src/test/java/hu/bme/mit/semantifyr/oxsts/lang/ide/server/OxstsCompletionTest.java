@@ -447,18 +447,25 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
-    void theNameOfAClosureBeingTypedIsNoVariable() throws Exception {
+    void theFirstArgumentOfAClosureBeingTypedOffersOnlyVariables() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 pred reachable(source: Road, target: Road) {
                     next+(<|>)
                 }
                 """)));
 
-        assertThat(items)
-                .filteredOn(CompletionItem::getKind, CompletionItemKind.Variable)
-                .extracting(CompletionItem::getLabel)
-                .contains("source")
-                .doesNotContain("next");
+        assertThat(labels(items)).containsExactly("source", "target", "_");
+    }
+
+    @Test
+    void theFirstArgumentOfAClosureBeingTypedOffersTheVariablesItMatchesAndTheNameBeingTyped() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred reachable(source: Road, target: Road) {
+                    next+(a<|>)
+                }
+                """)));
+
+        assertThat(labels(items)).containsExactly("target", "a");
     }
 
     @Test
@@ -487,7 +494,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
-    void aTermOffersTheParametersAndUsedVariablesBeforeTheSymbolsAndTheUnderscoreAfterThem() throws Exception {
+    void aTermOffersTheParametersAndUsedVariablesBeforeTheSymbolsAndNoUnderscore() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 class Truck {
                     refers load: int = 1
@@ -500,9 +507,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
 
         var labels = labels(items);
         assertThat(labels.subList(0, 2)).containsExactly("self", "weight");
-        assertThat(labels).contains("load", "next", "_");
-        assertThat(labels.indexOf("load")).isLessThan(labels.indexOf("_"));
-        assertThat(labels.indexOf("next")).isLessThan(labels.indexOf("_"));
+        assertThat(labels).contains("load", "next").doesNotContain("_");
         assertThat(items).filteredOn(CompletionItem::getLabel, "self").hasSize(1);
     }
 
@@ -521,16 +526,16 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
-    void aTermOffersTheEnumerationLiteralsAfterTheVariablesAndTheCalls() throws Exception {
+    void aTermRanksTheEnumerationLiteralsAfterTheCallsAndAboveTheNameBeingTyped() throws Exception {
         var labels = labels(complete(MarkedText.of(roadsWith("""
                 pred red(road: Road) {
-                    signal(road) == <|>
+                    signal(road) == Re<|>
                 }
                 """))));
 
-        assertThat(labels).contains("LightColor::Red");
-        assertThat(labels.indexOf("_")).isLessThan(labels.indexOf("LightColor::Red"));
-        assertThat(labels.indexOf("Junction::next")).isLessThan(labels.indexOf("LightColor::Red"));
+        assertThat(labels).contains("Road::next", "LightColor::Red", "Re");
+        assertThat(labels.indexOf("Road::next")).isLessThan(labels.indexOf("LightColor::Red"));
+        assertThat(labels.indexOf("LightColor::Red")).isLessThan(labels.indexOf("Re"));
     }
 
     @Test

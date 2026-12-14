@@ -87,12 +87,10 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     // in a term the name being typed may start a call, so it ranks below the calls
     private static final int TERM_TYPED_VARIABLE_PRIORITY = 450;
 
-    private static final int TERM_ANONYMOUS_VARIABLE_PRIORITY = 440;
-
     private static final int SIMPLE_NAME_PRIORITY_BONUS = 50;
 
-    // below the variables of a term, the underscore included
-    private static final int ENUM_LITERAL_PRIORITY_BONUS = -100;
+    // below the calls of a term and above the name being typed
+    private static final int ENUM_LITERAL_PRIORITY_BONUS = -30;
 
     private enum Usage {
         CALL,
@@ -319,13 +317,10 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
                 acceptPatternVariable(name, typeOrNull(element), PARAMETER_PRIORITY, proposed, context, acceptor);
             }
         }
-        acceptPatternVariable(
-                NamingUtil.SINGLETON_VARIABLE_NAME,
-                null,
-                argument ? ANONYMOUS_VARIABLE_PRIORITY : TERM_ANONYMOUS_VARIABLE_PRIORITY,
-                proposed,
-                context,
-                acceptor);
+        if (argument) {
+            acceptPatternVariable(
+                    NamingUtil.SINGLETON_VARIABLE_NAME, null, ANONYMOUS_VARIABLE_PRIORITY, proposed, context, acceptor);
+        }
         // the name being typed is a new variable, which the editor must not replace with the first proposal
         var prefix = context.getPrefix();
         if (prefix.matches(NamingUtil.ID_REGEX_STRING)) {
