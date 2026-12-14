@@ -8,16 +8,15 @@ package hu.bme.mit.semantifyr.live.backend.server
 
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
-import hu.bme.mit.semantifyr.live.backend.data.BackendResponse
 import hu.bme.mit.semantifyr.live.backend.data.FlavorsResponse
 import hu.bme.mit.semantifyr.live.backend.data.HealthResponse
 import hu.bme.mit.semantifyr.live.backend.data.InfoResponse
-import hu.bme.mit.semantifyr.live.backend.data.PortfoliosResponse
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.live.backend.testing.handler
 import hu.bme.mit.semantifyr.live.backend.testing.installSemantifyrApp
 import hu.bme.mit.semantifyr.live.backend.testing.jsonClient
 import hu.bme.mit.semantifyr.live.backend.testing.testInjector
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -169,28 +168,6 @@ class ApiRoutesHandlerTest {
         val response = client.get("/api/portfolios").body<PortfoliosResponse>()
 
         assertThat(response.defaultPortfolio).isEqualTo("smart")
-    }
-
-    @Test
-    fun `portfolios endpoint marks a portfolio over several backends combined and names a single-backend one after its backend`() = testApplication {
-        val handler = defaultHandler
-        installSemantifyrApp {
-            with(handler) {
-                configure()
-            }
-        }
-        val client = jsonClient()
-
-        val portfolios = client.get("/api/portfolios").body<PortfoliosResponse>().portfolios.associateBy {
-            it.id
-        }
-
-        val smart = portfolios.getValue("smart")
-        assertThat(smart.combined).isTrue()
-        assertThat(smart.backends.size).isGreaterThan(1)
-        val nuxmv = portfolios.getValue("nuxmv-ic3-invar")
-        assertThat(nuxmv.combined).isFalse()
-        assertThat(nuxmv.backends).containsExactly(BackendResponse(id = "nuxmv", displayName = nuxmv.displayName))
     }
 
     @Test

@@ -92,6 +92,8 @@ export interface AutoValidateRequest {
 
 interface RunVerificationOptions {
   portfolioId?: string | undefined
+  // the install hints of a portfolio no backend of which can run, shown with a run it left undecided
+  installHints?: ((portfolioId: string | null) => readonly string[]) | undefined
   // Called per case after a witness arrives; returning non-null dispatches validateWitness.
   getAutoValidateRequest?: (() => AutoValidateRequest | null) | undefined
 }
@@ -118,6 +120,20 @@ function toVerifyOutcome(response: VerificationCaseResult | null): VerifyOutcome
     ...(response.witnessUri ? { witnessUri: response.witnessUri } : {}),
     ...(response.traceUri ? { traceUri: response.traceUri } : {}),
   }
+}
+
+const DECIDED: ReadonlySet<VerificationCaseStatus> = new Set([
+  'passed',
+  'failed',
+  'cancelled',
+])
+
+function withInstallHints(outcome: VerifyOutcome, options: RunVerificationOptions): VerifyOutcome {
+  const hints = DECIDED.has(outcome.status) ? [] : options.installHints?.(outcome.portfolioId ?? null) ?? []
+  if (hints.length === 0) {
+    return outcome
+  }
+  return { ...outcome, message: [...(outcome.message === undefined ? [] : [outcome.message]), ...hints].join('\n') }
 }
 
 function applyVerifyOutcome(
@@ -163,7 +179,9 @@ async function executeVerify(
         ...(options.portfolioId ? { portfolio: options.portfolioId } : {}),
         token,
       },
-    ).then(toVerifyOutcome)
+    ).then((result) => {
+      return withInstallHints(toVerifyOutcome(result), options)
+    })
     return await Promise.race([response, cancelled])
   } catch (error) {
     return {

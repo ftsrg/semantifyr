@@ -299,10 +299,10 @@ describe('the connection indicator', () => {
 describe('the portfolios', () => {
   it('offers the combined portfolios with the names and descriptions of the server, then the single-backend portfolios the server has', () => {
     const choices = portfolioChoices([
-      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', available: true, combined: true, backends: [] },
-      { id: 'all-agree', displayName: 'All agree', description: '', available: true, combined: true, backends: [] },
-      { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
-      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', available: false, combined: false, backends: [] },
+      { id: 'smart', displayName: 'Smart', description: 'Runs the installed backends side by side.', unavailable: null, combined: true, backends: [] },
+      { id: 'all-agree', displayName: 'All agree', description: '', unavailable: null, combined: true, backends: [] },
+      { id: 'theta', displayName: 'Theta', description: '', unavailable: null, combined: false, backends: [] },
+      { id: 'nuxmv-ic3-invar', displayName: 'nuXmv', description: '', unavailable: { reason: 'nuXmv is not on PATH', hints: [] }, combined: false, backends: [] },
     ])
     expect(choices.combined).toEqual([
       { id: 'smart', name: 'Smart', detail: 'Runs the installed backends side by side.' },
