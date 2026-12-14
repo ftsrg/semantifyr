@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.ide.OxstsLanguageServerTest;
 import org.eclipse.lsp4j.ParameterInformation;
 import org.eclipse.lsp4j.SignatureHelp;
 import org.eclipse.lsp4j.SignatureHelpParams;
+import org.eclipse.lsp4j.SignatureInformation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -117,5 +118,26 @@ class OxstsSignatureHelpTest extends OxstsLanguageServerTest {
             assertThat(signature.getLabel()).isEqualTo("adjacent(source: Road, target: Road)");
         });
         assertThat(signatureHelp.getActiveParameter()).isEqualTo(1);
+    }
+
+    @Test
+    void signatureHelpInAFeatureCallListsTheColumnsOfEachArityTheFeatureAccepts() throws Exception {
+        var signatureHelp = signatureHelp(MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers open: bool = true
+                }
+
+                pred blocked(road: Road) {
+                    !open(<|>road)
+                }
+                """));
+
+        assertThat(signatureHelp.getSignatures())
+                .extracting(SignatureInformation::getLabel)
+                .containsExactly("open(Road)", "open(Road, bool)");
+        assertThat(signatureHelp.getActiveSignature()).isZero();
+        assertThat(signatureHelp.getActiveParameter()).isZero();
     }
 }

@@ -58,7 +58,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.ResourceSet;
@@ -343,7 +342,7 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
                 ? opening.getFirst().getEndOffset()
                 : NodeModelUtils.findActualNodeFor(arguments.getLast()).getEndOffset();
         var end = closing.getLast().getOffset();
-        for (var arity : aritiesOf(atom)) {
+        for (var arity : patternTypeResolver.aritiesOf(atom)) {
             var missing = arity - arguments.size();
             if (missing <= 0) {
                 continue;
@@ -355,22 +354,6 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
                     : "Pass _ for the " + missing + " missing arguments";
             site.accept(label, start, end - start, replacement);
         }
-    }
-
-    private List<Integer> aritiesOf(PatternAtom atom) {
-        var symbol = atom.getSymbol();
-        var holderArity = symbol instanceof FeatureDeclaration feature
-                ? Stream.of(patternTypeResolver.holderArityOf(feature))
-                : Stream.<Integer>empty();
-        if (OxstsUtils.isTerm(atom)) {
-            return holderArity.toList();
-        }
-        var relation = patternTypeResolver.relationColumnsOrNull(symbol);
-        var truth = holderArity.filter(arity -> {
-            return patternTypeResolver.readsAsTruth(symbol, arity);
-        });
-        var relationArity = relation == null ? Stream.<Integer>empty() : Stream.of(relation.size());
-        return Stream.concat(truth, relationArity).distinct().toList();
     }
 
     private void markSingletonVariable(IssueSite site) {

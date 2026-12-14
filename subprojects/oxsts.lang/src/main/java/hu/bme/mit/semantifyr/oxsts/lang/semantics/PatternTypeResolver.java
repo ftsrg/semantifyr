@@ -16,10 +16,12 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
@@ -131,6 +133,22 @@ public class PatternTypeResolver {
             }
             default -> null;
         };
+    }
+
+    public List<Integer> aritiesOf(PatternAtom atom) {
+        var symbol = atom.getSymbol();
+        if (OxstsUtils.isTerm(atom)) {
+            return readsAsValue(symbol) ? List.of(holderArityOf((FeatureDeclaration) symbol)) : List.of();
+        }
+        var arities = new ArrayList<Integer>();
+        if (symbol instanceof FeatureDeclaration feature && readsAsTruth(feature, holderArityOf(feature))) {
+            arities.add(holderArityOf(feature));
+        }
+        var relation = relationColumnsOrNull(symbol);
+        if (relation != null) {
+            arities.add(relation.size());
+        }
+        return arities;
     }
 
     public boolean readsAsValue(NamedElement symbol) {

@@ -184,23 +184,16 @@ public class PatternValidator extends ComposedOxstsValidator {
                     OxstsIssueCodes.INVALID_PATTERN_TERM);
             return;
         }
-        var arity = patternTypeResolver.holderArityOf((FeatureDeclaration) atom.getSymbol());
-        if (atom.getArguments().size() != arity) {
-            reportArityMismatch(atom, name, List.of(arity));
+        var arities = patternTypeResolver.aritiesOf(atom);
+        if (!arities.contains(atom.getArguments().size())) {
+            reportArityMismatch(atom, name, arities);
         }
     }
 
     private void checkRelationCall(PatternAtom atom, String name) {
         var symbol = atom.getSymbol();
         var relation = patternTypeResolver.relationColumnsOrNull(symbol);
-        var arities = new ArrayList<Integer>();
-        if (symbol instanceof FeatureDeclaration feature
-                && patternTypeResolver.readsAsTruth(feature, patternTypeResolver.holderArityOf(feature))) {
-            arities.add(patternTypeResolver.holderArityOf(feature));
-        }
-        if (relation != null) {
-            arities.add(relation.size());
-        }
+        var arities = patternTypeResolver.aritiesOf(atom);
         if (arities.isEmpty()) {
             acceptError(
                     "'%s' is not a symbol: a pattern calls a class, a feature holding instances or one compile-time value, or a pattern."
