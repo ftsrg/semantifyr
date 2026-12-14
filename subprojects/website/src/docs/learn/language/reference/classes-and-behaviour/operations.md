@@ -183,7 +183,7 @@ class Counter {
 }
 ```
 
-Unlike the range of an `inline for`, this range can read the state. It is read once, when the loop starts. The body must not change the bounds.
+Unlike the range of an `inline for`, this range can read the state. It is read once, when the loop starts. The body must not change the bounds. The range must be bounded: `for (index in 0..*)` is an error.
 
 ## Blocking
 
