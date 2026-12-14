@@ -16,6 +16,8 @@ import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.InsertTextFormat;
+import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.Range;
 import org.junit.jupiter.api.Test;
 
 class OxstsCompletionTest extends OxstsLanguageServerTest {
@@ -139,7 +141,9 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 """)));
 
         var proposals = items.stream()
-                .filter(item -> item.getKind() != CompletionItemKind.Keyword)
+                .filter(item -> {
+                    return item.getKind() != CompletionItemKind.Keyword;
+                })
                 .toList();
         assertThat(proposals.getFirst().getLabel()).isEqualTo("color =");
         assertThat(proposals.subList(1, 7))
@@ -333,15 +337,62 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     void aFeatureIsCompletedAfterItsClass() throws Exception {
         var model = MarkedText.of(roadsWith("""
                 pred connected(source: Road, target: Road) {
-                    Junction::ne<|>
+                    <|>Junction::ne<|>
                 }
                 """));
-        var items = complete(model);
+        var items = complete(model.text(), model.positions().getLast());
 
         var edit = item(items, "Junction::next").getTextEdit().getLeft();
-        assertThat(edit.getNewText()).isEqualTo("Junction::next");
-        assertThat(edit.getRange().getStart().getCharacter())
-                .isEqualTo(model.position().getCharacter() - 12);
+        assertThat(edit.getNewText()).isEqualTo("Junction::next($0)");
+        assertThat(edit.getRange().getStart()).isEqualTo(model.positions().getFirst());
+    }
+
+    @Test
+    void theFirstColonOfAQualifierOffersTheFeaturesOfItsClassReplacingTheClass() throws Exception {
+        var model = MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    <|>Junction:<|>
+                }
+                """));
+        var items = complete(model.text(), model.positions().getLast());
+
+        assertThat(labels(items)).contains("Junction::next").allSatisfy(label -> {
+            assertThat(label).startsWith("Junction::");
+        });
+        var edit = item(items, "Junction::next").getTextEdit().getLeft();
+        assertThat(edit.getRange())
+                .isEqualTo(new Range(
+                        model.positions().getFirst(), model.positions().getLast()));
+    }
+
+    @Test
+    void theColonAfterAFeatureNameOffersTypes() throws Exception {
+        var items = complete(MarkedText.of(trafficLightWith("""
+                class Case {
+                    refers color:<|>
+                }
+                """)));
+
+        assertThat(labels(items)).contains("TrafficLight", "bool", "LightColor");
+    }
+
+    @Test
+    void aLiteralProposesAPatternAsAFunctionAndInsertsACallOfAFeatureOrAClass() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    <|>
+                }
+                """)));
+
+        assertThat(item(items, "adjacent")).satisfies(item -> {
+            assertThat(item.getKind()).isEqualTo(CompletionItemKind.Function);
+            assertThat(item.getDetail()).isEqualTo("adjacent(source: Road, target: Road)");
+        });
+        assertThat(item(items, "next")).satisfies(item -> {
+            assertThat(item.getTextEdit().getLeft().getNewText()).isEqualTo("next($0)");
+            assertThat(item.getInsertTextFormat()).isEqualTo(InsertTextFormat.Snippet);
+        });
+        assertThat(item(items, "Road").getTextEdit().getLeft().getNewText()).isEqualTo("Road($0)");
     }
 
     @Test
@@ -356,7 +407,7 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
-    void anArgumentOffersTheParametersAndTheVariablesOfThePattern() throws Exception {
+    void anArgumentOffersTheParametersAndTheVariablesOfThePatternWithTheirTypes() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 pred connected(source: Road, target: Road) {
                     next(source, middle)
@@ -365,8 +416,49 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 """)));
 
         assertThat(labels(items)).containsExactly("source", "target", "middle", "_");
-        assertThat(item(items, "middle").getKind()).isEqualTo(CompletionItemKind.Variable);
+        assertThat(item(items, "middle")).satisfies(item -> {
+            assertThat(item.getKind()).isEqualTo(CompletionItemKind.Variable);
+            assertThat(item.getDetail()).isEqualTo("Road");
+        });
+        assertThat(item(items, "source").getDetail()).isEqualTo("Road");
         assertThat(items).extracting(CompletionItem::getLabel).doesNotContain("self");
+    }
+
+    @Test
+    void theFirstArgumentOfACallOffersOnlyVariables() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred connected(source: Road, target: Road) {
+                    next(<|>)
+                }
+                """)));
+
+        assertThat(labels(items)).containsExactly("source", "target", "_");
+    }
+
+    @Test
+    void theFirstArgumentOfACallInATermOffersOnlyVariables() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred same(source: Road, target: Road) {
+                    signal(source) == signal(<|>)
+                }
+                """)));
+
+        assertThat(labels(items)).containsExactly("source", "target", "_");
+    }
+
+    @Test
+    void theNameOfAClosureBeingTypedIsNoVariable() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                pred reachable(source: Road, target: Road) {
+                    next+(<|>)
+                }
+                """)));
+
+        assertThat(items)
+                .filteredOn(CompletionItem::getKind, CompletionItemKind.Variable)
+                .extracting(CompletionItem::getLabel)
+                .contains("source")
+                .doesNotContain("next");
     }
 
     @Test
@@ -429,6 +521,45 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     @Test
+    void aTermOffersTheEnumerationLiteralsAfterTheVariablesAndTheCalls() throws Exception {
+        var labels = labels(complete(MarkedText.of(roadsWith("""
+                pred red(road: Road) {
+                    signal(road) == <|>
+                }
+                """))));
+
+        assertThat(labels).contains("LightColor::Red");
+        assertThat(labels.indexOf("_")).isLessThan(labels.indexOf("LightColor::Red"));
+        assertThat(labels.indexOf("Junction::next")).isLessThan(labels.indexOf("LightColor::Red"));
+    }
+
+    @Test
+    void aPatternParameterTypeOffersClassesEnumerationsAndThePrimitiveTypes() throws Exception {
+        var labels = labels(complete(MarkedText.of(roadsWith("""
+                pred lit(road: <|>) {
+                    next(road, _)
+                }
+                """))));
+
+        assertThat(labels)
+                .contains("Road", "Anything", "LightColor", "int", "real", "bool", "string")
+                .doesNotContain("any", "clock", "Control", "road");
+    }
+
+    @Test
+    void anEmptyBlockAfterAFeatureOffersThePatternSymbolsBesideTheInnerFeatures() throws Exception {
+        var items = complete(MarkedText.of(roadsWith("""
+                class Highway : Road {
+                    refers far: Road[0..*] {
+                        <|>
+                    }
+                }
+                """)));
+
+        assertThat(items).extracting(CompletionItem::getLabel).contains("next", "adjacent", "refers", "contains");
+    }
+
+    @Test
     void anAggregationBodyOffersThePatternSymbols() throws Exception {
         var items = complete(MarkedText.of(roadsWith("""
                 pred busy(road: Road) {
@@ -443,18 +574,34 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     void aBareQualifierInAPatternOffersTheLiteralsOfItsEnumeration() throws Exception {
         var model = MarkedText.of(roadsWith("""
                 pred red(road: Road) {
-                    signal(road) == LightColor::<|>
+                    signal(road) == <|>LightColor::<|>
                 }
                 """));
-        var items = complete(model);
+        var items = complete(model.text(), model.positions().getLast());
 
         assertThat(labels(items).subList(0, 3))
                 .containsExactly("LightColor::Green", "LightColor::Red", "LightColor::Yellow");
         var edit = item(items, "LightColor::Green").getTextEdit().getLeft();
         assertThat(edit.getNewText()).isEqualTo("LightColor::Green");
-        assertThat(edit.getRange().getStart().getCharacter())
-                .isEqualTo(model.position().getCharacter() - 12);
-        assertThat(edit.getRange().getEnd()).isEqualTo(model.position());
+        assertThat(edit.getRange())
+                .isEqualTo(new Range(
+                        model.positions().getFirst(), model.positions().getLast()));
+    }
+
+    @Test
+    void aBarePackageQualifiedEnumerationOffersItsLiteralsReplacingFromThePackage() throws Exception {
+        var model = MarkedText.of(roadsWith("""
+                pred red(road: Road) {
+                    signal(road) == <|>example::lights::LightColor::<|>
+                }
+                """));
+        var items = complete(model.text(), model.positions().getLast());
+
+        var edit = item(items, "example::lights::LightColor::Red").getTextEdit().getLeft();
+        assertThat(edit.getNewText()).isEqualTo("example::lights::LightColor::Red");
+        assertThat(edit.getRange())
+                .isEqualTo(new Range(
+                        model.positions().getFirst(), model.positions().getLast()));
     }
 
     @Test
@@ -470,6 +617,28 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
                 .allSatisfy(label -> {
                     assertThat(label).startsWith("Junction::");
                 });
+    }
+
+    @Test
+    void aBarePackageQualifiedClassOffersItsFeaturesReplacingFromThePackage() throws Exception {
+        var model = MarkedText.of("""
+                package probe
+
+                class Node {
+                    refers next: Node[0..*]
+                }
+
+                pred linked(source: Node, target: Node) {
+                    <|>probe::Node::<|>
+                }
+                """);
+        var items = complete(model.text(), model.positions().getLast());
+
+        var edit = item(items, "probe::Node::next").getTextEdit().getLeft();
+        assertThat(edit.getNewText()).isEqualTo("probe::Node::next($0)");
+        assertThat(edit.getRange())
+                .isEqualTo(new Range(
+                        model.positions().getFirst(), model.positions().getLast()));
     }
 
     @Test
@@ -517,9 +686,13 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
     }
 
     private List<CompletionItem> complete(MarkedText model) throws Exception {
-        var document = openModel(model.text());
+        return complete(model.text(), model.position());
+    }
+
+    private List<CompletionItem> complete(String text, Position position) throws Exception {
+        var document = openModel(text);
         return languageServer
-                .completion(new CompletionParams(document, model.position()))
+                .completion(new CompletionParams(document, position))
                 .get()
                 .getRight()
                 .getItems();
@@ -527,14 +700,18 @@ class OxstsCompletionTest extends OxstsLanguageServerTest {
 
     private static List<String> labels(List<CompletionItem> items) {
         return items.stream()
-                .filter(item -> item.getKind() != CompletionItemKind.Keyword)
+                .filter(item -> {
+                    return item.getKind() != CompletionItemKind.Keyword;
+                })
                 .map(CompletionItem::getLabel)
                 .toList();
     }
 
     private static CompletionItem item(List<CompletionItem> items, String label) {
         return items.stream()
-                .filter(item -> item.getLabel().equals(label))
+                .filter(item -> {
+                    return item.getLabel().equals(label);
+                })
                 .findFirst()
                 .orElseThrow();
     }

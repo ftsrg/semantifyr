@@ -9,7 +9,10 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.editor.contentassist;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.PatternVariableTypes;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.PatternSymbolScope;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.services.OxstsGrammarAccess;
@@ -45,20 +48,24 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.Assignment;
 import org.eclipse.xtext.CrossReference;
 import org.eclipse.xtext.EcoreUtil2;
+import org.eclipse.xtext.GrammarUtil;
 import org.eclipse.xtext.Keyword;
 import org.eclipse.xtext.RuleCall;
 import org.eclipse.xtext.ide.editor.contentassist.ContentAssistContext;
 import org.eclipse.xtext.ide.editor.contentassist.ContentAssistEntry;
 import org.eclipse.xtext.ide.editor.contentassist.IIdeContentProposalAcceptor;
 import org.eclipse.xtext.ide.editor.contentassist.IdeContentProposalProvider;
+import org.eclipse.xtext.nodemodel.INode;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.scoping.IScopeProvider;
@@ -84,6 +91,9 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
 
     private static final int SIMPLE_NAME_PRIORITY_BONUS = 50;
 
+    // below the variables of a term, the underscore included
+    private static final int ENUM_LITERAL_PRIORITY_BONUS = -100;
+
     private enum Usage {
         CALL,
         ASSIGNMENT,
@@ -101,6 +111,25 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
 
     @Inject
     protected IScopeProvider scopeProvider;
+
+    @Inject
+    protected BuiltinSymbolResolver builtinSymbolResolver;
+
+    @Inject
+    protected PatternVariableTypes patternVariableTypes;
+
+    // in a call the parser also reads the name as a variable and the parenthesis as the start of a literal
+    @Override
+    protected Iterable<ContentAssistContext> getFilteredContexts(Collection<ContentAssistContext> contexts) {
+        if (contexts.stream().noneMatch(this::isPatternArgument)) {
+            return super.getFilteredContexts(contexts);
+        }
+        return contexts.stream()
+                .filter(context -> {
+                    return isPatternArgument(context) || isWithinPatternAtom(context);
+                })
+                .toList();
+    }
 
     @Override
     protected void _createProposals(
@@ -139,7 +168,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         if (reference == oxstsGrammarAccess.getPatternAtomAccess().getSymbolNamedElementCrossReference_0_0_1_0()
                 || reference
                         == oxstsGrammarAccess.getPatternEnumLiteralAccess().getElementNamedElementCrossReference_0()) {
-            super._createProposals(reference, context, new PatternSymbolAcceptor(acceptor));
+            super._createProposals(reference, inPatternDefinition(context), new PatternSymbolAcceptor(acceptor));
             return;
         }
         var expectedDomain =
@@ -165,7 +194,9 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
                                 .getPostfixUnaryExpressionAccess()
                                 .getMemberNamedElementCrossReference_1_0_0_3_0()) {
             var usage = usage(context);
-            return candidate -> accepts(usage, candidate.getEObjectOrProxy());
+            return candidate -> {
+                return accepts(usage, candidate.getEObjectOrProxy());
+            };
         }
         if (reference
                 == oxstsGrammarAccess.getRecordLiteralAccess().getRecordRecordDeclarationCrossReference_0_0_0_0()) {
@@ -174,11 +205,23 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         if (reference == oxstsGrammarAccess.getPatternAtomAccess().getSymbolNamedElementCrossReference_0_0_1_0()) {
             var definition = EcoreUtil2.getContainerOfType(context.getCurrentModel(), PatternDefinition.class);
             var definitionUri = definition == null ? null : EcoreUtil.getURI(definition);
-            return candidate -> !candidate.getEObjectURI().equals(definitionUri) && isPatternSymbol(candidate);
+            var firstSegment = firstTypedSegmentOrNull(context.getPrefix());
+            return candidate -> {
+                return !candidate.getEObjectURI().equals(definitionUri)
+                        && isPatternSymbol(candidate)
+                        && (!isUnderFullClassName(candidate)
+                                || candidate.getName().getFirstSegment().equals(firstSegment));
+            };
         }
         if (reference == oxstsGrammarAccess.getPatternEnumLiteralAccess().getElementNamedElementCrossReference_0()) {
-            var qualified = context.getPrefix().contains("::");
-            return candidate -> qualified && candidate.getEObjectOrProxy() instanceof EnumLiteral;
+            var offered = context.getPrefix().contains("::") || isTermPosition(context);
+            return candidate -> {
+                return offered && candidate.getEObjectOrProxy() instanceof EnumLiteral;
+            };
+        }
+        if (reference
+                == oxstsGrammarAccess.getPatternParameterTypeAccess().getDomainDomainDeclarationCrossReference_0()) {
+            return patternParameterTypeFilter(context.getCurrentModel());
         }
         return super.getCrossrefFilter(reference, context);
     }
@@ -192,12 +235,23 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         };
     }
 
+    // listed under the full name of its class, a member has more segments than under the simple one
+    private static boolean isUnderFullClassName(IEObjectDescription candidate) {
+        var memberName = PatternSymbolScope.memberNameOrNull(candidate.getEObjectOrProxy());
+        return memberName != null && candidate.getName().getSegmentCount() > memberName.getSegmentCount();
+    }
+
+    private static String firstTypedSegmentOrNull(String prefix) {
+        var end = prefix.indexOf(':');
+        return end < 0 ? null : prefix.substring(0, end);
+    }
+
     private int patternSymbolPriorityBonus(IEObjectDescription candidate) {
         var kindBonus = switch (candidate.getEObjectOrProxy()) {
             case FeatureDeclaration _ -> 30;
-            case EnumLiteral _ -> 30;
             case PatternDeclaration _ -> 20;
             case ClassDeclaration _ -> 10;
+            case EnumLiteral _ -> ENUM_LITERAL_PRIORITY_BONUS;
             default -> 0;
         };
         var segmentCount = candidate.getName().getSegmentCount();
@@ -210,7 +264,8 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
     // the variable proposals offer self where it applies
     @Override
     protected boolean filterKeyword(Keyword keyword, ContentAssistContext context) {
-        return keyword != oxstsGrammarAccess.getPatternVariableNameAccess().getSelfKeyword_1();
+        return keyword != oxstsGrammarAccess.getPatternVariableNameAccess().getSelfKeyword_1()
+                && super.filterKeyword(keyword, context);
     }
 
     private boolean isPatternArgument(ContentAssistContext context) {
@@ -218,6 +273,33 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         var firstSet = context.getFirstSetGrammarElements();
         return firstSet.contains(atomAccess.getArgumentsAssignment_1_0())
                 || firstSet.contains(atomAccess.getArgumentsAssignment_1_1_1());
+    }
+
+    private boolean isWithinPatternAtom(ContentAssistContext context) {
+        return context.getFirstSetGrammarElements().stream().allMatch(element -> {
+            return GrammarUtil.containingRule(element) == oxstsGrammarAccess.getPatternAtomRule();
+        });
+    }
+
+    // a sign may stand at a term, and not at the start of a literal or in an argument
+    private boolean isTermPosition(ContentAssistContext context) {
+        return context.getFirstSetGrammarElements()
+                .contains(oxstsGrammarAccess.getPatternUnaryAccess().getOpAssignment_0_1());
+    }
+
+    // in an empty block after a feature the parser has not yet created the feature, so its text decides
+    private ContentAssistContext inPatternDefinition(ContentAssistContext context) {
+        var lastCompleteNode = context.getLastCompleteNode();
+        if (EcoreUtil2.getContainerOfType(context.getCurrentModel(), PatternDefinition.class) != null
+                || lastCompleteNode == null) {
+            return context;
+        }
+        var definition = EcoreUtil2.getContainerOfType(
+                NodeModelUtils.findActualSemanticObjectFor(lastCompleteNode), PatternDefinition.class);
+        if (definition == null) {
+            return context;
+        }
+        return context.copy().setCurrentModel(definition).toContext();
     }
 
     private void createPatternVariableProposals(ContentAssistContext context, IIdeContentProposalAcceptor acceptor) {
@@ -230,14 +312,16 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
             var name = description.getName().getFirstSegment();
             if (OxstsUtils.isImplicitVariable(element)) {
                 if (occursBesidesTheCursor((PatternVariable) element, context)) {
-                    acceptPatternVariable(name, USED_VARIABLE_PRIORITY, proposed, context, acceptor);
+                    acceptPatternVariable(
+                            name, typeOrNull(element), USED_VARIABLE_PRIORITY, proposed, context, acceptor);
                 }
             } else if (!OxstsUtils.isSingletonVariable(element)) {
-                acceptPatternVariable(name, PARAMETER_PRIORITY, proposed, context, acceptor);
+                acceptPatternVariable(name, typeOrNull(element), PARAMETER_PRIORITY, proposed, context, acceptor);
             }
         }
         acceptPatternVariable(
                 NamingUtil.SINGLETON_VARIABLE_NAME,
+                null,
                 argument ? ANONYMOUS_VARIABLE_PRIORITY : TERM_ANONYMOUS_VARIABLE_PRIORITY,
                 proposed,
                 context,
@@ -247,6 +331,7 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         if (prefix.matches(NamingUtil.ID_REGEX_STRING)) {
             acceptPatternVariable(
                     prefix,
+                    null,
                     argument ? TYPED_VARIABLE_PRIORITY : TERM_TYPED_VARIABLE_PRIORITY,
                     proposed,
                     context,
@@ -254,26 +339,48 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         }
     }
 
+    private String typeOrNull(EObject variable) {
+        return switch (variable) {
+            case ParameterDeclaration parameter -> DeclarationSignatures.type(parameter.getTypeSpecification());
+            case PatternVariable patternVariable ->
+                NamingUtil.getName(patternVariableTypes.domainOrNull(patternVariable));
+            default -> null;
+        };
+    }
+
     private static boolean occursBesidesTheCursor(PatternVariable variable, ContentAssistContext context) {
         for (var reference : OxstsUtils.referencesTo(variable)) {
             var node = NodeModelUtils.findActualNodeFor(reference);
-            if (node == null || context.getOffset() < node.getOffset() || node.getEndOffset() < context.getOffset()) {
+            if (node == null) {
+                return true;
+            }
+            var besides = context.getOffset() < node.getOffset() || node.getEndOffset() < context.getOffset();
+            if (besides && !isCalled(node, context)) {
                 return true;
             }
         }
         return false;
     }
 
+    // the name of a call being typed parses as a variable too
+    private static boolean isCalled(INode node, ContentAssistContext context) {
+        var rest =
+                context.getRootNode().getText().substring(node.getEndOffset()).stripLeading();
+        return rest.startsWith("(") || rest.startsWith("+(");
+    }
+
     private void acceptPatternVariable(
             String name,
+            String type,
             int priority,
             Set<String> proposed,
             ContentAssistContext context,
             IIdeContentProposalAcceptor acceptor) {
         if (proposed.add(name)) {
-            acceptor.accept(
-                    getProposalCreator().createProposal(name, context, ContentAssistEntry.KIND_VARIABLE, null),
-                    priority);
+            var entry = getProposalCreator().createProposal(name, context, ContentAssistEntry.KIND_VARIABLE, (it) -> {
+                it.setDescription(type);
+            });
+            acceptor.accept(entry, priority);
         }
     }
 
@@ -281,14 +388,33 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         var owner = currentModel instanceof TypeSpecification ? currentModel.eContainer() : currentModel;
         if (owner instanceof FeatureDeclaration feature) {
             if (feature.getKind() == FeatureKind.CONTAINMENT || feature.getKind() == FeatureKind.CONTAINER) {
-                return candidate -> isClass(candidate);
+                return candidate -> {
+                    return isClass(candidate);
+                };
             }
-            return candidate -> isClass(candidate) || isDataType(candidate) || isEnum(candidate);
+            return candidate -> {
+                return isClass(candidate) || isDataType(candidate) || isEnum(candidate);
+            };
         }
         if (owner instanceof VariableDeclaration && owner.eContainer() instanceof RecordDeclaration) {
-            return candidate -> isDataType(candidate) || isEnum(candidate) || isRecord(candidate);
+            return candidate -> {
+                return isDataType(candidate) || isEnum(candidate) || isRecord(candidate);
+            };
         }
         return Predicates.alwaysTrue();
+    }
+
+    private Predicate<IEObjectDescription> patternParameterTypeFilter(EObject context) {
+        var dataTypes = Stream.of(
+                        builtinSymbolResolver.intDatatype(context),
+                        builtinSymbolResolver.realDatatype(context),
+                        builtinSymbolResolver.boolDatatype(context),
+                        builtinSymbolResolver.stringDatatype(context))
+                .map(EcoreUtil::getURI)
+                .toList();
+        return candidate -> {
+            return isClass(candidate) || isEnum(candidate) || dataTypes.contains(candidate.getEObjectURI());
+        };
     }
 
     private boolean isClass(IEObjectDescription candidate) {
@@ -453,7 +579,9 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         }
         var parameters = argumentList.callee().getParameters();
         return parameters.subList(Math.min(positional, parameters.size()), parameters.size()).stream()
-                .filter(parameter -> !named.contains(parameter))
+                .filter(parameter -> {
+                    return !named.contains(parameter);
+                })
                 .toList();
     }
 
@@ -615,7 +743,9 @@ public class OxstsIdeContentProposalProvider extends IdeContentProposalProvider 
         return domainMemberCollectionProvider.getParentCollection(domain).getDeclarations().stream()
                 .filter(RedefinableDeclaration.class::isInstance)
                 .map(RedefinableDeclaration.class::cast)
-                .filter(declaration -> !declaredNames.contains(NamingUtil.getName(declaration)))
+                .filter(declaration -> {
+                    return !declaredNames.contains(NamingUtil.getName(declaration));
+                })
                 .toList();
     }
 
