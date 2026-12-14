@@ -92,8 +92,6 @@ export interface AutoValidateRequest {
 
 interface RunVerificationOptions {
   portfolioId?: string | undefined
-  // the install hints of a portfolio no backend of which can run, shown with a run it left undecided
-  installHints?: ((portfolioId: string | null) => readonly string[]) | undefined
   // Called per case after a witness arrives; returning non-null dispatches validateWitness.
   getAutoValidateRequest?: (() => AutoValidateRequest | null) | undefined
 }
@@ -120,30 +118,6 @@ function toVerifyOutcome(response: VerificationCaseResult | null): VerifyOutcome
     ...(response.witnessUri ? { witnessUri: response.witnessUri } : {}),
     ...(response.traceUri ? { traceUri: response.traceUri } : {}),
   }
-}
-
-const DECIDED_VERIFICATIONS: ReadonlySet<VerificationCaseStatus> = new Set([
-  'passed',
-  'failed',
-  'cancelled',
-])
-
-const DECIDED_VALIDATIONS: ReadonlySet<WitnessValidationStatus> = new Set([
-  'valid',
-  'invalid',
-  'cancelled',
-])
-
-function withInstallHints<Outcome extends { status: string, message?: string, portfolioId?: string }>(
-  outcome: Outcome,
-  decided: ReadonlySet<Outcome['status']>,
-  installHints: RunVerificationOptions['installHints'],
-): Outcome {
-  const hints = decided.has(outcome.status) ? [] : installHints?.(outcome.portfolioId ?? null) ?? []
-  if (hints.length === 0) {
-    return outcome
-  }
-  return { ...outcome, message: [...(outcome.message === undefined ? [] : [outcome.message]), ...hints].join('\n') }
 }
 
 function applyVerifyOutcome(
@@ -189,9 +163,7 @@ async function executeVerify(
         ...(options.portfolioId ? { portfolio: options.portfolioId } : {}),
         token,
       },
-    ).then((result) => {
-      return withInstallHints(toVerifyOutcome(result), DECIDED_VERIFICATIONS, options.installHints)
-    })
+    ).then(toVerifyOutcome)
     return await Promise.race([response, cancelled])
   } catch (error) {
     return {
@@ -219,7 +191,6 @@ function maybeDispatchAutoValidation(
   const location = witnessValidationLocation(caseInfo.location, witnessUri, validate.byCase ?? false)
   dispatchAutoValidation(client, validate.command, caseInfo.id, location, setState, {
     validationPortfolioId: validate.portfolioId,
-    installHints: options.installHints,
   })
 }
 
@@ -576,7 +547,7 @@ export function dispatchAutoValidation(
   caseId: string,
   location: WitnessValidationLocation,
   setState: StateUpdater,
-  options: { validationPortfolioId?: string | undefined, installHints?: RunVerificationOptions['installHints'] } = {},
+  options: { validationPortfolioId?: string | undefined } = {},
 ): void {
   setState((previous) => ({
     ...previous,
@@ -592,11 +563,10 @@ export function dispatchAutoValidation(
       ...(options.validationPortfolioId ? { portfolioId: options.validationPortfolioId } : {}),
     },
   ).then((outcome) => {
-    const hinted = withInstallHints(outcome, DECIDED_VALIDATIONS, options.installHints)
     setState((previous) => ({
       ...previous,
       cases: previous.cases.map((caseState) =>
-        caseState.caseInfo.id === caseId ? applyValidationOutcome(caseState, hinted) : caseState,
+        caseState.caseInfo.id === caseId ? applyValidationOutcome(caseState, outcome) : caseState,
       ),
     }))
   })

@@ -17,7 +17,10 @@ import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessState
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -25,6 +28,7 @@ import hu.bme.mit.semantifyr.verifier.fakeMetadata
 import hu.bme.mit.semantifyr.verifier.noReadBack
 import hu.bme.mit.semantifyr.verifier.noopGate
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -101,6 +105,26 @@ class SingleBackendPortfolioTest {
         assertThat(result.soundness).isEqualTo(soundness)
         assertThat(result.metadata.backendId).isEqualTo("spin")
         assertThat(result.metrics.verificationDuration).isEqualTo(3.seconds)
+    }
+
+    @Test
+    suspend fun `a backend that cannot run is not run, and the case is Inconclusive with the reason and the install hints`() {
+        val absent = ExecutorKey<BackendExecutor>("absent", listOf("Install the absent backend.")) {
+            object : BackendExecutor {
+                override fun checkAvailability(): AvailabilityReport {
+                    return AvailabilityReport.Unavailable("absent is not on PATH")
+                }
+            }
+        }
+        val backend = FakeBackend("spin", absent) {
+            error("a backend that cannot run was run")
+        }
+
+        val result = SingleBackendPortfolio(backend, FakeConfig()).verify(parentInjector, request(Property.AG), noopGate, ExecutionEnvironment.builder().build(), ProgressContext.Silent, noReadBack)
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
+        assertThat(result.message).contains("absent is not on PATH", "Install the absent backend.")
+        assertThat(backend.invocations.get()).isZero()
     }
 
     private suspend fun verify(

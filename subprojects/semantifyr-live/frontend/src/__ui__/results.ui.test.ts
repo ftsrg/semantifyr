@@ -95,22 +95,15 @@ describe('the rows', () => {
     expect(await results(page).row(CAN_LIGHT).innerText()).toContain('The backend crashed')
   })
 
-  test('show the install hints of a portfolio no backend of which can run under the reason the server gives', async ({ ui }) => {
+  test('show each line of a message of several lines, as the install hints under the reason no backend can run', async ({ ui }) => {
     ui.backend.cases = LAMP_CASES
-    const unavailable = { reason: 'No backend can run: theta-xsts-cli is not on PATH and spin is not on PATH', hints: ['Put theta-xsts-cli on PATH.', 'Install Spin.'] }
-    ui.backend.rest('GET /api/portfolios', () => {
-      return {
-        status: 200,
-        body: {
-          ...PORTFOLIOS,
-          portfolios: PORTFOLIOS.portfolios.map((portfolio) => {
-            return { ...portfolio, unavailable }
-          }),
-        },
-      }
-    })
+    const lines = [
+      'No backend can run: theta-xsts-cli is not on PATH and spin is not on PATH',
+      'Put theta-xsts-cli on PATH.',
+      'Install Spin.',
+    ]
     ui.backend.answer('verify', (_request, stated) => {
-      return { ...stated(), status: 'inconclusive', message: unavailable.reason, portfolioId: PORTFOLIOS.defaultPortfolio, report: null, witnessUri: null }
+      return { ...stated(), status: 'inconclusive', message: lines.join('\n'), portfolioId: PORTFOLIOS.defaultPortfolio, report: null, witnessUri: null }
     })
     const page = await opened(ui)
 
@@ -119,7 +112,7 @@ describe('the rows', () => {
     await expect.poll(async () => {
       return rowStates(page)
     }).toEqual(['inconclusive', 'inconclusive'])
-    expect((await results(page).row(CAN_LIGHT).innerText()).split('\n')).toEqual(expect.arrayContaining([unavailable.reason, ...unavailable.hints]))
+    expect((await results(page).row(CAN_LIGHT).innerText()).split('\n')).toEqual(expect.arrayContaining(lines))
   })
 })
 

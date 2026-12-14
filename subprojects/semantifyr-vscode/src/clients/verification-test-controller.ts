@@ -9,16 +9,12 @@ import type { LanguageClient } from "vscode-languageclient/node";
 import {
     caseOutcomeOf,
     discoverVerificationCases,
-    installHintsOf,
-    requestPortfolios,
     validateWitness,
     type VerificationCaseLocation,
     type VerificationCaseResult,
     verifyCase,
     VerificationStatus,
     type VerificationCaseSpecification,
-    type WitnessValidationResult,
-    WitnessValidationStatus,
     witnessValidationLocation,
 } from "@semantifyr/editor-common";
 import { renderValidation, validatableWitnessMessageContext, witnessMessageContext, type WitnessValidator, type WitnessView } from "../witness.js";
@@ -36,12 +32,6 @@ export interface VerificationTestControllerConfig {
 }
 
 const rediscoveryDelayMs = 500;
-
-const decidedValidations: ReadonlySet<WitnessValidationStatus> = new Set([
-    WitnessValidationStatus.Valid,
-    WitnessValidationStatus.Invalid,
-    WitnessValidationStatus.Cancelled,
-]);
 
 export class VerificationTestController {
 
@@ -326,20 +316,20 @@ export class VerificationTestController {
                     break;
                 }
                 case VerificationStatus.Inconclusive:
-                    run.errored(testItem, await this.messageWithInstallHints(`Inconclusive: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
+                    run.errored(testItem, new TestMessage(`Inconclusive: ${outcome.message ?? 'no message'}`));
                     break;
                 case VerificationStatus.Timeout:
-                    run.errored(testItem, await this.messageWithInstallHints(`Timed out: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
+                    run.errored(testItem, new TestMessage(`Timed out: ${outcome.message ?? 'no message'}`));
                     break;
                 case VerificationStatus.Cancelled:
                     run.skipped(testItem);
                     break;
                 case VerificationStatus.NotSupported:
-                    run.errored(testItem, await this.messageWithInstallHints(`Not supported by the chosen portfolio: ${outcome.message ?? 'no message'}`, outcome.portfolioId));
+                    run.errored(testItem, new TestMessage(`Not supported by the chosen portfolio: ${outcome.message ?? 'no message'}`));
                     break;
                 case VerificationStatus.Errored:
                 default:
-                    run.errored(testItem, await this.messageWithInstallHints(outcome.message ?? 'Test run failed', outcome.portfolioId));
+                    run.errored(testItem, new TestMessage(outcome.message ?? 'Test run failed'));
                     break;
             }
         } catch (e: unknown) {
@@ -351,26 +341,6 @@ export class VerificationTestController {
         }
     }
 
-    private async installHints(portfolioId: string | null): Promise<string[]> {
-        const { portfolios } = await requestPortfolios(this.client);
-        return installHintsOf(portfolios, portfolioId);
-    }
-
-    protected async messageWithInstallHints(text: string, portfolioId: string | null): Promise<TestMessage> {
-        return new TestMessage([text, ...await this.installHints(portfolioId)].join('\n'));
-    }
-
-    private async withInstallHints(validation: WitnessValidationResult | null): Promise<WitnessValidationResult | null> {
-        if (validation === null || decidedValidations.has(validation.status)) {
-            return validation;
-        }
-        const hints = await this.installHints(validation.portfolioId);
-        if (hints.length === 0) {
-            return validation;
-        }
-        return { ...validation, message: [...(validation.message === null ? [] : [validation.message]), ...hints].join('\n') };
-    }
-
     protected witnessValidator(caseLocation: VerificationCaseLocation, result: VerificationCaseResult): WitnessValidator | undefined {
         const command = this.config.validateWitnessCommand;
         const witnessUri = result.witnessUri;
@@ -380,7 +350,7 @@ export class VerificationTestController {
         const location = witnessValidationLocation(caseLocation, witnessUri, this.config.validateWitnessByCase ?? false);
         return async (token) => {
             const portfolio = readVerificationSettings().validationPortfolio;
-            return await this.withInstallHints(await validateWitness(this.client, command, location, { token, ...(portfolio === undefined ? {} : { portfolio }) }));
+            return await validateWitness(this.client, command, location, { token, ...(portfolio === undefined ? {} : { portfolio }) });
         };
     }
 }

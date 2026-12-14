@@ -430,7 +430,7 @@ class VerificationPortfolioStagedTest {
 
         val outcome = portfolio.run(LimitedConcurrencyGate(1), 60.seconds)
 
-        assertThat(outcome).isEqualTo(PortfolioOutcome.NoDecision("Nothing to run.", emptyList()))
+        assertThat(outcome).isEqualTo(PortfolioOutcome.Unavailable(AvailabilityReport.Unavailable("Nothing to run.")))
         assertThat(backend.starts).isEmpty()
     }
 

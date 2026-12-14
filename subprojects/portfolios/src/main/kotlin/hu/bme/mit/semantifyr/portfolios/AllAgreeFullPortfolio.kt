@@ -57,7 +57,7 @@ class AllAgreeFullPortfolio(
         val availability = availability(environment)
         if (availability is AvailabilityReport.Unavailable) {
             logger.info { "$id: no available backends on this host" }
-            return PortfolioOutcome.NoDecision(availability.reason, emptyList()).toBackendVerificationResult(startedAt)
+            return PortfolioOutcome.Unavailable(availability).toBackendVerificationResult(startedAt)
         }
         val available = availableTasks(tasks, environment)
         logger.info {

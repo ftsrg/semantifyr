@@ -174,6 +174,17 @@ sealed interface PortfolioOutcome {
         }
     }
 
+    data class Unavailable(
+        val availability: AvailabilityReport.Unavailable,
+    ) : PortfolioOutcome {
+        override val runs = emptyList<LegRun>()
+
+        override fun toBackendVerificationResult(startedAt: Instant): BackendVerificationResult {
+            val message = (listOf(availability.reason) + availability.hints).joinToString("\n")
+            return undecidedResult(startedAt, VerificationVerdict.Inconclusive, message)
+        }
+    }
+
     data class TimedOut(
         val reason: String,
         override val runs: List<LegRun>,
@@ -496,7 +507,7 @@ abstract class VerificationPortfolio(
         val availability = availability(case.environment)
         if (availability is AvailabilityReport.Unavailable) {
             logger.info { "$id: no available backends on this host" }
-            return PortfolioOutcome.NoDecision(availability.reason, emptyList())
+            return PortfolioOutcome.Unavailable(availability)
         }
         val available = availableTasks(stages.tasks, case.environment)
         if (available.size <= case.slots) {

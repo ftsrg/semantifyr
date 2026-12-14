@@ -7,12 +7,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type CancellationToken, ResponseError } from 'vscode-jsonrpc';
 import { LSPErrorCodes } from 'vscode-languageserver-protocol';
-import type { PortfoliosResponse, VerificationCaseResult, VerificationCaseSpecification, WitnessValidationResult } from '@semantifyr/editor-common';
+import type { VerificationCaseResult, VerificationCaseSpecification, WitnessValidationResult } from '@semantifyr/editor-common';
 import { VerificationTestController, type VerificationTestControllerConfig } from '../clients/verification-test-controller.js';
 import { WitnessView } from '../witness.js';
 import { registerOutputChannel } from '../outputChannel.js';
 import { counterexample, modelUri, reachableCase, resolutionNote, result, safeCase, witnessUri } from './fixtures.js';
-import { smart, theta } from './portfolio-fixtures.js';
 import { CancellationTokenSource, createExtensionContext, openDocument, resetVscode, state, type TestController, type TestItem, Uri, window } from './stubs/vscode.js';
 import { LanguageClient } from './stubs/vscode-languageclient-node.js';
 
@@ -27,16 +26,12 @@ let cases: VerificationCaseSpecification[] | null;
 let verify: VerifyHandler;
 let validate: (parameters: unknown, token: CancellationToken) => Promise<WitnessValidationResult | null> | WitnessValidationResult | null;
 let requests: { method: string; parameters: unknown }[];
-let portfolios: PortfoliosResponse;
 let controller: TestController;
 let witnesses: WitnessView;
 
 async function setUp(validation: Partial<VerificationTestControllerConfig> = {}) {
     const client = new LanguageClient('oxstsLSP', 'Semantifyr Language Server', undefined, {});
     client.server.onRequest((method, parameters, token) => {
-        if (method === 'semantifyr/portfolios') {
-            return portfolios;
-        }
         requests.push({ method, parameters });
         const command = (parameters as ExecuteCommandParams).command;
         if (command === 'oxsts.case.discover') {
@@ -95,7 +90,6 @@ beforeEach(() => {
         return null;
     };
     requests = [];
-    portfolios = { portfolios: [smart], defaultPortfolio: 'smart' };
 });
 
 afterEach(() => {
@@ -242,19 +236,6 @@ describe('verification', () => {
         const event = testRun.events.at(-1)!;
         expect(event.kind).toBe(outcome);
         expect('message' in event ? event.message.message : undefined).toBe(message);
-    });
-
-    it('shows the install hints of a portfolio that cannot run under the message of the run it left undecided', async () => {
-        await setUp();
-        portfolios = { portfolios: [smart, theta], defaultPortfolio: 'smart' };
-        verify = () => {
-            return result('inconclusive', null, 'no backend of theta is available');
-        };
-
-        const testRun = await run([caseItem('lamp::Safe')]);
-
-        const event = testRun.events.at(-1)!;
-        expect('message' in event ? event.message.message : undefined).toBe('Inconclusive: no backend of theta is available\nPut theta-xsts-cli on PATH.\nOr install Docker.');
     });
 
     it('shows the message of a passed verdict at the case and still passes it', async () => {
@@ -464,26 +445,6 @@ describe('witness validation', () => {
         const event = testRun.events.at(-1) as { kind: string; message: { message: string } };
         expect(event.kind).toBe('failed');
         expect(event.message.message).toBe('property violated\nValidation: Witness valid (portfolio smart)');
-    });
-
-    it.each([
-        ['inconclusive', 'Validation inconclusive (portfolio theta) - no backend of theta is available\nPut theta-xsts-cli on PATH.\nOr install Docker.'],
-        ['invalid', 'Witness invalid (portfolio theta) - no backend of theta is available'],
-    ] as const)('shows the install hints of a validation portfolio that cannot run with a validation left undecided only, here %s', async (status, validation) => {
-        state.configuration.set('semantifyr.verification.autoValidate', true);
-        await setUp(byCase);
-        portfolios = { portfolios: [smart, theta], defaultPortfolio: 'smart' };
-        verify = () => {
-            return result('failed', counterexample, 'property violated');
-        };
-        validate = () => {
-            return { status, message: 'no backend of theta is available', portfolioId: 'theta', report: null };
-        };
-
-        const testRun = await run([caseItem('lamp::Safe')]);
-
-        const event = testRun.events.at(-1) as { kind: string; message: { message: string } };
-        expect(event.message.message).toBe(`property violated\nValidation: ${validation}`);
     });
 
     it('validates the witness of an OXSTS case at the witness model, which may lie outside the workspace', async () => {
