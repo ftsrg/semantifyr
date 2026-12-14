@@ -27,10 +27,10 @@ import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
-import hu.bme.mit.semantifyr.verifier.ErroringPortfolio;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -51,7 +51,6 @@ import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
-import org.eclipse.lsp4j.jsonrpc.services.GenericEndpoint;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.WorkspaceManager;
 import org.eclipse.xtext.ide.server.concurrent.IRequestManager;
@@ -91,23 +90,17 @@ class ExtendedLanguageServerTest {
 
     private final XtextResource resource = mock(XtextResource.class);
 
-    private final VerificationPortfolio available =
-            new ErroringPortfolio("available", AvailabilityReport.Available.INSTANCE);
-
-    private final VerificationPortfolio unavailable = new ErroringPortfolio(
-            "unavailable",
-            new AvailabilityReport.Unavailable(
-                    "theta-xsts-cli is not on PATH", List.of("Put theta-xsts-cli on PATH.")));
+    private final VerificationPortfolio probed = probedPortfolio();
 
     private final PortfolioProvider portfolioProvider = new PortfolioProvider() {
         @Override
         public List<VerificationPortfolio> getPortfolios() {
-            return List.of(available, unavailable);
+            return List.of(probed);
         }
 
         @Override
         public VerificationPortfolio getDefaultPortfolio() {
-            return available;
+            return probed;
         }
     };
 
@@ -156,39 +149,23 @@ class ExtendedLanguageServerTest {
     }
 
     @Test
-    void thePortfoliosRequestAnswersEveryPortfolioAndTheInstallHintsOfOneThatCannotRun() throws Exception {
-        var answer = new GenericEndpoint(server)
-                .request("semantifyr/portfolios", null)
-                .get(10, TimeUnit.SECONDS);
+    void anotherRequestIsAnsweredWhileThePortfoliosRequestProbesTheBackends() throws Exception {
+        var probing = new CountDownLatch(1);
+        var released = new CountDownLatch(1);
+        when(probed.availability(any())).thenAnswer(invocation -> {
+            probing.countDown();
+            released.await(10, TimeUnit.SECONDS);
+            return AvailabilityReport.Available.INSTANCE;
+        });
 
-        assertThat(answer).isEqualTo(JsonParser.parseString("""
-                {
-                    "portfolios": [
-                        {
-                            "id": "available",
-                            "displayName": "available",
-                            "description": "test-only",
-                            "combined": false,
-                            "backends": [],
-                            "unavailable": null
-                        },
-                        {
-                            "id": "unavailable",
-                            "displayName": "unavailable",
-                            "description": "test-only",
-                            "combined": false,
-                            "backends": [],
-                            "unavailable": {
-                                "reason": "theta-xsts-cli is not on PATH",
-                                "hints": [
-                                    "Put theta-xsts-cli on PATH."
-                                ]
-                            }
-                        }
-                    ],
-                    "defaultPortfolio": "available"
-                }
-                """));
+        var portfolios = server.portfolios();
+        assertThat(probing.await(10, TimeUnit.SECONDS)).isTrue();
+        var hints = server.inlayHint(new InlayHintParams(TEXT_DOCUMENT, RANGE)).get(10, TimeUnit.SECONDS);
+
+        assertThat(hints).isEmpty();
+        assertThat(portfolios).isNotDone();
+        released.countDown();
+        assertThat(portfolios.get(10, TimeUnit.SECONDS).getDefaultPortfolio()).isEqualTo(probed.getId());
     }
 
     @Test
@@ -290,6 +267,14 @@ class ExtendedLanguageServerTest {
                 bind(PortfolioProvider.class).toInstance(portfolioProvider);
             }
         });
+    }
+
+    private static VerificationPortfolio probedPortfolio() {
+        var portfolio = mock(VerificationPortfolio.class);
+        when(portfolio.getId()).thenReturn("probed");
+        when(portfolio.getDisplayName()).thenReturn("Probed");
+        when(portfolio.getDescription()).thenReturn("A portfolio whose probe the test holds.");
+        return portfolio;
     }
 
     private static JsonElement timeoutSettings() {

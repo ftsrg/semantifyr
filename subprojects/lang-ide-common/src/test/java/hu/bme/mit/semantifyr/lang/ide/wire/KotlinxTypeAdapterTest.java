@@ -8,9 +8,12 @@ package hu.bme.mit.semantifyr.lang.ide.wire;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import hu.bme.mit.semantifyr.backend.VerificationVerdict;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
+import hu.bme.mit.semantifyr.portfolios.PortfolioInfo;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import hu.bme.mit.semantifyr.verifier.ObservedVariable;
 import hu.bme.mit.semantifyr.verifier.ReportInitialEntry;
 import hu.bme.mit.semantifyr.verifier.ReportKind;
@@ -25,11 +28,12 @@ import hu.bme.mit.semantifyr.verifier.VerificationReport;
 import java.io.StringWriter;
 import java.util.List;
 import java.util.Map;
+import kotlinx.serialization.json.Json;
 import org.eclipse.lsp4j.jsonrpc.json.MessageJsonHandler;
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseMessage;
 import org.junit.jupiter.api.Test;
 
-class VerificationReportAdapterTest {
+class KotlinxTypeAdapterTest {
 
     @Test
     void aReportCrossesTheLanguageServersWireAsWritten() {
@@ -43,17 +47,29 @@ class VerificationReportAdapterTest {
         var report = TestFakesKt.fakeVerificationReport(
                 VerificationVerdict.Failed, "theta", ReportKind.Run, new VerificationMetrics(), trace);
 
+        var read = CommandGson.INSTANCE.fromJson(written(report), VerificationReport.class);
+
+        assertThat(read).isEqualTo(report);
+    }
+
+    @Test
+    void thePortfoliosCrossTheLanguageServersWireAsKotlinxWritesThem() {
+        var response = new PortfoliosResponse(
+                List.of(new PortfolioInfo("theta", "Theta", "Runs Theta.", false, List.of(), null)),
+                "theta");
+
+        assertThat(written(response))
+                .isEqualTo(JsonParser.parseString(
+                        Json.Default.encodeToString(PortfoliosResponse.Companion.serializer(), response)));
+    }
+
+    private static JsonElement written(Object result) {
         var handler = new MessageJsonHandler(Map.of(), CommandGson::configure);
         var response = new ResponseMessage();
         response.setId(1);
-        response.setResult(report);
+        response.setResult(result);
         var written = new StringWriter();
         handler.serialize(response, written);
-        var result =
-                JsonParser.parseString(written.toString()).getAsJsonObject().get("result");
-
-        var read = CommandGson.INSTANCE.fromJson(result, VerificationReport.class);
-
-        assertThat(read).isEqualTo(report);
+        return JsonParser.parseString(written.toString()).getAsJsonObject().get("result");
     }
 }

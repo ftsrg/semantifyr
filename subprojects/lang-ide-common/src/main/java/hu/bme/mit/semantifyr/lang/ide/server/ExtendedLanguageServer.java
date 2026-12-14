@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.lang.ide.server;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.WorkManager;
@@ -18,7 +17,6 @@ import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import kotlinx.serialization.json.Json;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.lsp4j.CallHierarchyIncomingCall;
 import org.eclipse.lsp4j.CallHierarchyIncomingCallsParams;
@@ -222,14 +220,8 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
 
     // the availability probes run the backends' binaries, which must not hold the message reader
     @JsonRequest("semantifyr/portfolios")
-    public CompletableFuture<JsonElement> portfolios() {
-        return CompletableFuture.supplyAsync(
-                () -> {
-                    var response = serverSettings.describePortfolios();
-                    return JsonParser.parseString(
-                            Json.Default.encodeToString(PortfoliosResponse.Companion.serializer(), response));
-                },
-                executorService);
+    public CompletableFuture<PortfoliosResponse> portfolios() {
+        return CompletableFuture.supplyAsync(serverSettings::describePortfolios, executorService);
     }
 
     private void applyInitializationOptions(InitializeParams params) {
