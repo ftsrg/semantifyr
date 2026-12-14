@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext;
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.OpenDocumentTexts;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
@@ -122,6 +123,9 @@ class VerifyClassCommandHandlerTest {
         when(resource.getResourceSet()).thenReturn(resourceSet);
         when(openDocumentTexts.of(resourceSet)).thenReturn(openTexts);
         when(semantifyrLoader.fromResourceSet(resourceSet, openTexts)).thenReturn(clone);
+    }
+
+    private void stubTheRun() {
         when(serverSettings.resolvePortfolio(PORTFOLIO_ID)).thenReturn(portfolio);
         when(serverSettings.resolveArtifactOutputDirectory(access)).thenReturn(OUTPUT_DIRECTORY);
         when(serverSettings.resolveExecutionEnvironment()).thenReturn(environment);
@@ -132,12 +136,13 @@ class VerifyClassCommandHandlerTest {
                 .thenReturn(verifier);
     }
 
-    private Object execute() {
-        return handler.execute(new VerifyClassCommandParams(classDeclaration, PORTFOLIO_ID), access, progressContext);
+    private Object execute(String portfolioId) {
+        return handler.execute(new VerifyClassCommandParams(classDeclaration, portfolioId), access, progressContext);
     }
 
     @Test
     void verificationVerifiesTheCaseOfTheOpenDocumentsWithTheServerSettings() {
+        stubTheRun();
         var verificationCase = new VerificationCase(CASE_NAME, mock(ClassDeclaration.class), Set.of());
         var report = mock(VerificationReport.class);
         var outcome = new VerificationOutcome(report, Path.of("report.json"), null);
@@ -146,7 +151,7 @@ class VerifyClassCommandHandlerTest {
         when(verifier.verify(verificationCase, progressContext, null)).thenReturn(outcome);
         when(report.getResult()).thenReturn(mock(VerificationResult.class));
 
-        execute();
+        execute(PORTFOLIO_ID);
 
         verify(semantifyrVerifierFactory)
                 .create(portfolio, environment, TIMEOUT, ArtifactConfig.NONE, OUTPUT_DIRECTORY, OPTIMIZATION);
@@ -154,13 +159,26 @@ class VerifyClassCommandHandlerTest {
 
     @Test
     void aVerificationCancelledThroughItsProgressIsAnsweredCancelledWithoutVerifying() {
+        stubTheRun();
         doThrow(new CancellationException()).when(progressContext).checkIsCancelled();
         when(portfolio.getId()).thenReturn(PORTFOLIO_ID);
 
-        var result = execute();
+        var result = execute(PORTFOLIO_ID);
 
         assertThat(result)
                 .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
         verifyNoInteractions(verifier);
+    }
+
+    @Test
+    void anUnknownPortfolioIsAnsweredErroredNamingItWithoutVerifying() {
+        when(serverSettings.resolvePortfolio("bogus")).thenThrow(new UnknownPortfolioException("bogus"));
+
+        var result = (VerificationCaseResult) execute("bogus");
+
+        assertThat(result.status()).isEqualTo(VerificationStatus.ERRORED);
+        assertThat(result.message()).contains("'bogus'");
+        assertThat(result.portfolioId()).isEqualTo("bogus");
+        verifyNoInteractions(semantifyrVerifierFactory);
     }
 }

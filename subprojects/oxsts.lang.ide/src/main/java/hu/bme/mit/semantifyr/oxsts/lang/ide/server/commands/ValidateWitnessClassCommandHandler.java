@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
@@ -16,6 +17,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationResult;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -70,7 +72,12 @@ public class ValidateWitnessClassCommandHandler
         progressContext.begin("Validating witness", "Initializing");
 
         var inlinedOxsts = arguments.inlinedOxsts();
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        VerificationPortfolio portfolio;
+        try {
+            portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        } catch (UnknownPortfolioException e) {
+            return WitnessValidationResult.errored(e.getMessage(), e.getPortfolioId());
+        }
         var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
 
         return performBackgroundWork(() -> {

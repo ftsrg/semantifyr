@@ -126,21 +126,12 @@ public class ServerSettings {
     }
 
     public VerificationPortfolio resolvePortfolio(String portfolioIdOverride) {
-        if (portfolioIdOverride != null && !portfolioIdOverride.isBlank()) {
-            VerificationPortfolio override = portfolioProvider.byIdOrNull(portfolioIdOverride);
-            if (override != null) {
-                return override;
-            }
-            LOGGER.warn("Unknown per-call portfolio override '{}'; falling back to settings", portfolioIdOverride);
-        }
-        String id = effective.get().portfolio();
+        String id = portfolioIdOverride != null && !portfolioIdOverride.isBlank()
+                ? portfolioIdOverride
+                : effective.get().portfolio();
         VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
-            LOGGER.warn(
-                    "Unknown portfolio '{}', falling back to '{}'",
-                    id,
-                    portfolioProvider.getDefaultPortfolio().getId());
-            return portfolioProvider.getDefaultPortfolio();
+            throw new UnknownPortfolioException(id);
         }
         return portfolio;
     }

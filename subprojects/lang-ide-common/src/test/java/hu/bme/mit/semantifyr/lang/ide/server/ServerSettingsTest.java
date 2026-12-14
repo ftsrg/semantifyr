@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.lang.ide.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -57,6 +58,19 @@ class ServerSettingsTest {
         settings.apply(JsonParser.parseString("{\"timeoutSeconds\": 7}"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(7));
         assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
+    }
+
+    @Test
+    void anUnknownPortfolioSetOrAskedForIsAnErrorNamingIt() {
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
+        settings.apply(new ServerSettingsPayload("bogus", null, null, null, null));
+
+        assertThatThrownBy(() -> settings.resolvePortfolio(null))
+                .isInstanceOf(UnknownPortfolioException.class)
+                .hasMessageContaining("'bogus'");
+        assertThatThrownBy(() -> settings.resolvePortfolio("asked"))
+                .isInstanceOf(UnknownPortfolioException.class)
+                .hasMessageContaining("'asked'");
     }
 
     @Test

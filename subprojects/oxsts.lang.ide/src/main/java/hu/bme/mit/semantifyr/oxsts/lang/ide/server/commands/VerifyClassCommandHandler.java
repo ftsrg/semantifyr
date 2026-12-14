@@ -10,6 +10,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader;
 import hu.bme.mit.semantifyr.lang.ide.server.OpenDocumentTexts;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
 import hu.bme.mit.semantifyr.lang.ide.server.WitnessOwners;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
@@ -21,6 +22,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import org.eclipse.emf.common.util.URI;
@@ -96,7 +98,12 @@ public class VerifyClassCommandHandler
                 classDeclaration.eResource().getResourceSet(),
                 openDocumentTexts.of(classDeclaration.eResource().getResourceSet()));
 
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        VerificationPortfolio portfolio;
+        try {
+            portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        } catch (UnknownPortfolioException e) {
+            return VerificationCaseResult.errored(e.getMessage(), e.getPortfolioId());
+        }
         var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
 
         return performBackgroundWork(() -> {

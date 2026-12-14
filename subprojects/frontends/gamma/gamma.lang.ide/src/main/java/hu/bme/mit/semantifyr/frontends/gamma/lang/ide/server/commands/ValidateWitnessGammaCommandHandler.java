@@ -13,12 +13,14 @@ import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDisc
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
 import hu.bme.mit.semantifyr.lang.ide.server.OxstsInjector;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationRequest;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationResult;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -86,7 +88,12 @@ public class ValidateWitnessGammaCommandHandler
 
         LOGGER.info("LSP witness validation request for Gamma case '{}'", gammaCase.getQualifiedName());
 
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        VerificationPortfolio portfolio;
+        try {
+            portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        } catch (UnknownPortfolioException e) {
+            return WitnessValidationResult.errored(e.getMessage(), e.getPortfolioId());
+        }
         var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
 
         return performBackgroundWork(() -> {

@@ -14,11 +14,13 @@ import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDisc
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
 import hu.bme.mit.semantifyr.lang.ide.server.OxstsInjector;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -81,7 +83,12 @@ public class VerifyGammaCaseCommandHandler
 
         LOGGER.info("LSP verification request for Gamma case '{}'", gammaCase.getQualifiedName());
 
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        VerificationPortfolio portfolio;
+        try {
+            portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
+        } catch (UnknownPortfolioException e) {
+            return VerificationCaseResult.errored(e.getMessage(), e.getPortfolioId());
+        }
         var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
 
         return performBackgroundWork(() -> {
