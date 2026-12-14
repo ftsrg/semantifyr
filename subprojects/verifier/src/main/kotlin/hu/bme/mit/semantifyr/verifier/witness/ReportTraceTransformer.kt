@@ -10,22 +10,31 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.context.ArraySlot
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ArgumentTrace
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.PropertyObservation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralBoolean
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.ObservedParameter
+import hu.bme.mit.semantifyr.verifier.ObservedProperty
 import hu.bme.mit.semantifyr.verifier.ObservedSlot
 import hu.bme.mit.semantifyr.verifier.ObservedTransition
 import hu.bme.mit.semantifyr.verifier.ObservedVariable
+import hu.bme.mit.semantifyr.verifier.ReportAnnotation
 import hu.bme.mit.semantifyr.verifier.ReportCall
 import hu.bme.mit.semantifyr.verifier.ReportInitialEntry
+import hu.bme.mit.semantifyr.verifier.ReportPropertyValue
 import hu.bme.mit.semantifyr.verifier.ReportState
 import hu.bme.mit.semantifyr.verifier.ReportStep
 import hu.bme.mit.semantifyr.verifier.ReportTrace
@@ -35,6 +44,9 @@ import hu.bme.mit.semantifyr.verifier.ReportValue
 class ReportTraceTransformer @Inject constructor(
     private val oxstsQualifiedNameProvider: OxstsQualifiedNameProvider,
     private val reportValueConverter: ReportValueConverter,
+    private val redefinitionHandler: RedefinitionHandler,
+    private val builtinSymbolResolver: BuiltinSymbolResolver,
+    private val constantExpressionEvaluatorProvider: ConstantExpressionEvaluatorProvider,
 ) {
 
     private class ReportEntry(
@@ -57,6 +69,7 @@ class ReportTraceTransformer @Inject constructor(
                 variables.putIfAbsent(entry.key, ObservedVariable(entry.key, entry.type, entry.slot))
             }
         }
+        val observations = compilation.transitionCallTraces.propertyObservations
         return ReportTrace(
             transitions = observedTransitions(compilation, siteOrder),
             variables = variables.values.toList(),
@@ -64,10 +77,14 @@ class ReportTraceTransformer @Inject constructor(
                 state = 0,
                 calls = calls(classWitness.initializedState, compilation, siteOrder),
             ),
-            states = entries.map { stateEntries ->
+            states = entries.zip(states) { stateEntries, state ->
                 ReportState(
                     stateEntries.associate {
                         it.key to it.value
+                    },
+                    observations.filterIsInstance<PropertyObservation.Recorded>().map {
+                        val value = state.recordedValues[it.variable] ?: error("the observed property ${it.variable.name} has no value")
+                        propertyValue(it, reportValueConverter.value(value))
                     },
                 )
             },
@@ -79,7 +96,47 @@ class ReportTraceTransformer @Inject constructor(
                     calls = calls(target, compilation, siteOrder),
                 )
             },
+            properties = observations.map {
+                it.propertyDeclaration
+            }.distinct().map {
+                ObservedProperty(
+                    property = oxstsQualifiedNameProvider.getFullyQualifiedNameString(it),
+                    type = reportValueConverter.type(it.returnType),
+                    annotations = annotations(it),
+                )
+            },
+            constants = observations.filterIsInstance<PropertyObservation.Constant>().map {
+                propertyValue(it, reportValueConverter.value(it.evaluation))
+            },
         )
+    }
+
+    private fun propertyValue(observation: PropertyObservation, value: ReportValue): ReportPropertyValue {
+        return ReportPropertyValue(
+            self = reportValueConverter.path(observation.instance),
+            property = oxstsQualifiedNameProvider.getFullyQualifiedNameString(observation.propertyDeclaration),
+            value = value,
+        )
+    }
+
+    // the builtin annotations steer Semantifyr, the trace reader interprets those a library declares
+    private fun annotations(declaration: RedefinableDeclaration): List<ReportAnnotation> {
+        return generateSequence(declaration) {
+            redefinitionHandler.getRedefinedDeclaration(it)
+        }.flatMap {
+            it.annotation?.annotations.orEmpty()
+        }.filterNot {
+            builtinSymbolResolver.isBuiltin(it.declaration)
+        }.map { annotation ->
+            ReportAnnotation(
+                annotation = oxstsQualifiedNameProvider.getFullyQualifiedNameString(annotation.declaration),
+                arguments = annotation.declaration.parameters.mapNotNull { parameter ->
+                    OxstsUtils.getAnnotationValue(annotation, parameter)?.let {
+                        parameter.name to reportValueConverter.value(constantExpressionEvaluatorProvider.evaluate(it))
+                    }
+                }.toMap(),
+            )
+        }.toList()
     }
 
     private fun checkRootName(compilation: FlattenedCompilationContext) {
@@ -116,6 +173,7 @@ class ReportTraceTransformer @Inject constructor(
                 parameters = transition.parameters.map {
                     ObservedParameter(it.name, reportValueConverter.type(it.typeSpecification))
                 },
+                annotations = annotations(transition),
             )
         }
     }
@@ -162,7 +220,7 @@ class ReportTraceTransformer @Inject constructor(
             val value = when (it) {
                 is ArgumentTrace.Constant -> reportValueConverter.value(it.evaluation)
                 is ArgumentTrace.Recorded -> reportValueConverter.value(
-                    state.recordedArguments[it.variable] ?: error("the recorded argument ${it.variable.name} has no value"),
+                    state.recordedValues[it.variable] ?: error("the recorded argument ${it.variable.name} has no value"),
                 )
             }
             it.parameterDeclaration.name to value

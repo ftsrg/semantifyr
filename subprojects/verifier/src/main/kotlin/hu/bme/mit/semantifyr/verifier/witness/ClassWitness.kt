@@ -36,7 +36,7 @@ class ClassWitnessState(
     val activatedTraces: List<WitnessStateValue>,
     val clockValues: List<ClassWitnessClockValue>,
     val elapsed: Fraction,
-    val recordedArguments: Map<VariableDeclaration, Expression>,
+    val recordedValues: Map<VariableDeclaration, Expression>,
 )
 
 class ClassWitness(

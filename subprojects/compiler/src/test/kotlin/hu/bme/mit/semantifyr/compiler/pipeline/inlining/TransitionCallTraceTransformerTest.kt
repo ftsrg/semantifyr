@@ -100,7 +100,7 @@ class TransitionCallTraceTransformerTest {
         assertThatThrownBy {
             transformer.traceTransitionCall(instance, container, transition, callExpression, mapOf(parameter to temporary), null)
         }.isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("No recording variable for a run-time argument of type 'clock'")
+            .hasMessage("No recording variable for a run-time value of type 'clock'")
     }
 
     @Test
@@ -124,7 +124,7 @@ class TransitionCallTraceTransformerTest {
             it.mainTransition = OxstsFactory.createTransitionDeclaration()
         }
 
-        val map = newTransformer(inlinedOxsts).removeUncalledTracers(emptyList())
+        val map = newTransformer(inlinedOxsts).removeUncalledTracers(emptyList(), emptyList())
 
         assertThat(inlinedOxsts.variables).isEmpty()
         assertThat(inlinedOxsts.mainTransition.branches).isEmpty()
@@ -173,7 +173,7 @@ class TransitionCallTraceTransformerTest {
         val tracedCall = transformer.traceTransitionCall(instance, container, transition, emptyCallExpression, emptyMap(), null)
         val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
-        val map = transformer.removeUncalledTracers(listOf(tracedCall))
+        val map = transformer.removeUncalledTracers(listOf(tracedCall), emptyList())
 
         val trace = map.getTransitionCallTrace(variable)
         assertThat(trace.transitionDeclaration).isSameAs(transition)
@@ -192,7 +192,7 @@ class TransitionCallTraceTransformerTest {
         inlinedOxsts.mainTransition.branches.single().steps += called.tracerAssignment
         transformer.resetTracers(listOf(called, uncalled))
 
-        val map = transformer.removeUncalledTracers(listOf(called, uncalled))
+        val map = transformer.removeUncalledTracers(listOf(called, uncalled), emptyList())
 
         assertThat(inlinedOxsts.variables).containsExactly(calledVariable)
         val assignedVariables = inlinedOxsts.mainTransition.branches.single().steps.map {
@@ -225,7 +225,7 @@ class TransitionCallTraceTransformerTest {
         val tracedCall = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyMap(), null)
         val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
-        val trace = transformer.removeUncalledTracers(listOf(tracedCall)).getTransitionCallTrace(variable)
+        val trace = transformer.removeUncalledTracers(listOf(tracedCall), emptyList()).getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(parameter)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))
@@ -259,7 +259,7 @@ class TransitionCallTraceTransformerTest {
         val tracedCall = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyMap(), null)
         val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
         inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
-        val trace = transformer.removeUncalledTracers(listOf(tracedCall)).getTransitionCallTrace(variable)
+        val trace = transformer.removeUncalledTracers(listOf(tracedCall), emptyList()).getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(second)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))

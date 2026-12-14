@@ -19,11 +19,13 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.flattening.RecordFlatteningPass
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.PropertyObservation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionTracerNames
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.oxsts.lang.serializer.ExpressionSerializer
@@ -41,11 +43,14 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.ObservedParameter
+import hu.bme.mit.semantifyr.verifier.ObservedProperty
 import hu.bme.mit.semantifyr.verifier.ObservedSlot
 import hu.bme.mit.semantifyr.verifier.ObservedTransition
 import hu.bme.mit.semantifyr.verifier.ObservedVariable
+import hu.bme.mit.semantifyr.verifier.ReportAnnotation
 import hu.bme.mit.semantifyr.verifier.ReportCall
 import hu.bme.mit.semantifyr.verifier.ReportInitialEntry
+import hu.bme.mit.semantifyr.verifier.ReportPropertyValue
 import hu.bme.mit.semantifyr.verifier.ReportState
 import hu.bme.mit.semantifyr.verifier.ReportStep
 import hu.bme.mit.semantifyr.verifier.ReportTrace
@@ -679,6 +684,101 @@ class BackAnnotationFidelityTest {
         }.isInstanceOf(IllegalStateException::class.java)
     }
 
+    @Test
+    fun `an observed property is reported on every instance of its class in every state, a compile-time one once`(@TempDir output: Path) {
+        val case = load("observed_properties.semantifyr", OBSERVED_PROPERTIES_CASE)
+
+        val compilation = compile(case, output)
+        val witness = observedPropertiesWitness(compilation)
+        val trace = backAnnotate(compilation, witness).trace
+
+        assertThat(trace.constants).containsExactly(
+            ReportPropertyValue("root.kitchen", "$OBSERVED_PROPERTIES::Lamp::wattage", ReportValue.Integer(60)),
+            ReportPropertyValue("root.hall", "$OBSERVED_PROPERTIES::Lamp::wattage", ReportValue.Integer(60)),
+        )
+        assertThat(
+            trace.states.map {
+                it.properties
+            },
+        ).containsExactly(
+            listOf(
+                ReportPropertyValue("root", "$OBSERVED_PROPERTIES::ObservedPropertyReach::chosen", ReportValue.Text("root.kitchen")),
+                ReportPropertyValue("root.kitchen", "$OBSERVED_PROPERTIES::Lamp::lit", ReportValue.Bool(false)),
+                ReportPropertyValue("root.hall", "$OBSERVED_PROPERTIES::Dimmer::lit", ReportValue.Bool(false)),
+            ),
+            listOf(
+                ReportPropertyValue("root", "$OBSERVED_PROPERTIES::ObservedPropertyReach::chosen", ReportValue.Text("root.hall")),
+                ReportPropertyValue("root.kitchen", "$OBSERVED_PROPERTIES::Lamp::lit", ReportValue.Bool(true)),
+                ReportPropertyValue("root.hall", "$OBSERVED_PROPERTIES::Dimmer::lit", ReportValue.Bool(false)),
+            ),
+            listOf(
+                ReportPropertyValue("root", "$OBSERVED_PROPERTIES::ObservedPropertyReach::chosen", ReportValue.Text("root.hall")),
+                ReportPropertyValue("root.kitchen", "$OBSERVED_PROPERTIES::Lamp::lit", ReportValue.Bool(true)),
+                ReportPropertyValue("root.hall", "$OBSERVED_PROPERTIES::Dimmer::lit", ReportValue.Bool(true)),
+            ),
+        )
+        assertThat(trace.variables).noneSatisfy {
+            assertThat(it.variable).contains("__observed_property")
+        }
+    }
+
+    @Test
+    fun `an observed transition and property carry their annotations and those of what they redefine, the builtin ones aside`(@TempDir output: Path) {
+        val case = load("observed_properties.semantifyr", OBSERVED_PROPERTIES_CASE)
+
+        val compilation = compile(case, output)
+        val trace = backAnnotate(compilation, observedPropertiesWitness(compilation)).trace
+
+        fun role(name: String): ReportAnnotation {
+            return ReportAnnotation("$OBSERVED_PROPERTIES::Role", mapOf("name" to ReportValue.Text(name)))
+        }
+        val bool = ReportType(ReportTypeKind.Datatype, "semantifyr::bool")
+        assertThat(trace.properties).containsExactly(
+            ObservedProperty("$OBSERVED_PROPERTIES::ObservedPropertyReach::chosen", ReportType(ReportTypeKind.Class, "$OBSERVED_PROPERTIES::Lamp"), emptyList()),
+            ObservedProperty("$OBSERVED_PROPERTIES::Lamp::lit", bool, listOf(role("lit"))),
+            ObservedProperty("$OBSERVED_PROPERTIES::Lamp::wattage", ReportType(ReportTypeKind.Datatype, "semantifyr::int"), listOf(role("wattage"))),
+            ObservedProperty("$OBSERVED_PROPERTIES::Dimmer::lit", bool, listOf(role("dimmed"), role("lit"))),
+        )
+        assertThat(trace.transitions).containsExactly(
+            ObservedTransition("$OBSERVED_PROPERTIES::Lamp::brighten", emptyList(), listOf(role("brighten"))),
+            ObservedTransition("$OBSERVED_PROPERTIES::Dimmer::brighten", emptyList(), listOf(role("dim"), role("brighten"))),
+        )
+    }
+
+    private fun observedPropertiesWitness(compilation: FlattenedCompilationContext): InlinedWitness {
+        val model = compilation.inlinedOxsts
+        val selected = flattenedName("root", "selected")
+        val chosen = observedVariableName(compilation, "root", "chosen")
+        val kitchenLit = observedVariableName(compilation, "root.kitchen", "lit")
+        val hallLit = observedVariableName(compilation, "root.hall", "lit")
+        val ids = compilation.flatteningInfo.instanceIdMapping.entries.associate {
+            it.key.domain.name to it.value
+        }
+        val kitchen = ids.getValue("kitchen")
+        val hall = ids.getValue("hall")
+        return linearInlinedWitness(
+            model,
+            listOf(
+                model.state(selected to kitchen, chosen to kitchen, kitchenLit to false, hallLit to false),
+                model.state(selected to hall, chosen to hall, kitchenLit to true, hallLit to false),
+                model.state(selected to hall, chosen to hall, kitchenLit to true, hallLit to true),
+            ),
+        )
+    }
+
+    private fun observedVariableName(
+        compilation: FlattenedCompilationContext,
+        self: String,
+        property: String,
+    ): String {
+        return compilation.transitionCallTraces.propertyObservations.filterIsInstance<PropertyObservation.Recorded>().single { observation ->
+            val path = observation.instance.pathFromRoot().joinToString(".") {
+                it.domain.name
+            }
+            path == self && observation.propertyDeclaration.name == property
+        }.variable.name
+    }
+
     private fun timedTrace(state: ReportState): ReportTrace {
         return ReportTrace(
             transitions = emptyList(),
@@ -791,6 +891,8 @@ class BackAnnotationFidelityTest {
 
     companion object {
         private const val REAL_CASE = "semantifyr::verification::report::reals::RealReach"
+        private const val OBSERVED_PROPERTIES = "semantifyr::verification::report::observed_properties"
+        private const val OBSERVED_PROPERTIES_CASE = "$OBSERVED_PROPERTIES::ObservedPropertyReach"
         private const val TIMED_CASE = "semantifyr::verification::report::timed::TimerFires"
         private const val NESTED_CALLS_CASE = "semantifyr::verification::report::nested_calls::PanelPress"
         private const val TRACING_CASE = "semantifyr::verification::report::tracing::TracedChoiceBranchReach"

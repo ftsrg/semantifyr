@@ -41,9 +41,30 @@ data class ObservedParameter(
 )
 
 @Serializable
+data class ReportAnnotation(
+    val annotation: String,
+    val arguments: Map<String, ReportValue>,
+)
+
+@Serializable
 data class ObservedTransition(
     val transition: String,
     val parameters: List<ObservedParameter>,
+    val annotations: List<ReportAnnotation> = emptyList(),
+)
+
+@Serializable
+data class ObservedProperty(
+    val property: String,
+    val type: ReportType,
+    val annotations: List<ReportAnnotation>,
+)
+
+@Serializable
+data class ReportPropertyValue(
+    val self: String,
+    val property: String,
+    val value: ReportValue,
 )
 
 @Serializable
@@ -77,6 +98,7 @@ data class ReportInitialEntry(
 @Serializable
 data class ReportState(
     val values: Map<String, ReportValue>,
+    val properties: List<ReportPropertyValue> = emptyList(),
 )
 
 @Serializable
@@ -95,6 +117,8 @@ data class ReportTrace(
     val initial: ReportInitialEntry,
     val states: List<ReportState>,
     val steps: List<ReportStep>,
+    val properties: List<ObservedProperty> = emptyList(),
+    val constants: List<ReportPropertyValue> = emptyList(),
 ) {
     init {
         require(initial.state in states.indices) {
@@ -117,6 +141,31 @@ data class ReportTrace(
                     "a state holds the array $key whole instead of slot by slot"
                 }
             }
+        }
+        val observed = properties.map {
+            it.property
+        }.toSet()
+        val stateProperties = states.flatMap {
+            it.properties
+        }
+        for (propertyValue in constants + stateProperties) {
+            require(propertyValue.property in observed) {
+                "the trace reports ${propertyValue.property} on ${propertyValue.self}, which it does not list among its properties"
+            }
+        }
+        val observations = states.map { state ->
+            state.properties.map {
+                it.self to it.property
+            }.toSet()
+        }.toSet()
+        require(observations.size <= 1) {
+            "the states of the trace report different observed properties"
+        }
+        val constantObservations = constants.map {
+            it.self to it.property
+        }.toSet()
+        require(observations.singleOrNull().orEmpty().intersect(constantObservations).isEmpty()) {
+            "the trace reports an observed property both as a constant and per state"
         }
     }
 }

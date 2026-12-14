@@ -164,10 +164,10 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
         val traceVariables = request.inlinedOxsts.variables.filter {
             it in request.transitionCallTraces.tracerVariables
         }
-        val argumentVariables = request.inlinedOxsts.variables.filter {
-            it in request.transitionCallTraces.argumentVariables
+        val recordedVariables = request.inlinedOxsts.variables.filter {
+            it in request.transitionCallTraces.recordedVariables
         }
-        if (traceVariables.isEmpty() && argumentVariables.isEmpty()) {
+        if (traceVariables.isEmpty() && recordedVariables.isEmpty()) {
             return
         }
         val states = listOf(witness.initializedState) + witness.transitionStates
@@ -180,9 +180,9 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
                     throw WitnessFailedException("the trace variable ${variable.name} has no value in state $index")
                 }
             }
-            for (variable in argumentVariables) {
+            for (variable in recordedVariables) {
                 if (values[variable] == null) {
-                    throw WitnessFailedException("the recorded argument ${variable.name} has no value in state $index")
+                    throw WitnessFailedException("the recorded value ${variable.name} has no value in state $index")
                 }
             }
         }
