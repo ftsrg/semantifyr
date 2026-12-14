@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activate, deactivate } from '../extension.js';
@@ -20,6 +21,12 @@ interface ShowDocumentMiddleware {
         showDocument(params: { uri: string }): Promise<{ success: boolean }>;
     };
 }
+
+const contributedCommands = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as {
+    contributes: { commands: { command: string }[] };
+}).contributes.commands.map((contribution) => {
+    return contribution.command;
+});
 
 let requests: { client: string; parameters: ExecuteCommandParams }[];
 
@@ -68,12 +75,7 @@ describe('activate', () => {
             ['gamma.verification', 'Gamma Verification Cases'],
         ]);
         expect(state.controllers.map((controller) => controller.profiles.map((profile) => [profile.label, profile.isDefault]))).toEqual([[['Run', true]], [['Run', true]]]);
-        expect([...state.commands.keys()].sort()).toEqual([
-            'semantifyr.gamma.compile',
-            'semantifyr.portfolio.choose',
-            'semantifyr.witness.show',
-            'semantifyr.witness.validate',
-        ]);
+        expect([...state.commands.keys()].sort()).toEqual([...contributedCommands].sort());
         expect(state.contentProviders.has('semantifyr-trace')).toBe(true);
         expect(context.subscriptions.length).toBeGreaterThan(0);
     });
