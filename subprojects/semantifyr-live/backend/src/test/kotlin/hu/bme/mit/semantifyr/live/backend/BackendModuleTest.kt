@@ -8,11 +8,12 @@ package hu.bme.mit.semantifyr.live.backend
 
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
-import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup
 import hu.bme.mit.semantifyr.live.backend.testing.testInjector
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.eclipse.xtext.ide.server.ILanguageServerAccess
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.mock
 import java.time.Duration
 
 class BackendModuleTest {
@@ -30,8 +31,7 @@ class BackendModuleTest {
     fun `a session runs only the portfolios live offers`() {
         val settings = testInjector().getInstance(ServerSettings::class.java)
 
-        assertThatThrownBy {
-            settings.resolvePortfolio("nuxmv-${NuxmvConfig.KInductionInvar.id}")
-        }.isInstanceOf(UnknownPortfolioException::class.java)
+        assertThat(settings.resolveVerification("nuxmv-${NuxmvConfig.KInductionInvar.id}", mock<ILanguageServerAccess>()))
+            .isInstanceOf(VerificationSetup.UnknownPortfolio::class.java)
     }
 }

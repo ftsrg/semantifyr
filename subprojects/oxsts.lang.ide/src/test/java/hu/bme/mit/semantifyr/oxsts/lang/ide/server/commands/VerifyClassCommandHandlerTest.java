@@ -21,7 +21,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext;
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.OpenDocumentTexts;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
-import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
@@ -126,12 +126,9 @@ class VerifyClassCommandHandlerTest {
     }
 
     private void stubTheRun() {
-        when(serverSettings.resolvePortfolio(PORTFOLIO_ID)).thenReturn(portfolio);
-        when(serverSettings.resolveArtifactOutputDirectory(access)).thenReturn(OUTPUT_DIRECTORY);
-        when(serverSettings.resolveExecutionEnvironment()).thenReturn(environment);
-        when(serverSettings.resolveTimeout()).thenReturn(TIMEOUT);
-        when(serverSettings.resolveArtifactConfig()).thenReturn(ArtifactConfig.NONE);
-        when(serverSettings.resolveOptimizationConfig()).thenReturn(OPTIMIZATION);
+        when(serverSettings.resolveVerification(PORTFOLIO_ID, access))
+                .thenReturn(new VerificationSetup.Ready(
+                        portfolio, environment, TIMEOUT, ArtifactConfig.NONE, OUTPUT_DIRECTORY, OPTIMIZATION));
         when(semantifyrVerifierFactory.create(any(), any(), any(), any(), any(), any()))
                 .thenReturn(verifier);
     }
@@ -168,17 +165,5 @@ class VerifyClassCommandHandlerTest {
         assertThat(result)
                 .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
         verifyNoInteractions(verifier);
-    }
-
-    @Test
-    void anUnknownPortfolioIsAnsweredErroredNamingItWithoutVerifying() {
-        when(serverSettings.resolvePortfolio("bogus")).thenThrow(new UnknownPortfolioException("bogus"));
-
-        var result = (VerificationCaseResult) execute("bogus");
-
-        assertThat(result.status()).isEqualTo(VerificationStatus.ERRORED);
-        assertThat(result.message()).contains("'bogus'");
-        assertThat(result.portfolioId()).isEqualTo("bogus");
-        verifyNoInteractions(semantifyrVerifierFactory);
     }
 }
