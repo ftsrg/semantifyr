@@ -8,18 +8,14 @@ package hu.bme.mit.semantifyr.frontends.gamma.lang.ide.server.commands;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_SELF;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
 
-import com.google.inject.Injector;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationCase;
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
-import hu.bme.mit.semantifyr.lang.ide.server.OxstsInjector;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
@@ -31,9 +27,7 @@ import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.Mock;
-import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,14 +40,11 @@ class GammaCommandHandlerCancellationTest {
     @Mock
     private GammaVerificationCaseDiscoverer gammaDiscoverer;
 
-    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    @Mock
     private ServerSettings serverSettings;
 
     @Mock
-    private Injector gammaInjector;
-
-    @Mock
-    private OxstsInjector oxstsInjector;
+    private GammaFrontendFactory gammaFrontendFactory;
 
     @Mock
     private ILanguageServerAccess access;
@@ -70,16 +61,14 @@ class GammaCommandHandlerCancellationTest {
     @Mock
     private GammaFrontend frontend;
 
-    @Mock
-    private Injector oxstsInjectorInstance;
-
     @BeforeEach
     void setUp() {
         when(gammaDiscoverer.mapDeclaration(caseDeclaration))
                 .thenReturn(new GammaVerificationCase(CASE_NAME, caseDeclaration));
-        when(serverSettings.resolvePortfolio(PORTFOLIO_ID)).thenReturn(portfolio);
+        var setup = new VerificationSetup.Ready(portfolio, null, null, null, null, null);
+        when(serverSettings.resolveVerification(PORTFOLIO_ID, access)).thenReturn(setup);
         when(portfolio.getId()).thenReturn(PORTFOLIO_ID);
-        when(oxstsInjector.get()).thenReturn(oxstsInjectorInstance);
+        when(gammaFrontendFactory.create(setup)).thenReturn(frontend);
     }
 
     @Test
@@ -92,18 +81,15 @@ class GammaCommandHandlerCancellationTest {
         };
         handler.gammaDiscoverer = gammaDiscoverer;
         handler.serverSettings = serverSettings;
-        handler.gammaInjector = gammaInjector;
-        handler.oxstsInjector = oxstsInjector;
+        handler.gammaFrontendFactory = gammaFrontendFactory;
 
-        try (var ignored = frontendBuiltByTheHandler()) {
-            when(frontend.verify(any(), any(), null)).thenThrow(new CancellationException());
+        when(frontend.verify(any(), any(), null)).thenThrow(new CancellationException());
 
-            var result = handler.execute(
-                    new VerifyGammaCommandParams(caseDeclaration, PORTFOLIO_ID), access, progressContext);
+        var result =
+                handler.execute(new VerifyGammaCommandParams(caseDeclaration, PORTFOLIO_ID), access, progressContext);
 
-            assertThat(result)
-                    .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
-        }
+        assertThat(result)
+                .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
     }
 
     @Test
@@ -116,26 +102,16 @@ class GammaCommandHandlerCancellationTest {
         };
         handler.gammaDiscoverer = gammaDiscoverer;
         handler.serverSettings = serverSettings;
-        handler.gammaInjector = gammaInjector;
-        handler.oxstsInjector = oxstsInjector;
+        handler.gammaFrontendFactory = gammaFrontendFactory;
 
-        try (var ignored = frontendBuiltByTheHandler()) {
-            when(frontend.validateWitness(any(), any(), any(), any(), null)).thenThrow(new CancellationException());
+        when(frontend.validateWitness(any(), any(), any(), any(), null)).thenThrow(new CancellationException());
 
-            var result = handler.execute(
-                    new ValidateWitnessCommandParams(caseDeclaration, PORTFOLIO_ID, "file:///witness.json"),
-                    access,
-                    progressContext);
+        var result = handler.execute(
+                new ValidateWitnessCommandParams(caseDeclaration, PORTFOLIO_ID, "file:///witness.json"),
+                access,
+                progressContext);
 
-            assertThat(result)
-                    .isEqualTo(WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
-        }
-    }
-
-    private MockedConstruction<GammaFrontend.Builder> frontendBuiltByTheHandler() {
-        return mockConstruction(
-                GammaFrontend.Builder.class,
-                withSettings().defaultAnswer(RETURNS_SELF),
-                (builder, context) -> when(builder.build()).thenReturn(frontend));
+        assertThat(result)
+                .isEqualTo(WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
     }
 }

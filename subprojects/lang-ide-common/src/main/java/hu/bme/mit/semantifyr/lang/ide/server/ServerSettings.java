@@ -127,15 +127,21 @@ public class ServerSettings {
                         defaults.optimization().level())));
     }
 
-    public VerificationPortfolio resolvePortfolio(String portfolioIdOverride) {
+    public VerificationSetup resolveVerification(String portfolioIdOverride, ILanguageServerAccess access) {
         String id = portfolioIdOverride != null && !portfolioIdOverride.isBlank()
                 ? portfolioIdOverride
                 : effective.get().portfolio();
         VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
-            throw new UnknownPortfolioException(id);
+            return new VerificationSetup.UnknownPortfolio(id);
         }
-        return portfolio;
+        return new VerificationSetup.Ready(
+                portfolio,
+                resolveExecutionEnvironment(),
+                resolveTimeout(),
+                resolveArtifactConfig(),
+                resolveArtifactOutputDirectory(access),
+                resolveOptimizationConfig());
     }
 
     public PortfoliosResponse describePortfolios() {

@@ -7,20 +7,16 @@
 package hu.bme.mit.semantifyr.frontends.gamma.lang.ide.server.commands;
 
 import com.google.inject.Inject;
-import com.google.inject.Injector;
-import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend;
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
-import hu.bme.mit.semantifyr.lang.ide.server.OxstsInjector;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
-import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationRequest;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationResult;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,10 +38,7 @@ public class ValidateWitnessGammaCommandHandler
     protected ServerSettings serverSettings;
 
     @Inject
-    protected Injector gammaInjector;
-
-    @Inject
-    protected OxstsInjector oxstsInjector;
+    protected GammaFrontendFactory gammaFrontendFactory;
 
     @Override
     public String getId() {
@@ -88,56 +81,46 @@ public class ValidateWitnessGammaCommandHandler
 
         LOGGER.info("LSP witness validation request for Gamma case '{}'", gammaCase.getQualifiedName());
 
-        VerificationPortfolio portfolio;
-        try {
-            portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
-        } catch (UnknownPortfolioException e) {
-            return WitnessValidationResult.errored(e.getMessage(), e.getPortfolioId());
-        }
-        var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
+        return switch (serverSettings.resolveVerification(arguments.portfolioId(), access)) {
+            case VerificationSetup.UnknownPortfolio unknown ->
+                WitnessValidationResult.errored(unknown.message(), unknown.portfolioId());
+            case VerificationSetup.Ready setup ->
+                performBackgroundWork(() -> {
+                    var portfolio = setup.portfolio();
+                    try {
+                        if (arguments.witnessUri() == null) {
+                            LOGGER.info("LSP validate witness '{}' was given no witness", gammaCase.getQualifiedName());
+                            return WitnessValidationResult.errored(
+                                    "The validation of case " + gammaCase.getQualifiedName() + " names no witness",
+                                    portfolio.getId());
+                        }
+                        var witnessPath = Path.of(URI.create(arguments.witnessUri()));
 
-        return performBackgroundWork(() -> {
-            try {
-                if (arguments.witnessUri() == null) {
-                    LOGGER.info("LSP validate witness '{}' was given no witness", gammaCase.getQualifiedName());
-                    return WitnessValidationResult.errored(
-                            "The validation of case " + gammaCase.getQualifiedName() + " names no witness",
-                            portfolio.getId());
-                }
-                var witnessPath = Path.of(URI.create(arguments.witnessUri()));
+                        var frontend = gammaFrontendFactory.create(setup);
 
-                var frontend = new GammaFrontend.Builder()
-                        .gammaInjector(gammaInjector)
-                        .oxstsInjector(oxstsInjector.get())
-                        .portfolio(portfolio)
-                        .environment(serverSettings.resolveExecutionEnvironment())
-                        .timeout(serverSettings.resolveTimeout())
-                        .artifacts(serverSettings.resolveArtifactConfig())
-                        .outputDirectory(outputDirectory)
-                        .optimization(serverSettings.resolveOptimizationConfig())
-                        .build();
+                        progressContext.checkIsCancelled();
 
-                progressContext.checkIsCancelled();
+                        VerificationOutcome outcome = runBlocking(continuation -> frontend.validateWitness(
+                                gammaCase, witnessPath, portfolio, progressContext, continuation));
+                        LOGGER.info(
+                                "LSP validate witness '{}' -> {}",
+                                gammaCase.getQualifiedName(),
+                                outcome.getReport().getResult().getVerdict());
 
-                VerificationOutcome outcome = runBlocking(continuation ->
-                        frontend.validateWitness(gammaCase, witnessPath, portfolio, progressContext, continuation));
-                LOGGER.info(
-                        "LSP validate witness '{}' -> {}",
-                        gammaCase.getQualifiedName(),
-                        outcome.getReport().getResult().getVerdict());
-
-                return WitnessValidationResult.fromOutcome(outcome, portfolio.getId());
-            } catch (CancellationException _) {
-                LOGGER.info("LSP validate witness '{}' cancelled", gammaCase.getQualifiedName());
-                return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
-            } catch (Exception e) {
-                LOGGER.error(
-                        "LSP validate witness '{}' threw {}",
-                        gammaCase.getQualifiedName(),
-                        e.getClass().getSimpleName(),
-                        e);
-                return WitnessValidationResult.errored(e.toString(), portfolio.getId());
-            }
-        });
+                        return WitnessValidationResult.fromOutcome(outcome, portfolio.getId());
+                    } catch (CancellationException _) {
+                        LOGGER.info("LSP validate witness '{}' cancelled", gammaCase.getQualifiedName());
+                        return WitnessValidationResult.cancelled(
+                                VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
+                    } catch (Exception e) {
+                        LOGGER.error(
+                                "LSP validate witness '{}' threw {}",
+                                gammaCase.getQualifiedName(),
+                                e.getClass().getSimpleName(),
+                                e);
+                        return WitnessValidationResult.errored(e.toString(), portfolio.getId());
+                    }
+                });
+        };
     }
 }
