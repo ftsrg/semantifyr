@@ -10,9 +10,6 @@ import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.testing.test
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backends.theta.executor.DockerBasedThetaXstsExecutor
-import hu.bme.mit.semantifyr.backends.theta.executor.ShellBasedThetaXstsExecutor
-import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -58,19 +55,5 @@ class BackendOptionGroupTest {
     @Test
     suspend fun `the portfolio option chooses the portfolio it names`() {
         assertThat(parse("--portfolio", first.id).portfolio).isSameAs(first)
-    }
-
-    @Test
-    suspend fun `the shell choice runs Theta from the path`() {
-        val options = parse("--theta-executor", "shell")
-
-        assertThat(options.resolved[ThetaExecutorKey]).isInstanceOf(ShellBasedThetaXstsExecutor::class.java)
-    }
-
-    @Test
-    suspend fun `the docker choice runs Theta in Docker`() {
-        val options = parse("--theta-executor", "docker")
-
-        assertThat(options.resolved[ThetaExecutorKey]).isInstanceOf(DockerBasedThetaXstsExecutor::class.java)
     }
 }

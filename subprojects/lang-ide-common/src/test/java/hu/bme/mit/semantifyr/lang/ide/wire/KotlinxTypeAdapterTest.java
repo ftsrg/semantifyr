@@ -55,7 +55,7 @@ class KotlinxTypeAdapterTest {
     @Test
     void thePortfoliosCrossTheLanguageServersWireAsKotlinxWritesThem() {
         var response = new PortfoliosResponse(
-                List.of(new PortfolioInfo("theta", "Theta", "Runs Theta.", false, List.of(), null)),
+                List.of(new PortfolioInfo("theta", "Theta", "Runs Theta.", false, List.of(), List.of(), null)),
                 "theta");
 
         assertThat(written(response))

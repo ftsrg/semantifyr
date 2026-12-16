@@ -19,6 +19,7 @@ import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
+import hu.bme.mit.semantifyr.cli.common.options.ThetaOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
 import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend
@@ -50,6 +51,7 @@ class GammaVerifyCommand(
         .help("The directory whose Gamma files, in it and below it, the model's imports resolve in; by default the Gamma files of the model's own directory, and none below it.")
 
     private val backendOptions by BackendOptionGroup(portfolioProvider)
+    private val thetaOptions by ThetaOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -61,12 +63,12 @@ class GammaVerifyCommand(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=${model.path} portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=${model.path} portfolio=${portfolio.id} environment=${thetaOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
         model.check()
         artifactOptions.checkOutputDirectory()
-        backendOptions.checkAvailable()
+        backendOptions.checkAvailable(thetaOptions.resolved)
 
         val gammaModel = model.read(gammaInjector, workspace)
         val cases = selectCases(gammaInjector.getInstance(GammaVerificationCaseDiscoverer::class.java).discover(gammaModel))
@@ -76,7 +78,7 @@ class GammaVerifyCommand(
             .oxstsInjector(oxstsInjector)
             .verifierFactory(verifierFactory)
             .portfolio(portfolio)
-            .environment(backendOptions.resolved)
+            .environment(thetaOptions.resolved)
             .timeout(backendOptions.timeout)
             .artifacts(artifactOptions.resolved)
             .outputDirectory(artifactOptions.resolvedOutputDirectory)

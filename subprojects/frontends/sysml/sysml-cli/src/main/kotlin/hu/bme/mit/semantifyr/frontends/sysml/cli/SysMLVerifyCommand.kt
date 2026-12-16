@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.cli.common.checkInputPath
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
+import hu.bme.mit.semantifyr.cli.common.options.ThetaOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.VerificationCaseSpecificationOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
@@ -54,6 +55,7 @@ class SysMLVerifyCommand @Inject constructor(
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
     private val backendOptions by BackendOptionGroup(portfolioProvider)
+    private val thetaOptions by ThetaOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -65,7 +67,7 @@ class SysMLVerifyCommand @Inject constructor(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=${model.path} libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=${model.path} libraries=$libraries portfolio=${portfolio.id} environment=${thetaOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
         model.check()
@@ -73,7 +75,7 @@ class SysMLVerifyCommand @Inject constructor(
             checkInputPath("Library", library, fileExtensionProvider.fileExtensions)
         }
         artifactOptions.checkOutputDirectory()
-        backendOptions.checkAvailable()
+        backendOptions.checkAvailable(thetaOptions.resolved)
 
         val (frontend, context) = try {
             val frontend = SysMLv2Frontend.Builder()
@@ -83,7 +85,7 @@ class SysMLVerifyCommand @Inject constructor(
                 .injector(injector)
                 .verifierFactory(verifierFactory)
                 .portfolio(portfolio)
-                .environment(backendOptions.resolved)
+                .environment(thetaOptions.resolved)
                 .timeout(backendOptions.timeout)
                 .artifacts(artifactOptions.resolved)
                 .outputDirectory(artifactOptions.resolvedOutputDirectory)

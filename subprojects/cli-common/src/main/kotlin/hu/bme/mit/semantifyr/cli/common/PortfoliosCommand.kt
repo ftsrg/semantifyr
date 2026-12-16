@@ -8,18 +8,21 @@ package hu.bme.mit.semantifyr.cli.common
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
+import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.cli.common.options.ThetaOptionGroup
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.portfolios.Backends
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse
 
 class PortfoliosCommand @Inject constructor(
     private val portfolioProvider: PortfolioProvider,
 ) : SuspendingCliktCommand("portfolios") {
     private val logger by loggerFactory()
+
+    private val thetaOptions by ThetaOptionGroup()
 
     override fun help(context: Context): String {
         return "List the portfolios, the strategies for the backend runs, and whether each can run on this machine."
@@ -27,21 +30,17 @@ class PortfoliosCommand @Inject constructor(
 
     override suspend fun run() {
         logger.debug { "portfolios: enumerating ${portfolioProvider.portfolios.size} portfolios and probing each" }
-        for (portfolio in portfolioProvider.portfolios) {
-            val availability = portfolio.availability()
-            val state = when (availability) {
-                AvailabilityReport.Available -> "available"
-                is AvailabilityReport.Unavailable -> "unavailable: ${availability.reason}"
-            }
+        val response = PortfoliosResponse.of(portfolioProvider.portfolios, portfolioProvider.defaultPortfolio, thetaOptions.resolved)
+        for (portfolio in response.portfolios) {
+            val unavailable = portfolio.unavailable
+            val state = if (unavailable == null) "available" else "unavailable: ${unavailable.reason}"
             echo("${portfolio.id}  ${portfolio.displayName}  $state")
             echo("    ${portfolio.description}")
             for (leg in portfolio.legs) {
-                echo("    ${leg.backend.displayName} ${leg.config.id}, ${soundnessWords(leg.config.soundness)}")
+                echo("    ${leg.backend.displayName} ${leg.configuration}, ${soundnessWords(leg.soundness)}")
             }
-            if (availability is AvailabilityReport.Unavailable) {
-                for (hint in availability.hints) {
-                    echo("    hint: $hint")
-                }
+            for (hint in unavailable?.hints.orEmpty()) {
+                echo("    hint: $hint")
             }
         }
     }

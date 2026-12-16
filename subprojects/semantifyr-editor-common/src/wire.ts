@@ -193,6 +193,12 @@ export interface BackendInfo {
     displayName: string;
 }
 
+export interface LegInfo {
+    backend: BackendInfo;
+    configuration: string;
+    soundness: SoundnessDirection;
+}
+
 export interface PortfolioUnavailability {
     reason: string;
     hints: string[];
@@ -204,6 +210,7 @@ export interface PortfolioInfo {
     description: string;
     combined: boolean;
     backends: BackendInfo[];
+    legs: LegInfo[];
     unavailable: PortfolioUnavailability | null;
 }
 

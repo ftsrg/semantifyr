@@ -58,4 +58,13 @@ class PortfoliosResponseTest {
         assertThat(single.backends).containsExactly(BackendInfo(Backends.Nuxmv.id, Backends.Nuxmv.backend.displayName))
         assertThat(response.defaultPortfolio).isEqualTo(available.id)
     }
+
+    @Test
+    fun `each leg carries its backend, configuration and soundness`() {
+        val response = PortfoliosResponse.of(listOf(available), available, environment)
+
+        assertThat(response.portfolios.single().legs).containsExactly(
+            LegInfo(BackendInfo("nuxmv", "nuxmv"), NuxmvConfig.Ic3Invar.id, NuxmvConfig.Ic3Invar.soundness),
+        )
+    }
 }
