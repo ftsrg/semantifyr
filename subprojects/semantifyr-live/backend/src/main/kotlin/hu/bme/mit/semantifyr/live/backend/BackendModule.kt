@@ -28,6 +28,7 @@ class BackendModule(
     override fun configure() {
         super.configure()
         bind(BackendConfig::class.java).toInstance(config)
+        bind(PortfolioProvider::class.java).to(LivePortfolioProvider::class.java)
         bind(LanguageServiceRegistry::class.java).to(LiveLanguageServiceRegistry::class.java)
         bind(VerificationExecutor::class.java).to(LiveVerificationExecutor::class.java)
         bind(PrometheusMeterRegistry::class.java).toInstance(PrometheusMeterRegistry(PrometheusConfig.DEFAULT))

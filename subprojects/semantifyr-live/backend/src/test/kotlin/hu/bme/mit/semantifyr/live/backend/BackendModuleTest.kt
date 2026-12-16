@@ -6,8 +6,12 @@
 
 package hu.bme.mit.semantifyr.live.backend
 
-import hu.bme.mit.semantifyr.portfolios.StandardPortfolioProvider
+import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
+import hu.bme.mit.semantifyr.lang.ide.server.UnknownPortfolioException
+import hu.bme.mit.semantifyr.live.backend.testing.testInjector
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -17,8 +21,17 @@ class BackendModuleTest {
     fun `the live verification timeout reaches the verifier`() {
         val config = BackendConfig().withEnv(mapOf("SEMANTIFYR_LIVE_VERIFY_TIMEOUT_SECONDS" to "180"))
 
-        val settings = BackendModule(config).provideServerSettings(StandardPortfolioProvider())
+        val settings = testInjector(config).getInstance(ServerSettings::class.java)
 
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(180))
+    }
+
+    @Test
+    fun `a session runs only the portfolios live offers`() {
+        val settings = testInjector().getInstance(ServerSettings::class.java)
+
+        assertThatThrownBy {
+            settings.resolvePortfolio("nuxmv-${NuxmvConfig.KInductionInvar.id}")
+        }.isInstanceOf(UnknownPortfolioException::class.java)
     }
 }
