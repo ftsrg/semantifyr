@@ -79,6 +79,7 @@ export const PORTFOLIOS: PortfoliosResponse = {
         THETA,
         SPIN,
       ],
+      legs: [],
     },
     {
       id: 'all-agree',
@@ -90,6 +91,7 @@ export const PORTFOLIOS: PortfoliosResponse = {
         THETA,
         SPIN,
       ],
+      legs: [],
     },
     {
       id: 'theta',
@@ -100,6 +102,7 @@ export const PORTFOLIOS: PortfoliosResponse = {
       backends: [
         THETA,
       ],
+      legs: [],
     },
     {
       id: 'spin-safe-dfs',
@@ -110,6 +113,7 @@ export const PORTFOLIOS: PortfoliosResponse = {
       backends: [
         SPIN,
       ],
+      legs: [],
     },
   ],
   defaultPortfolio: 'smart',

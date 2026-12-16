@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.portfolios
 
+import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
@@ -15,6 +16,13 @@ import kotlinx.serialization.Serializable
 data class BackendInfo(
     val id: String,
     val displayName: String,
+)
+
+@Serializable
+data class LegInfo(
+    val backend: BackendInfo,
+    val configuration: String,
+    val soundness: SoundnessDirection,
 )
 
 @Serializable
@@ -30,6 +38,7 @@ data class PortfolioInfo(
     val description: String,
     val combined: Boolean,
     val backends: List<BackendInfo>,
+    val legs: List<LegInfo>,
     val unavailable: PortfolioUnavailability?,
 )
 
@@ -65,6 +74,16 @@ data class PortfoliosResponse(
                     BackendInfo(
                         id = it.id,
                         displayName = it.backend.displayName,
+                    )
+                },
+                legs = portfolio.legs.map {
+                    LegInfo(
+                        backend = BackendInfo(
+                            id = it.backend.id,
+                            displayName = it.backend.displayName,
+                        ),
+                        configuration = it.config.id,
+                        soundness = it.config.soundness,
                     )
                 },
                 unavailable = when (availability) {

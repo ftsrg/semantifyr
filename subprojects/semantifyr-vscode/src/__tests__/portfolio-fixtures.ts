@@ -12,6 +12,7 @@ export const smart: PortfolioInfo = {
     description: 'Runs the installed backends in stages.',
     combined: true,
     backends: [{ id: 'theta', displayName: 'Theta' }, { id: 'nuxmv', displayName: 'nuXmv' }],
+    legs: [],
     unavailable: null,
 };
 
@@ -21,6 +22,7 @@ export const theta: PortfolioInfo = {
     description: 'Runs Theta configurations side by side.',
     combined: false,
     backends: [{ id: 'theta', displayName: 'Theta' }],
+    legs: [],
     unavailable: {
         reason: 'theta-xsts-cli is not on PATH',
         hints: [
