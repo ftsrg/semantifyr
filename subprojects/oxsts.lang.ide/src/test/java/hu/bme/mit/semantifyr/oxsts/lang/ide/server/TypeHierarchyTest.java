@@ -19,6 +19,7 @@ import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.TypeHierarchyPrepareParams;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TypeHierarchyTest extends OxstsLanguageServerTest {
@@ -53,8 +54,6 @@ class TypeHierarchyTest extends OxstsLanguageServerTest {
 
     @Test
     void supertypesOfAClassClimbThroughTheLibraryToAnything() throws Exception {
-        openGarage();
-
         var dimmableLamp = prepare(GARAGE.positions().get(0));
         assertThat(dimmableLamp.getName()).isEqualTo("DimmableLamp");
         assertThat(dimmableLamp.getKind()).isEqualTo(SymbolKind.Class);
@@ -82,8 +81,6 @@ class TypeHierarchyTest extends OxstsLanguageServerTest {
 
     @Test
     void subtypesOfALibraryClassAreFoundInTheWorkspace() throws Exception {
-        openGarage();
-
         var lamp = prepare(GARAGE.positions().get(1));
         assertThat(lamp.getName()).isEqualTo("Lamp");
         assertThat(lamp.getUri()).isEqualTo(libraryUri);
@@ -97,8 +94,6 @@ class TypeHierarchyTest extends OxstsLanguageServerTest {
 
     @Test
     void aRedefinedTransitionShowsItsRedefinitionChain() throws Exception {
-        openGarage();
-
         var toggle = prepare(GARAGE.positions().get(2));
         assertThat(toggle.getName()).isEqualTo("toggle");
         assertThat(toggle.getKind()).isEqualTo(SymbolKind.Method);
@@ -117,7 +112,8 @@ class TypeHierarchyTest extends OxstsLanguageServerTest {
         });
     }
 
-    private void openGarage() {
+    @BeforeEach
+    void openGarage() {
         libraryUri = addLibraryFile(InlineModels.LAMP_LIBRARY_FILE_NAME, LAMPS_LIBRARY.text());
         garage = openModel(GARAGE.text());
     }
