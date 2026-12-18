@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.logging.info
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -28,15 +27,11 @@ import kotlin.system.exitProcess
 private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.BenchmarkRunner")
 
 class RunOutput(
-    val benchmark: String,
-    val startedAt: String,
     val file: Path,
-    private val context: Map<String, JsonElement>,
     private val serializer: KSerializer<out BenchmarkRun<*>>,
 ) {
     @Suppress("UNCHECKED_CAST")
     fun write(run: BenchmarkRun<*>) {
-        run.describe(benchmark, startedAt, context)
         writeAtomically(file, benchmarkJson.encodeToString(serializer as KSerializer<BenchmarkRun<*>>, run))
     }
 }
@@ -87,13 +82,14 @@ fun <R> measureAndWrite(
             return runexec.version
         }
     }
-    val context = listOf(CodeRevision, Host, Jvm, runexecSource).associate {
+    val context = listOf(CodeRevision, Host, Jvm, runexecSource).associateTo(mutableMapOf()) {
         it.name to it.recordAsJson()
     }
-    val environment = BenchmarkEnvironment(runexec, runDirectory, RunOutput(name, startedAt, file, context, BenchmarkRun.serializer(resultSerializer(benchmark))))
+    val run = BenchmarkRun<R>(name, startedAt, context)
+    val environment = BenchmarkEnvironment(runexec, runDirectory, RunOutput(file, BenchmarkRun.serializer(resultSerializer(benchmark))))
     logger.info { "Writing $file" }
     benchmark.setUp()
-    val run = benchmark.measure(environment)
+    benchmark.measure(environment, run)
     environment.written(run)
     val loads = run.repetitions.map {
         it.hostState.loadBefore.oneMinute
