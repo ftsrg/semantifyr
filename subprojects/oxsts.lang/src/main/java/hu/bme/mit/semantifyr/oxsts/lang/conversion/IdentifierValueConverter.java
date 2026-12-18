@@ -25,8 +25,7 @@ import org.eclipse.xtext.nodemodel.INode;
 public class IdentifierValueConverter implements IValueConverter<String> {
     private final Set<String> keywords;
 
-    @Inject
-    private QUOTED_IDValueConverter quotedIdValueConverter;
+    private final QUOTED_IDValueConverter quotedIdValueConverter;
 
     @Inject
     public IdentifierValueConverter(OxstsGrammarAccess grammarAccess, QUOTED_IDValueConverter quotedIdValueConverter) {
