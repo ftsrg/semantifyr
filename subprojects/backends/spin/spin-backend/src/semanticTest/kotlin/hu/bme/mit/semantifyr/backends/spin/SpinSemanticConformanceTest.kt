@@ -19,8 +19,11 @@ import hu.bme.mit.semantifyr.verifier.assumePortfolioAvailable
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Named
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -70,22 +73,6 @@ class SpinSemanticConformanceTest {
             approximatedCases(helper.casesExpectingWitness)
         }
 
-        private val tracesFound = mutableListOf<Boolean>()
-
-        @JvmStatic
-        fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(): List<Arguments> {
-            return approximatedTraceCases
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun `the whole-delay lowering finds a trace of some model whose clock tests are not all closed`() {
-            if (tracesFound.isEmpty() || tracesFound.size < approximatedTraceCases.size) {
-                return
-            }
-            assertThat(tracesFound).contains(true)
-        }
-
         private fun approximatedCases(filter: CaseFilter): List<Arguments> {
             return helper.collectApproximatedCasesAsArguments(
                 context,
@@ -119,21 +106,33 @@ class SpinSemanticConformanceTest {
         )
     }
 
-    @ParameterizedTest
-    @MethodSource
-    suspend fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(verificationCase: VerificationCase) {
-        assumePortfolioAvailable(approximatedPortfolio)
-        val outcome = helper.runVerificationCase(
-            context,
-            verificationCase,
-            approximatedPortfolio,
-            SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
-            timeout = 1.minutes,
-        )
-        val result = outcome.report.result
-        assertThat(result.verdict)
-            .describedAs("${verificationCase.qualifiedName} (${result.message ?: "no message"})")
-            .isIn(helper.expectedVerdictFromTags(verificationCase), VerificationVerdict.Inconclusive)
-        tracesFound += result.verdict == helper.expectedVerdictFromTags(verificationCase)
+    @TestFactory
+    fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(): List<DynamicTest> {
+        val cases = approximatedTraceCases.map {
+            (it.get().single() as Named<*>).payload as VerificationCase
+        }
+        val tracesFound = mutableListOf<Boolean>()
+        val traces = cases.map { verificationCase ->
+            DynamicTest.dynamicTest(verificationCase.qualifiedName) {
+                assumePortfolioAvailable(approximatedPortfolio)
+                val outcome = helper.runVerificationCaseBlocking(
+                    context,
+                    verificationCase,
+                    approximatedPortfolio,
+                    SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
+                    timeout = 1.minutes,
+                )
+                val result = outcome.report.result
+                assertThat(result.verdict)
+                    .describedAs("${verificationCase.qualifiedName} (${result.message ?: "no message"})")
+                    .isIn(helper.expectedVerdictFromTags(verificationCase), VerificationVerdict.Inconclusive)
+                tracesFound += result.verdict == helper.expectedVerdictFromTags(verificationCase)
+            }
+        }
+        val someFound = DynamicTest.dynamicTest("the whole-delay lowering finds a trace of some model whose clock tests are not all closed") {
+            assumeTrue(tracesFound.isNotEmpty() && tracesFound.size == cases.size)
+            assertThat(tracesFound).contains(true)
+        }
+        return traces + someFound
     }
 }
