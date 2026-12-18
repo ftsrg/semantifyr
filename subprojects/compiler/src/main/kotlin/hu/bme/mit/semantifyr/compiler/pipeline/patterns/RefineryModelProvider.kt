@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.patterns
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
-import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -30,8 +29,6 @@ class RefineryModelProvider @Inject constructor(
 
     private val models = mutableMapOf<InstanceTree, RefineryModel?>()
 
-    private var creating = false
-
     fun getModel(instanceTree: InstanceTree): RefineryModel {
         return checkNotNull(getModelOrNull(instanceTree)) {
             "This compilation evaluates no pattern"
@@ -42,22 +39,13 @@ class RefineryModelProvider @Inject constructor(
         if (instanceTree in models) {
             return models[instanceTree]
         }
-        if (creating) {
-            val feature = checkNotNull(refineryModelInitializer.featureBeingFilled)
-            sourceError(feature, "'${feature.name}' is read by a pattern, so its value cannot depend on a pattern")
-        }
         val evaluablePatterns = patternCollector.evaluablePatterns(instanceTree)
         if (evaluablePatterns.isEmpty()) {
             models[instanceTree] = null
             return null
         }
-        creating = true
-        try {
-            return createModel(instanceTree, evaluablePatterns).also {
-                models[instanceTree] = it
-            }
-        } finally {
-            creating = false
+        return createModel(instanceTree, evaluablePatterns).also {
+            models[instanceTree] = it
         }
     }
 

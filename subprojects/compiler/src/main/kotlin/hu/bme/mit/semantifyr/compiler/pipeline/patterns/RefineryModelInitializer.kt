@@ -30,9 +30,6 @@ class RefineryModelInitializer @Inject constructor(
     private val patternTypeResolver: PatternTypeResolver,
 ) {
 
-    var featureBeingFilled: Declaration? = null
-        private set
-
     fun initialize(model: RefineryModel) {
         val universe = model.instanceTree.rootInstance
         for ((classDeclaration, symbol) in refinerySymbolProvider.classSymbols) {
@@ -109,13 +106,10 @@ class RefineryModelInitializer @Inject constructor(
         instance: Instance,
         feature: Declaration,
     ): ExpressionEvaluation {
-        featureBeingFilled = feature
         try {
             return compileTimeExpressionEvaluatorProvider.getEvaluator(instance).evaluateElement(feature)
         } catch (exception: EvaluationFailureException) {
             throw IllegalStateException(exception.message, exception)
-        } finally {
-            featureBeingFilled = null
         }
     }
 
