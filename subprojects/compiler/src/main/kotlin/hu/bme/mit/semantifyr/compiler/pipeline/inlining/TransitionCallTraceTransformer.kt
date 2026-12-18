@@ -21,7 +21,6 @@ import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluation
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
@@ -31,9 +30,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
@@ -70,38 +67,37 @@ class TransitionCallTrace(
 class TracedCall(
     val tracerAssignment: AssignmentOperation,
     val argumentRecords: List<AssignmentOperation>,
+    val trace: TransitionCallTrace,
 )
+
+fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
+    if (domain is FeatureDeclaration) {
+        return domain.typeSpecification.domain
+    }
+    return domain
+}
 
 @CompilationScoped
 class TransitionCallTraceTransformer @Inject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
-    private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     request: CompilationRequest,
 ) {
 
     private val inlinedOxsts = request.inlinedOxsts
 
     private var tracerCount = 0
-    private val tracerAssignments = mutableMapOf<AssignmentOperation, TransitionCallTrace>()
-
-    // inlined sequences are spliced into their parent, so the enclosing call is recorded per pending inline operation
-    private val enclosingTraces = mutableMapOf<InlineOperation, TransitionCallTrace>()
-
-    // a temporary is written once, by its initializer, so its initializer is the value a forwarded argument carries
-    private val argumentTemporaries = mutableSetOf<LocalVarDeclarationOperation>()
 
     fun traceTransitionCall(
         instance: Instance,
         containerInstance: Instance,
         transitionDeclaration: TransitionDeclaration,
         callExpression: CallSuffixExpression,
-        body: Operation,
         runtimeArguments: Map<ParameterDeclaration, LocalVarDeclarationOperation>,
+        parent: TransitionCallTrace?,
     ): TracedCall {
         val tracerIndex = tracerCount++
         val tracerVariable = createTracerVariable(tracerIndex, transitionDeclaration)
-        val parent = findEnclosingTracer(callExpression)
 
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
         val argumentRecords = mutableListOf<AssignmentOperation>()
@@ -112,7 +108,7 @@ class TransitionCallTraceTransformer @Inject constructor(
                 val argument = OxstsUtils.getArgumentFor(callExpression.arguments, parameter, index)
                 val temporary = runtimeArguments[parameter]
                 if (argument != null && temporary != null) {
-                    val variable = createArgumentVariable(tracerIndex, transitionDeclaration, parameter, argument.expression)
+                    val variable = createArgumentVariable(tracerIndex, transitionDeclaration, parameter, argument.expression, temporary)
                     argumentRecords += OxstsFactory.createAssignmentOperation().also {
                         it.reference = OxstsFactory.createElementReference(variable)
                         it.expression = OxstsFactory.createElementReference(temporary)
@@ -130,28 +126,17 @@ class TransitionCallTraceTransformer @Inject constructor(
             },
             parent = parent,
         )
-        enclose(body, transitionCallTrace)
         inlinedOxsts.variables += tracerVariable
         inlinedOxsts.variables += transitionCallTrace.recordedArguments.map {
             it.variable
         }
 
         val tracerAssignment = createTracerAssignment(tracerVariable, value = true)
-        tracerAssignments[tracerAssignment] = transitionCallTrace
-        return TracedCall(tracerAssignment, argumentRecords)
+        return TracedCall(tracerAssignment, argumentRecords, transitionCallTrace)
     }
 
-    fun registerArgumentTemporaries(temporaries: Collection<LocalVarDeclarationOperation>) {
-        argumentTemporaries += temporaries
-    }
-
-    fun inheritEnclosingTrace(operation: InlineOperation, expansion: Operation) {
-        val enclosingTrace = enclosingTraces.remove(operation) ?: return
-        enclose(expansion, enclosingTrace)
-    }
-
-    fun resetTracers() {
-        val observedVariables = traceMapOf(tracerAssignments.entries).observedVariables
+    fun resetTracers(tracedCalls: List<TracedCall>) {
+        val observedVariables = traceMapOf(tracedCalls).observedVariables
         for (branch in inlinedOxsts.mainTransition.branches) {
             for (variable in observedVariables.reversed()) {
                 branch.steps.addFirst(createReset(variable))
@@ -159,14 +144,11 @@ class TransitionCallTraceTransformer @Inject constructor(
         }
     }
 
-    fun removeUncalledTracers(): TransitionCallTraceMap {
-        val (calledTraces, uncalledTraces) = tracerAssignments.entries.partition {
-            EcoreUtil.isAncestor(inlinedOxsts, it.key)
+    fun removeUncalledTracers(tracedCalls: List<TracedCall>): TransitionCallTraceMap {
+        val (calledTraces, uncalledTraces) = tracedCalls.partition {
+            EcoreUtil.isAncestor(inlinedOxsts, it.tracerAssignment)
         }
         val uncalledVariables = traceMapOf(uncalledTraces).observedVariables
-        for ((assignment, _) in uncalledTraces) {
-            tracerAssignments.remove(assignment)
-        }
         if (uncalledVariables.isNotEmpty()) {
             val resets = inlinedOxsts.eAllOfType<AssignmentOperation>().filter {
                 (it.reference as? ElementReference)?.element in uncalledVariables
@@ -179,10 +161,10 @@ class TransitionCallTraceTransformer @Inject constructor(
         return traceMapOf(calledTraces)
     }
 
-    private fun traceMapOf(traces: Collection<Map.Entry<AssignmentOperation, TransitionCallTrace>>): TransitionCallTraceMap {
+    private fun traceMapOf(tracedCalls: List<TracedCall>): TransitionCallTraceMap {
         return TransitionCallTraceMap(
-            traces.associate {
-                it.key.assignedVariable to it.value
+            tracedCalls.associate {
+                it.tracerAssignment.assignedVariable to it.trace
             },
         )
     }
@@ -203,8 +185,10 @@ class TransitionCallTraceTransformer @Inject constructor(
         transitionDeclaration: TransitionDeclaration,
         parameter: ParameterDeclaration,
         argument: Expression,
+        temporary: LocalVarDeclarationOperation,
     ): VariableDeclaration {
-        val domain = recordedDomainOf(parameter, argument)
+        // the local an argument is passed in has the parameter's type, or for an `any` parameter the argument's own
+        val domain = classOrDatatypeOf(temporary.typeSpecification.domain)
         val typeSpecification = OxstsFactory.createTypeSpecification().also {
             it.domain = domain
         }
@@ -241,27 +225,6 @@ class TransitionCallTraceTransformer @Inject constructor(
         )
     }
 
-    // an `any` parameter records the value the argument has, of the argument's own type, through forwarding calls
-    private fun recordedDomainOf(parameter: ParameterDeclaration, argument: Expression): DomainDeclaration? {
-        val anyDatatype = builtinSymbolResolver.anyDatatype(parameter)
-        var domain = classOrDatatypeOf(parameter.typeSpecification.domain)
-        var value: Expression? = argument
-        while (domain === anyDatatype && value != null) {
-            domain = classOrDatatypeOf(expressionTypeEvaluatorProvider.evaluate(value).domain)
-            value = ((value as? ElementReference)?.element as? LocalVarDeclarationOperation)?.takeIf {
-                it in argumentTemporaries
-            }?.expression
-        }
-        return domain
-    }
-
-    private fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
-        if (domain is FeatureDeclaration) {
-            return domain.typeSpecification.domain
-        }
-        return domain
-    }
-
     private fun createObservationVariable(
         name: String,
         typeSpecification: TypeSpecification,
@@ -292,17 +255,6 @@ class TransitionCallTraceTransformer @Inject constructor(
             it.reference = OxstsFactory.createElementReference(variable)
             it.expression = OxstsFactory.createLiteralBoolean(value)
         }
-    }
-
-    private fun enclose(operation: Operation, trace: TransitionCallTrace) {
-        for (inlineOperation in operation.eAllOfType<InlineOperation>()) {
-            enclosingTraces.putIfAbsent(inlineOperation, trace)
-        }
-    }
-
-    private fun findEnclosingTracer(callExpression: CallSuffixExpression): TransitionCallTrace? {
-        val inlineOperation = EcoreUtil2.getContainerOfType(callExpression, InlineOperation::class.java) ?: return null
-        return enclosingTraces[inlineOperation]
     }
 
     private val AssignmentOperation.assignedVariable: VariableDeclaration
