@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
 import hu.bme.mit.semantifyr.frontends.sysml.testing.SysMLv2FrontendTestHelper
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
 import hu.bme.mit.semantifyr.verifier.VerificationCase
@@ -35,7 +36,7 @@ class SysMLLibraryRuleTests {
 
         private fun contextOf(variant: SysMLv2Variant): SemantifyrModelContext {
             val extractionDirectory = artifactRoot.resolve(variant.name.lowercase()).resolve("library").createDirectories()
-            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), SysMLLibraryRuleTests::class.java.classLoader, variant.name.lowercase(), extractionDirectory)
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), SysMLLibraryRuleTests::class.java.classLoader, variant.name.lowercase(), extractionDirectory)
             return loader.startContext()
                 .loadLibraryPaths(listOf(library.extractedLibraryPath))
                 .loadModelPaths(listOf(fixture))
