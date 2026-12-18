@@ -63,12 +63,13 @@ class InlineOperationExpander @Inject constructor(
     fun expand(
         operation: InlineOperation,
         instance: Instance,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
     ): Operation {
         val expansion = when (operation) {
-            is InlineCall -> expandCall(operation, instance)
+            is InlineCall -> expandCall(operation, instance, localInstanceDomains)
             is InlineIfOperation -> expandIf(operation, instance)
-            is InlineSeqFor -> expandSeqFor(operation, instance)
-            is InlineChoiceFor -> expandChoiceFor(operation, instance)
+            is InlineSeqFor -> expandSeqFor(operation, instance, localInstanceDomains)
+            is InlineChoiceFor -> expandChoiceFor(operation, instance, localInstanceDomains)
             else -> sourceError(operation, "Unknown inline operation kind: ${operation::class.simpleName}")
         }
         transitionCallTraceTransformer.inheritEnclosingTrace(operation, expansion)
@@ -78,21 +79,24 @@ class InlineOperationExpander @Inject constructor(
     private fun expandCall(
         operation: InlineCall,
         instance: Instance,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
     ): Operation {
         val callExpression = operation.callExpression as CallSuffixExpression
 
-        return when (val target = callTargetResolver.resolve(callExpression, instance)) {
+        return when (val target = callTargetResolver.resolve(callExpression, instance, localInstanceDomains)) {
             is CallTarget.DirectInstance -> inlineTransitionCall(
                 instance,
                 target.containerInstance,
                 transitionDeclarationOf(target.targetDeclaration, callExpression),
                 callExpression,
+                localInstanceDomains,
             )
             is CallTarget.VariableDispatch -> dispatchOverVariable(
                 transitionDeclarationOf(target.targetDeclaration, callExpression),
                 callExpression,
                 instance,
                 target,
+                localInstanceDomains,
             )
             is CallTarget.MissingOptional -> OxstsFactory.createSequenceOperation()
         }
@@ -113,6 +117,7 @@ class InlineOperationExpander @Inject constructor(
         callExpression: CallSuffixExpression,
         instance: Instance,
         target: CallTarget.VariableDispatch,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
     ): Operation {
         if (target.branches.isEmpty() && !target.dropsWhenAbsent) {
             sourceError(
@@ -129,6 +134,7 @@ class InlineOperationExpander @Inject constructor(
                 containerInstance = branch.containerInstance,
                 transitionDeclaration = transitionDeclaration,
                 callExpression = callExpression,
+                localInstanceDomains = localInstanceDomains,
             )
             val guardedBranch = OxstsFactory.createSequenceOperation().also {
                 it.steps += OxstsFactory.createAssumptionOperation().also { assume ->
@@ -161,6 +167,7 @@ class InlineOperationExpander @Inject constructor(
         containerInstance: Instance,
         transitionDeclaration: TransitionDeclaration,
         callExpression: CallSuffixExpression,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
     ): Operation {
         val containerInstanceReference = instanceReferenceProvider.getReference(containerInstance)
 
@@ -225,7 +232,7 @@ class InlineOperationExpander @Inject constructor(
             }
         }
 
-        rewriteLocalVariables(body, containerInstance)
+        rewriteLocalVariables(body, containerInstance, localInstanceDomains)
 
         return body
     }
@@ -294,13 +301,17 @@ class InlineOperationExpander @Inject constructor(
         }
     }
 
-    private fun rewriteLocalVariables(operation: Operation, containerInstance: Instance) {
+    private fun rewriteLocalVariables(
+        operation: Operation,
+        containerInstance: Instance,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
+    ) {
         val localVars = operation.eAllOfType<LocalVarDeclarationOperation>().toList()
         for (localVar in localVars) {
             localVar.name = localVariableManager.allocateInlinedName(localVar)
             val domain = localVar.typeSpecification?.domain
             val instances = instanceDomainOf(domain, containerInstance) ?: continue
-            localVariableManager.registerInstanceDomain(localVar, instances)
+            localInstanceDomains[localVar.name] = instances
             if (domain is FeatureDeclaration) {
                 // the inlined model cannot name a feature of the declaring class, the registered instances keep the narrower domain
                 localVar.typeSpecification.domain = domain.typeSpecification.domain
@@ -332,12 +343,16 @@ class InlineOperationExpander @Inject constructor(
         return OxstsFactory.createSequenceOperation()
     }
 
-    private fun expandSeqFor(operation: InlineSeqFor, instance: Instance): Operation {
+    private fun expandSeqFor(
+        operation: InlineSeqFor,
+        instance: Instance,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
+    ): Operation {
         val values = enumerateLoopRange(operation.rangeExpression, instance)
         val inlinedFor = OxstsFactory.createSequenceOperation()
 
         for (value in values) {
-            inlinedFor.steps += unrollBody(operation, value)
+            inlinedFor.steps += unrollBody(operation, value, localInstanceDomains)
         }
 
         if (inlinedFor.steps.isEmpty()) {
@@ -355,12 +370,16 @@ class InlineOperationExpander @Inject constructor(
         return inlinedFor
     }
 
-    private fun expandChoiceFor(operation: InlineChoiceFor, instance: Instance): Operation {
+    private fun expandChoiceFor(
+        operation: InlineChoiceFor,
+        instance: Instance,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
+    ): Operation {
         val values = enumerateLoopRange(operation.rangeExpression, instance)
         val inlinedChoice = OxstsFactory.createChoiceOperation()
 
         for (value in values) {
-            inlinedChoice.branches += unrollBody(operation, value)
+            inlinedChoice.branches += unrollBody(operation, value, localInstanceDomains)
         }
 
         if (inlinedChoice.branches.isEmpty()) {
@@ -378,11 +397,19 @@ class InlineOperationExpander @Inject constructor(
         return inlinedChoice
     }
 
-    private fun unrollBody(operation: InlineForOperation, value: Expression): SequenceOperation {
+    private fun unrollBody(
+        operation: InlineForOperation,
+        value: Expression,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
+    ): SequenceOperation {
         val inlinedBody = operation.body.copy()
         expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
         for (localVar in inlinedBody.eAllOfType<LocalVarDeclarationOperation>().toList()) {
-            localVariableManager.renameUnrolledLocal(localVar)
+            val instanceDomain = localInstanceDomains[localVar.name]
+            localVar.name = localVariableManager.allocateInlinedName(localVar)
+            if (instanceDomain != null) {
+                localInstanceDomains[localVar.name] = instanceDomain
+            }
         }
         return inlinedBody
     }

@@ -39,6 +39,7 @@ import kotlin.time.TimeSource.Monotonic.markNow
 
 class OperationCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
+    @param:Assisted private val localInstanceDomains: MutableMap<String, Set<Instance>>,
     expressionCallInlinerFactory: ExpressionCallInliner.Factory,
     private val nestedOperationOptimizer: NestedOperationOptimizer,
     private val compilationArtifactManager: CompilationArtifactManager,
@@ -47,7 +48,7 @@ class OperationCallInliner @AssistedInject constructor(
 
     private val logger by loggerFactory()
 
-    private val expressionCallInliner = expressionCallInlinerFactory.create(instance)
+    private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains)
 
     fun process(operation: Operation): OptimizationStats {
         val run = Run()
@@ -161,7 +162,7 @@ class OperationCallInliner @AssistedInject constructor(
         }
 
         private fun performInlining(operation: InlineOperation) {
-            val inlined = inlineOperationExpander.expand(operation, instance)
+            val inlined = inlineOperationExpander.expand(operation, instance, localInstanceDomains)
             EcoreUtil2.replace(operation, inlined)
 
             val actualInlined = simplifyInlinedOperation(inlined)
@@ -192,7 +193,7 @@ class OperationCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance): OperationCallInliner
+        fun create(instance: Instance, localInstanceDomains: MutableMap<String, Set<Instance>>): OperationCallInliner
     }
 
 }

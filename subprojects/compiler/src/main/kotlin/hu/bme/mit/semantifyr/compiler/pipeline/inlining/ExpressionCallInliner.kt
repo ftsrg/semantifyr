@@ -69,6 +69,7 @@ import org.eclipse.xtext.EcoreUtil2
 
 class ExpressionCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
+    @param:Assisted private val localInstanceDomains: Map<String, Set<Instance>>,
     private val compilationArtifactManager: CompilationArtifactManager,
     private val expressionCallExpander: ExpressionCallExpander,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
@@ -84,7 +85,7 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     fun processWriteTarget(target: Expression): Expression? {
-        if (expressionCallExpander.isThroughRuntimeHolder(target, instance)) {
+        if (expressionCallExpander.isThroughRuntimeHolder(target, instance, localInstanceDomains)) {
             sourceError(target, "Writing through a variable is not supported.")
         }
         return process(target)
@@ -298,7 +299,7 @@ class ExpressionCallInliner @AssistedInject constructor(
                 compilationArtifactManager.commitStep(CompilationPass.ExpressionCallInlining)
                 return
             }
-            val expanded = expressionCallExpander.expandCall(expression, instance)
+            val expanded = expressionCallExpander.expandCall(expression, instance, localInstanceDomains)
             replace(expression, expanded.expression)
             recordDispatch(expanded)
             processorQueue.addFirst(expanded.expression)
@@ -314,7 +315,7 @@ class ExpressionCallInliner @AssistedInject constructor(
         }
 
         private fun dispatchMemberRead(expression: Expression): Boolean {
-            val dispatched = expressionCallExpander.dispatchMemberReadOrNull(expression, instance) ?: return false
+            val dispatched = expressionCallExpander.dispatchMemberReadOrNull(expression, instance, localInstanceDomains) ?: return false
             replace(expression, dispatched.expression)
             recordDispatch(dispatched)
             processorQueue.addFirst(dispatched.expression)
@@ -443,7 +444,7 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance): ExpressionCallInliner
+        fun create(instance: Instance, localInstanceDomains: Map<String, Set<Instance>>): ExpressionCallInliner
     }
 
 }
