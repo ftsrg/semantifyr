@@ -11,7 +11,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 
 public final class NothingTypeEvaluation implements TypeEvaluation {
 
-    public static NothingTypeEvaluation Instance = new NothingTypeEvaluation();
+    public static final NothingTypeEvaluation Instance = new NothingTypeEvaluation();
 
     private NothingTypeEvaluation() {}
 
