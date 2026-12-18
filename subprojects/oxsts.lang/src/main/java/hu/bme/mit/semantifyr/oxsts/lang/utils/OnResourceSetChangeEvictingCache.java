@@ -11,17 +11,14 @@ import com.google.inject.Singleton;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.log4j.Logger;
 import org.eclipse.emf.common.notify.Notification;
-import org.eclipse.emf.common.util.WrappedException;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.util.IResourceScopeCache;
 import org.eclipse.xtext.util.NonRecursiveEContentAdapter;
-import org.eclipse.xtext.util.concurrent.IUnitOfWork;
 
 // unlike Xtext's OnChangeEvictingCache, a change inside a SelfContainedResource discards only that resource's values
 @Singleton
@@ -46,10 +43,7 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         T element = adapter.internalGet(resource, key);
         if (element == null) {
             element = provider.get();
-            cacheMiss(adapter);
             adapter.set(resource, key, element);
-        } else {
-            cacheHit(adapter);
         }
         if (element == CacheAdapter.EMPTY_VALUE) {
             return null;
@@ -57,20 +51,11 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         return element;
     }
 
-    protected void cacheMiss(CacheAdapter adapter) {
-        adapter.cacheMiss();
-    }
-
-    protected void cacheHit(CacheAdapter adapter) {
-        adapter.cacheHit();
-    }
-
     public CacheAdapter getOrCreate(ResourceSet resourceSet) {
         CacheAdapter adapter = findCacheAdapter(resourceSet);
         if (adapter == null) {
             adapter = createCacheAdapter();
             resourceSet.eAdapters().add(adapter);
-            adapter.setResourceSet(resourceSet);
         }
         return adapter;
     }
@@ -83,35 +68,13 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         return new CacheAdapter();
     }
 
-    public <Result, Param extends Resource> Result execWithoutCacheClear(
-            Param resource, IUnitOfWork<Result, Param> transaction) throws WrappedException {
-        var cacheAdapter = getOrCreate(resource.getResourceSet());
-        try {
-            cacheAdapter.ignoreNotifications();
-            return transaction.exec(resource);
-        } catch (RuntimeException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new WrappedException(e);
-        } finally {
-            cacheAdapter.listenToNotifications();
-        }
-    }
-
     public static class CacheAdapter extends NonRecursiveEContentAdapter {
 
         private static final Object EMPTY_VALUE = new Object();
 
         private final Map<Resource, Map<Object, Object>> values;
 
-        private final AtomicInteger ignoreNotificationCounter = new AtomicInteger(0);
-
         private volatile boolean empty = true;
-
-        private ResourceSet resourceSet;
-
-        private int misses = 0;
-        private int hits = 0;
 
         public CacheAdapter() {
             this(500);
@@ -125,24 +88,6 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
             empty = false;
             values.computeIfAbsent(resource, ignored -> new ConcurrentHashMap<>())
                     .put(key, Objects.requireNonNullElse(value, EMPTY_VALUE));
-        }
-
-        protected void cacheMiss() {
-            misses++;
-        }
-
-        protected void cacheHit() {
-            hits++;
-        }
-
-        public void listenToNotifications() {
-            if (ignoreNotificationCounter.decrementAndGet() < 0) {
-                throw new IllegalStateException("ignoreNotificationCounter may not be less than zero");
-            }
-        }
-
-        public void ignoreNotifications() {
-            ignoreNotificationCounter.incrementAndGet();
         }
 
         private <T> T internalGet(Resource resource, Object key) {
@@ -168,7 +113,7 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         @Override
         public void notifyChanged(Notification notification) {
             super.notifyChanged(notification);
-            if (ignoreNotificationCounter.get() == 0 && isSemanticStateChange(notification)) {
+            if (isSemanticStateChange(notification)) {
                 if (notification.getNotifier() instanceof EObject object
                         && SelfContainedResource.isMarked(object.eResource())) {
                     values.remove(object.eResource());
@@ -182,8 +127,6 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
             if (!empty) {
                 values.clear();
                 empty = true;
-                misses = 0;
-                hits = 0;
             }
         }
 
@@ -212,14 +155,6 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         @Override
         protected boolean resolve() {
             return false;
-        }
-
-        public ResourceSet getResourceSet() {
-            return resourceSet;
-        }
-
-        public void setResourceSet(ResourceSet resourceSet) {
-            this.resourceSet = resourceSet;
         }
     }
 }
