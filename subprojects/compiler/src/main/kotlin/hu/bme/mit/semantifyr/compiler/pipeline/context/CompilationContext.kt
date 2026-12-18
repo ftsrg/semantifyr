@@ -66,8 +66,12 @@ class InstantiatedCompilationContext(
     override val rootInstance: Instance
         get() = instanceTree.rootInstance
 
-    fun inlined(transitionCallTraces: TransitionCallTraceMap, optimization: OptimizationStats): InlinedCompilationContext {
-        return InlinedCompilationContext(inlinedOxsts, instanceTree, transitionCallTraces, optimization)
+    fun inlined(
+        transitionCallTraces: TransitionCallTraceMap,
+        localInstanceDomains: Map<String, Set<Instance>>,
+        optimization: OptimizationStats,
+    ): InlinedCompilationContext {
+        return InlinedCompilationContext(inlinedOxsts, instanceTree, transitionCallTraces, localInstanceDomains, optimization)
     }
 
 }
@@ -76,6 +80,7 @@ class InlinedCompilationContext(
     override val inlinedOxsts: InlinedOxsts,
     val instanceTree: InstanceTree,
     val transitionCallTraces: TransitionCallTraceMap,
+    val localInstanceDomains: Map<String, Set<Instance>>,
     val optimization: OptimizationStats,
 ) : EvaluableCompilationContext {
 

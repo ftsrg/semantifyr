@@ -77,12 +77,15 @@ class CallTargetResolver @Inject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
     private val instanceCollector: InstanceCollector,
-    private val localVariableManager: LocalVariableManager,
     private val instanceReferenceProvider: InstanceReferenceProvider,
     private val variableTypeEvaluator: VariableTypeEvaluator,
 ) {
 
-    fun resolve(callExpression: CallSuffixExpression, instance: Instance): CallTarget {
+    fun resolve(
+        callExpression: CallSuffixExpression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): CallTarget {
         val primary = callExpression.primary
 
         if (primary !is NavigationSuffixExpression) {
@@ -99,7 +102,7 @@ class CallTargetResolver @Inject constructor(
 
         val holderExpression = primary.primary
         val targetDeclaration = primary.member
-        val runtimeHolder = runtimeHolderOf(primary, instance)
+        val runtimeHolder = runtimeHolderOf(primary, instance, localInstanceDomains)
 
         if (runtimeHolder != null) {
             return CallTarget.VariableDispatch(
@@ -136,7 +139,11 @@ class CallTargetResolver @Inject constructor(
     }
 
     // the innermost holder, so that a chain through two runtime holders dispatches on the first and then on each candidate
-    fun runtimeHolderOf(expression: Expression, instance: Instance): RuntimeHolder? {
+    fun runtimeHolderOf(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): RuntimeHolder? {
         val navigations = generateSequence(expression) {
             (it as? PostfixUnaryExpression)?.primary
         }.filterIsInstance<NavigationSuffixExpression>().filter {
@@ -151,7 +158,7 @@ class CallTargetResolver @Inject constructor(
             return RuntimeHolder(
                 holderExpression = holderExpression,
                 variable = variable,
-                candidateInstances = candidateInstancesOf(variable, variableAccessExpression, instance),
+                candidateInstances = candidateInstancesOf(variable, variableAccessExpression, instance, localInstanceDomains),
                 mayBeAbsent = mayBeAbsent(variable),
             )
         }
@@ -213,13 +220,14 @@ class CallTargetResolver @Inject constructor(
         variable: VariableDeclaration,
         variableAccessExpression: Expression,
         instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
     ): Set<Instance> {
         if (OxstsUtils.isLoopVariable(variable)) {
             return candidateInstanceOfLoopVariable(variable, instance)
         }
 
         if (variable is LocalVarDeclarationOperation) {
-            return localVariableManager.instanceDomainOf(variable).orEmpty()
+            return localInstanceDomains[variable.name].orEmpty()
         }
 
         val domain = variableTypeEvaluator.evaluate(variable).domain ?: return emptySet()

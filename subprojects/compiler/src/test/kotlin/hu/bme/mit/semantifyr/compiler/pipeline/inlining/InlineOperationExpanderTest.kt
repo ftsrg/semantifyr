@@ -303,7 +303,7 @@ class InlineOperationExpanderTest : InliningTestBase() {
             val expander = it.compilationInjector.getInstance(InlineOperationExpander::class.java)
             val firstInline = firstInlineIn(it)
 
-            assertThatThrownBy { expander.expand(firstInline, it.rootInstance) }
+            assertThatThrownBy { expander.expand(firstInline, it.rootInstance, mutableMapOf()) }
                 .isInstanceOf(IllegalStateException::class.java)
                 .hasMessageContaining("bounded range")
         }
@@ -317,7 +317,7 @@ class InlineOperationExpanderTest : InliningTestBase() {
             val firstInline = firstInlineIn(it)
 
             val expander = it.compilationInjector.getInstance(InlineOperationExpander::class.java)
-            val expanded = expander.expand(firstInline, it.rootInstance)
+            val expanded = expander.expand(firstInline, it.rootInstance, mutableMapOf())
             EcoreUtil2.replace(firstInline, expanded)
 
             assertSerializedModelEquals(it.inlinedOxsts, expected)
