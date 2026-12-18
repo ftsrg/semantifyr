@@ -23,39 +23,21 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
 class NuxmvOperationVisitor @AssistedInject constructor(
-    @param:Assisted private val transitionKind: NuxmvTransitionKind,
-    @param:Assisted private val branchTag: String,
-    @Assisted seed: NuxmvBranch,
+    @param:Assisted private val context: NuxmvEmissionContext,
+    @param:Assisted private val accumulated: NuxmvBranch,
+    private val nuxmvOperationVisitorFactory: Factory,
     private val nuxmvExpressionTransformer: NuxmvExpressionTransformer,
     private val nuxmvVariableTransformer: NuxmvVariableTransformer,
 ) : BackendOperationVisitor<NuxmvBranch>() {
 
-    private var nextChoiceId = 0
-    private val primeCounter = mutableMapOf<VariableDeclaration, Int>()
-    private val collectedInputVariables = mutableListOf<NuxmvIVariable>()
-    private val collectedFrozenVariables = mutableListOf<NuxmvFrozenVariable>()
-    private var accumulated = seed
-
-    init {
-        for (declaration in seed.newPrimes) {
-            primeCounter[declaration.variable] = (primeCounter[declaration.variable] ?: 0) + 1
-        }
-    }
-
-    fun transform(operation: Operation): NuxmvBranchResult {
-        val branch = visit(operation)
-        return NuxmvBranchResult(
-            branch,
-            collectedInputVariables.toList(),
-            collectedFrozenVariables.toList(),
-        )
+    fun transform(operation: Operation): NuxmvBranch {
+        return visit(operation)
     }
 
     override fun visit(operation: SequenceOperation): NuxmvBranch {
-        for (step in operation.steps) {
-            accumulated = visit(step)
+        return operation.steps.fold(accumulated) { incoming, step ->
+            nuxmvOperationVisitorFactory.create(context, incoming).transform(step)
         }
-        return accumulated
     }
 
     override fun visit(operation: AssignmentOperation): NuxmvBranch {
@@ -103,30 +85,21 @@ class NuxmvOperationVisitor @AssistedInject constructor(
             return visit(branches.single())
         }
 
-        val base = accumulated
         val childBranches = branches.map {
-            accumulated = base
             visit(it)
         }
-        accumulated = base
-
         val keyExpressions = allocateChoiceKeys(branches.size)
-        return commonize(base, childBranches, keyExpressions)
+        return commonize(accumulated, childBranches, keyExpressions)
     }
 
     override fun visit(operation: IfOperation): NuxmvBranch {
         val guardString = nuxmvExpressionTransformer.transform(operation.guard, accumulated.currentPrime)
-        val base = accumulated
-
-        accumulated = base
         val thenBranch = visit(operation.body)
-
-        accumulated = base
-        val elseBranch = operation.`else`?.let { visit(it) } ?: base
-
-        accumulated = base
+        val elseBranch = operation.`else`?.let {
+            visit(it)
+        } ?: accumulated
         val keyExpressions = listOf(guardString, "TRUE")
-        return commonize(base, listOf(thenBranch, elseBranch), keyExpressions)
+        return commonize(accumulated, listOf(thenBranch, elseBranch), keyExpressions)
     }
 
     override fun visit(operation: ForOperation): NuxmvBranch {
@@ -134,33 +107,12 @@ class NuxmvOperationVisitor @AssistedInject constructor(
     }
 
     private fun freshPrime(variable: VariableDeclaration): NuxmvPrimedDeclaration {
-        val primeIndex = (primeCounter[variable] ?: 0) + 1
-        primeCounter[variable] = primeIndex
-        val base = nuxmvVariableTransformer.nameOf(variable)
-        return NuxmvPrimedDeclaration("${base}__${transitionKind.tagName}_${branchTag}_$primeIndex", variable)
+        return context.freshPrime(variable, nuxmvVariableTransformer.nameOf(variable))
     }
 
     private fun allocateChoiceKeys(branchCount: Int): List<String> {
-        val name = "nondet_${transitionKind.tagName}_${branchTag}_${nextChoiceId++}"
-        val keyName = when (transitionKind) {
-            NuxmvTransitionKind.Init -> freshFrozenVariable(name, branchCount).name
-            NuxmvTransitionKind.Tran -> freshInputVariable(name, branchCount).name
-        }
+        val keyName = context.freshChoiceVariable(branchCount)
         return (0 until branchCount).map { "$keyName = $it" }
-    }
-
-    private fun freshInputVariable(name: String, branchCount: Int): NuxmvIVariable {
-        require(branchCount >= 2) { "input variable branch count must be >= 2 (got $branchCount)" }
-        val inputVariable = NuxmvIVariable(name, "0..${branchCount - 1}")
-        collectedInputVariables += inputVariable
-        return inputVariable
-    }
-
-    private fun freshFrozenVariable(name: String, branchCount: Int): NuxmvFrozenVariable {
-        require(branchCount >= 2) { "frozen variable branch count must be >= 2 (got $branchCount)" }
-        val frozenVariable = NuxmvFrozenVariable(name, "0..${branchCount - 1}")
-        collectedFrozenVariables += frozenVariable
-        return frozenVariable
     }
 
     private fun commonize(
@@ -264,9 +216,8 @@ class NuxmvOperationVisitor @AssistedInject constructor(
 
     interface Factory {
         fun create(
-            transitionKind: NuxmvTransitionKind,
-            branchTag: String,
-            seed: NuxmvBranch,
+            context: NuxmvEmissionContext,
+            accumulated: NuxmvBranch,
         ): NuxmvOperationVisitor
     }
 }
