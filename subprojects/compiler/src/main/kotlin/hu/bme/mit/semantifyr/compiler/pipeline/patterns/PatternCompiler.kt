@@ -37,19 +37,14 @@ class PatternCompiler @Inject constructor(
 ) {
 
     private val dnfs = HashMap<PatternDefinition, Dnf>()
-    private val inProgress = mutableSetOf<PatternDefinition>()
 
     fun dnfOf(definition: PatternDefinition): Dnf {
         dnfs[definition]?.let {
             return it
         }
-        check(inProgress.add(definition)) {
-            "Pattern '${nameOf(definition)}' calls itself"
+        return compileDnf(definition).also {
+            dnfs[definition] = it
         }
-        val dnf = compileDnf(definition)
-        inProgress -= definition
-        dnfs[definition] = dnf
-        return dnf
     }
 
     private fun compileDnf(definition: PatternDefinition): Dnf {

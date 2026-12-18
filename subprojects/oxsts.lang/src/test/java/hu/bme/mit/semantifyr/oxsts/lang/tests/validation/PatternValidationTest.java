@@ -243,6 +243,26 @@ public class PatternValidationTest {
     }
 
     @Test
+    void aDerivedFeatureRecursionOutsideATransitiveClosureIsRejected() {
+        var parsedPackage = validate("""
+                class Holder {
+                    derived refers active: Node[0..*] {
+                        reachable(self, active)
+                    }
+                }
+
+                pred reachable(source: Holder, target: Node) {
+                    Holder::active(source, target)
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                OxstsIssueCodes.RECURSIVE_PATTERN + "@" + line(3),
+                OxstsIssueCodes.RECURSIVE_PATTERN + "@" + line(8));
+    }
+
+    @Test
     void symbolCalledWithTheWrongNumberOfArgumentsIsRejected() {
         var parsedPackage = validate("""
                 pred wrong(node: Node) {
