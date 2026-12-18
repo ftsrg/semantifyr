@@ -150,12 +150,8 @@ class TransitionCallTraceTransformer @Inject constructor(
         enclose(expansion, enclosingTrace)
     }
 
-    fun traceMap(): TransitionCallTraceMap {
-        return traceMapOf(tracerAssignments.entries)
-    }
-
     fun resetTracers() {
-        val observedVariables = traceMap().observedVariables
+        val observedVariables = traceMapOf(tracerAssignments.entries).observedVariables
         for (branch in inlinedOxsts.mainTransition.branches) {
             for (variable in observedVariables.reversed()) {
                 branch.steps.addFirst(createReset(variable))

@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.optimization.passes
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManager
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationPass
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.AnalysisManager
@@ -32,9 +32,9 @@ class DeadCodeRemovalPass @Inject constructor(
     private val artifactManager: CompilationArtifactManager,
     private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
-) : Pass<EvaluableCompilationContext> {
+) : Pass<InlinedCompilationContext> {
 
-    override fun run(input: EvaluableCompilationContext, analysisManager: AnalysisManager): PassResult {
+    override fun run(input: InlinedCompilationContext, analysisManager: AnalysisManager): PassResult {
         if (!config.isEnabled(OptimizationPass.DeadCodeRemoval)) {
             return PassResult.Unchanged
         }

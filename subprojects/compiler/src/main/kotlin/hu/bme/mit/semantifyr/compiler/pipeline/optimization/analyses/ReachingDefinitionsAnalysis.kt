@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluator
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
@@ -41,7 +41,7 @@ class ReachingDefinitionsAnalysis @Inject constructor(
     private val clockTestAnalysis: ClockTestAnalysis,
 ) : Analysis<ReachingDefinitionsInfo> {
 
-    override fun compute(input: EvaluableCompilationContext): ReachingDefinitionsInfo {
+    override fun compute(input: InlinedCompilationContext): ReachingDefinitionsInfo {
         val evaluator = metaCompileTimeExpressionEvaluatorProvider.getEvaluator(input.rootInstance)
         return ReachingDefinitionsComputation(input.inlinedOxsts, evaluator, clockTestAnalysis).compute()
     }

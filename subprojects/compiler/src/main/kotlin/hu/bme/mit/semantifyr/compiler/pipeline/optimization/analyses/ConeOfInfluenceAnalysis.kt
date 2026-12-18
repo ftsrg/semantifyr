@@ -7,10 +7,9 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.evaluateTyped
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTraceTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Analysis
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableReadExpressions
@@ -43,12 +42,11 @@ data class ConeOfInfluenceInfo(
 
 class ConeOfInfluenceAnalysis @Inject constructor(
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
-    private val transitionCallTraceTransformer: TransitionCallTraceTransformer,
 ) : Analysis<ConeOfInfluenceInfo> {
 
-    override fun compute(input: EvaluableCompilationContext): ConeOfInfluenceInfo {
+    override fun compute(input: InlinedCompilationContext): ConeOfInfluenceInfo {
         val evaluator = metaCompileTimeExpressionEvaluatorProvider.getEvaluator(input.rootInstance)
-        return ConeOfInfluenceComputation(input.inlinedOxsts, evaluator, transitionCallTraceTransformer.traceMap().observedVariables).compute()
+        return ConeOfInfluenceComputation(input.inlinedOxsts, evaluator, input.transitionCallTraces.observedVariables).compute()
     }
 
 }
