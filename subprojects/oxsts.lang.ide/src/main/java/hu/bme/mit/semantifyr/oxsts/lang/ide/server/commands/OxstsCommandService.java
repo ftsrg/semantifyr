@@ -39,21 +39,16 @@ public class OxstsCommandService extends SemantifyrCommandService {
     @Inject
     private NavigateToRedefinersCommandHandler navigateToRedefinersCommandHandler;
 
-    private List<CommandHandler> commandHandlers;
-
     @Override
     protected List<CommandHandler> getCommandHandlers() {
-        if (commandHandlers == null) {
-            commandHandlers = List.of(
-                    inlineClassCommandHandler,
-                    compileInlinedOxstsCommandHandler,
-                    verifyClassCommandHandler,
-                    verifyInlinedOxstsCommandHandler,
-                    validateWitnessClassCommandHandler,
-                    discoverVerificationCasesCommandHandler,
-                    navigateToRedefinedCommandHandler,
-                    navigateToRedefinersCommandHandler);
-        }
-        return commandHandlers;
+        return List.of(
+                inlineClassCommandHandler,
+                compileInlinedOxstsCommandHandler,
+                verifyClassCommandHandler,
+                verifyInlinedOxstsCommandHandler,
+                validateWitnessClassCommandHandler,
+                discoverVerificationCasesCommandHandler,
+                navigateToRedefinedCommandHandler,
+                navigateToRedefinersCommandHandler);
     }
 }
