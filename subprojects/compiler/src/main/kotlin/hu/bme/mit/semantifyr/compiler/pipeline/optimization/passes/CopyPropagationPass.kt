@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.optimization.passes
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManager
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationPass
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.AnalysisManager
@@ -34,9 +34,9 @@ class CopyPropagationPass @Inject constructor(
     private val config: OptimizationConfig,
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
     private val artifactManager: CompilationArtifactManager,
-) : Pass<EvaluableCompilationContext> {
+) : Pass<InlinedCompilationContext> {
 
-    override fun run(input: EvaluableCompilationContext, analysisManager: AnalysisManager): PassResult {
+    override fun run(input: InlinedCompilationContext, analysisManager: AnalysisManager): PassResult {
         if (!config.isEnabled(OptimizationPass.CopyPropagation)) {
             return PassResult.Unchanged
         }

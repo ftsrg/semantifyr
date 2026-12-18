@@ -11,7 +11,7 @@ import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import kotlin.time.TimeSource.Monotonic.markNow
 
-interface Pass<T> {
+interface Pass<in T> {
     fun run(input: T, analysisManager: AnalysisManager): PassResult
 }
 

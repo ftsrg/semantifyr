@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -19,7 +19,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class PassOptimizerTest {
     private class StubAnalysis : Analysis<Any> {
-        override fun compute(input: EvaluableCompilationContext): Any {
+        override fun compute(input: InlinedCompilationContext): Any {
             return Unit
         }
     }
@@ -39,7 +39,7 @@ class PassOptimizerTest {
     }
 
     private class ReadsAnalysis(
-        private val context: EvaluableCompilationContext,
+        private val context: InlinedCompilationContext,
     ) : Pass<Bag> {
         override fun run(input: Bag, analysisManager: AnalysisManager): PassResult {
             analysisManager.get(StubAnalysis::class.java, context)
