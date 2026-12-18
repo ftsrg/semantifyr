@@ -55,7 +55,7 @@ class BenchmarkFileTest {
 
     @Test
     fun `a recorded context reads back by its source`() {
-        val run = BenchmarkRun<BackendAnswer>()
+        val run = BenchmarkRun<BackendAnswer>("CellBenchmark", "2026-11-17T08:39:59Z", mutableMapOf())
         run.record(CodeRevision)
         val serializer = BenchmarkRun.serializer(BackendAnswer.serializer())
         val written = benchmarkJson.encodeToString(serializer, run)

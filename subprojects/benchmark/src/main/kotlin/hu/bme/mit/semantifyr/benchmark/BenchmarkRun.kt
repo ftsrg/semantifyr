@@ -19,15 +19,11 @@ import kotlin.time.Duration
 private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.BenchmarkRun")
 
 @Serializable
-class BenchmarkRun<R> {
-    var benchmark = ""
-        private set
-
-    var startedAt = ""
-        private set
-
-    private val context = mutableMapOf<String, JsonElement>()
-
+class BenchmarkRun<R>(
+    val benchmark: String,
+    val startedAt: String,
+    private val context: MutableMap<String, JsonElement>,
+) {
     @SerialName("configurations")
     private val configurationValues = mutableMapOf<String, JsonElement>()
 
@@ -73,16 +69,6 @@ class BenchmarkRun<R> {
         recordedRepetitions += Repetition(configuration, measured.hostState, measured.timeLimit, measured.jvm, measured.calls, measured.failure)
         logger.info { "Repetition ${recordedRepetitions.size}: $configuration" }
         environment.written(this)
-    }
-
-    fun describe(
-        benchmark: String,
-        startedAt: String,
-        context: Map<String, JsonElement>,
-    ) {
-        this.benchmark = benchmark
-        this.startedAt = startedAt
-        this.context.putAll(context)
     }
 
     fun repetitionsOf(configuration: String): List<Repetition<R>> {
