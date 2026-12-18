@@ -30,18 +30,13 @@ public class GammaCommandService extends SemantifyrCommandService {
     @Inject
     private CompiledOxstsGammaCommandHandler compiledOxstsGammaCommandHandler;
 
-    private List<CommandHandler> commandHandlers;
-
     @Override
     protected List<CommandHandler> getCommandHandlers() {
-        if (commandHandlers == null) {
-            commandHandlers = List.of(
-                    discoverVerificationCasesCommandHandler,
-                    verifyGammaCaseCommandHandler,
-                    validateWitnessGammaCommandHandler,
-                    compileGammaCommandHandler,
-                    compiledOxstsGammaCommandHandler);
-        }
-        return commandHandlers;
+        return List.of(
+                discoverVerificationCasesCommandHandler,
+                verifyGammaCaseCommandHandler,
+                validateWitnessGammaCommandHandler,
+                compileGammaCommandHandler,
+                compiledOxstsGammaCommandHandler);
     }
 }
