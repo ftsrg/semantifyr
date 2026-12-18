@@ -37,6 +37,11 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import org.eclipse.xtext.EcoreUtil2
 import kotlin.time.TimeSource.Monotonic.markNow
 
+class OperationInlining(
+    val optimization: OptimizationStats,
+    val tracedCalls: List<TracedCall>,
+)
+
 class OperationCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     @param:Assisted private val localInstanceDomains: MutableMap<String, Set<Instance>>,
@@ -50,7 +55,7 @@ class OperationCallInliner @AssistedInject constructor(
 
     private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains)
 
-    fun process(operation: Operation): OptimizationStats {
+    fun process(operation: Operation): OperationInlining {
         val run = Run()
 
         val mark = markNow()
@@ -60,12 +65,17 @@ class OperationCallInliner @AssistedInject constructor(
         logger.debug {
             "OperationCallInliner.process: $elapsed total, ${run.nestedOptimization.passes.sumOf { it.runs }} nested-optimize call(s), ${run.nestedOptimization.duration} inside"
         }
-        return run.nestedOptimization
+        return OperationInlining(run.nestedOptimization, run.tracedCalls)
     }
 
     private inner class Run : OperationVisitor<Unit>() {
 
         private val processorQueue = ArrayDeque<Operation>()
+
+        // inlined sequences are spliced into their parent, so the enclosing traced call is kept per pending inline operation
+        private val enclosingTraces = mutableMapOf<InlineOperation, TransitionCallTrace>()
+
+        val tracedCalls = mutableListOf<TracedCall>()
 
         var nestedOptimization = OptimizationStats()
             private set
@@ -162,7 +172,10 @@ class OperationCallInliner @AssistedInject constructor(
         }
 
         private fun performInlining(operation: InlineOperation) {
-            val inlined = inlineOperationExpander.expand(operation, instance, localInstanceDomains)
+            val expansion = inlineOperationExpander.expand(operation, instance, enclosingTraces.remove(operation), localInstanceDomains)
+            tracedCalls += expansion.tracedCalls
+            enclosingTraces += expansion.enclosingTraces
+            val inlined = expansion.operation
             EcoreUtil2.replace(operation, inlined)
 
             val actualInlined = simplifyInlinedOperation(inlined)

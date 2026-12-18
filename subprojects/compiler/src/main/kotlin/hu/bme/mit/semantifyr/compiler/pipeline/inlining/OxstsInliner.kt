@@ -45,10 +45,11 @@ class OxstsInliner @Inject constructor(
         val localInstanceDomains = mutableMapOf<String, Set<Instance>>()
 
         logger.debug { "Inlining init transition" }
-        val initOptimization = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition, localInstanceDomains)
+        val initInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition, localInstanceDomains)
 
         logger.debug { "Inlining main transition" }
-        val mainOptimization = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition, localInstanceDomains)
+        val mainInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition, localInstanceDomains)
+        val tracedCalls = initInlining.tracedCalls + mainInlining.tracedCalls
 
         logger.debug { "Inlining property expression" }
         inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property, localInstanceDomains)
@@ -57,20 +58,20 @@ class OxstsInliner @Inject constructor(
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
 
         logger.debug { "Resetting transition call tracer state" }
-        transitionCallTraceTransformer.resetTracers()
+        transitionCallTraceTransformer.resetTracers(tracedCalls)
 
         logger.debug { "Running post-inlining optimizers" }
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
-        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers()
+        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers(tracedCalls)
 
         logger.debug { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)
 
         ensureTemporalExpressions(inlinedOxsts)
 
-        return instantiatedContext.inlined(transitionCallTraces, localInstanceDomains, initOptimization + mainOptimization + phaseOptimization + normalization)
+        return instantiatedContext.inlined(transitionCallTraces, localInstanceDomains, initInlining.optimization + mainInlining.optimization + phaseOptimization + normalization)
     }
 
     private fun ensureTemporalExpressions(inlinedOxsts: InlinedOxsts) {
@@ -101,12 +102,20 @@ class OxstsInliner @Inject constructor(
         rootInstance: Instance,
         transition: TransitionDeclaration,
         localInstanceDomains: MutableMap<String, Set<Instance>>,
-    ): OptimizationStats {
+    ): OperationInlining {
         val processor = operationCallInlinerProvider.create(rootInstance, localInstanceDomains)
 
-        return transition.branches.fold(OptimizationStats()) { optimization, branch ->
-            optimization + processor.process(branch)
+        val inlinings = transition.branches.map {
+            processor.process(it)
         }
+        return OperationInlining(
+            inlinings.fold(OptimizationStats()) { optimization, inlining ->
+                optimization + inlining.optimization
+            },
+            inlinings.flatMap {
+                it.tracedCalls
+            },
+        )
     }
 
     private fun inlineExpressionCalls(

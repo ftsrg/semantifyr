@@ -11,9 +11,9 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionE
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -31,7 +31,6 @@ class TransitionCallTraceTransformerTest {
     private val evaluatorProvider: CompileTimeExpressionEvaluatorProvider = mock()
     private val evaluator: CompileTimeExpressionEvaluator = mock()
     private val builtinSymbolResolver: BuiltinSymbolResolver = mock()
-    private val typeEvaluatorProvider: ExpressionTypeEvaluatorProvider = mock()
     private val instance: Instance = mock()
     private val container: Instance = mock()
 
@@ -43,13 +42,12 @@ class TransitionCallTraceTransformerTest {
     }
 
     private val emptyCallExpression = OxstsFactory.createCallSuffixExpression()
-    private val emptyBody = OxstsFactory.createSequenceOperation()
 
     private fun newTransformer(inlinedOxsts: InlinedOxsts = OxstsFactory.createInlinedOxsts()): TransitionCallTraceTransformer {
         whenever(evaluatorProvider.getEvaluator(any())).thenReturn(evaluator)
         whenever(builtinSymbolResolver.boolDatatype(any())).thenReturn(boolDatatype)
         whenever(builtinSymbolResolver.nonOptimizableAnnotation(any())).thenReturn(nonOptimizableAnnotation)
-        return TransitionCallTraceTransformer(evaluatorProvider, builtinSymbolResolver, typeEvaluatorProvider, CompilationRequest(inlinedOxsts, Path.of("")))
+        return TransitionCallTraceTransformer(evaluatorProvider, builtinSymbolResolver, CompilationRequest(inlinedOxsts, Path.of("")))
     }
 
     @Test
@@ -61,8 +59,8 @@ class TransitionCallTraceTransformerTest {
             container,
             OxstsFactory.createTransitionDeclaration(),
             emptyCallExpression,
-            emptyBody,
             emptyMap(),
+            null,
         ).tracerAssignment
 
         assertThat((operation.expression as LiteralBoolean).isValue).isTrue
@@ -95,10 +93,12 @@ class TransitionCallTraceTransformerTest {
                 argument.expression = OxstsFactory.createLiteralInteger(0)
             }
         }
-        val temporary = OxstsFactory.createLocalVarDeclarationOperation()
+        val temporary = OxstsFactory.createLocalVarDeclarationOperation().also {
+            it.typeSpecification = parameter.typeSpecification.copy()
+        }
 
         assertThatThrownBy {
-            transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, mapOf(parameter to temporary))
+            transformer.traceTransitionCall(instance, container, transition, callExpression, mapOf(parameter to temporary), null)
         }.isInstanceOf(IllegalStateException::class.java)
             .hasMessage("No recording variable for a run-time argument of type 'clock'")
     }
@@ -107,9 +107,9 @@ class TransitionCallTraceTransformerTest {
     fun `consecutive trace calls allocate distinct tracer variables`() {
         val transformer = newTransformer()
 
-        val firstName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment)
-        val secondName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment)
-        val thirdName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment)
+        val firstName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null).tracerAssignment)
+        val secondName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null).tracerAssignment)
+        val thirdName = tracerVariableNameOf(transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null).tracerAssignment)
 
         assertThat(listOf(firstName, secondName, thirdName)).containsExactly(
             TransitionTracerNames.tracerName(0),
@@ -119,12 +119,12 @@ class TransitionCallTraceTransformerTest {
     }
 
     @Test
-    fun `removing uncalled tracers on an empty transformer returns an empty map`() {
+    fun `removing uncalled tracers of no traced calls returns an empty map`() {
         val inlinedOxsts = OxstsFactory.createInlinedOxsts().also {
             it.mainTransition = OxstsFactory.createTransitionDeclaration()
         }
 
-        val map = newTransformer(inlinedOxsts).removeUncalledTracers()
+        val map = newTransformer(inlinedOxsts).removeUncalledTracers(emptyList())
 
         assertThat(inlinedOxsts.variables).isEmpty()
         assertThat(inlinedOxsts.mainTransition.branches).isEmpty()
@@ -143,14 +143,14 @@ class TransitionCallTraceTransformerTest {
             }
         }
         val transformer = newTransformer(inlinedOxsts)
-        val firstAssignment = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
-        val secondAssignment = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
-        val firstVariable = (firstAssignment.reference as ElementReference).element as VariableDeclaration
-        val secondVariable = (secondAssignment.reference as ElementReference).element as VariableDeclaration
+        val first = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null)
+        val second = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null)
+        val firstVariable = (first.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        val secondVariable = (second.tracerAssignment.reference as ElementReference).element as VariableDeclaration
 
         assertThat(inlinedOxsts.variables).containsExactly(firstVariable, secondVariable)
 
-        transformer.resetTracers()
+        transformer.resetTracers(listOf(first, second))
 
         for (branch in inlinedOxsts.mainTransition.branches) {
             val resetTargets = branch.steps.take(2).map {
@@ -170,10 +170,10 @@ class TransitionCallTraceTransformerTest {
         val transformer = newTransformer(inlinedOxsts)
         val transition = OxstsFactory.createTransitionDeclaration()
 
-        val operation = transformer.traceTransitionCall(instance, container, transition, emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
-        val variable = (operation.reference as ElementReference).element as VariableDeclaration
-        inlinedOxsts.mainTransition.branches.single().steps += operation
-        val map = transformer.removeUncalledTracers()
+        val tracedCall = transformer.traceTransitionCall(instance, container, transition, emptyCallExpression, emptyMap(), null)
+        val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
+        val map = transformer.removeUncalledTracers(listOf(tracedCall))
 
         val trace = map.getTransitionCallTrace(variable)
         assertThat(trace.transitionDeclaration).isSameAs(transition)
@@ -185,14 +185,14 @@ class TransitionCallTraceTransformerTest {
     fun `removing uncalled tracers drops the tracers whose assignment left the model`() {
         val inlinedOxsts = inlinedOxstsWithOneBranch()
         val transformer = newTransformer(inlinedOxsts)
-        val calledAssignment = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
-        val uncalledAssignment = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyBody, emptyMap()).tracerAssignment
-        val calledVariable = (calledAssignment.reference as ElementReference).element as VariableDeclaration
-        val uncalledVariable = (uncalledAssignment.reference as ElementReference).element as VariableDeclaration
-        inlinedOxsts.mainTransition.branches.single().steps += calledAssignment
-        transformer.resetTracers()
+        val called = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null)
+        val uncalled = transformer.traceTransitionCall(instance, container, OxstsFactory.createTransitionDeclaration(), emptyCallExpression, emptyMap(), null)
+        val calledVariable = (called.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        val uncalledVariable = (uncalled.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        inlinedOxsts.mainTransition.branches.single().steps += called.tracerAssignment
+        transformer.resetTracers(listOf(called, uncalled))
 
-        val map = transformer.removeUncalledTracers()
+        val map = transformer.removeUncalledTracers(listOf(called, uncalled))
 
         assertThat(inlinedOxsts.variables).containsExactly(calledVariable)
         val assignedVariables = inlinedOxsts.mainTransition.branches.single().steps.map {
@@ -222,10 +222,10 @@ class TransitionCallTraceTransformerTest {
             }
         }
         whenever(evaluator.evaluate(argumentExpression)).thenReturn(IntegerEvaluation(3))
-        val operation = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, emptyMap()).tracerAssignment
-        val variable = (operation.reference as ElementReference).element as VariableDeclaration
-        inlinedOxsts.mainTransition.branches.single().steps += operation
-        val trace = transformer.removeUncalledTracers().getTransitionCallTrace(variable)
+        val tracedCall = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyMap(), null)
+        val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
+        val trace = transformer.removeUncalledTracers(listOf(tracedCall)).getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(parameter)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))
@@ -256,10 +256,10 @@ class TransitionCallTraceTransformerTest {
             }
         }
         whenever(evaluator.evaluate(secondExpression)).thenReturn(IntegerEvaluation(3))
-        val operation = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyBody, emptyMap()).tracerAssignment
-        val variable = (operation.reference as ElementReference).element as VariableDeclaration
-        inlinedOxsts.mainTransition.branches.single().steps += operation
-        val trace = transformer.removeUncalledTracers().getTransitionCallTrace(variable)
+        val tracedCall = transformer.traceTransitionCall(instance, container, transition, callExpression, emptyMap(), null)
+        val variable = (tracedCall.tracerAssignment.reference as ElementReference).element as VariableDeclaration
+        inlinedOxsts.mainTransition.branches.single().steps += tracedCall.tracerAssignment
+        val trace = transformer.removeUncalledTracers(listOf(tracedCall)).getTransitionCallTrace(variable)
 
         assertThat(trace.arguments.single().parameterDeclaration).isSameAs(second)
         assertThat((trace.arguments.single() as ArgumentTrace.Constant).evaluation).isEqualTo(IntegerEvaluation(3))
