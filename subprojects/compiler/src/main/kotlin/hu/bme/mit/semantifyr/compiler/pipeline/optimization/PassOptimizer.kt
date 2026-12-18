@@ -25,14 +25,13 @@ sealed interface PassResult {
 
 class PassOptimizer<T>(
     private val passes: List<Pass<T>>,
-    private val analysisManager: AnalysisManager,
+    private val analyses: List<Analysis<*>>,
 ) : Optimizer<T> {
 
     private val logger by loggerFactory()
 
     override fun optimize(input: T): OptimizationStats {
-        analysisManager.invalidateAll()
-        analysisManager.resetStatistics()
+        val analysisManager = AnalysisManager(analyses)
 
         val totalMark = markNow()
         val stats = LinkedHashMap<String, PassStats>()

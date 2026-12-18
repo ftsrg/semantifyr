@@ -52,8 +52,4 @@ class AnalysisManager(
         cache.clear()
     }
 
-    fun resetStatistics() {
-        computations.clear()
-    }
-
 }
