@@ -18,7 +18,7 @@ import org.eclipse.xtext.resource.ISelectable;
 
 public class DomainMemberCollection {
 
-    public static final DomainMemberCollection EMPTY = new DomainMemberCollection(null) {
+    public static final DomainMemberCollection EMPTY = new DomainMemberCollection() {
 
         @Override
         public String toString() {
@@ -46,20 +46,20 @@ public class DomainMemberCollection {
         return parents.getFirst();
     }
 
-    private final RedefinitionHandler redefinitionHandler;
     private final List<DeclarationHolder> declarationHolders = new ArrayList<>();
     private final Map<Declaration, DeclarationHolder> redefinitions = new HashMap<>();
+    private final List<Declaration> declarations;
+    private final DomainMemberSelectable memberSelectable;
 
-    private DomainMemberSelectable domainMemberSelectable;
-    private List<Declaration> actualDeclarations;
-
-    protected DomainMemberCollection(RedefinitionHandler redefinitionHandler) {
-        this.redefinitionHandler = redefinitionHandler;
+    private DomainMemberCollection() {
+        declarations = List.of();
+        memberSelectable = new DomainMemberSelectable(this);
     }
 
-    protected DomainMemberCollection(DomainMemberCollection parent, RedefinitionHandler redefinitionHandler) {
-        this.redefinitionHandler = redefinitionHandler;
-
+    protected DomainMemberCollection(
+            DomainMemberCollection parent,
+            List<? extends Declaration> members,
+            RedefinitionHandler redefinitionHandler) {
         var declarationHolderMap = new HashMap<DeclarationHolder, DeclarationHolder>();
 
         for (var declaration : parent.declarationHolders) {
@@ -74,6 +74,15 @@ public class DomainMemberCollection {
             var clonedHolder = declarationHolderMap.get(holder);
             redefinitions.put(decl, clonedHolder);
         }
+
+        for (var member : members) {
+            addMember(member, redefinitionHandler);
+        }
+
+        declarations = declarationHolders.stream()
+                .map(DeclarationHolder::getDeclaration)
+                .toList();
+        memberSelectable = new DomainMemberSelectable(this);
     }
 
     public Declaration resolveElement(Declaration element) {
@@ -97,29 +106,14 @@ public class DomainMemberCollection {
     }
 
     public ISelectable getMemberSelectable() {
-        if (domainMemberSelectable == null) {
-            domainMemberSelectable = new DomainMemberSelectable(this);
-        }
-
-        return domainMemberSelectable;
+        return memberSelectable;
     }
 
     public List<Declaration> getDeclarations() {
-        if (actualDeclarations == null) {
-            actualDeclarations =
-                    declarationHolders.stream().map(h -> h.declaration).toList();
-        }
-
-        return actualDeclarations;
+        return declarations;
     }
 
-    protected <T extends Declaration> void addMembers(List<T> members) {
-        for (var member : members) {
-            addMember(member);
-        }
-    }
-
-    private <T extends Declaration> void addMember(T declaration) {
+    private void addMember(Declaration declaration, RedefinitionHandler redefinitionHandler) {
         if (declaration instanceof RedefinableDeclaration redefinableDeclaration) {
             var redefined = redefinitionHandler.getRedefinedDeclaration(redefinableDeclaration);
             if (redefined != null) {
@@ -131,13 +125,13 @@ public class DomainMemberCollection {
         add(declaration);
     }
 
-    protected void add(Declaration declaration) {
+    private void add(Declaration declaration) {
         var declarationHolder = new DeclarationHolder(declaration);
         declarationHolders.add(declarationHolder);
         redefinitions.put(declaration, declarationHolder);
     }
 
-    protected void add(Declaration declaration, Declaration redefined) {
+    private void add(Declaration declaration, Declaration redefined) {
         var redefinedHolder = redefinitions.get(redefined);
         if (redefinedHolder == null) {
             throw new IllegalStateException("Redefined element can not be found in this collection!");
