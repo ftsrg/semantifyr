@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import org.assertj.core.api.Assertions.assertThat
@@ -32,7 +33,7 @@ class SysMLLibraryRedefinitionTest {
     @ParameterizedTest
     @EnumSource(SysMLv2Variant::class)
     fun `redefined transitions keep the parameters of the transition they redefine`(variant: SysMLv2Variant) {
-        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)
+        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)
         val context = loader.startContext()
             .loadLibraryPaths(listOf(library.extractedLibraryPath))
             .buildAndResolve()

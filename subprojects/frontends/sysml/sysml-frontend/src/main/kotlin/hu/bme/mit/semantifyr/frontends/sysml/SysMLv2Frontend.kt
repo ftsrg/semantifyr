@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
@@ -271,7 +272,7 @@ class SysMLv2Frontend private constructor(
             val discoverer = effectiveOxstsInjector.getInstance(VerificationCaseDiscoverer::class.java)
 
             val fileExtensionProvider = effectiveOxstsInjector.getInstance(FileExtensionProvider::class.java)
-            val resolvedLibraryPaths = extractVariantLibrary(fileExtensionProvider) + additionalLibraryPaths
+            val resolvedLibraryPaths = extractVariantLibrary(effectiveOxstsInjector) + additionalLibraryPaths
 
             val (compiledOxsts, transformationDuration) = measureTimedValue {
                 compiledOxstsOverride ?: run {
@@ -314,7 +315,7 @@ class SysMLv2Frontend private constructor(
             )
         }
 
-        private fun extractVariantLibrary(fileExtensionProvider: FileExtensionProvider): List<Path> {
+        private fun extractVariantLibrary(injector: Injector): List<Path> {
             val libraryPath = Path.of(
                 System.getProperty("user.home"),
                 ".semantifyr",
@@ -322,7 +323,8 @@ class SysMLv2Frontend private constructor(
                 variant.name.lowercase(),
             )
             val library = ClasspathBasedOxstsLibrary(
-                fileExtensionProvider,
+                injector.getInstance(FileExtensionProvider::class.java),
+                injector.getInstance(ResourceUriProvider::class.java),
                 javaClass.classLoader,
                 variant.resourcePrefix,
                 libraryPath,
