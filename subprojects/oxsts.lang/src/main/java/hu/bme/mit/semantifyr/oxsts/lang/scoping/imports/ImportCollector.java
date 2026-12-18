@@ -55,7 +55,7 @@ public class ImportCollector {
     }
 
     private void collectImplicitImports(Resource resource, List<Import> importCollection, LibraryAdapter adapter) {
-        for (var implicitUri : adapter.getLibraryProvider().getImplicitImports()) {
+        for (var implicitUri : adapter.getLibrary().getImplicitImports()) {
             var description =
                     resourceDescriptionProvider.getResourceDescription(resource.getResourceSet(), implicitUri);
             if (description == null) {
