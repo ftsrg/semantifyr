@@ -13,8 +13,6 @@ import org.eclipse.xtext.Keyword;
 import org.eclipse.xtext.ide.editor.contentassist.ContentAssistContext;
 import org.eclipse.xtext.ide.editor.contentassist.antlr.ContentAssistContextFactory;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
-import org.eclipse.xtext.resource.XtextResource;
-import org.eclipse.xtext.util.ITextRegion;
 import org.eclipse.xtext.util.TextRegion;
 
 // A bare `Name::`, or the `Name:` typed towards it, parses as a name and an error token, so its contexts are computed
@@ -24,17 +22,10 @@ public class OxstsContentAssistContextFactory extends ContentAssistContextFactor
     private static final Pattern BARE_QUALIFIER = Pattern.compile("(?<![\\w'])(?:(?:%1$s|%2$s)::)*(?:%1$s|%2$s)::?$"
             .formatted(NamingUtil.ID_REGEX_STRING, NamingUtil.QUOTED_ID_REGEX_STRING));
 
-    private String document;
-
-    @Override
-    public ContentAssistContext[] create(String document, ITextRegion selection, int offset, XtextResource resource) {
-        this.document = document;
-        return super.create(document, selection, offset, resource);
-    }
-
     @Override
     protected ContentAssistContext[] doCreateContexts(int offset) {
-        var start = bareQualifierStartOrNegative(offset);
+        var document = parseResult.getRootNode().getText();
+        var start = bareQualifierStartOrNegative(document, offset);
         if (start < 0) {
             return super.doCreateContexts(offset);
         }
@@ -53,7 +44,7 @@ public class OxstsContentAssistContextFactory extends ContentAssistContextFactor
                 .toArray(ContentAssistContext[]::new);
     }
 
-    private int bareQualifierStartOrNegative(int offset) {
+    private int bareQualifierStartOrNegative(String document, int offset) {
         if (offset < 1 || document.charAt(offset - 1) != ':' || isGrammarColon(offset - 1)) {
             return -1;
         }
