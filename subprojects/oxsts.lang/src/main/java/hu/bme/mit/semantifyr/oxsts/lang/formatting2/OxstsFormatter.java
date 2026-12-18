@@ -6,9 +6,11 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.formatting2;
 
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.formatting2.AbstractJavaFormatter;
 import org.eclipse.xtext.formatting2.IFormattableDocument;
@@ -16,10 +18,13 @@ import org.eclipse.xtext.formatting2.IHiddenRegionFormatter;
 import org.eclipse.xtext.formatting2.IHiddenRegionFormatting;
 import org.eclipse.xtext.formatting2.ITextReplacer;
 import org.eclipse.xtext.formatting2.regionaccess.IHiddenRegion;
+import org.eclipse.xtext.formatting2.regionaccess.ISemanticRegion;
 import org.eclipse.xtext.formatting2.regionaccess.ITextReplacement;
 
 @SuppressWarnings("UnstableApiUsage")
 public class OxstsFormatter extends AbstractJavaFormatter {
+
+    private static final Set<String> CLOSING_BRACKETS = Set.of(")", "]");
 
     @Override
     public ITextReplacer createHiddenRegionReplacer(IHiddenRegion region, IHiddenRegionFormatting formatting) {
@@ -49,7 +54,8 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
     @Override
     public void format(Object object, IFormattableDocument document) {
-        if (object instanceof Expression expression) {
+        if (object instanceof Expression || object instanceof PatternExpression && !(object instanceof PatternAtom)) {
+            var expression = (EObject) object;
             regionFor(expression).keywords("(").forEach(open -> {
                 document.append(open, this::noSpace);
             });
@@ -61,6 +67,14 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void formatDeclaration(EObject declaration, IFormattableDocument document) {
+        formatDeclarationStart(declaration, document);
+        formatSemicolonedLine(declaration, document);
+        formatCurlyBrackets(declaration, document);
+        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
+        formatCallBrackets(declaration, document);
+    }
+
+    protected void formatDeclarationStart(EObject declaration, IFormattableDocument document) {
         if (startsFile(previousHiddenRegion(declaration))) {
             document.set(previousHiddenRegion(declaration), this::noSpace);
         } else if (startsPackageSection(declaration)) {
@@ -70,10 +84,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         } else {
             document.set(previousHiddenRegion(declaration), this::twoLines);
         }
-        formatSemicolonedLine(declaration, document);
-        formatCurlyBrackets(declaration, document);
-        document.prepend(regionFor(declaration).keyword("("), this::noSpace);
-        formatCallBrackets(declaration, document);
     }
 
     protected boolean startsFile(IHiddenRegion hiddenRegion) {
@@ -224,10 +234,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.append(regionFor(classDeclaration).keyword("class"), this::oneSpace);
         document.surround(regionFor(classDeclaration).keyword(":"), this::oneSpace);
 
-        regionFor(classDeclaration).keywords(",").forEach(comma -> {
-            document.prepend(comma, this::noSpace);
-            document.append(comma, this::oneSpace);
-        });
+        formatCommas(regionFor(classDeclaration).keywords(","), document);
 
         document.format(classDeclaration.getAnnotation());
 
@@ -240,6 +247,96 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         document.append(regionFor(annotationDeclaration).keyword("annotation"), this::oneSpace);
 
         annotationDeclaration.getParameters().forEach(document::format);
+    }
+
+    protected void format(PatternDeclaration patternDeclaration, IFormattableDocument document) {
+        formatDeclarationStart(patternDeclaration, document);
+
+        document.append(regionFor(patternDeclaration).keyword("error"), this::oneSpace);
+        document.append(regionFor(patternDeclaration).keyword("pred"), this::oneSpace);
+        document.prepend(regionFor(patternDeclaration).keyword("("), this::noSpace);
+        formatCallBrackets(patternDeclaration, document);
+        formatCommas(regionFor(patternDeclaration).keywords(","), document);
+        patternDeclaration.getParameters().forEach(document::format);
+
+        formatPatternBodies(patternDeclaration, document);
+
+        document.format(patternDeclaration.getAnnotation());
+    }
+
+    protected void formatPatternBodies(PatternDefinition definition, IFormattableDocument document) {
+        regionFor(definition).keywords("or").forEach(or -> {
+            document.surround(or, this::oneSpace);
+        });
+        definition.getBodies().forEach(document::format);
+    }
+
+    protected void format(Conjunction conjunction, IFormattableDocument document) {
+        formatCurlyBrackets(conjunction, document);
+        regionFor(conjunction).keywords(";").forEach(semicolon -> {
+            document.prepend(semicolon, this::noSpace);
+        });
+        for (var literal : conjunction.getLiterals()) {
+            document.set(previousHiddenRegion(literal), this::newLines);
+            document.format(literal);
+        }
+    }
+
+    protected void format(PatternAtom patternAtom, IFormattableDocument document) {
+        document.append(regionFor(patternAtom).keyword("!"), this::noSpace);
+        document.prepend(
+                regionFor(patternAtom).feature(OxstsPackage.Literals.PATTERN_ATOM__TRANSITIVE_CLOSURE), this::noSpace);
+        document.prepend(regionFor(patternAtom).keyword("("), this::noSpace);
+        formatCallBrackets(patternAtom, document);
+        formatCommas(regionFor(patternAtom).keywords(","), document);
+    }
+
+    protected void format(PatternComparison patternComparison, IFormattableDocument document) {
+        document.surround(
+                regionFor(patternComparison).feature(OxstsPackage.Literals.PATTERN_COMPARISON__OP), this::oneSpace);
+
+        document.format(patternComparison.getLeft());
+        document.format(patternComparison.getRight());
+    }
+
+    protected void format(PatternArithmetic patternArithmetic, IFormattableDocument document) {
+        document.surround(
+                regionFor(patternArithmetic).feature(OxstsPackage.Literals.PATTERN_ARITHMETIC__OP), this::oneSpace);
+
+        document.format(patternArithmetic.getLeft());
+        document.format(patternArithmetic.getRight());
+    }
+
+    protected void format(PatternUnary patternUnary, IFormattableDocument document) {
+        document.set(previousHiddenRegion(patternUnary.getBody()), this::noSpace);
+
+        document.format(patternUnary.getBody());
+    }
+
+    protected void format(PatternConstant patternConstant, IFormattableDocument document) {
+        document.format(patternConstant.getValue());
+    }
+
+    protected void format(PatternAggregation patternAggregation, IFormattableDocument document) {
+        document.append(
+                regionFor(patternAggregation).feature(OxstsPackage.Literals.PATTERN_AGGREGATION__OP), this::oneSpace);
+        document.append(regionFor(patternAggregation).keyword("{"), this::oneSpace);
+        document.prepend(regionFor(patternAggregation).keyword("}"), this::oneSpace);
+        document.surround(regionFor(patternAggregation).keyword("->"), this::oneSpace);
+
+        document.format(patternAggregation.getAtom());
+        document.format(patternAggregation.getValue());
+    }
+
+    protected void formatCommas(List<ISemanticRegion> commas, IFormattableDocument document) {
+        commas.forEach(comma -> {
+            document.prepend(comma, this::noSpace);
+            var next = comma.getNextSemanticRegion();
+            // a trailing comma's space is the closing bracket's to set
+            if (next == null || !CLOSING_BRACKETS.contains(next.getText())) {
+                document.append(comma, this::oneSpace);
+            }
+        });
     }
 
     protected void format(TypeSpecification typeSpecification, IFormattableDocument document) {
@@ -298,7 +395,11 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     }
 
     protected void format(FeatureDeclaration featureDeclaration, IFormattableDocument document) {
-        formatDeclaration(featureDeclaration, document);
+        if (!OxstsUtils.isDerivedByPattern(featureDeclaration)) {
+            formatDeclaration(featureDeclaration, document);
+        } else {
+            formatDeclarationStart(featureDeclaration, document);
+        }
 
         formatTypeColon(featureDeclaration, document);
 
@@ -313,8 +414,12 @@ public class OxstsFormatter extends AbstractJavaFormatter {
 
         document.surround(regionFor(featureDeclaration).keyword("="), this::oneSpace);
 
-        document.prepend(allRegionsFor(featureDeclaration).keyword(","), this::noSpace);
-        document.append(allRegionsFor(featureDeclaration).keyword(","), this::oneSpace);
+        if (!OxstsUtils.isDerivedByPattern(featureDeclaration)) {
+            document.prepend(allRegionsFor(featureDeclaration).keyword(","), this::noSpace);
+            document.append(allRegionsFor(featureDeclaration).keyword(","), this::oneSpace);
+        } else {
+            formatPatternBodies(featureDeclaration, document);
+        }
 
         document.format(featureDeclaration.getTypeSpecification());
         document.format(featureDeclaration.getExpression());
@@ -545,10 +650,7 @@ public class OxstsFormatter extends AbstractJavaFormatter {
     protected void format(ArrayLiteral arrayLiteral, IFormattableDocument document) {
         document.append(regionFor(arrayLiteral).keyword("["), this::noSpace);
         document.prepend(regionFor(arrayLiteral).keyword("]"), this::noSpace);
-        regionFor(arrayLiteral).keywords(",").forEach(comma -> {
-            document.prepend(comma, this::noSpace);
-            document.append(comma, this::oneSpace);
-        });
+        formatCommas(regionFor(arrayLiteral).keywords(","), document);
 
         arrayLiteral.getValues().forEach(document::format);
     }
@@ -568,7 +670,6 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         recordLiteral.getFields().forEach(document::format);
     }
 
-    // a literal written over several lines keeps one field per line and its closing brace on a line of its own
     protected boolean spansLines(RecordLiteral recordLiteral) {
         var region = getTextRegionAccess().regionForEObject(recordLiteral);
         return region != null && region.getText().contains("\n");

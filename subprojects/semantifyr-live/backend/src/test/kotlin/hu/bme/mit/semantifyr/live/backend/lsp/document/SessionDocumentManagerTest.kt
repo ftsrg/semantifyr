@@ -22,6 +22,7 @@ import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.services.LanguageClient
+import org.eclipse.xtext.resource.DerivedStateAwareResource
 import org.eclipse.xtext.util.CancelIndicator
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -282,5 +283,19 @@ class SessionDocumentManagerTest {
             "file:///workspace/Library/Nested/Ports.semantifyr",
             "file:///workspace/Library/Statecharts.semantifyr",
         )
+    }
+
+    @Test
+    fun `the libraries are loaded with their derived state installed before any read`(@TempDir temporaryDirectory: Path) {
+        Files.writeString(Files.createDirectories(temporaryDirectory.resolve("Library")).resolve("Statecharts.semantifyr"), "package statecharts")
+        val manager = buildManager(temporaryDirectory)
+
+        manager.loadBuiltinLibrary()
+        manager.loadLibraryDirectory(temporaryDirectory.resolve("Library"))
+
+        val libraries = manager.libraryDocuments()
+        assertThat(libraries.builtin + libraries.semantic).isNotEmpty.allSatisfy {
+            assertThat((manager.findResourceByClient(it) as DerivedStateAwareResource).isFullyInitialized).isTrue()
+        }
     }
 }

@@ -16,6 +16,9 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpress
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ExpressionCallInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OperationCallInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.AggregationCompiler
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.ClauseCompiler
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternEvaluator
 import hu.bme.mit.semantifyr.compiler.scopes.CompilationScope
 import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
 
@@ -42,5 +45,8 @@ class CompilationModule(
         install(FactoryModuleBuilder().build(CompileTimeElementValueEvaluator.Factory::class.java))
         install(FactoryModuleBuilder().build(ExpressionCallInliner.Factory::class.java))
         install(FactoryModuleBuilder().build(OperationCallInliner.Factory::class.java))
+        install(FactoryModuleBuilder().build(PatternEvaluator.Factory::class.java))
+        install(FactoryModuleBuilder().build(ClauseCompiler.Factory::class.java))
+        install(FactoryModuleBuilder().build(AggregationCompiler.Factory::class.java))
     }
 }

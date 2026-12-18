@@ -14,6 +14,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig;
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader;
@@ -26,6 +28,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory;
 import hu.bme.mit.semantifyr.verifier.VerificationCase;
@@ -36,6 +39,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
@@ -142,7 +146,7 @@ class VerifyClassCommandHandlerTest {
         var report = mock(VerificationReport.class);
         var outcome = new VerificationOutcome(report, Path.of("report.json"), null);
         when(verificationCaseDiscoverer.findByQualifiedName(clone, CASE_NAME)).thenReturn(verificationCase);
-        // Mockito leaves the continuation of a suspending call out of matching
+        // null is the continuation, which Mockito leaves out of matching
         when(verifier.verify(verificationCase, progressContext, null)).thenReturn(outcome);
         when(report.getResult()).thenReturn(mock(VerificationResult.class));
 
@@ -162,5 +166,21 @@ class VerifyClassCommandHandlerTest {
         assertThat(result)
                 .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
         verifyNoInteractions(verifier);
+    }
+
+    @Test
+    void aLibraryErrorIsAnsweredErroredWithItsLocatedErrors() {
+        var verificationCase = new VerificationCase(CASE_NAME, mock(ClassDeclaration.class), Set.of());
+        var diagnostic = mock(LocatedDiagnostic.class);
+        when(diagnostic.getLocation()).thenReturn(OxstsFactory.eINSTANCE.createFeatureDeclaration());
+        var exception = new LocatedDiagnosticException(List.of(diagnostic), "behavior exhibits two states");
+        when(verificationCaseDiscoverer.findByQualifiedName(clone, CASE_NAME)).thenReturn(verificationCase);
+        when(verifier.verify(verificationCase, progressContext, null)).thenThrow(exception);
+        when(portfolio.getId()).thenReturn(PORTFOLIO_ID);
+
+        var result = (VerificationCaseResult) execute();
+
+        assertThat(result.status()).isEqualTo(VerificationStatus.ERRORED);
+        assertThat(result.errors()).hasSize(1);
     }
 }

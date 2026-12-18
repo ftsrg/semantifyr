@@ -47,7 +47,7 @@ class Statechart : Condition {
 }
 
 class State : Statechart {
-    container parent: Statechart opposite states
+    redefine container parent: Statechart opposite states
     refers minimum: int = 0
 
     var time: int := 0

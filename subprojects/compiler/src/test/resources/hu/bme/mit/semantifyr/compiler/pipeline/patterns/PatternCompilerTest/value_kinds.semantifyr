@@ -1,0 +1,45 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::value_kinds
+
+enum Color {
+    Red,
+    Green,
+}
+
+class Lamp {
+    refers ratio: real = 0.5
+    refers color: Color = Color::Red
+    refers label: string = "x"
+    refers on: bool = true
+}
+
+error pred dim(lamp: Lamp) {
+    ratio(lamp) < 1
+}
+
+error pred green(lamp: Lamp) {
+    color(lamp) == Color::Green
+}
+
+error pred relabelled(lamp: Lamp) {
+    label(lamp) != "x"
+}
+
+error pred off(lamp: Lamp) {
+    on(lamp) == false
+}
+
+class Case {
+    contains plain: Lamp
+    contains changed: Lamp {
+        redefine refers ratio: real = 1.5
+        redefine refers color: Color = Color::Green
+        redefine refers label: string = "y"
+        redefine refers on: bool = false
+    }
+}

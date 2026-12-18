@@ -33,6 +33,15 @@ class QuickFixTest extends OxstsLanguageServerTest {
             }
             """;
 
+    private static final String ROADS = """
+            package example::roads
+
+            class Road {
+                refers next: Road[0..*]
+            }
+
+            """;
+
     @Test
     void addRedefineToATransitionThatShadowsAnInheritedOne() throws Exception {
         var fixed = applyQuickFix(TRAFFIC_LIGHT + """
@@ -233,11 +242,73 @@ class QuickFixTest extends OxstsLanguageServerTest {
                 """);
     }
 
+    @Test
+    void passUnderscoreForTheMissingArgumentOfACall() throws Exception {
+        var fixed = applyQuickFix(ROADS + """
+                pred stuck(road: Road) {
+                    !<|>next(road)
+                }
+                """, "Pass _ for the missing argument");
+
+        assertThat(fixed).isEqualTo(ROADS + """
+                pred stuck(road: Road) {
+                    !next(road, _)
+                }
+                """);
+    }
+
+    @Test
+    void passUnderscoreForEveryArgumentOfACallWithoutArguments() throws Exception {
+        var fixed = applyQuickFix(ROADS + """
+                pred anyRoads() {
+                    <|>next()
+                }
+                """, "Pass _ for the 2 missing arguments");
+
+        assertThat(fixed).isEqualTo(ROADS + """
+                pred anyRoads() {
+                    next(_, _)
+                }
+                """);
+    }
+
+    @Test
+    void replaceAVariableOccurringOnceWithUnderscore() throws Exception {
+        var fixed = applyQuickFix(ROADS + """
+                pred leaving(road: Road) {
+                    next(road, <|>other)
+                }
+                """, "Replace with _");
+
+        assertThat(fixed).isEqualTo(ROADS + """
+                pred leaving(road: Road) {
+                    next(road, _)
+                }
+                """);
+    }
+
+    @Test
+    void prefixAVariableOccurringOnceWithUnderscore() throws Exception {
+        var fixed = applyQuickFix(ROADS + """
+                pred leaving(road: Road) {
+                    next(road, <|>other)
+                }
+                """, "Rename to _other");
+
+        assertThat(fixed).isEqualTo(ROADS + """
+                pred leaving(road: Road) {
+                    next(road, _other)
+                }
+                """);
+    }
+
     private String applyQuickFix(String markedSource, String title) throws Exception {
         var model = MarkedText.of(markedSource);
         var document = openModel(model.text());
         var diagnostics = getDiagnostics().get(document.getUri()).stream()
-                .filter(diagnostic -> contains(diagnostic.getRange(), model.position()))
+                .filter(diagnostic -> {
+                    return contains(diagnostic.getRange(), model.position());
+                })
                 .toList();
         var cursor = new Range(model.position(), model.position());
         var codeActions =

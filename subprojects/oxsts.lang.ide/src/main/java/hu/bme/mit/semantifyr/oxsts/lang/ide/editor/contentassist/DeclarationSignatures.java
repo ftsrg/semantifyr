@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionKind;
@@ -61,6 +62,7 @@ public final class DeclarationSignatures {
             case TransitionDeclaration transition -> signature(transition);
             case PropertyDeclaration property -> signature(property);
             case AnnotationDeclaration annotation -> signature(annotation);
+            case PatternDeclaration pattern -> signature(pattern);
             case FeatureDeclaration feature -> keyword(feature.getKind()) + " " + type(feature.getTypeSpecification());
             case VariableDeclaration variable -> type(variable.getTypeSpecification());
             case ParameterDeclaration parameter -> type(parameter.getTypeSpecification());

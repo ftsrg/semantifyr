@@ -82,7 +82,7 @@ class SessionVerificationManagerTest {
 
     private fun result(kind: VerificationKind): Any {
         return when (kind) {
-            VerificationKind.Verify -> VerificationCaseResult(VerificationStatus.PASSED, null, "smart", null, null, null)
+            VerificationKind.Verify -> VerificationCaseResult(VerificationStatus.PASSED, null, "smart", null, null, null, null)
             VerificationKind.Validate -> WitnessValidationResult(WitnessValidationStatus.VALID, null, "smart", null)
         }
     }
@@ -202,7 +202,7 @@ class SessionVerificationManagerTest {
 
     @Test
     suspend fun `a verify drops the queued validation of the witness its case left`() {
-        val witnessResult = VerificationCaseResult(VerificationStatus.FAILED, null, "smart", null, witnessUri, null)
+        val witnessResult = VerificationCaseResult(VerificationStatus.FAILED, null, "smart", null, witnessUri, null, null)
         launch(VerificationKind.Verify, documentUri, 1) {
             witnessResult
         }.await()
@@ -262,12 +262,13 @@ class SessionVerificationManagerTest {
                 compilation = CompilationMetrics(
                     createDuration = 1.milliseconds,
                     instantiationDuration = 2.milliseconds,
+                    patternsDuration = 5.milliseconds,
                     inliningDuration = 3.milliseconds,
                     flatteningDuration = 4.milliseconds,
                 ),
             ),
         )
-        val result = VerificationCaseResult(VerificationStatus.PASSED, null, "smart", fakeVerificationReport(VerificationVerdict.Passed, "theta", ReportKind.Run, metrics), null, null)
+        val result = VerificationCaseResult(VerificationStatus.PASSED, null, "smart", fakeVerificationReport(VerificationVerdict.Passed, "theta", ReportKind.Run, metrics), null, null, null)
 
         launch(VerificationKind.Verify, documentUri, 1) {
             result
@@ -280,6 +281,7 @@ class SessionVerificationManagerTest {
                 .totalTime(TimeUnit.MILLISECONDS)
         }
         assertThat(phaseMilliseconds("instantiation")).isEqualTo(2.0)
+        assertThat(phaseMilliseconds("patterns")).isEqualTo(5.0)
         assertThat(phaseMilliseconds("flattening")).isEqualTo(4.0)
         assertThat(phaseMilliseconds("preparation")).isEqualTo(20.0)
         assertThat(phaseMilliseconds("backend")).isEqualTo(50.0)

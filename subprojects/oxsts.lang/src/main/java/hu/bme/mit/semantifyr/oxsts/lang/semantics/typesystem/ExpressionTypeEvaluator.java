@@ -69,8 +69,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
             return new ImmutableTypeEvaluation(intType);
         }
 
-        // Feature-typed numeric data features (e.g. `refers size: int = 3`)
-        // carry their type through the feature declaration. Unwrap one level.
         var leftUnwrapped = typeCompatibility.unwrappedDomain(leftType);
         var rightUnwrapped = typeCompatibility.unwrappedDomain(rightType);
         if (leftUnwrapped == realType || rightUnwrapped == realType) {
@@ -107,7 +105,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
                 || unwrapped == builtinSymbolResolver.realDatatype(expression)) {
             return new ImmutableTypeEvaluation(unwrapped);
         }
-        // Non-numeric operand: inner check reported the root cause.
         return InvalidTypeEvaluation.Instance;
     }
 
@@ -132,8 +129,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
 
     @Override
     protected TypeEvaluation visit(ArrayLiteral expression) {
-        // Element type is the (approximate) common type of the values.
-        // For an empty literal, fall back to any.
         var values = expression.getValues();
         if (values.isEmpty()) {
             return new ImmutableTypeEvaluation(builtinSymbolResolver.anyDatatype(expression), RangeEvaluation.of(0));
@@ -228,7 +223,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
     protected TypeEvaluation visit(NavigationSuffixExpression expression) {
         var member = expression.getMember();
 
-        // the unresolved member carries its own linking diagnostic
         if (member.eIsProxy()) {
             return InvalidTypeEvaluation.Instance;
         }
@@ -249,6 +243,7 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
             case PropertyDeclaration propertyDeclaration ->
                 fromTypeSpecification(propertyTypeHandler.getPropertyReturnType(propertyDeclaration));
             case RecordDeclaration recordDeclaration -> new ImmutableTypeEvaluation(recordDeclaration);
+            case PatternDeclaration _ -> new ImmutableTypeEvaluation(builtinSymbolResolver.boolDatatype(expression));
             default -> throw EvaluationFailureException.at(expression, "Called element is not callable!");
         };
     }
@@ -290,7 +285,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
     public TypeEvaluation fromTypeSpecification(TypeSpecification typeSpecification) {
         var domain = typeSpecification.getDomain();
 
-        // the unresolved domain carries its own linking diagnostic
         if (domain == null || domain.eIsProxy()) {
             return InvalidTypeEvaluation.Instance;
         }
@@ -299,7 +293,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         try {
             rangeEvaluation = multiplicityRangeEvaluator.evaluate(typeSpecification);
         } catch (IllegalArgumentException _) {
-            // a bound that is no integer carries its own diagnostic
             return InvalidTypeEvaluation.Instance;
         }
 
@@ -315,7 +308,6 @@ public class ExpressionTypeEvaluator extends ExpressionEvaluator<TypeEvaluation>
         try {
             rangeEvaluation = multiplicityRangeEvaluator.evaluate(typeSpecification);
         } catch (IllegalArgumentException _) {
-            // a bound that is no integer carries its own diagnostic
             return InvalidTypeEvaluation.Instance;
         }
         return new ImmutableTypeEvaluation(featureDeclaration, rangeEvaluation);

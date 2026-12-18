@@ -59,6 +59,28 @@ class CallHierarchyTest extends OxstsLanguageServerTest {
             }
             """);
 
+    private final MarkedText roads = MarkedText.of("""
+            package example::roads
+
+            class Road {
+                refers next: Road[0..*]
+
+                derived refers twoSteps: Road[0..*] {
+                    next(self, middle)
+                    next(middle, twoSteps)
+                }
+            }
+
+            pred <|>adjacent(source: Road, target: Road) {
+                next(source, target)
+            }
+
+            pred <|>near(road: Road) {
+                <|>adjacent(road, other)
+                <|>twoSteps(other, _)
+            }
+            """);
+
     @Test
     void incomingCallsOfALibraryTransitionIncludeTheCallsThroughItsRedefiner() throws Exception {
         var lampsUri = addLibraryFile(InlineModels.LAMP_LIBRARY_FILE_NAME, lamps.text());
@@ -137,6 +159,48 @@ class CallHierarchyTest extends OxstsLanguageServerTest {
             assertThat(call.getTo().getName()).isEqualTo("reset");
             assertThat(call.getFromRanges())
                     .containsExactly(callRange(garage.positions().get(4), "reset"));
+        });
+    }
+
+    @Test
+    void incomingCallsOfAPatternAreItsCallsInOtherPatterns() throws Exception {
+        var document = openModel(roads.text());
+
+        var adjacent = prepare(document, roads.positions().getFirst());
+
+        assertThat(adjacent.getName()).isEqualTo("adjacent");
+        assertThat(adjacent.getKind()).isEqualTo(SymbolKind.Function);
+
+        var incoming = languageServer
+                .callHierarchyIncomingCalls(new CallHierarchyIncomingCallsParams(adjacent))
+                .get();
+
+        assertThat(incoming).singleElement().satisfies(call -> {
+            assertThat(call.getFrom().getName()).isEqualTo("near");
+            assertThat(call.getFromRanges())
+                    .containsExactly(callRange(roads.positions().get(2), "adjacent"));
+        });
+    }
+
+    @Test
+    void outgoingCallsOfAPatternAreThePatternsAndDerivedFeaturesItCalls() throws Exception {
+        var document = openModel(roads.text());
+
+        var near = prepare(document, roads.positions().get(1));
+
+        var outgoing = languageServer
+                .callHierarchyOutgoingCalls(new CallHierarchyOutgoingCallsParams(near))
+                .get();
+
+        assertThat(outgoing)
+                .extracting(call -> {
+                    return call.getTo().getName();
+                })
+                .containsExactlyInAnyOrder("adjacent", "twoSteps");
+        assertThat(outgoing).anySatisfy(call -> {
+            assertThat(call.getTo().getName()).isEqualTo("twoSteps");
+            assertThat(call.getFromRanges())
+                    .containsExactly(callRange(roads.positions().get(3), "twoSteps"));
         });
     }
 

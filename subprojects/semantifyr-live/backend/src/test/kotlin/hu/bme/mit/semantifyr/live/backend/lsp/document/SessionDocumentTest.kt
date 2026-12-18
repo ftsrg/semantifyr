@@ -13,6 +13,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent
+import org.eclipse.xtext.resource.DerivedStateAwareResource
 import org.eclipse.xtext.resource.XtextResource
 import org.junit.jupiter.api.Test
 import org.eclipse.emf.common.util.URI as EmfURI
@@ -84,5 +85,14 @@ class SessionDocumentTest {
             ),
         )
         assertThat(document.text()).isEqualTo("XbcdeY")
+    }
+
+    @Test
+    fun `an edit installs the derived state of the new text before any read`() {
+        val document = document("package x")
+
+        document.applyChanges(listOf(fullChange("package y")))
+
+        assertThat((document.resource as DerivedStateAwareResource).isFullyInitialized).isTrue()
     }
 }

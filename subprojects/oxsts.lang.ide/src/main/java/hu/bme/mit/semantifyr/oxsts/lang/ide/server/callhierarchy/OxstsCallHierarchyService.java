@@ -12,12 +12,16 @@ import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.server.references.RedefinitionChainCollector;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Declaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDefinition;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
@@ -146,17 +150,19 @@ public class OxstsCallHierarchyService implements CallHierarchyService {
         var calls = new LinkedHashMap<URI, CallHierarchyOutgoingCall>();
         var contents = caller.eAllContents();
         while (contents.hasNext()) {
-            if (contents.next() instanceof CallSuffixExpression call) {
-                var primary = call.getPrimary();
-                var callee = getCalledElement(primary);
-                if (isCallable(callee) && !callee.eIsProxy()) {
-                    calls.computeIfAbsent(
-                                    EcoreUtil.getURI(callee),
-                                    uri -> new CallHierarchyOutgoingCall(
-                                            toItem(callee, data.documentUri()), new ArrayList<>()))
-                            .getFromRanges()
-                            .add(callRange(primary, calleeReference(primary)));
-                }
+            var next = contents.next();
+            var source = switch (next) {
+                case CallSuffixExpression call -> call.getPrimary();
+                case PatternAtom atom -> atom;
+                default -> null;
+            };
+            var callee = getCalledElement(source);
+            if (isCallable(callee) && !callee.eIsProxy()) {
+                calls.computeIfAbsent(EcoreUtil.getURI(callee), uri -> {
+                            return new CallHierarchyOutgoingCall(toItem(callee, data.documentUri()), new ArrayList<>());
+                        })
+                        .getFromRanges()
+                        .add(callRange(source, calleeReference(source)));
             }
         }
         return List.copyOf(calls.values());
@@ -180,6 +186,7 @@ public class OxstsCallHierarchyService implements CallHierarchyService {
         return switch (element) {
             case TransitionDeclaration _ -> SymbolKind.Method;
             case PropertyDeclaration _ -> SymbolKind.Function;
+            case PatternDeclaration _ -> SymbolKind.Function;
             case FeatureDeclaration _ -> SymbolKind.Field;
             case VariableDeclaration _ -> SymbolKind.Variable;
             default -> SymbolKind.Object;
@@ -199,31 +206,37 @@ public class OxstsCallHierarchyService implements CallHierarchyService {
     }
 
     private boolean isCallable(EObject element) {
-        return element instanceof TransitionDeclaration || element instanceof PropertyDeclaration;
+        return element instanceof TransitionDeclaration
+                || element instanceof PropertyDeclaration
+                || element instanceof PatternDefinition definition && OxstsUtils.isDefinedByPattern(definition);
     }
 
     private boolean isCalleeReference(EReference reference) {
         return reference == OxstsPackage.Literals.ELEMENT_REFERENCE__ELEMENT
-                || reference == OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER;
+                || reference == OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER
+                || reference == OxstsPackage.Literals.PATTERN_ATOM__SYMBOL;
     }
 
     private boolean isCalledElement(EObject source) {
-        return source.eContainer() instanceof CallSuffixExpression call && call.getPrimary() == source;
+        return source instanceof PatternAtom
+                || source.eContainer() instanceof CallSuffixExpression call && call.getPrimary() == source;
     }
 
-    private EObject getCalledElement(EObject primary) {
-        return switch (primary) {
+    private EObject getCalledElement(EObject source) {
+        return switch (source) {
             case ElementReference reference -> reference.getElement();
             case NavigationSuffixExpression navigation -> navigation.getMember();
+            case PatternAtom atom -> atom.getSymbol();
             case null, default -> null;
         };
     }
 
-    private EReference calleeReference(EObject primary) {
-        if (primary instanceof ElementReference) {
-            return OxstsPackage.Literals.ELEMENT_REFERENCE__ELEMENT;
-        }
-        return OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER;
+    private EReference calleeReference(EObject source) {
+        return switch (source) {
+            case ElementReference _ -> OxstsPackage.Literals.ELEMENT_REFERENCE__ELEMENT;
+            case PatternAtom _ -> OxstsPackage.Literals.PATTERN_ATOM__SYMBOL;
+            default -> OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER;
+        };
     }
 
     private EObject findCaller(EObject source) {

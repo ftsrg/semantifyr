@@ -31,12 +31,6 @@ public class BuiltinAnnotationHandler {
         return OxstsUtils.isAnnotatedWith(variableDeclaration, nonOptimizableAnnotation);
     }
 
-    public boolean isSharedFeature(FeatureDeclaration featureDeclaration) {
-        var sharedAnnotation = builtinSymbolResolver.sharedAnnotation(featureDeclaration);
-
-        return OxstsUtils.isAnnotatedWith(featureDeclaration, sharedAnnotation);
-    }
-
     public boolean isVerificationCase(ClassDeclaration classDeclaration) {
         var verificationCaseAnnotation = builtinSymbolResolver.verificationCaseAnnotation(classDeclaration);
 

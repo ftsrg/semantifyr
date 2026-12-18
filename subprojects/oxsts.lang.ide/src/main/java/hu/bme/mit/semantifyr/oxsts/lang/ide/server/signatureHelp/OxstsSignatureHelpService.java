@@ -10,12 +10,16 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.server.hover.OxstsDeclarationRenderer;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternType;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypeResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpressionEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +53,9 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
 
     @Inject
     private IEObjectDocumentationProvider documentationProvider;
+
+    @Inject
+    private PatternTypeResolver patternTypeResolver;
 
     private record ArgumentList(int openOffset, int closeOffset, List<Integer> commaOffsets) {
 
@@ -109,12 +116,14 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
                         annotation.getDeclaration(),
                         offset);
             }
+            case PatternAtom atom
+            when atom.getSymbol() != null && !atom.getSymbol().eIsProxy() -> getSignatureHelp(atom, offset);
             default -> null;
         };
     }
 
     protected SignatureHelp getSignatureHelp(
-            EObject element, INode calleeNode, List<Argument> arguments, EObject callee, int offset) {
+            EObject element, INode calleeNode, List<? extends EObject> arguments, EObject callee, int offset) {
         if (calleeNode == null || !(callee instanceof ParametricDeclaration declaration) || declaration.eIsProxy()) {
             return null;
         }
@@ -130,7 +139,39 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
         return signatureHelp;
     }
 
-    protected ArgumentList findArgumentList(INode node, int calleeEndOffset, List<Argument> arguments) {
+    protected SignatureHelp getSignatureHelp(PatternAtom atom, int offset) {
+        var nameNodes = NodeModelUtils.findNodesForFeature(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
+        var nameNode = nameNodes.isEmpty() ? null : nameNodes.getLast();
+        var symbol = atom.getSymbol();
+        if (symbol instanceof PatternDeclaration pattern) {
+            return getSignatureHelp(atom, nameNode, atom.getArguments(), pattern, offset);
+        }
+        var columns = patternTypeResolver.relationColumnsOrNull(symbol);
+        if (nameNode == null || columns == null) {
+            return null;
+        }
+        var argumentList = findArgumentList(NodeModelUtils.getNode(atom), nameNode.getEndOffset(), atom.getArguments());
+        if (argumentList == null || !argumentList.contains(offset)) {
+            return null;
+        }
+        var arities = patternTypeResolver.aritiesOf(atom);
+        if (arities.isEmpty()) {
+            return null;
+        }
+        var argumentIndex = argumentList.argumentIndexAt(offset);
+        var signatures = arities.stream()
+                .map(arity -> {
+                    return createSignature(NamingUtil.getName(symbol), columns.subList(0, arity));
+                })
+                .toList();
+        var activeSignature = 0;
+        while (activeSignature < arities.size() - 1 && arities.get(activeSignature) <= argumentIndex) {
+            activeSignature++;
+        }
+        return new SignatureHelp(signatures, activeSignature, argumentIndex);
+    }
+
+    protected ArgumentList findArgumentList(INode node, int calleeEndOffset, List<? extends EObject> arguments) {
         var argumentNodes = arguments.stream()
                 .map(NodeModelUtils::getNode)
                 .filter(Objects::nonNull)
@@ -192,9 +233,30 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
         return signature;
     }
 
-    protected int getActiveParameter(ParametricDeclaration declaration, List<Argument> arguments, int argumentIndex) {
-        if (argumentIndex < arguments.size()) {
-            var named = arguments.get(argumentIndex).getParameter();
+    // a feature or class names no parameters, so its signature lists the types of the columns it is called with
+    protected SignatureInformation createSignature(String name, List<PatternType> columns) {
+        var label = new StringBuilder(name).append("(");
+        var parameters = new ArrayList<ParameterInformation>();
+        for (var column : columns) {
+            if (!parameters.isEmpty()) {
+                label.append(", ");
+            }
+            var start = label.length();
+            label.append(NamingUtil.getName(column.domain()));
+            var parameterInformation = new ParameterInformation();
+            parameterInformation.setLabel(Either.forRight(Tuple.two(start, label.length())));
+            parameters.add(parameterInformation);
+        }
+        label.append(")");
+        var signature = new SignatureInformation(label.toString());
+        signature.setParameters(parameters);
+        return signature;
+    }
+
+    protected int getActiveParameter(
+            ParametricDeclaration declaration, List<? extends EObject> arguments, int argumentIndex) {
+        if (argumentIndex < arguments.size() && arguments.get(argumentIndex) instanceof Argument argument) {
+            var named = argument.getParameter();
             if (named != null && !named.eIsProxy()) {
                 var parameters = declaration.getParameters();
                 for (var index = 0; index < parameters.size(); index++) {

@@ -149,10 +149,12 @@ class SessionDocumentManager @Inject constructor(
                 loadLibraryFile(it)
             }
         }
+        installDerivedStates()
     }
 
     fun loadBuiltinLibrary() {
         languageServices.builtinLibrary.loadLibrary(resourceSet)
+        installDerivedStates()
     }
 
     fun libraryDocuments(): LibraryDocuments {
@@ -245,6 +247,13 @@ class SessionDocumentManager @Inject constructor(
         val emfUri = EmfURI.createFileURI(path.toAbsolutePath().toString())
         if (resourceSet.getResource(emfUri, false) == null) {
             resourceSet.createResource(emfUri)?.load(emptyMap<Any, Any>())
+        }
+    }
+
+    // the first access installs the derived state, which belongs in the load, not in a read under the shared lock
+    private fun installDerivedStates() {
+        for (resource in resourceSet.resources) {
+            resource.contents
         }
     }
 

@@ -73,6 +73,8 @@ class SessionDocument(
         ByteArrayInputStream(text.toByteArray(StandardCharsets.UTF_8)).use {
             resource.load(it, emptyMap<Any, Any>())
         }
+        // the first access installs the derived state, which belongs in the write, not in a read under the shared lock
+        resource.contents
     }
 
     private fun applyRange(

@@ -37,6 +37,7 @@ public abstract class AbstractSemantifyrServerModule extends ServerModule {
         bind(IProjectDescriptionFactory.class).to(DefaultProjectDescriptionFactory.class);
         bind(IContainer.Manager.class).to(ProjectDescriptionBasedContainerManager.class);
         bind(IRequestManager.class).to(LockingRequestManager.class);
+        bind(CompletionTriggerCharacters.class).toInstance(completionTriggerCharacters());
         // the command handlers read the open documents of the language server's own workspace manager
         bind(WorkspaceManager.class)
                 .to(DirectoryDeleteAwareWorkspaceManager.class)
@@ -45,5 +46,10 @@ public abstract class AbstractSemantifyrServerModule extends ServerModule {
 
     protected Class<? extends LanguageServerImpl> resolveLanguageServerClass() {
         return ExtendedLanguageServer.class;
+    }
+
+    // the trigger characters are the server's, so a server module names those of the language it serves
+    protected CompletionTriggerCharacters completionTriggerCharacters() {
+        return CompletionTriggerCharacters.NAVIGATION;
     }
 }

@@ -50,6 +50,12 @@ public class OxstsDocumentHighlightService extends DefaultDocumentHighlightServi
             }
         });
 
+        for (var highlight : highlights) {
+            if (highlight.getKind() == DocumentHighlightKind.Write) {
+                writtenRanges.add(highlight.getRange());
+            }
+        }
+
         return highlights.stream()
                 .map(highlight -> {
                     if (highlight.getKind() == DocumentHighlightKind.Read
@@ -58,6 +64,7 @@ public class OxstsDocumentHighlightService extends DefaultDocumentHighlightServi
                     }
                     return highlight;
                 })
+                .distinct()
                 .toList();
     }
 

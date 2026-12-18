@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.expression
 import com.google.inject.assistedinject.Assisted
 import com.google.inject.assistedinject.AssistedInject
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
+import hu.bme.mit.semantifyr.compiler.pipeline.patterns.PatternCallEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.evaluationFailure
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
@@ -90,7 +91,15 @@ class CompileTimeExpressionEvaluator @AssistedInject constructor(
     }
 
     override fun visit(expression: CallSuffixExpression): ExpressionEvaluation {
-        evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
+        val callee = evaluate(expression.primary)
+        if (callee !is PatternCallEvaluation) {
+            evaluationFailure(expression, "CallSuffixExpression is not compile-time-evaluable. Method/operation calls must be inlined before compile-time evaluation.")
+        }
+        val arguments = callee.pattern.parameters.mapIndexed { index, parameter ->
+            val argument = OxstsUtils.getArgumentFor(expression.arguments, parameter, index) ?: sourceError(expression, "'${parameter.name}' is given no argument")
+            evaluate(argument.expression)
+        }
+        return BooleanEvaluation(callee.evaluator.holds(callee.pattern, arguments, expression))
     }
 
     override fun visit(expression: IndexingSuffixExpression): ExpressionEvaluation {

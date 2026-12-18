@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.eclipse.emf.ecore.resource.Resource;
@@ -76,6 +77,20 @@ public record WrappedOxstsPackage(OxstsModelPackage oxstsModelPackage, List<Issu
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(
                         "No global feature named '" + name + "' in package " + oxstsModelPackage.getName()));
+    }
+
+    public PatternDeclaration patternByName(String name) {
+        return oxstsModelPackage.getDeclarations().stream()
+                .filter(PatternDeclaration.class::isInstance)
+                .map(PatternDeclaration.class::cast)
+                .filter(pattern -> {
+                    return name.equals(pattern.getName());
+                })
+                .findFirst()
+                .orElseThrow(() -> {
+                    return new AssertionError(
+                            "No pattern named '" + name + "' in package " + oxstsModelPackage.getName());
+                });
     }
 
     public List<WrappedDataType> externDatatypes() {
