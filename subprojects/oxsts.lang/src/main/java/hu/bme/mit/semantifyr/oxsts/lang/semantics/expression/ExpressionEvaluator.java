@@ -8,12 +8,15 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ExpressionVisitor;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class ExpressionEvaluator<T> extends ExpressionVisitor<T> {
 
-    protected final Map<Expression, T> evaluations = new HashMap<>();
+    private static final Object NULL_EVALUATION = new Object();
+
+    private final Map<Expression, Object> evaluations = new ConcurrentHashMap<>();
 
     public T evaluate(Expression expression) {
         if (expression == null) {
@@ -23,10 +26,14 @@ public abstract class ExpressionEvaluator<T> extends ExpressionVisitor<T> {
 
         // cannot use computeIfAbsent due to concurrent modification (recursive calL!)
         if (evaluation == null) {
-            evaluation = visit(expression);
+            evaluation = Objects.requireNonNullElse(visit(expression), NULL_EVALUATION);
             evaluations.put(expression, evaluation);
         }
 
-        return evaluation;
+        if (evaluation == NULL_EVALUATION) {
+            return null;
+        }
+        //noinspection unchecked
+        return (T) evaluation;
     }
 }

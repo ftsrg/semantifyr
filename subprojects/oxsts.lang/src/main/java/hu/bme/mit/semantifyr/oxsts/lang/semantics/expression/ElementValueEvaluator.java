@@ -7,14 +7,17 @@
 package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Element;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class ElementValueEvaluator<T> {
 
-    protected final Map<Element, T> evaluations = new HashMap<>();
+    private static final Object NULL_EVALUATION = new Object();
+
+    private final Map<Element, Object> evaluations = new ConcurrentHashMap<>();
     protected final Set<Element> underEvaluation = new HashSet<>();
 
     public T evaluate(Element element) {
@@ -27,7 +30,7 @@ public abstract class ElementValueEvaluator<T> {
             }
 
             try {
-                evaluation = visit(element);
+                evaluation = Objects.requireNonNullElse(visit(element), NULL_EVALUATION);
             } finally {
                 underEvaluation.remove(element);
             }
@@ -35,7 +38,11 @@ public abstract class ElementValueEvaluator<T> {
             evaluations.put(element, evaluation);
         }
 
-        return evaluation;
+        if (evaluation == NULL_EVALUATION) {
+            return null;
+        }
+        //noinspection unchecked
+        return (T) evaluation;
     }
 
     protected abstract T visit(Element element);
