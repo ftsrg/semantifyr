@@ -26,17 +26,11 @@ import org.eclipse.xtext.ide.serializer.IChangeSerializer;
 import org.eclipse.xtext.ide.serializer.IEmfResourceChange;
 import org.eclipse.xtext.ide.serializer.ITextDocumentChange;
 import org.eclipse.xtext.resource.XtextResourceSet;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class InsertedMemberFormattingTest {
 
-    private static Injector injector;
-
-    @BeforeAll
-    static void createInjector() {
-        injector = new OxstsIdeSetup().createInjectorAndDoEMFRegistration();
-    }
+    private static final Injector INJECTOR = new OxstsIdeSetup().createInjectorAndDoEMFRegistration();
 
     @Test
     void aMemberInsertedIntoAnEmptyClassIsIndented() throws IOException {
@@ -49,7 +43,7 @@ class InsertedMemberFormattingTest {
                 class Square : Shape {
                 }
                 """;
-        var resourceSet = injector.getInstance(XtextResourceSet.class);
+        var resourceSet = INJECTOR.getInstance(XtextResourceSet.class);
         var resource = resourceSet.createResource(URI.createURI("shapes.semantifyr"));
         resource.load(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), Map.of());
         var square =
@@ -57,7 +51,7 @@ class InsertedMemberFormattingTest {
                         .getDeclarations()
                         .getLast();
 
-        var changeSerializer = injector.getInstance(IChangeSerializer.class);
+        var changeSerializer = INJECTOR.getInstance(IChangeSerializer.class);
         changeSerializer.addModification(square, inserting -> {
             var draw = OxstsFactory.eINSTANCE.createTransitionDeclaration();
             draw.setAnnotation(OxstsFactory.eINSTANCE.createAnnotationContainer());
