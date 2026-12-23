@@ -19,6 +19,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 abstract class ShellBasedBackendExecutor : BackendExecutor {
@@ -42,11 +43,18 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
             logger.debug { "$binary is not on PATH" }
             return AvailabilityReport.Unavailable("$binary is not on PATH")
         }
+        // a tool that fills its error pipe waits for a reader
+        val errorLines = CompletableFuture.supplyAsync(
+            {
+                contained.process.errorStream.bufferedReader().readLines()
+            },
+            Thread::startVirtualThread,
+        )
         val report = try {
             if (!contained.process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 AvailabilityReport.Unavailable("$probeCommand did not answer within ${timeoutSeconds}s")
             } else if (contained.process.exitValue() != expectedExitCode) {
-                AvailabilityReport.Unavailable(refusalOf(probeCommand, contained.process))
+                AvailabilityReport.Unavailable(refusalOf(probeCommand, contained.process.exitValue(), errorLines.join()))
             } else {
                 AvailabilityReport.Available
             }
@@ -58,9 +66,13 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
     }
 
     // a binary that refuses names its cause first, such as a missing licence
-    private fun refusalOf(probeCommand: String, process: Process): String {
-        val refusal = "$probeCommand exited with code ${process.exitValue()}"
-        val cause = process.errorStream.bufferedReader().readLines().firstOrNull {
+    private fun refusalOf(
+        probeCommand: String,
+        exitCode: Int,
+        errorLines: List<String>,
+    ): String {
+        val refusal = "$probeCommand exited with code $exitCode"
+        val cause = errorLines.firstOrNull {
             it.isNotBlank()
         } ?: return refusal
         return "$refusal: ${cause.trim()}"
