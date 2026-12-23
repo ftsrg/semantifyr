@@ -66,7 +66,7 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
             """,
         )
 
-        assertThat(unsupported).containsOnly(
+        assertThat(unsupported).containsExactlyInAnyOrder(
             "variables of type real",
             "variables of type any",
             "real literals",

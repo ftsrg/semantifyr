@@ -149,6 +149,29 @@ class VariableBoundsComputationTest : AnalysisTestBase() {
     }
 
     @Test
+    fun `the variable of a loop over an array literal has no range`() {
+        val (inlined, result) = runVariableBounds(
+            """
+                inlined oxsts of semantifyr::Anything
+                var counter: int := 0
+                init {
+                }
+                tran {
+                    for (index in [0, 1]) {
+                        counter := index
+                    }
+                }
+                prop {
+                    AG (counter <= 1)
+                }
+            """,
+        )
+
+        assertThat(result.variableRanges).doesNotContainKey(inlined.loopVariable())
+        assertThat(result.variableRanges[inlined.varNamed("counter")]).isEqualTo(IntegerRange.UNBOUNDED)
+    }
+
+    @Test
     fun `instance ids and nothing are bounded by the literals assigned`() {
         val (inlined, result) = runVariableBounds(
             testModel(javaClass, "instance_ids_and_nothing.semantifyr"),

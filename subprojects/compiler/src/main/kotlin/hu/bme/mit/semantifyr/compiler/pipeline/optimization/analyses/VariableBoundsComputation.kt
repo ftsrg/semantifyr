@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpressionEvaluator
-import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
@@ -204,7 +203,7 @@ class VariableBoundsComputation(
             IntegerRange(first.lower, last.upper) to constantIterations(first, last)
         } else {
             evaluate(rangeExpression, state)
-            IntegerRange.UNBOUNDED to null
+            null to null
         }
         val (loopRange, constant) = iterations
 
@@ -221,7 +220,9 @@ class VariableBoundsComputation(
         var round = 0
         while (true) {
             val bodyState = HashMap(head)
-            write(bodyState, loopVariable, loopRange)
+            if (loopRange != null) {
+                write(bodyState, loopVariable, loopRange)
+            }
             val next = join(head, execute(operation.body, bodyState))!!
             next.keys.retainAll(head.keys)
             if (isWithin(next, head)) {
@@ -536,9 +537,10 @@ class VariableBoundsComputation(
     private fun isIntegerVariable(variable: VariableDeclaration): Boolean {
         return integerVariables.getOrPut(variable) {
             val domain = variable.typeSpecification?.domain
+            val container = variable.eContainer()
             when {
                 domain != null -> domain === intDatatype
-                OxstsUtils.isLoopVariable(variable) -> true
+                container is ForOperation -> container.rangeExpression is RangeExpression
                 else -> variable.expression?.let {
                     isIntegerExpression(it)
                 } ?: false
