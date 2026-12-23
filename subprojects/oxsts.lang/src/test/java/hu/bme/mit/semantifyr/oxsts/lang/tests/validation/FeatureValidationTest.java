@@ -203,6 +203,34 @@ public class FeatureValidationTest {
         assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@8");
     }
 
+    @Test
+    void valuesReadingEachOtherAreRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Queue {
+                refers capacity: int = limit + 1
+                refers limit: int = capacity
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@3", OxstsIssueCodes.RECURSIVE_FEATURE + "@4");
+    }
+
+    @Test
+    void valueReadingItsFeatureOnAnotherInstanceIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node
+                refers depth: int = next.depth + 1
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@4");
+    }
+
     private static void assertErrors(WrappedOxstsPackage parsedPackage, String... codesAtLines) {
         assertThat(parsedPackage.getIssues())
                 .filteredOn(issue -> {

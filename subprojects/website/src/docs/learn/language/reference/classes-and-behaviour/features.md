@@ -179,7 +179,7 @@ class Counter {
 }
 ```
 
-A bound feature is used like a value of its type, as in `value < maximum`. The value is computed at compile time, once for each instance, so it cannot read variables. It can also be an instance, as in `refers source: Counter = counter`. A subclass or a [nested block](#nested-features) can redefine the feature with another value.
+A bound feature is used like a value of its type, as in `value < maximum`. The value is computed at compile time, once for each instance, so it cannot read variables. Nor can it depend on the feature itself, on the same or another instance, directly or through other features. It can also be an instance, as in `refers source: Counter = counter`. A subclass or a [nested block](#nested-features) can redefine the feature with another value.
 
 ## Nested Features
 

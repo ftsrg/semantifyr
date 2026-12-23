@@ -16,9 +16,15 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import java.util.HashSet;
+import java.util.Set;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
@@ -213,5 +219,47 @@ public class FeatureValidator extends ComposedOxstsValidator {
                 OxstsPackage.Literals.FEATURE_DECLARATION__SUPERSET,
                 0,
                 OxstsIssueCodes.INCORRECT_SUBSETS);
+    }
+
+    @Check
+    public void checkRecursion(FeatureDeclaration featureDeclaration) {
+        if (featureDeclaration.getExpression() == null) {
+            return;
+        }
+        for (var content : EcoreUtil2.eAllOfType(featureDeclaration.getExpression(), EObject.class)) {
+            var read = readFeatureOrNull(content);
+            if (read != null && reaches(read, featureDeclaration, new HashSet<>())) {
+                acceptError(
+                        "The value of '%s' depends on itself through '%s'."
+                                .formatted(featureDeclaration.getName(), read.getName()),
+                        content,
+                        OxstsIssueCodes.RECURSIVE_FEATURE);
+            }
+        }
+    }
+
+    private boolean reaches(FeatureDeclaration from, FeatureDeclaration target, Set<FeatureDeclaration> visited) {
+        if (from == target) {
+            return true;
+        }
+        if (from.getExpression() == null || !visited.add(from)) {
+            return false;
+        }
+        for (var content : EcoreUtil2.eAllOfType(from.getExpression(), EObject.class)) {
+            var read = readFeatureOrNull(content);
+            if (read != null && reaches(read, target, visited)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private FeatureDeclaration readFeatureOrNull(EObject content) {
+        var element = switch (content) {
+            case ElementReference reference -> reference.getElement();
+            case NavigationSuffixExpression navigation -> navigation.getMember();
+            default -> null;
+        };
+        return element instanceof FeatureDeclaration read && !read.eIsProxy() ? read : null;
     }
 }
