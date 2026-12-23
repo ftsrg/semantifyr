@@ -117,7 +117,7 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
                         offset);
             }
             case PatternAtom atom
-            when atom.getSymbol() != null && !atom.getSymbol().eIsProxy() -> getSignatureHelp(atom, offset);
+            when atom.getSymbol() != null && !atom.getSymbol().eIsProxy() -> getPatternAtomSignatureHelp(atom, offset);
             default -> null;
         };
     }
@@ -139,7 +139,7 @@ public class OxstsSignatureHelpService implements ISignatureHelpService {
         return signatureHelp;
     }
 
-    protected SignatureHelp getSignatureHelp(PatternAtom atom, int offset) {
+    protected SignatureHelp getPatternAtomSignatureHelp(PatternAtom atom, int offset) {
         var nameNodes = NodeModelUtils.findNodesForFeature(atom, OxstsPackage.Literals.PATTERN_ATOM__SYMBOL);
         var nameNode = nameNodes.isEmpty() ? null : nameNodes.getLast();
         var symbol = atom.getSymbol();

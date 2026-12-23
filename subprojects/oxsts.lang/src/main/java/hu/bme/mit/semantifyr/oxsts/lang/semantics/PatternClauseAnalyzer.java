@@ -170,7 +170,7 @@ public class PatternClauseAnalyzer {
         return patternTypeResolver.relationColumnsOrNull(symbol);
     }
 
-    private class ClauseAnalysisBuilder {
+    private static class ClauseAnalysisBuilder {
 
         private final Function<PatternDeclaration, Set<NamedElement>> calleeInputs;
 
