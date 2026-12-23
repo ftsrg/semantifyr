@@ -56,7 +56,8 @@ suspend fun SuspendingCliktCommand.verifyCase(
     } catch (exception: Exception) {
         val message = exception.message ?: exception::class.simpleName
         echoCaseFailure(output, "INTERNAL_ERROR", CaseFailureLine(caseName, ExitCode.Internal.code, CasePhase.Verification, message))
-        logger.error(exception) { "Verifying $caseName failed" }
+        echo("error: Verifying $caseName failed: $message", err = true)
+        logger.debug(exception) { "Verifying $caseName failed" }
         return ExitCode.Internal
     }
     val report = outcome.reportPath.toAbsolutePath().normalize()
