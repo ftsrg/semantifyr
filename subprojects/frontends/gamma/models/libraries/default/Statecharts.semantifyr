@@ -108,7 +108,9 @@ class Region {
     container parentStatechart: Statechart[0..1] opposite regions
     container parentState: State[0..1] opposite regions
 
-    refers statechart: Statechart = if (parentState == nothing) then parentStatechart as Statechart else parentState.statechart
+    derived refers statechart: Statechart {
+        Anything::children+(statechart, self)
+    }
 
     contains abstractTransitions: AbstractTransition[0..*] opposite parentRegion
     contains transitions: Transition[0..*] subsets abstractTransitions
@@ -252,7 +254,6 @@ class State : TransitionTarget {
     contains regions: Region[0..*] opposite parentState
 
     refers parentState: State[0..1] = parentRegion.parentState // as pattern parentState
-    refers statechart: Statechart = parentRegion.statechart
     contains entryActions: Action[0..*]
     contains exitActions: Action[0..*]
 
@@ -404,7 +405,9 @@ class EntryTransition : AbstractTransition {
 class Transition : AbstractTransition {
     refers from: State[1]
     refers to: TransitionTarget[1]
-    refers statechart: Statechart = parentRegion.statechart
+    derived refers statechart: Statechart {
+        Anything::children+(statechart, self)
+    }
     refers priority: int = 0
 
     contains trigger: Trigger[1]
