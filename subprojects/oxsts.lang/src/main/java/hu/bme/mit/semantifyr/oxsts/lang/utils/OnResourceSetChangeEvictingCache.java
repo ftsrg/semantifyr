@@ -74,8 +74,6 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
 
         private final Map<Resource, Map<Object, Object>> values;
 
-        private volatile boolean empty = true;
-
         public CacheAdapter() {
             this(500);
         }
@@ -85,15 +83,11 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         }
 
         public void set(Resource resource, Object key, Object value) {
-            empty = false;
             values.computeIfAbsent(resource, ignored -> new ConcurrentHashMap<>())
                     .put(key, Objects.requireNonNullElse(value, EMPTY_VALUE));
         }
 
         private <T> T internalGet(Resource resource, Object key) {
-            if (empty) {
-                return null;
-            }
             var resourceValues = values.get(resource);
             if (resourceValues == null) {
                 return null;
@@ -124,9 +118,8 @@ public class OnResourceSetChangeEvictingCache implements IResourceScopeCache {
         }
 
         public void clearValues() {
-            if (!empty) {
+            if (!values.isEmpty()) {
                 values.clear();
-                empty = true;
             }
         }
 
