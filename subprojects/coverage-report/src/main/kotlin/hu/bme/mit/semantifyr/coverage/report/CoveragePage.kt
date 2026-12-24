@@ -98,15 +98,15 @@ private class Page(
     }
 }
 
-fun suiteWords(states: Map<String, CoverageState>): String? {
-    val words = listOf(CoverageState.Uncovered, CoverageState.Undecided).mapNotNull { state ->
+fun suiteWords(states: Map<String, CoverageState>, openWord: String = CoverageState.Uncovered.name.lowercase()): String? {
+    val words = listOf(CoverageState.Uncovered to openWord, CoverageState.Undecided to UNDECIDED).mapNotNull { (state, word) ->
         val suites = states.filterValues {
             it == state
         }.keys
         if (suites.isEmpty()) {
             null
         } else {
-            "${state.name.lowercase()} by ${joined(suites.toList(), "and")}"
+            "$word by ${joined(suites.toList(), "and")}"
         }
     }
     return words.joinToString().ifEmpty {
@@ -241,6 +241,25 @@ private fun FlowContent.totals(coverage: MergedCoverage, prefix: String = "") {
     p("quiet") {
         +"$prefix${counted(coverage.cases.size, "case")}, ${operations.covered} of ${operations.total} operations covered$undecided"
     }
+    val mutants = coverage.mutation?.count() ?: return
+    val undecidedMutants = if (mutants.undecided > 0) {
+        ", ${mutants.undecided} $UNDECIDED"
+    } else {
+        ""
+    }
+    p("quiet") {
+        +"${prefix}Mutation coverage ${percentage(mutants.noticed, mutants.total)}, ${mutants.noticed} of ${mutants.total} mutants noticed$undecidedMutants"
+        br
+        +"${prefix}Test strength ${percentage(mutants.noticed, mutants.contained)}, ${mutants.noticed} of ${mutants.contained} contained mutants noticed"
+    }
+}
+
+private fun percentage(part: Int, whole: Int): String {
+    return if (whole == 0) {
+        "0%"
+    } else {
+        "${part * 100 / whole}%"
+    }
 }
 
 private fun FlowContent.classNames(
@@ -278,7 +297,13 @@ private fun FlowOrPhrasingContent.classLink(page: Page, coverage: ClassCoverage)
 
 private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage>) {
     val suites = page.merged.suites
-    val nouns = listOf("Operations", "Branches", "Features", "Feature Pairs")
+    val headings = listOf("Operations", "Branches", "Features", "Feature Pairs").map {
+        "Uncovered" to it
+    } + listOfNotNull(
+        page.merged.mutation?.let {
+            "Unnoticed" to "Mutants"
+        },
+    )
     div("scroll") {
         table {
             thead {
@@ -286,10 +311,10 @@ private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage
                     th {
                         +"Class"
                     }
-                    for (noun in nouns) {
+                    for ((word, noun) in headings) {
                         th(classes = "count") {
                             colSpan = "${suites.size}"
-                            +"Uncovered"
+                            +word
                             br
                             +noun
                         }
@@ -298,7 +323,7 @@ private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage
                 if (suites.size > 1) {
                     tr {
                         th {}
-                        repeat(nouns.size) {
+                        repeat(headings.size) {
                             for (suite in suites) {
                                 th(classes = "count") {
                                     +suite
@@ -484,7 +509,7 @@ private fun FlowOrPhrasingContent.remark(words: String?) {
             "note"
         }
         span(style) {
-            +words
+            marked(words)
         }
     }
 }
@@ -502,12 +527,17 @@ private fun FlowContent.source(page: Page, declaration: LibraryElement) {
                 }
             }
         }
+        if (lines.any { it?.hasUnnoticedMutant == true }) {
+            span("mutant") {
+                +"unnoticed mutant"
+            }
+        }
     }
     val text = page.sources.getValue(declaration.file).subList(numbers.first - 1, numbers.last)
     div("source") {
         for ((index, tokens) in tokenLinesOf(text).withIndex()) {
             val line = lines[index]
-            div("line ${line?.state?.coverage?.name?.lowercase().orEmpty()}") {
+            div("line ${lineStyle(line)}") {
                 span("gutter") {
                     +"${numbers.first + index}"
                 }
@@ -525,6 +555,15 @@ private fun FlowContent.source(page: Page, declaration: LibraryElement) {
                 remark(line?.note)
             }
         }
+    }
+}
+
+private fun lineStyle(line: LineCoverage?): String {
+    val coverage = line?.state?.coverage
+    return if (line?.hasUnnoticedMutant == true && coverage != CoverageState.Uncovered) {
+        "mutant"
+    } else {
+        coverage?.name?.lowercase().orEmpty()
     }
 }
 

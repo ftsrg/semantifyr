@@ -223,4 +223,23 @@ class ClassCoverageTest {
         assertThat(second.state).isEqualTo(CoverageState.Uncovered)
         assertThat(second.stateInSuites).containsExactly(CoverageState.Uncovered, CoverageState.Uncovered)
     }
+
+    @Test
+    fun `an unnoticed mutant belongs to the class of its operation, in each suite`() {
+        val mutant = Mutant("End.ring:1/removed", MutantKind.Removed, "End.ring:1", "rung := true", null, "Machine.semantifyr", 1, 1)
+        val cases = listOf(
+            MutatedCase("unit", CaseMutation("Case", "model", setOf(mutant.id), emptySet(), setOf(mutant.id), emptySet())),
+            MutatedCase("corpus", CaseMutation("Case", "model", setOf(mutant.id), setOf(mutant.id), emptySet(), emptySet())),
+        )
+        val merged = MergedCoverage(library, listOf(case("unit", emptySet()), case("corpus", emptySet())), mutation = MergedMutation(listOf(mutant), cases, emptyList()))
+
+        val byClass = classCoveragesOf(merged).associate {
+            it.declaration.name to it.mutants
+        }
+
+        val unnoticed = checkNotNull(byClass["End"]).single()
+        assertThat(unnoticed.state).isEqualTo(CoverageState.Covered)
+        assertThat(unnoticed.stateInSuites).containsExactly(CoverageState.Uncovered, CoverageState.Covered)
+        assertThat(byClass["Node"]).isEmpty()
+    }
 }

@@ -67,7 +67,8 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
     }
 
     private fun report() {
-        val merged = MergedCoverage.merge(readSuites(recorded))
+        val suites = readSuites(recorded)
+        val merged = MergedCoverage.merge(suites.coverage, suites.mutation)
         val page = coveragePage(merged, readLibrarySource(library, merged.library))
         val result = coverageResultOf(merged)
 

@@ -7,9 +7,14 @@
 package hu.bme.mit.semantifyr.coverage.report
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.coverage.CaseMutation
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementState
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
+import hu.bme.mit.semantifyr.coverage.MergedMutation
+import hu.bme.mit.semantifyr.coverage.Mutant
+import hu.bme.mit.semantifyr.coverage.MutantKind
+import hu.bme.mit.semantifyr.coverage.MutatedCase
 import hu.bme.mit.semantifyr.coverage.RecordedCase
 import hu.bme.mit.semantifyr.coverage.classCoveragesOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
@@ -43,7 +48,7 @@ class CoveragePageTest {
             )
             lamps.record(it, portfolio, CoverageConfiguration(CoverageTime.VerificationTime)).outcome.reportPath.resolveSibling("coverage.json")
         }
-        val merged = MergedCoverage.merge(readSuites(listOf(files.first().parent.parent)))
+        val merged = MergedCoverage.merge(readSuites(listOf(files.first().parent.parent)).coverage)
         sources = readLibrarySource(lamps.folder, merged.library)
         return merged
     }
@@ -89,6 +94,31 @@ class CoveragePageTest {
         assertThat(counted).allSatisfy { (file, line), branches ->
             assertThat(source.lineOrNull(file, line)?.note.orEmpty().split(", ")).hasSizeGreaterThanOrEqualTo(branches.size)
         }
+    }
+
+    @Test
+    suspend fun `an unnoticed mutant marks its line, and one no case contains does not`() {
+        val recorded = recorded("BurningCase")
+        val (file, lines) = sources.entries.single()
+
+        fun lineOf(text: String): Int {
+            return lines.indexOfFirst {
+                text in it
+            } + 1
+        }
+
+        fun mutantOn(text: String): Mutant {
+            return Mutant("$text/removed", MutantKind.Removed, text, text, null, file, lineOf(text), lineOf(text))
+        }
+        val contained = mutantOn("inline press()")
+        val uncontained = mutantOn("inline fuse.blow()")
+        val case = CaseMutation("BurningCase", "cases.semantifyr", setOf(contained.id), emptySet(), setOf(contained.id), emptySet())
+        val mutation = MergedMutation(listOf(contained, uncontained), listOf(MutatedCase(recorded.suites.single(), case)), emptyList())
+        val source = SourceCoverage(MergedCoverage(recorded.library, recorded.cases, mutation = mutation))
+
+        assertThat(source.lineOrNull(file, lineOf("inline press()"))?.hasUnnoticedMutant).isTrue()
+        assertThat(source.lineOrNull(file, lineOf("inline press()"))?.note).contains(UNNOTICED)
+        assertThat(source.lineOrNull(file, lineOf("inline fuse.blow()"))?.hasUnnoticedMutant).isFalse()
     }
 
     @Test

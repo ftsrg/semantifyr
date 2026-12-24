@@ -71,6 +71,7 @@ data class CoverageResult(
     val undecidedFeaturePairs: List<FeaturePair>,
     val uncoveredSteps: List<Step>,
     val undecidedSteps: List<Step>,
+    val mutation: MutationResult?,
 )
 
 fun coverageResultOf(merged: MergedCoverage): CoverageResult {
@@ -113,6 +114,7 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
         undecidedFeaturePairs = merged.undecidedFeaturePairs,
         uncoveredSteps = merged.uncoveredSteps.toList(),
         undecidedSteps = merged.undecidedSteps.toList(),
+        mutation = merged.mutation?.let(::mutationResultOf),
     )
 }
 

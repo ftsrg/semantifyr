@@ -20,14 +20,17 @@ import hu.bme.mit.semantifyr.coverage.stateOf
 const val UNDECIDED = "undecided"
 
 class LineCoverage(
-    val state: ElementState,
+    val state: ElementState?,
     val note: String?,
+    val hasUnnoticedMutant: Boolean,
 )
 
 class SourceCoverage(
     private val merged: MergedCoverage,
 ) {
     private val suites = merged.suites.associateWith(merged::ofSuite)
+
+    private val mutantWords = MutantWords(merged)
 
     private val measured = merged.library.elements.filter {
         it.kind != ElementKind.FeatureContent && merged.stateOf(it) != null
@@ -36,21 +39,28 @@ class SourceCoverage(
     }
 
     fun lineOrNull(file: String, number: Int): LineCoverage? {
+        val ofMutants = mutantWords.wordsOn(file, number)
         val (branches, declared) = measured[file to number].orEmpty().partition {
             it.kind == ElementKind.Branch
         }
-        val decisive = declared.minByOrNull(::stateOf) ?: return null
-        val state = stateOf(decisive)
-        val ownWords = if (state.coverage == CoverageState.Covered) {
-            suiteWords(decisive, MergedCoverage::coverageOf)
-        } else {
-            reasonOf(decisive)
+        val decisive = declared.minByOrNull(::stateOf)
+        if (decisive == null && ofMutants.isEmpty()) {
+            return null
         }
-        val words = listOfNotNull(ownWords) + branches.mapNotNull(::branchWordsOrNull)
+        val state = decisive?.let(::stateOf)
+        val words = listOfNotNull(decisive?.let(::ownWordsOrNull)) + branches.mapNotNull(::branchWordsOrNull) + ofMutants
         val note = words.joinToString().ifEmpty {
             null
         }
-        return LineCoverage(state, note)
+        return LineCoverage(state, note, mutantWords.isUnnoticedOn(file, number))
+    }
+
+    private fun ownWordsOrNull(element: LibraryElement): String? {
+        return if (stateOf(element).coverage == CoverageState.Covered) {
+            suiteWords(element, MergedCoverage::coverageOf)
+        } else {
+            reasonOf(element)
+        }
     }
 
     private fun stateOf(element: LibraryElement): ElementState {

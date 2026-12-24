@@ -68,6 +68,7 @@ class MergedCoverage(
             time in it.coverage.covered
         }
     },
+    val mutation: MergedMutation? = null,
 ) {
     private val byId = library.elements.associateBy {
         it.id
@@ -114,9 +115,7 @@ class MergedCoverage(
         } - covered.getValue(time)
     }
 
-    val suites = cases.map {
-        it.suite
-    }.distinct()
+    val suites = (cases.map(RecordedCase::suite) + mutation?.cases.orEmpty().map(MutatedCase::suite)).distinct()
 
     val coveredFeaturePairs = cases.flatMapTo(mutableSetOf()) {
         it.coverage.featurePairs.orEmpty()
@@ -210,6 +209,7 @@ class MergedCoverage(
                 it.suite == suite
             },
             times,
+            mutation?.ofSuite(suite),
         )
     }
 
@@ -235,7 +235,7 @@ class MergedCoverage(
     }
 
     companion object {
-        fun merge(files: List<SuiteFile>): MergedCoverage {
+        fun merge(files: List<SuiteFile<CoverageFile>>, mutationFiles: List<SuiteFile<MutationFile>> = emptyList()): MergedCoverage {
             val first = files.firstOrNull() ?: throw CoverageException("There is no coverage file to merge.")
             val library = first.file.library
             for (other in files) {
@@ -253,6 +253,7 @@ class MergedCoverage(
                 files.map {
                     RecordedCase(it.suite.name, it.file.case)
                 },
+                mutation = MergedMutation.mergeOrNull(mutationFiles, library),
             )
         }
     }

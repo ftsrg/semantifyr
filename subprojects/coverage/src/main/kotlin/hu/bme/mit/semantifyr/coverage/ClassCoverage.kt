@@ -26,8 +26,9 @@ class ClassCoverage(
     val featureContents: List<Uncovered<LibraryElement>>,
     val featurePairs: List<Uncovered<PairedContents>>,
     val improbablePairs: List<Uncovered<PairedContents>>,
+    val mutants: List<Uncovered<Mutant>>?,
 ) {
-    val columns = listOf(operations, branches, featureContents, featurePairs)
+    val columns = listOfNotNull(operations, branches, featureContents, featurePairs, mutants)
 }
 
 fun classCoveragesOf(merged: MergedCoverage): List<ClassCoverage> {
@@ -111,6 +112,11 @@ private class ClassCoverages(
         }.toSet()
         val featurePairs = uncoveredPairs(merged.featurePairs - improbable)
         val improbablePairs = uncoveredPairs(improbable)
+        val mutants = merged.mutation?.let {
+            unnoticedMutants(it).groupBy { mutant ->
+                enclosingClassOrNull(merged.elementOf(mutant.subject.element))
+            }
+        }
         return classes.map { declaration ->
             ClassCoverage(
                 declaration,
@@ -123,6 +129,9 @@ private class ClassCoverages(
                 featureContents[declaration].orEmpty(),
                 featurePairs[declaration].orEmpty(),
                 improbablePairs[declaration].orEmpty(),
+                mutants?.let {
+                    it[declaration].orEmpty()
+                },
             )
         }
     }
@@ -152,6 +161,14 @@ private class ClassCoverages(
         }.mapNotNull {
             uncoveredOrNull(it) { coverage ->
                 coverage.coverageIn(it)
+            }
+        }
+    }
+
+    private fun unnoticedMutants(mutation: MergedMutation): List<Uncovered<Mutant>> {
+        return mutation.mutants.mapNotNull { mutant ->
+            uncoveredOrNull(mutant) {
+                checkNotNull(it.mutation).stateOf(mutant).coverage
             }
         }
     }

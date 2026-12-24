@@ -112,10 +112,30 @@ class CoverageFilesTest {
         val suites = readSuites(listOf(directory.resolve("unit"), alone))
 
         assertThat(
-            suites.map {
+            suites.coverage.map {
                 it.suite.name
             },
         ).containsExactly("unit", "unit", "alone")
+    }
+
+    private fun writeMutation(folder: String): Path {
+        val path = directory.resolve(folder).createDirectories().resolve(MUTATION_FILE_NAME)
+        val mutant = Mutant("Door.open:1/removed", MutantKind.Removed, "Door.open:1", "opened := true", null, "Doors.semantifyr", 4, 4)
+        val case = CaseMutation("doors::Opens", "doors.semantifyr", setOf(mutant.id), setOf(mutant.id), emptySet(), emptySet())
+        writeMutationFile(path, MutationFile(library.fingerprint, listOf(mutant), case))
+        return path
+    }
+
+    @Test
+    fun `the coverage and the mutants of one suite may lie in two folders of its name`() {
+        writeCase("covered/unit")
+        writeMutation("mutated/unit")
+
+        val suites = readSuites(listOf(directory.resolve("covered/unit"), directory.resolve("mutated/unit")))
+
+        assertThat(suites.coverage.single().suite.name).isEqualTo("unit")
+        assertThat(suites.mutation.single().suite.name).isEqualTo("unit")
+        assertThat(suites.mutation.single().file).isEqualTo(readMutationFile(directory.resolve("mutated/unit/$MUTATION_FILE_NAME")))
     }
 
     @Test
@@ -123,8 +143,10 @@ class CoverageFilesTest {
         val file = writeCase("first/unit")
         writeCase("second/unit")
         val empty = directory.resolve("empty").createDirectories()
+        val mutated = writeMutation("first/mutated").parent
+        val otherMutated = writeMutation("second/mutated").parent
 
-        for (recorded in listOf(listOf(file, file.parent), listOf(file.parent, directory.resolve("second/unit")), listOf(empty))) {
+        for (recorded in listOf(listOf(file, file.parent), listOf(file.parent, directory.resolve("second/unit")), listOf(empty), listOf(mutated, otherMutated))) {
             assertThatThrownBy {
                 readSuites(recorded)
             }.isInstanceOf(CoverageException::class.java)
