@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.frontends.gamma.lang.gamma;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -52,23 +53,29 @@ public class GammaUtils {
     }
 
     public static List<EventDeclaration> getAllEvents(InterfaceDeclaration interfaceDeclaration) {
-        var interfaces = new LinkedHashSet<InterfaceDeclaration>();
-        collectInterfaces(interfaceDeclaration, interfaces);
-        var events = new ArrayList<EventDeclaration>();
-        for (var collected : interfaces) {
-            events.addAll(collected.getEvents());
+        if (interfaceDeclaration == null || interfaceDeclaration.eIsProxy()) {
+            return List.of();
         }
-        return events;
+        var interfaces = getAllParents(interfaceDeclaration, new HashSet<>());
+        interfaces.add(interfaceDeclaration);
+        return interfaces.stream().flatMap(it -> it.getEvents().stream()).toList();
     }
 
-    private static void collectInterfaces(
-            InterfaceDeclaration interfaceDeclaration, Set<InterfaceDeclaration> interfaces) {
-        if (interfaceDeclaration == null || interfaceDeclaration.eIsProxy() || !interfaces.add(interfaceDeclaration)) {
-            return;
+    // an inherited event comes before the interface's own, in Gamma's order, by which an event passing pairs two ports
+    private static Set<InterfaceDeclaration> getAllParents(
+            InterfaceDeclaration interfaceDeclaration, Set<InterfaceDeclaration> visited) {
+        var interfaces = new LinkedHashSet<InterfaceDeclaration>();
+        if (!visited.add(interfaceDeclaration)) {
+            return interfaces;
         }
-        for (var parent : interfaceDeclaration.getParents()) {
-            collectInterfaces(parent, interfaces);
+        var parents = interfaceDeclaration.getParents().stream()
+                .filter(it -> !it.eIsProxy())
+                .toList();
+        for (var parent : parents) {
+            interfaces.addAll(getAllParents(parent, visited));
         }
+        interfaces.addAll(parents);
+        return interfaces;
     }
 
     public static List<EventDeclaration> getEvents(PortDeclaration port) {
