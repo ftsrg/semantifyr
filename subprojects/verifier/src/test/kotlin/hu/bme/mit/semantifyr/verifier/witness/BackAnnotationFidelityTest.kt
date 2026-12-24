@@ -50,6 +50,7 @@ import hu.bme.mit.semantifyr.verifier.ObservedVariable
 import hu.bme.mit.semantifyr.verifier.ReportAnnotation
 import hu.bme.mit.semantifyr.verifier.ReportCall
 import hu.bme.mit.semantifyr.verifier.ReportInitialEntry
+import hu.bme.mit.semantifyr.verifier.ReportObservation
 import hu.bme.mit.semantifyr.verifier.ReportPropertyValue
 import hu.bme.mit.semantifyr.verifier.ReportState
 import hu.bme.mit.semantifyr.verifier.ReportStep
@@ -719,6 +720,30 @@ class BackAnnotationFidelityTest {
         )
         assertThat(trace.variables).noneSatisfy {
             assertThat(it.variable).contains("__observed_property")
+        }
+    }
+
+    @Test
+    fun `an observed value the backend left out is listed as absent and held by no state`(@TempDir output: Path) {
+        val case = load("observed_properties.semantifyr", OBSERVED_PROPERTIES_CASE)
+
+        val compilation = compile(case, output)
+        val witness = observedPropertiesWitness(compilation)
+        val hallLit = compilation.inlinedOxsts.variables.single {
+            it.name == observedVariableName(compilation, "root.hall", "lit")
+        }
+        val trace = backAnnotate(
+            compilation,
+            InlinedWitness(witness.initializedState, witness.transitionStates, witness.inlinedOxsts, setOf(hallLit)),
+        ).trace
+
+        assertThat(trace.absent).containsExactly(ReportObservation("root.hall", "$OBSERVED_PROPERTIES::Dimmer::lit"))
+        assertThat(trace.states).allSatisfy { state ->
+            assertThat(
+                state.properties.map {
+                    it.self
+                },
+            ).containsExactly("root", "root.kitchen")
         }
     }
 

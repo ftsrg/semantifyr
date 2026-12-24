@@ -34,6 +34,7 @@ import hu.bme.mit.semantifyr.verifier.ObservedVariable
 import hu.bme.mit.semantifyr.verifier.ReportAnnotation
 import hu.bme.mit.semantifyr.verifier.ReportCall
 import hu.bme.mit.semantifyr.verifier.ReportInitialEntry
+import hu.bme.mit.semantifyr.verifier.ReportObservation
 import hu.bme.mit.semantifyr.verifier.ReportPropertyValue
 import hu.bme.mit.semantifyr.verifier.ReportState
 import hu.bme.mit.semantifyr.verifier.ReportStep
@@ -70,6 +71,9 @@ class ReportTraceTransformer @Inject constructor(
             }
         }
         val observations = compilation.transitionCallTraces.propertyObservations
+        val (absent, reported) = compilation.transitionCallTraces.recordedProperties.partition {
+            it.variable in classWitness.absentVariables
+        }
         return ReportTrace(
             transitions = observedTransitions(compilation, siteOrder),
             variables = variables.values.toList(),
@@ -82,7 +86,7 @@ class ReportTraceTransformer @Inject constructor(
                     stateEntries.associate {
                         it.key to it.value
                     },
-                    observations.filterIsInstance<PropertyObservation.Recorded>().map {
+                    reported.map {
                         val value = state.recordedValues[it.variable] ?: error("the observed property ${it.variable.name} has no value")
                         propertyValue(it, reportValueConverter.value(value))
                     },
@@ -107,6 +111,12 @@ class ReportTraceTransformer @Inject constructor(
             },
             constants = observations.filterIsInstance<PropertyObservation.Constant>().map {
                 propertyValue(it, reportValueConverter.value(it.evaluation))
+            },
+            absent = absent.map {
+                ReportObservation(
+                    self = reportValueConverter.path(it.instance),
+                    property = oxstsQualifiedNameProvider.getFullyQualifiedNameString(it.propertyDeclaration),
+                )
             },
         )
     }

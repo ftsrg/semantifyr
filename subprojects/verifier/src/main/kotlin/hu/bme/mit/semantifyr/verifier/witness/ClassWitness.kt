@@ -42,4 +42,5 @@ class ClassWitnessState(
 class ClassWitness(
     val initializedState: ClassWitnessState,
     val transitionStates: List<ClassWitnessState>,
+    val absentVariables: Set<VariableDeclaration>,
 )

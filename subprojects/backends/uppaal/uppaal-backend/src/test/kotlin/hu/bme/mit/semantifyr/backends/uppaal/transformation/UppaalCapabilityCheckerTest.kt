@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.backends.uppaal.transformation
 import com.google.inject.Inject
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
+import hu.bme.mit.semantifyr.backend.observing
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScopeBlocking
 import hu.bme.mit.semantifyr.backend.testModel
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
@@ -345,6 +346,43 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
         )
 
         assertThat(unsupported).containsExactly("arithmetic that may leave the 32-bit range")
+    }
+
+    @Test
+    fun `an observed value that could leave its declared range is left out, and a copy of an accepted counter stays`() {
+        val inlinedOxsts = parse(
+            """
+                inlined oxsts of semantifyr::Anything
+                var counter : int := 0
+                var ticks : int := 0
+                var copied : int := 0
+                var next : int := 0
+                var elapsed : int := 0
+                init {
+                }
+                tran {
+                    counter := counter + 1
+                    ticks := ticks + 1
+                    copied := counter
+                    next := counter + 1
+                    elapsed := ticks
+                }
+                prop {
+                    AG counter >= 0
+                }
+            """,
+        )
+
+        val encoding = withCapabilityChecker {
+            it.encode(inlinedOxsts, observing(inlinedOxsts, "copied", "next", "elapsed"))
+        }
+
+        assertThat(encoding.unsupported).isEmpty()
+        assertThat(
+            encoding.model.inlinedOxsts.variables.map {
+                it.name
+            },
+        ).containsExactly("counter", "copied")
     }
 
     @Test

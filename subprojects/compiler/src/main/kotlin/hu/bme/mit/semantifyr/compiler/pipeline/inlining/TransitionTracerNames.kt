@@ -22,4 +22,9 @@ object TransitionTracerNames {
     fun propertyName(index: Int, propertyName: String): String {
         return "$PROPERTY_PREFIX${index}_$propertyName"
     }
+
+    // the name of a model's own variable starts with its instance's path
+    fun isPropertyName(name: String): Boolean {
+        return name.startsWith(PROPERTY_PREFIX)
+    }
 }

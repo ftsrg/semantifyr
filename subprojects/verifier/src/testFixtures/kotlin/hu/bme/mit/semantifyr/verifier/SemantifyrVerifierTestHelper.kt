@@ -128,9 +128,10 @@ class SemantifyrVerifierTestHelper @Inject constructor(
             val inlinedOxsts = compiled.inlinedOxsts
             withVerificationScopeBlocking {
                 val checker = leg.backend.capabilityChecker(injector, leg.config)
-                val unsupported = checker.check(inlinedOxsts, compiled.transitionCallTraces)
+                val encoding = checker.encode(inlinedOxsts, compiled.transitionCallTraces)
+                val unsupported = encoding.unsupported
                 if (unsupported.isEmpty()) {
-                    SupportedCase(case, checker.soundness(SoundnessDirection.Exact, inlinedOxsts) == SoundnessDirection.Exact)
+                    SupportedCase(case, checker.soundness(SoundnessDirection.Exact, encoding.model.inlinedOxsts) == SoundnessDirection.Exact)
                 } else {
                     logger.info {
                         val refusals = unsupported.map {

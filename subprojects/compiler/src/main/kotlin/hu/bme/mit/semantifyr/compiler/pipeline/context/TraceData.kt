@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.context
 
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ArgumentTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.PropertyObservation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
@@ -40,6 +41,28 @@ class TraceMap(
     val recordedVariables = argumentVariables + propertyVariables
 
     val observedVariables = callVariables + propertyVariables
+
+    fun copied(observations: List<PropertyObservation.Recorded>, copyOf: (VariableDeclaration) -> VariableDeclaration): TraceMap {
+        val copiedTraces = traceMap.map { (tracer, trace) ->
+            copyOf(tracer) to TransitionCallTrace(
+                trace.self,
+                trace.transitionDeclaration,
+                trace.arguments.map {
+                    when (it) {
+                        is ArgumentTrace.Constant -> it
+                        is ArgumentTrace.Recorded -> ArgumentTrace.Recorded(it.parameterDeclaration, copyOf(it.variable))
+                    }
+                },
+                trace.parent,
+            )
+        }.toMap()
+        return TraceMap(
+            copiedTraces,
+            observations.map {
+                PropertyObservation.Recorded(it.instance, it.propertyDeclaration, copyOf(it.variable))
+            },
+        )
+    }
 
     fun getTransitionCallTrace(variable: VariableDeclaration): TransitionCallTrace {
         return traceMap[variable] ?: error("No transition call trace was found for '${variable.name}'")

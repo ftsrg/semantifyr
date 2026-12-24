@@ -45,6 +45,7 @@ class KotlinxTypeAdapterTest {
                 List.of(new ReportState(Map.of("root.lamp.partner", ReportValue.Null.INSTANCE), List.of())),
                 List.of(),
                 List.of(),
+                List.of(),
                 List.of());
         var report = TestFakesKt.fakeVerificationReport(
                 VerificationVerdict.Failed, "theta", ReportKind.Run, new VerificationMetrics(), trace);

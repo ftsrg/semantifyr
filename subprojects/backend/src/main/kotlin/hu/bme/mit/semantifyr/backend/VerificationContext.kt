@@ -41,13 +41,17 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
         logger.info { "[$backendId] starting verification (output=${request.artifactOutputPath})" }
 
         return try {
-            val unsupported = capabilityChecker.check(request.inlinedOxsts, request.transitionCallTraces)
-            if (unsupported.isNotEmpty()) {
-                return notSupported(metadata, unsupported)
+            val encoding = capabilityChecker.encode(request.inlinedOxsts, request.transitionCallTraces)
+            if (encoding.unsupported.isNotEmpty()) {
+                return notSupported(metadata, encoding.unsupported)
             }
-            val soundness = capabilityChecker.soundness(configuredSoundness, request.inlinedOxsts)
+            val model = encoding.model
+            if (model.absentVariables.isNotEmpty()) {
+                logger.info { "[$backendId] leaves out ${model.absentVariables.size} observed value(s) it does not support" }
+            }
+            val soundness = capabilityChecker.soundness(configuredSoundness, model.inlinedOxsts)
             executor.prepare()
-            runVerification(metadata, soundness)
+            runVerification(metadata, soundness, model)
         } catch (c: CancellationException) {
             logger.debug { "[$backendId] cancelled" }
             throw c
@@ -115,14 +119,18 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
         return flatteningInfo.resolveOriginalVariable(holder, variable)
     }
 
-    private suspend fun runVerification(metadata: VerificationMetadata, soundness: SoundnessDirection): BackendVerificationResult {
+    private suspend fun runVerification(
+        metadata: VerificationMetadata,
+        soundness: SoundnessDirection,
+        model: EncodedModel,
+    ): BackendVerificationResult {
         val (artifacts, preparationDuration) = measureTimedValue {
-            prepare()
+            prepare(model)
         }
         logger.info { "[$backendId] prepared in $preparationDuration" }
 
         val (rawVerdict, verificationDuration) = measureTimedValue {
-            run(artifacts)
+            run(model, artifacts)
         }
         logger.info { "[$backendId] returned $rawVerdict in $verificationDuration" }
 
@@ -131,7 +139,9 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
         val isTrusted = soundness.trusts(verdict, property)
 
         val (witness, witnessDuration) = measureTimedValue {
-            buildWitness(rawVerdict, artifacts)
+            buildWitness(model, rawVerdict, artifacts)?.let {
+                model.restore(it)
+            }
         }
         if (witness == null) {
             if (isTrusted && hasTrace(verdict, property)) {
@@ -165,7 +175,7 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
             it in request.transitionCallTraces.tracerVariables
         }
         val recordedVariables = request.inlinedOxsts.variables.filter {
-            it in request.transitionCallTraces.recordedVariables
+            it in request.transitionCallTraces.recordedVariables && it !in witness.absentVariables
         }
         if (traceVariables.isEmpty() && recordedVariables.isEmpty()) {
             return
@@ -188,13 +198,17 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
         }
     }
 
-    protected abstract suspend fun prepare(): TArtifacts
+    protected abstract suspend fun prepare(model: EncodedModel): TArtifacts
 
-    protected abstract suspend fun run(artifacts: TArtifacts): TRawVerdict?
+    protected abstract suspend fun run(model: EncodedModel, artifacts: TArtifacts): TRawVerdict?
 
     protected abstract fun interpret(rawVerdict: TRawVerdict?, artifacts: TArtifacts): VerificationVerdict
 
-    protected open suspend fun buildWitness(rawVerdict: TRawVerdict?, artifacts: TArtifacts): InlinedWitness? {
+    protected open suspend fun buildWitness(
+        model: EncodedModel,
+        rawVerdict: TRawVerdict?,
+        artifacts: TArtifacts,
+    ): InlinedWitness? {
         return null
     }
 }

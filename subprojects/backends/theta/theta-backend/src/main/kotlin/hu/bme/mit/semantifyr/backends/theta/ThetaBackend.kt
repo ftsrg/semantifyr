@@ -14,6 +14,7 @@ import com.google.inject.assistedinject.FactoryModuleBuilder
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.EncodedModel
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
@@ -115,16 +116,16 @@ class ThetaVerificationContext @AssistedInject constructor(
 
     private val artifactManager = ThetaArtifactManager(request.artifactOutputPath)
 
-    override suspend fun prepare(): ThetaArtifacts {
+    override suspend fun prepare(model: EncodedModel): ThetaArtifacts {
         currentCoroutineContext().ensureActive()
         logger.info { "[$backendId] transforming InlinedOxsts -> XSTS" }
-        val artifacts = thetaModelTransformer.transform(request.inlinedOxsts, artifactManager.xstsUri)
+        val artifacts = thetaModelTransformer.transform(model.inlinedOxsts, artifactManager.xstsUri)
         currentCoroutineContext().ensureActive()
         xstsModelCreator.save(artifacts.xsts)
         return artifacts
     }
 
-    override suspend fun run(artifacts: ThetaArtifacts): ThetaVerdict? {
+    override suspend fun run(model: EncodedModel, artifacts: ThetaArtifacts): ThetaVerdict? {
         currentCoroutineContext().ensureActive()
         val workingDir = artifactManager.xstsFile.parentFile
         val cexRelPath = artifactManager.cexFile.relativeTo(workingDir).path
@@ -180,19 +181,27 @@ class ThetaVerificationContext @AssistedInject constructor(
         }
     }
 
-    override suspend fun buildWitness(rawVerdict: ThetaVerdict?, artifacts: ThetaArtifacts): InlinedWitness? {
+    override suspend fun buildWitness(
+        model: EncodedModel,
+        rawVerdict: ThetaVerdict?,
+        artifacts: ThetaArtifacts,
+    ): InlinedWitness? {
         if (!artifactManager.cexFile.exists()) {
             return null
         }
-        return buildInlinedWitness(artifacts, artifactManager.cexFile.toPath())
+        return buildInlinedWitness(model, artifacts, artifactManager.cexFile.toPath())
     }
 
-    private fun buildInlinedWitness(artifacts: ThetaArtifacts, cexPath: Path): InlinedWitness {
+    private fun buildInlinedWitness(
+        model: EncodedModel,
+        artifacts: ThetaArtifacts,
+        cexPath: Path,
+    ): InlinedWitness {
         logger.info { "[$backendId] building the inlined witness from CEX" }
         val cexModel = cexReader.loadCexModel(cexPath)
         val cexWitness = cexWitnessTransformer.transform(cexModel)
         val xstsWitness = xstsWitnessTransformer.transform(artifacts.xsts, cexWitness)
-        val witness = inlinedWitnessTransformer.transform(request.inlinedOxsts, xstsWitness, artifacts.addedNames)
+        val witness = inlinedWitnessTransformer.transform(model.inlinedOxsts, xstsWitness, artifacts.addedNames)
         return artifacts.wholeDelay?.restore(witness) ?: witness
     }
 

@@ -137,6 +137,7 @@ class ClassWitnessTransformer @Inject constructor(
         return ClassWitness(
             initializedState,
             transitionStates,
+            inlinedWitness.absentVariables,
         )
     }
 

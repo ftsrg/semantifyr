@@ -96,6 +96,12 @@ data class ReportInitialEntry(
 )
 
 @Serializable
+data class ReportObservation(
+    val self: String,
+    val property: String,
+)
+
+@Serializable
 data class ReportState(
     val values: Map<String, ReportValue>,
     val properties: List<ReportPropertyValue> = emptyList(),
@@ -119,6 +125,7 @@ data class ReportTrace(
     val steps: List<ReportStep>,
     val properties: List<ObservedProperty> = emptyList(),
     val constants: List<ReportPropertyValue> = emptyList(),
+    val absent: List<ReportObservation> = emptyList(),
 ) {
     init {
         require(initial.state in states.indices) {
@@ -142,30 +149,33 @@ data class ReportTrace(
                 }
             }
         }
-        val observed = properties.map {
-            it.property
-        }.toSet()
-        val stateProperties = states.flatMap {
-            it.properties
-        }
-        for (propertyValue in constants + stateProperties) {
-            require(propertyValue.property in observed) {
-                "the trace reports ${propertyValue.property} on ${propertyValue.self}, which it does not list among its properties"
-            }
-        }
-        val observations = states.map { state ->
-            state.properties.map {
-                it.self to it.property
-            }.toSet()
-        }.toSet()
-        require(observations.size <= 1) {
+        checkObservations()
+    }
+
+    private fun checkObservations() {
+        val stateObservations = states.map {
+            observationsOf(it.properties)
+        }.distinct()
+        require(stateObservations.size <= 1) {
             "the states of the trace report different observed properties"
         }
-        val constantObservations = constants.map {
-            it.self to it.property
+        val observations = observationsOf(constants) + stateObservations.flatten() + absent
+        val declared = properties.map {
+            it.property
         }.toSet()
-        require(observations.singleOrNull().orEmpty().intersect(constantObservations).isEmpty()) {
-            "the trace reports an observed property both as a constant and per state"
+        for (observation in observations) {
+            require(observation.property in declared) {
+                "the trace reports ${observation.property} on ${observation.self}, which it does not list among its properties"
+            }
+        }
+        require(observations.distinct().size == observations.size) {
+            "the trace reports an observed property in more than one of its constants, its states, and its absent properties"
+        }
+    }
+
+    private fun observationsOf(values: List<ReportPropertyValue>): List<ReportObservation> {
+        return values.map {
+            ReportObservation(it.self, it.property)
         }
     }
 }

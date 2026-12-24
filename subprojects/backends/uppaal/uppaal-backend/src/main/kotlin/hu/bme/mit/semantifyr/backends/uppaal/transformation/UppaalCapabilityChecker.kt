@@ -44,7 +44,7 @@ open class UppaalCapabilityChecker @Inject constructor(
 ) : BackendCapabilityChecker() {
 
     override fun checkModel(inlinedOxsts: InlinedOxsts, transitionCallTraces: TraceMap): List<UnsupportedConstruct> {
-        return integerRangeChecker.checkArithmetic(inlinedOxsts, transitionCallTraces) {
+        return integerRangeChecker.checkObserved(inlinedOxsts, transitionCallTraces) + integerRangeChecker.checkArithmetic(inlinedOxsts, transitionCallTraces) {
             uppaalDeclarationsBuilder.declaredRangeOf(it, inlinedOxsts)
         }
     }

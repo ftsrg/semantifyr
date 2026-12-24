@@ -15,9 +15,13 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.ConeOfInflu
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.IntegerRange
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.VariableBoundsComputation
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.VariableBoundsInfo
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableReads
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.variableWrites
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpressionEvaluator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
@@ -43,9 +47,9 @@ class IntegerRangeChecker @Inject constructor(
         }
     }
 
-    fun check(inlinedOxsts: InlinedOxsts, transitionCallTraces: TraceMap): List<UnsupportedConstruct> {
+    fun check(inlinedOxsts: InlinedOxsts, traceMap: TraceMap): List<UnsupportedConstruct> {
         val bounds = boundsOf(inlinedOxsts)
-        val cone = coneOf(inlinedOxsts, transitionCallTraces)
+        val cone = coneOf(inlinedOxsts, traceMap)
 
         val outOfRange = bounds.variableRanges.filter { (variable, range) ->
             cone.isRelevant(variable) && !range.fitsInt()
@@ -63,11 +67,31 @@ class IntegerRangeChecker @Inject constructor(
 
     fun checkArithmetic(
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TraceMap,
+        traceMap: TraceMap,
         declaredRange: (VariableDeclaration) -> IntegerRange,
     ): List<UnsupportedConstruct> {
         val bounds = computeBounds(inlinedOxsts, declaredRange)
-        return leavingArithmetic(bounds, coneOf(inlinedOxsts, transitionCallTraces), emptySet())
+        return leavingArithmetic(bounds, coneOf(inlinedOxsts, traceMap), emptySet())
+    }
+
+    // a value outside its declared range would stop the run for an observed property alone; a copy stays in the range of its source
+    fun checkObserved(inlinedOxsts: InlinedOxsts, traceMap: TraceMap): List<UnsupportedConstruct> {
+        if (traceMap.recordedProperties.isEmpty()) {
+            return emptyList()
+        }
+        val evaluator = MetaConstantExpressionEvaluator()
+        val cone = coneOf(inlinedOxsts, traceMap)
+        val required = ConeOfInfluenceComputation(inlinedOxsts, evaluator, traceMap.callVariables).compute()
+        val writes = inlinedOxsts.variableWrites(evaluator)
+        return boundsOf(inlinedOxsts).variableRanges.filter { (variable, range) ->
+            !range.fitsInt() && cone.isRelevant(variable) && !required.isRelevant(variable)
+        }.keys.filter { variable ->
+            writes[variable].orEmpty().any {
+                it.eAllOfType<ArithmeticBinaryOperator>().any() || it.eAllOfType<ArithmeticUnaryOperator>().any()
+            }
+        }.map {
+            UnsupportedConstruct(it, "integer variables without a 32-bit bound that only an observed property reads")
+        }
     }
 
     private fun computeBounds(inlinedOxsts: InlinedOxsts, limit: (VariableDeclaration) -> IntegerRange): VariableBoundsInfo {
@@ -83,8 +107,8 @@ class IntegerRangeChecker @Inject constructor(
         ).compute()
     }
 
-    private fun coneOf(inlinedOxsts: InlinedOxsts, transitionCallTraces: TraceMap): ConeOfInfluenceInfo {
-        return ConeOfInfluenceComputation(inlinedOxsts, MetaConstantExpressionEvaluator(), transitionCallTraces.observedVariables).compute()
+    private fun coneOf(inlinedOxsts: InlinedOxsts, traceMap: TraceMap): ConeOfInfluenceInfo {
+        return ConeOfInfluenceComputation(inlinedOxsts, MetaConstantExpressionEvaluator(), traceMap.observedVariables).compute()
     }
 
     private fun leavingArithmetic(

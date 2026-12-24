@@ -98,7 +98,7 @@ class VerificationContextTest {
     ) {
         val phases = mutableListOf<String>()
 
-        override suspend fun prepare(): String {
+        override suspend fun prepare(model: EncodedModel): String {
             phases += "prepare"
             if (preparationFailure != null) {
                 throw preparationFailure
@@ -106,7 +106,7 @@ class VerificationContextTest {
             return "artifacts"
         }
 
-        override suspend fun run(artifacts: String): String? {
+        override suspend fun run(model: EncodedModel, artifacts: String): String? {
             phases += "run $artifacts"
             return runStep()
         }
@@ -120,7 +120,11 @@ class VerificationContextTest {
             }
         }
 
-        override suspend fun buildWitness(rawVerdict: String?, artifacts: String): InlinedWitness? {
+        override suspend fun buildWitness(
+            model: EncodedModel,
+            rawVerdict: String?,
+            artifacts: String,
+        ): InlinedWitness? {
             phases += "witness $rawVerdict"
             if (witnessFailure != null) {
                 throw witnessFailure
