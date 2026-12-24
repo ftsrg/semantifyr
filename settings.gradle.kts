@@ -92,6 +92,7 @@ rootProject.name = "semantifyr"
 include(
     "logging",
     "benchmark",
+    "coverage",
     "utils",
     "guice-common",
     "xtext-common",
