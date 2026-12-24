@@ -2,41 +2,113 @@
 title: Gamma Semantic Decisions
 sidebar_label: Semantic Decisions
 sidebar_position: 4
-description: What the Gamma semantic library decides where Gamma leaves a choice, and where it differs from Gamma.
+description: What Semantifyr decides where Gamma leaves a choice, where each decision is made, and where it differs from Gamma.
 ---
 
 # Gamma Semantic Decisions
 
-The Gamma frontend gives a model the meaning Gamma gives it, as the Gamma semantic library writes it in the Semantifyr Language, except in the differences it declares at the end of this page. The sections below state what the library assumes where Gamma leaves a choice or where the library simplifies, and those differences.
+The Gamma frontend gives a model the meaning Gamma gives it, except in the differences it declares at the end of this page. The sections below state what Semantifyr assumes where Gamma leaves a choice or where it simplifies, and those differences.
+
+Each decision names its location:
+
+- the library: the Gamma semantic library makes it, written in the Semantifyr Language, so a variant of the library can make another one;
+- the frontend: the transformation of the Gamma model makes it, and the library cannot change it;
+- the language: the [Semantifyr Language](../../language/reference/index.md) fixes it.
+
+The frontend writes every construct into the Semantifyr model as the Gamma model has it, in its order, and makes the few decisions named here.
 
 ## The Step
 
-A verification runs the component of its case in steps, from the state its `init` reaches. Before each step time passes, as the [Semantifyr Language's time](../../language/reference/classes-and-behaviour/time.md) has it and the component's scheduling constraint bounds it, and then the step does four things in order:
+A verification runs the component of its case in steps, from the state its `init` reaches. Before each step time passes, as the next section states, and then the step does four things in order:
 
 1. Every timeout of the component, at any depth, that has not expired expires or stays, as the next section states.
 2. The output events raised in the step before are cleared.
 3. The environment raises any of the component's input events, each with any value of its parameters, or none.
 4. The component runs once, as its kind of composition runs its parts.
 
+**Location**: the library.
+
+### Execution Lists
+
+A cascade or a scheduled asynchronous composite without an execution list runs each of its components once, in the order of their declaration.
+
+**Location**: the library.
+
 ## Time
 
-A model counts time in one unit: the greatest common divisor in milliseconds of every constant time value in the model and the packages it reaches, the periods of scheduling constraints included, or one millisecond when it has none.
+### The Passing of Time
 
-Without a scheduling constraint any amount of time passes before every step, zero and fractions included. A statechart, a synchronous composite and a cascade composite may hold one scheduling constraint, in Gamma's words, `scheduling-constraint { minimum-orchestrating-period : 1 s maximum-orchestrating-period : 1 s }`, both periods in `ms` or `s` and the maximum not below the minimum. A case that verifies the component then takes its first step no sooner than the minimum and no later than the maximum after the start, and every later step likewise after the one before it, as Gamma's analysis under that constraint does. The constraint of a component that another one runs, a part of a composite or the component under an adapter, bounds nothing, and an asynchronous component takes none.
+Time is dense. Without a scheduling constraint any amount of time passes before every step, zero and fractions included, as the [Semantifyr Language's time](../../language/reference/classes-and-behaviour/time.md) has it.
+
+**Location**: the language.
+
+### The Time Unit
+
+A model counts time in one unit: the greatest common divisor in milliseconds of every constant time value in the model and the packages it reaches, the periods of scheduling constraints included, or one millisecond when it has none. A trace converts it back to milliseconds.
+
+**Location**: the frontend, since the Semantifyr Language has no remainder to compute the divisor with.
+
+### Scheduling Constraints
+
+A statechart, a synchronous composite and a cascade composite may hold one scheduling constraint, in Gamma's words, `scheduling-constraint { minimum-orchestrating-period : 1 s maximum-orchestrating-period : 1 s }`, both periods in `ms` or `s` and the maximum not below the minimum. A case that verifies the component then takes its first step no sooner than the minimum and no later than the maximum after the start, and every later step likewise after the one before it, as Gamma's analysis under that constraint does. The constraint of a component that another one runs, a part of a composite or the component under an adapter, bounds nothing, and an asynchronous component takes none.
+
+**Location**: the library.
+
+### Timeouts
 
 A timeout is a clock with a flag that says whether it has expired. A timeout that was never set has expired from the start. Setting a timeout starts its clock from zero and clears the flag, and a timeout trigger reads the flag alone. When a step starts, a timeout that has not expired stays while its clock is below its value, expires once the clock is above it, and does either one exactly at it, as a cycle of Gamma's analysis over dense time sees it. So a timeout of 500 ms has expired in the first step that comes more than half a second after it was set, may have in one that comes exactly then, and stays expired until it is set again.
 
+**Location**: the library.
+
+Every `set` of a timeout has the same value, so the value is written on the timeout, not on its settings.
+
+**Location**: the frontend, since the Semantifyr Language compares a clock with a value known at compile time only.
+
 ## Events
 
-An output event raised in a step stays raised until the next step starts, so a case's property sees it in the state after the step. An input event lasts for the step it arrives in. An asynchronous adapter is the exception, as the next section states.
+An output event raised in a step stays raised until the next step starts, so a case's property sees it in the state after the step. An input event lasts for the step it arrives in. An asynchronous adapter is the exception, as the [next section](#asynchronous-composition) states.
+
+**Location**: the library.
+
+### `inout` Events
+
+A port receives an `inout` event apart from raising it: what a component raises on its own port does not reach its own triggers. A required port receives what a provided one raises, and the other way around.
+
+**Location**: the library decides which event a port receives and which it raises; the frontend writes the event as an input and an output of its interface, since the parameters of each have to be declared.
+
+## Transitions
+
+A priority is compared among the transitions that leave the states of one region, wherever they lead, and blocks none that leaves a state of another region.
+
+**Location**: the library.
 
 ## Asynchronous Composition
 
 An asynchronous component takes part in the step with three differences: the environment puts messages into its queues instead of raising its input events, the output events of its adapters are not cleared when the step starts, and its run is a turn of its adapters.
 
+**Location**: the library, for this section and every one below it.
+
+### The Default Adapter
+
+An `@Asynchronous` statechart runs under an adapter of its own, as Gamma's unfolding gives it one: a single queue holds every input event of every port, with the statechart's capacity or, without one, a capacity of four, drops an incoming message when it is full, and every message runs the statechart once.
+
+### What a Queue Holds
+
+A queue holds the events its event passings name, `any` standing for every input event of the port, and the ticks of the clocks they name. A queue of capacity zero holds nothing and takes no part in the serving, so an event it names is lost.
+
+A message reaches the wrapped component as the event its passing names as its target, or as the event itself without one. From `any` event of a port to `any` event of another, the ports pair their input events in the order of their declaration, those an interface inherits before its own, and an event's arguments go to the target's parameters in order. When two passings of one queue name the same event, the first one counts, where Gamma refuses the model. A message of a port of the adapter itself, passed on to no port of the wrapped component, raises nothing there.
+
 ### Turns
 
-An asynchronous composite gives one of its adapters a turn in a step, any one of them; a scheduled asynchronous composite gives a turn to every entry of its execution list, in its order; an adapter that is the case's component has one turn in a step. In its turn an adapter takes one message from its queues and does what its control specification names for it: it runs the wrapped component once, resets it, clears queues, or does nothing. A message taken without a run leaves its event raised until the component's next run, unless a reset clears it, so that run sees it together with the event of the message that runs it. A turn of an adapter whose queues are empty does nothing, so a step may run no component; such a step is still a step, time passes in it, and a property over every state and one over some state both count the state after it.
+An asynchronous composite gives one of its adapters a turn in a step, any one of them; a scheduled asynchronous composite gives a turn to every entry of its execution list, in its order; an adapter that is the case's component has one turn in a step. In its turn an adapter takes one message from its queues, the first of the queue with the highest priority among those that hold one, and of queues of equal priority from the one declared first.
+
+A turn of an adapter whose queues are empty does nothing, so a step may run no component; such a step is still a step, time passes in it, and a property over every state and one over some state both count the state after it.
+
+### Control Specifications
+
+The adapter does what its control specifications name for the message: it runs the wrapped component once, resets it, clears queues, or does nothing. Where several name one message, a queue reset takes the place of a component reset, which takes the place of a run; `reset-other-queues` in an adapter with no other queue clears none, and takes the place of nothing. A message taken without a run leaves its event raised until the component's next run, unless a reset clears it, so that run sees it together with the event of the message that runs it.
+
+A component reset leaves the timeouts, which the states it enters set, the queues and the clocks as they are.
 
 ### Queues and the Environment
 
@@ -48,11 +120,13 @@ A clock counts the time that passes and ticks exactly once every rate: no step w
 
 ### Events of an Adapter
 
-An adapter clears the wrapped component's output events when it runs the component. An output bound to a port of the system, which a case's property can see, stays raised until the adapter runs or resets the component again. An output that a channel carries into a queue is put into the queue in the adapter's turn and reset there. An output of a provided port whose interface has `out` events alone, the one kind of port that may be both on a channel and bound to a port of the system, is not reset there when it is bound: it stays raised and is put into that queue again at every later turn of its adapter, a turn for each entry of an execution list that names the adapter, until the adapter runs or resets the component.
+An adapter clears the wrapped component's output events when it runs the component. An output bound to a port of the system, which a case's property can see, stays raised until the adapter runs or resets the component again. An output that a channel carries to an event a queue stores is put into that queue in the adapter's turn and reset there. An output of a provided port whose interface has `out` events alone, the one kind of port that may be both on a channel and bound to a port of the system, is not reset there when it is bound: it stays raised and is put into that queue again at every later turn of its adapter, a turn for each entry of an execution list that names the adapter, until the adapter runs or resets the component.
 
-### Reset
+## Records
 
-A queue reset on the same message takes the place of the `reset` control function. The reset leaves the timeouts, which the states it enters set, the queues and the clocks as they are.
+Every record type of a model gets its own classes for a variable, a parameter with its queued values, and the access to a field, each written as the library writes those of an integer.
+
+**Location**: the frontend, since a class of the Semantifyr Language is written for one data type.
 
 ## What a Verdict Covers
 
@@ -62,7 +136,7 @@ Every test the library makes of a timeout, a clock or a scheduling constraint is
 
 Every other supported construct behaves as it does in Gamma.
 
-- **Time passing**, an abstraction: Gamma's analysis without a scheduling constraint, over dense time on Uppaal, also brings a cycle within the model's greatest time value, and the library does not. The bound changes no verdict, since a longer wait shows a component nothing more once every timeout it set has expired.
-- **A written priority under priority off**, a deviation: the library ignores the priority, and the validator warns that it has no effect, where Gamma's transformation honours it.
-- **Queues as written**, a deviation: Gamma's default analysis shrinks a queue the environment fills to the smaller of its capacity and the adapter's turns in a step, and gives an adapter at the root that it can simplify no queue. The library keeps every queue as written, as Gamma does with that optimization switched off.
-- **An output event reaching several queues**, a deviation: every queue receives the event with its parameter values, where Gamma's transformation resets the parameters after the first queue, so a later queue receives default values, and of several simple channels from one port serves only the first.
+- **Time passing**, an abstraction, in the language: Gamma's analysis without a scheduling constraint, over dense time on Uppaal, also brings a cycle within the model's greatest time value, and the library does not. The bound changes no verdict, since a longer wait shows a component nothing more once every timeout it set has expired.
+- **A written priority under priority off**, a deviation, in the library: the library ignores the priority, and the validator warns that it has no effect, where Gamma's transformation honours it.
+- **Queues as written**, a deviation, in the library: Gamma's default analysis shrinks a queue the environment fills to the smaller of its capacity and the adapter's turns in a step, and gives an adapter at the root that it can simplify no queue. The library keeps every queue as written, as Gamma does with that optimization switched off.
+- **An output event reaching several queues**, a deviation, in the library: every queue receives the event with its parameter values, where Gamma's transformation resets the parameters after the first queue, so a later queue receives default values, and of several simple channels from one port serves only the first.
