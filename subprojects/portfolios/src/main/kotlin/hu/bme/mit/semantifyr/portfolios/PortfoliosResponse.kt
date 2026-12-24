@@ -63,29 +63,24 @@ data class PortfoliosResponse(
         }
 
         private fun infoOf(portfolio: VerificationPortfolio, environment: ExecutionEnvironment): PortfolioInfo {
-            val backends = Backends.of(portfolio)
+            val legs = portfolio.legs.map {
+                LegInfo(
+                    backend = BackendInfo(it.backend.id, it.backend.displayName),
+                    configuration = it.config.id,
+                    soundness = it.config.soundness,
+                )
+            }
+            val backends = legs.map {
+                it.backend
+            }.distinct()
             val availability = portfolio.availability(environment)
             return PortfolioInfo(
                 id = portfolio.id,
                 displayName = portfolio.displayName,
                 description = portfolio.description,
                 combined = backends.size > 1,
-                backends = backends.map {
-                    BackendInfo(
-                        id = it.id,
-                        displayName = it.backend.displayName,
-                    )
-                },
-                legs = portfolio.legs.map {
-                    LegInfo(
-                        backend = BackendInfo(
-                            id = it.backend.id,
-                            displayName = it.backend.displayName,
-                        ),
-                        configuration = it.config.id,
-                        soundness = it.config.soundness,
-                    )
-                },
+                backends = backends,
+                legs = legs,
                 unavailable = when (availability) {
                     AvailabilityReport.Available -> null
                     is AvailabilityReport.Unavailable -> PortfolioUnavailability(availability.reason, availability.hints)

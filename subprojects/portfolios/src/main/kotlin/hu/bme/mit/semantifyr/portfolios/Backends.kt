@@ -16,7 +16,6 @@ import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.executor.THETA_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UPPAAL_BINARY
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
-import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
 class RegisteredBackend<C : BackendConfig>(
     val backend: VerificationBackend<C>,
@@ -37,13 +36,4 @@ object Backends {
         Spin,
         Uppaal,
     )
-
-    fun of(portfolio: VerificationPortfolio): List<RegisteredBackend<*>> {
-        val backendIds = portfolio.legs.map {
-            it.backend.id
-        }.toSet()
-        return all.filter {
-            it.id in backendIds
-        }
-    }
 }

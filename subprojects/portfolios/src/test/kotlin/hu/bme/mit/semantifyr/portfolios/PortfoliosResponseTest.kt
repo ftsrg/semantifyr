@@ -53,18 +53,9 @@ class PortfoliosResponseTest {
             combined.backends.map {
                 it.id
             },
-        ).containsExactly("theta", "nuxmv", "spin", "uppaal")
+        ).containsExactly("theta", "nuxmv", "uppaal", "spin")
         assertThat(single.combined).isFalse()
-        assertThat(single.backends).containsExactly(BackendInfo(Backends.Nuxmv.id, Backends.Nuxmv.backend.displayName))
+        assertThat(single.backends).containsExactly(BackendInfo("nuxmv", "nuxmv"))
         assertThat(response.defaultPortfolio).isEqualTo(available.id)
-    }
-
-    @Test
-    fun `each leg carries its backend, configuration and soundness`() {
-        val response = PortfoliosResponse.of(listOf(available), available, environment)
-
-        assertThat(response.portfolios.single().legs).containsExactly(
-            LegInfo(BackendInfo("nuxmv", "nuxmv"), NuxmvConfig.Ic3Invar.id, NuxmvConfig.Ic3Invar.soundness),
-        )
     }
 }

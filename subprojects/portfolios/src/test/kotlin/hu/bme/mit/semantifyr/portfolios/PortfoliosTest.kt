@@ -25,10 +25,10 @@ class PortfoliosTest {
                 it.backend.id
             }
             assertThat(
-                Backends.of(portfolio).map {
+                Backends.all.map {
                     it.id
                 },
-            ).describedAs(portfolio.id).containsExactlyInAnyOrderElementsOf(backendIds.distinct())
+            ).describedAs(portfolio.id).containsAll(backendIds)
         }
     }
 
