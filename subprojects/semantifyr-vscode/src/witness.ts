@@ -236,7 +236,7 @@ export function renderTrace(label: string, result: VerificationCaseResult, valid
     }
 
     const states = traceStates(trace);
-    lines.push("", `## ${traceStepLabel(0)}`, "", ...renderCalls(trace.initial.calls), "", ...renderStart(states.start));
+    lines.push("", `## ${traceStepLabel(0)}`, "", ...renderCalls(trace.initial.calls), "", ...renderStart(states.start, states.absent));
     trace.steps.forEach((step, index) => {
         const state = states.steps[index];
         const elapsed = state?.elapsed ?? null;
@@ -270,11 +270,11 @@ function renderCall(call: ReportCall, indent: string): string[] {
     return [`${indent}- \`${formatTraceCall(call)}\``, ...inner];
 }
 
-function renderStart(values: readonly TraceValue[]): string[] {
-    if (values.length === 0) {
+function renderStart(values: readonly TraceValue[], absent: readonly string[]): string[] {
+    if (values.length === 0 && absent.length === 0) {
         return ["No state."];
     }
-    return ["State:", "", ...renderTable(values)];
+    return ["State:", "", ...renderTable(values), ...absent.map((path) => `| \`${escapeCell(path)}\` | absent |`)];
 }
 
 function renderChanges(changes: readonly TraceValue[]): string[] {

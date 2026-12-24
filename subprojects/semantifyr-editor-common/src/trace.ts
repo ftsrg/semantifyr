@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { ReportCall, ReportState, ReportStep, ReportTrace, ReportValue } from "./wire.ts";
+import type { ReportCall, ReportObservation, ReportPropertyValue, ReportState, ReportStep, ReportTrace, ReportValue } from "./wire.ts";
 
 const CLOCK_TYPE = "semantifyr::clock";
 
@@ -30,6 +30,8 @@ interface TraceStep {
 
 interface TraceStates {
     start: TraceValue[];
+    // the observed properties whose value the backend could not hold, in no state
+    absent: string[];
     steps: TraceStep[];
 }
 
@@ -77,10 +79,25 @@ export function formatReportValue(value: ReportValue): string {
     return String(value);
 }
 
+// written as a call, so that it equals no variable's path
+function observationPath(observation: ReportObservation): string {
+    return `${observation.self}.${lastNameSegment(observation.property)}()`;
+}
+
+function observedValuesOf(properties: readonly ReportPropertyValue[]): TraceValue[] {
+    return properties.map((entry) => {
+        return { variable: observationPath(entry), value: formatReportValue(entry.value) };
+    });
+}
+
 function valuesOf(state: ReportState | undefined): TraceValue[] {
-    return Object.entries(state?.values ?? {}).map(([variable, value]) => {
+    if (state === undefined) {
+        return [];
+    }
+    const variables = Object.entries(state.values).map(([variable, value]) => {
         return { variable, value: formatReportValue(value) };
     });
+    return [...variables, ...observedValuesOf(state.properties)];
 }
 
 function isTimed(trace: ReportTrace): boolean {
@@ -110,7 +127,8 @@ export function traceStates(trace: ReportTrace): TraceStates {
         });
         return { elapsed: elapsed(step), variables };
     });
-    return { start: valuesOf(trace.states[trace.initial.state]), steps };
+    const start = [...valuesOf(trace.states[trace.initial.state]), ...observedValuesOf(trace.constants)];
+    return { start, absent: trace.absent.map(observationPath), steps };
 }
 
 function argumentsOf(call: ReportCall): TraceArgument[] {

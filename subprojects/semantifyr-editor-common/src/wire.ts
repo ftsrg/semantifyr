@@ -105,8 +105,18 @@ interface ReportInitialEntry {
     calls: ReportCall[];
 }
 
+export interface ReportObservation {
+    self: string;
+    property: string;
+}
+
+export interface ReportPropertyValue extends ReportObservation {
+    value: ReportValue;
+}
+
 export interface ReportState {
     values: Record<string, ReportValue>;
+    properties: ReportPropertyValue[];
 }
 
 export interface ReportStep {
@@ -125,6 +135,8 @@ export interface ReportTrace {
     initial: ReportInitialEntry;
     states: ReportState[];
     steps: ReportStep[];
+    constants: ReportPropertyValue[];
+    absent: ReportObservation[];
 }
 
 interface ReportResult {
