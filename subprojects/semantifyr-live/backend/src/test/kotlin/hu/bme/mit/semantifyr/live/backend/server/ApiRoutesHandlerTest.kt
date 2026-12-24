@@ -39,9 +39,7 @@ class ApiRoutesHandlerTest {
 
         fun createHandler(): ApiRoutesHandler {
             val sessionManager = mock<SessionManager>()
-            val serverStatus = ServerStatus().also {
-                it.markStartNow()
-            }
+            val serverStatus = ServerStatus()
 
             return testInjector(BackendConfig()) {
                 bind(SessionManager::class.java).toInstance(sessionManager)

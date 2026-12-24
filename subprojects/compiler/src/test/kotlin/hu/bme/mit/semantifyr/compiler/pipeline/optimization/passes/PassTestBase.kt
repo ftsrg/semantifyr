@@ -12,12 +12,14 @@ import hu.bme.mit.semantifyr.compiler.pipeline.CompilationModule
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.CreatedCompilationContext
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Analysis
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.AnalysisManager
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationStats
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Pass
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.normalizedFixtureSource
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.serializeFormatted
@@ -42,7 +44,7 @@ abstract class PassTestBase {
     protected lateinit var injector: Injector
 
     protected data class CompiledFixture(
-        val context: EvaluableCompilationContext,
+        val context: InlinedCompilationContext,
         val inlinedOxsts: InlinedOxsts,
     )
 
@@ -50,7 +52,7 @@ abstract class PassTestBase {
         val inlined = parseHelper.parse(source.normalizedFixtureSource())
         val classDeclaration = inlined.classDeclaration ?: error("InlinedOxsts fixture must reference a class declaration (use 'inlined oxsts of semantifyr::Anything')")
         val tree = SingleRootInstanceTree(classDeclaration)
-        val context = CreatedCompilationContext(inlined).instantiated(tree)
+        val context = CreatedCompilationContext(inlined).instantiated(tree).inlined(TransitionCallTraceMap(emptyMap()), emptyMap(), OptimizationStats())
         return CompiledFixture(context, inlined)
     }
 
@@ -58,7 +60,7 @@ abstract class PassTestBase {
         source: String,
         expectedSource: String,
         analysisClasses: List<Class<out Analysis<*>>> = emptyList(),
-        buildPass: (Injector) -> Pass<EvaluableCompilationContext>,
+        buildPass: (Injector) -> Pass<InlinedCompilationContext>,
     ) {
         val actual = compile(source)
         val expected = compile(expectedSource)

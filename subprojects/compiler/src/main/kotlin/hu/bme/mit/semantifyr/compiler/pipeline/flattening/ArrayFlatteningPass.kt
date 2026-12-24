@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.flattening
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalVariableManager
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalNameAllocator
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.assumeBeforeEvaluation
@@ -45,7 +45,7 @@ import org.eclipse.xtext.EcoreUtil2
 class ArrayFlatteningPass @Inject constructor(
     private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
     private val constantExpressionEvaluatorProvider: ConstantExpressionEvaluatorProvider,
-    private val localVariableManager: LocalVariableManager,
+    private val localNameAllocator: LocalNameAllocator,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
 ) {
@@ -241,7 +241,7 @@ class ArrayFlatteningPass @Inject constructor(
                     }
                     it.expression = value
                 }
-                temporary.name = localVariableManager.allocateInlinedName(temporary)
+                temporary.name = localNameAllocator.allocateInlinedName(temporary)
                 saved += temporary
                 OxstsFactory.createElementReference(temporary)
             } else {

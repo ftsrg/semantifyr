@@ -13,16 +13,34 @@ import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionPro
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
 public class FeatureValidator extends ComposedOxstsValidator {
+
+    private static final String SUBSETTERS_CACHE_KEY =
+            "hu.bme.mit.semantifyr.oxsts.lang.validation.FeatureValidator.SUBSETTERS_CACHE_KEY";
+
+    @Inject
+    private OnResourceSetChangeEvictingCache cache;
 
     @Inject
     private OppositeHandler oppositeHandler;
@@ -101,6 +119,29 @@ public class FeatureValidator extends ComposedOxstsValidator {
                     0,
                     OxstsIssueCodes.UNSUPPORTED_FEATURE);
         }
+    }
+
+    @Check
+    public void checkOppositeOfDerivedFeature(FeatureDeclaration featureDeclaration) {
+        if (!isDerivedByOpposite(featureDeclaration)) {
+            return;
+        }
+        var opposite = oppositeHandler.getOppositeFeature(featureDeclaration);
+        if (opposite != null
+                && isDerivedByOpposite(opposite)
+                && subsetHandler.isSubsetOf(featureDeclaration, oppositeHandler.getOppositeFeature(opposite))) {
+            acceptError(
+                    "'%s' and its opposite '%s' are derived from each other, so neither has a value."
+                            .formatted(NamingUtil.getName(featureDeclaration), NamingUtil.getName(opposite)),
+                    featureDeclaration,
+                    OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                    0,
+                    OxstsIssueCodes.INCORRECT_OPPOSITE);
+        }
+    }
+
+    private static boolean isDerivedByOpposite(FeatureDeclaration feature) {
+        return feature.getKind() == FeatureKind.DERIVED && !OxstsUtils.isDerivedByPattern(feature);
     }
 
     @Check
@@ -213,5 +254,77 @@ public class FeatureValidator extends ComposedOxstsValidator {
                 OxstsPackage.Literals.FEATURE_DECLARATION__SUPERSET,
                 0,
                 OxstsIssueCodes.INCORRECT_SUBSETS);
+    }
+
+    @Check
+    public void checkRecursion(FeatureDeclaration featureDeclaration) {
+        if (featureDeclaration.getExpression() == null) {
+            return;
+        }
+        var visited = new HashSet<FeatureDeclaration>();
+        for (var content : EcoreUtil2.eAllOfType(featureDeclaration.getExpression(), EObject.class)) {
+            var read = readFeatureOrNull(content);
+            if (read != null && reaches(read, featureDeclaration, visited)) {
+                var message = "The value of '%s' depends on itself".formatted(featureDeclaration.getName());
+                acceptError(
+                        read == featureDeclaration
+                                ? message + "."
+                                : message + " through '%s'.".formatted(read.getName()),
+                        content,
+                        OxstsIssueCodes.RECURSIVE_FEATURE);
+                return;
+            }
+        }
+    }
+
+    private boolean reaches(FeatureDeclaration from, FeatureDeclaration target, Set<FeatureDeclaration> visited) {
+        if (from == target) {
+            return true;
+        }
+        if (!visited.add(from)) {
+            return false;
+        }
+        for (var read : featuresReadBy(from)) {
+            if (reaches(read, target, visited)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<FeatureDeclaration> featuresReadBy(FeatureDeclaration feature) {
+        if (feature.getExpression() != null) {
+            return EcoreUtil2.eAllOfType(feature.getExpression(), EObject.class).stream()
+                    .map(this::readFeatureOrNull)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+        if (feature.getKind() != FeatureKind.DERIVED) {
+            return subsettersInResourceSetOf(feature).getOrDefault(feature, List.of());
+        }
+        var opposite = oppositeHandler.getOppositeFeature(feature);
+        return opposite == null || OxstsUtils.isDerivedByPattern(feature) ? List.of() : List.of(opposite);
+    }
+
+    private Map<FeatureDeclaration, List<FeatureDeclaration>> subsettersInResourceSetOf(EObject context) {
+        return cache.get(SUBSETTERS_CACHE_KEY, context.eResource(), () -> {
+            var subsetters = new HashMap<FeatureDeclaration, List<FeatureDeclaration>>();
+            for (var feature :
+                    OxstsUtils.getAllContentsOfType(context.eResource().getResourceSet(), FeatureDeclaration.class)) {
+                for (var superset : subsetHandler.getSupersets(feature)) {
+                    subsetters.computeIfAbsent(superset, _ -> new ArrayList<>()).add(feature);
+                }
+            }
+            return subsetters;
+        });
+    }
+
+    private FeatureDeclaration readFeatureOrNull(EObject content) {
+        var element = switch (content) {
+            case ElementReference reference -> reference.getElement();
+            case NavigationSuffixExpression navigation -> navigation.getMember();
+            default -> null;
+        };
+        return element instanceof FeatureDeclaration read && !read.eIsProxy() ? read : null;
     }
 }

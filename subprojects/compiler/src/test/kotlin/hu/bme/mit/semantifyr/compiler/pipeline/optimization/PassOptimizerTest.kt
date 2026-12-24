@@ -6,13 +6,12 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -20,7 +19,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class PassOptimizerTest {
     private class StubAnalysis : Analysis<Any> {
-        override fun compute(input: EvaluableCompilationContext): Any {
+        override fun compute(input: InlinedCompilationContext): Any {
             return Unit
         }
     }
@@ -40,7 +39,7 @@ class PassOptimizerTest {
     }
 
     private class ReadsAnalysis(
-        private val context: EvaluableCompilationContext,
+        private val context: InlinedCompilationContext,
     ) : Pass<Bag> {
         override fun run(input: Bag, analysisManager: AnalysisManager): PassResult {
             analysisManager.get(StubAnalysis::class.java, context)
@@ -50,8 +49,7 @@ class PassOptimizerTest {
 
     @Test
     fun `stats count runs and firings per pass and analysis recomputations`() {
-        val manager = AnalysisManager(listOf(StubAnalysis()))
-        val optimizer = PassOptimizer(listOf(IncrementsTwice(), ReadsAnalysis(mock())), manager)
+        val optimizer = PassOptimizer(listOf(IncrementsTwice(), ReadsAnalysis(mock())), listOf(StubAnalysis()))
 
         val stats = optimizer.optimize(Bag())
 
@@ -65,8 +63,7 @@ class PassOptimizerTest {
 
     @Test
     fun `statistics restart with every optimize call`() {
-        val manager = AnalysisManager(listOf(StubAnalysis()))
-        val optimizer = PassOptimizer(listOf(IncrementsTwice(), ReadsAnalysis(mock())), manager)
+        val optimizer = PassOptimizer(listOf(IncrementsTwice(), ReadsAnalysis(mock())), listOf(StubAnalysis()))
         val bag = Bag()
         optimizer.optimize(bag)
 
@@ -105,15 +102,13 @@ class PassOptimizerTest {
 
     @Test
     fun `empty pass list reports no change`() {
-        val manager = AnalysisManager(emptyList())
-        val optimizer = PassOptimizer<Bag>(emptyList(), manager)
+        val optimizer = PassOptimizer<Bag>(emptyList(), emptyList())
 
         assertThat(optimizer.optimize(Bag()).changed).isFalse
     }
 
     @Test
     fun `passes that return Unchanged cause one iteration and report no change`() {
-        val manager = mock<AnalysisManager>()
         val pass1: Pass<Bag> = mock {
             on {
                 run(any(), any())
@@ -125,18 +120,16 @@ class PassOptimizerTest {
             } doReturn PassResult.Unchanged
         }
 
-        val optimizer = PassOptimizer(listOf(pass1, pass2), manager)
+        val optimizer = PassOptimizer(listOf(pass1, pass2), emptyList())
         val changed = optimizer.optimize(Bag()).changed
 
         assertThat(changed).isFalse
-        verify(pass1, times(1)).run(any(), eq(manager))
-        verify(pass2, times(1)).run(any(), eq(manager))
-        verify(manager, times(1)).invalidateAll()
+        verify(pass1, times(1)).run(any(), any())
+        verify(pass2, times(1)).run(any(), any())
     }
 
     @Test
     fun `a changing pass triggers another iteration`() {
-        val manager = mock<AnalysisManager>()
         var firstCall = true
         val pass: Pass<Bag> = mock {
             on {
@@ -151,16 +144,15 @@ class PassOptimizerTest {
             }
         }
 
-        val optimizer = PassOptimizer(listOf(pass), manager)
+        val optimizer = PassOptimizer(listOf(pass), emptyList())
         val changed = optimizer.optimize(Bag()).changed
 
         assertThat(changed).isTrue
-        verify(pass, times(2)).run(any(), eq(manager))
+        verify(pass, times(2)).run(any(), any())
     }
 
     @Test
     fun `pipeline converges even when a pass changes the IR multiple times`() {
-        val manager = mock<AnalysisManager>()
         var runs = 0
         val pass1: Pass<Bag> = mock {
             on {
@@ -180,10 +172,10 @@ class PassOptimizerTest {
             } doReturn PassResult.Unchanged
         }
 
-        val changed = PassOptimizer(listOf(pass1, pass2), manager).optimize(Bag()).changed
+        val changed = PassOptimizer(listOf(pass1, pass2), emptyList()).optimize(Bag()).changed
 
         assertThat(changed).isTrue
-        verify(pass1, times(3)).run(any(), eq(manager))
-        verify(pass2, times(3)).run(any(), eq(manager))
+        verify(pass1, times(3)).run(any(), any())
+        verify(pass2, times(3)).run(any(), any())
     }
 }

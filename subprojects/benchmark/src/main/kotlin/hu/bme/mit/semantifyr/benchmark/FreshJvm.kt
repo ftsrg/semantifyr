@@ -39,8 +39,7 @@ object FreshJvm {
             return
         }
         val resultSerializer = resultSerializer(runClass)
-        val measurement = Measurement(runexec, null, directory.path)
-        measurement.writeFinishedCalls = {
+        val measurement = Measurement(runexec, null, directory.path) {
             directory.writeCalls(it, resultSerializer)
         }
         try {

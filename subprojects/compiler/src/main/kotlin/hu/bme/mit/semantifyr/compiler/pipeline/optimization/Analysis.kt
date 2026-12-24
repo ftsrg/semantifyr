@@ -6,13 +6,13 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import kotlin.time.measureTimedValue
 
 interface Analysis<T : Any> {
-    fun compute(input: EvaluableCompilationContext): T
+    fun compute(input: InlinedCompilationContext): T
 }
 
 class AnalysisManager(
@@ -32,7 +32,7 @@ class AnalysisManager(
         get() = computations.values.toList()
 
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any, A : Analysis<T>> get(type: Class<A>, input: EvaluableCompilationContext): T {
+    fun <T : Any, A : Analysis<T>> get(type: Class<A>, input: InlinedCompilationContext): T {
         return cache.getOrPut(type) {
             val analysis = analysisMap[type] ?: error("Analysis ${type.simpleName} is not registered in this AnalysisManager")
             val (result, duration) = measureTimedValue {
@@ -50,10 +50,6 @@ class AnalysisManager(
 
     fun invalidateAll() {
         cache.clear()
-    }
-
-    fun resetStatistics() {
-        computations.clear()
     }
 
 }

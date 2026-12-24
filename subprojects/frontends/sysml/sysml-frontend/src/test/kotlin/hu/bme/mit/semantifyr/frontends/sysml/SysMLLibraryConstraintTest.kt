@@ -17,6 +17,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.EcoreUtil2
@@ -69,7 +70,7 @@ class SysMLLibraryConstraintTest {
         fixture: Path = exhibitedStatesFixture,
     ): FlattenedCompilationContext {
         val extractionDirectory = temporaryDirectory.resolve("library").createDirectories()
-        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)
+        val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)
         val context = loader.startContext()
             .loadLibraryPaths(listOf(library.extractedLibraryPath))
             .loadModelPaths(listOf(fixture))

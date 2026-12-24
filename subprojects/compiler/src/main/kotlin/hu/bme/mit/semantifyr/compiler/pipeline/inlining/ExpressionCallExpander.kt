@@ -45,8 +45,12 @@ class ExpressionCallExpander @Inject constructor(
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
 ) {
 
-    fun expandCall(callExpression: CallSuffixExpression, instance: Instance): ExpandedExpression {
-        return when (val target = callTargetResolver.resolve(callExpression, instance)) {
+    fun expandCall(
+        callExpression: CallSuffixExpression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): ExpandedExpression {
+        return when (val target = callTargetResolver.resolve(callExpression, instance, localInstanceDomains)) {
             is CallTarget.DirectInstance -> ExpandedExpression(
                 expandForContainer(
                     containerInstance = target.containerInstance,
@@ -109,12 +113,20 @@ class ExpressionCallExpander @Inject constructor(
         return dispatch(target.containerReferenceExpression, target.variable, target.holderMayBeAbsent, branches, callExpression)
     }
 
-    fun isThroughRuntimeHolder(expression: Expression, instance: Instance): Boolean {
-        return callTargetResolver.runtimeHolderOf(expression, instance) != null
+    fun isThroughRuntimeHolder(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): Boolean {
+        return callTargetResolver.runtimeHolderOf(expression, instance, localInstanceDomains) != null
     }
 
-    fun dispatchMemberReadOrNull(expression: Expression, instance: Instance): ExpandedExpression? {
-        val runtimeHolder = callTargetResolver.runtimeHolderOf(expression, instance) ?: return null
+    fun dispatchMemberReadOrNull(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): ExpandedExpression? {
+        val runtimeHolder = callTargetResolver.runtimeHolderOf(expression, instance, localInstanceDomains) ?: return null
         val branches = runtimeHolder.candidateInstances.associateWith {
             callTargetResolver.replaceHolder(expression, runtimeHolder, instanceReferenceProvider.getReference(it))
         }

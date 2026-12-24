@@ -27,8 +27,9 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
 class UppaalOperationVisitor @AssistedInject constructor(
     @param:Assisted private val context: UppaalEmissionContext,
-    @Assisted("sourceId") private var sourceId: String,
-    @Assisted("targetId") private var targetId: String,
+    @param:Assisted("source") private val source: String,
+    @param:Assisted("target") private val target: String,
+    private val uppaalOperationVisitorFactory: Factory,
     private val uppaalExpressionTransformer: UppaalExpressionTransformer,
     private val uppaalGuardTransformer: UppaalGuardTransformer,
     private val uppaalVariableTransformer: UppaalVariableTransformer,
@@ -42,43 +43,30 @@ class UppaalOperationVisitor @AssistedInject constructor(
     override fun visit(operation: SequenceOperation) {
         val steps = operation.steps
         if (steps.isEmpty()) {
-            context.edges += UppaalEdge(sourceId, targetId)
+            context.edges += UppaalEdge(source, target)
             return
         }
-        val finalTarget = targetId
-        val initialSource = sourceId
-        var currentSource = initialSource
+        var stepSource = source
         for ((index, step) in steps.withIndex()) {
-            val isLast = index == steps.size - 1
-            val nextTarget = if (isLast) {
-                finalTarget
+            val stepTarget = if (index == steps.lastIndex) {
+                target
             } else {
                 context.freshCommitted("seq").id
             }
-            sourceId = currentSource
-            targetId = nextTarget
-            visit(step)
-            currentSource = nextTarget
+            uppaalOperationVisitorFactory.create(context, stepSource, stepTarget).transform(step)
+            stepSource = stepTarget
         }
-        sourceId = initialSource
-        targetId = finalTarget
     }
 
     override fun visit(operation: ChoiceOperation) {
         val branches = operation.branches
         if (branches.isEmpty()) {
-            context.edges += UppaalEdge(sourceId, targetId, guard = "false")
+            context.edges += UppaalEdge(source, target, guard = "false")
             return
         }
-        val savedSource = sourceId
-        val savedTarget = targetId
         for (branch in branches) {
-            sourceId = savedSource
-            targetId = savedTarget
             visit(branch)
         }
-        sourceId = savedSource
-        targetId = savedTarget
     }
 
     override fun visit(operation: AssignmentOperation) {
@@ -89,7 +77,7 @@ class UppaalOperationVisitor @AssistedInject constructor(
             return
         }
         val assignment = "$name = ${uppaalExpressionTransformer.transform(operation.expression)}"
-        context.edges += UppaalEdge(sourceId, targetId, assignment = assignment)
+        context.edges += UppaalEdge(source, target, assignment = assignment)
     }
 
     private fun renderClockReset(
@@ -102,27 +90,26 @@ class UppaalOperationVisitor @AssistedInject constructor(
             throw BackendUnsupportedException("Uppaal resets clock $name only to 0")
         }
         val location = context.freshClockLocation(UppaalClockEdge.Reset(variable))
-        context.edges += UppaalEdge(sourceId, location.id, assignment = "$name = 0")
-        context.edges += UppaalEdge(location.id, targetId)
+        context.edges += UppaalEdge(source, location.id, assignment = "$name = 0")
+        context.edges += UppaalEdge(location.id, target)
     }
 
     override fun visit(operation: AssumptionOperation) {
-        renderGuarded(sourceId, targetId, uppaalGuardTransformer.disjunctsOf(operation.expression))
+        renderGuarded(target, uppaalGuardTransformer.disjunctsOf(operation.expression))
     }
 
     private fun renderGuarded(
-        source: String,
-        target: String,
+        to: String,
         guards: List<UppaalGuard>,
     ) {
         for (guard in guards) {
             val rendered = uppaalGuardTransformer.render(guard)
             if (guard.clockAtoms.isEmpty()) {
-                context.edges += UppaalEdge(source, target, guard = rendered)
+                context.edges += UppaalEdge(source, to, guard = rendered)
             } else {
                 val location = context.freshClockLocation(UppaalClockEdge.Test(guard.clockAtoms))
                 context.edges += UppaalEdge(source, location.id, guard = rendered)
-                context.edges += UppaalEdge(location.id, target)
+                context.edges += UppaalEdge(location.id, to)
             }
         }
     }
@@ -130,51 +117,37 @@ class UppaalOperationVisitor @AssistedInject constructor(
     override fun visit(operation: IfOperation) {
         val guards = uppaalGuardTransformer.disjunctsOf(operation.guard)
         val negated = uppaalGuardTransformer.disjunctsOfNegated(operation.guard)
-        val savedSource = sourceId
-        val savedTarget = targetId
-
-        renderIfBranch(savedSource, savedTarget, guards, operation.body)
-        renderElseBranch(savedSource, savedTarget, negated, operation.`else`)
-
-        sourceId = savedSource
-        targetId = savedTarget
+        renderIfBranch(guards, operation.body)
+        renderElseBranch(negated, operation.`else`)
     }
 
     private fun renderIfBranch(
-        savedSource: String,
-        savedTarget: String,
         guards: List<UppaalGuard>,
         body: Operation,
     ) {
         val thenEntry = context.freshCommitted("then")
-        renderGuarded(savedSource, thenEntry.id, guards)
-        sourceId = thenEntry.id
-        targetId = savedTarget
-        visit(body)
+        renderGuarded(thenEntry.id, guards)
+        uppaalOperationVisitorFactory.create(context, thenEntry.id, target).transform(body)
     }
 
     private fun renderElseBranch(
-        savedSource: String,
-        savedTarget: String,
         negatedGuards: List<UppaalGuard>,
         elseBranch: Operation?,
     ) {
         val elseEntry = context.freshCommitted("else")
-        renderGuarded(savedSource, elseEntry.id, negatedGuards)
+        renderGuarded(elseEntry.id, negatedGuards)
         if (elseBranch == null) {
-            context.edges += UppaalEdge(elseEntry.id, savedTarget)
+            context.edges += UppaalEdge(elseEntry.id, target)
             return
         }
-        sourceId = elseEntry.id
-        targetId = savedTarget
-        visit(elseBranch)
+        uppaalOperationVisitorFactory.create(context, elseEntry.id, target).transform(elseBranch)
     }
 
     override fun visit(operation: LocalVarDeclarationOperation) {
         val initExpression = operation.expression ?: error("Local variable ${operation.name} has no initializer")
         val name = uppaalVariableTransformer.nameOf(operation)
         val assignment = "$name = ${uppaalExpressionTransformer.transform(initExpression)}"
-        context.edges += UppaalEdge(sourceId, targetId, assignment = assignment)
+        context.edges += UppaalEdge(source, target, assignment = assignment)
     }
 
     override fun visit(operation: HavocOperation) {
@@ -195,15 +168,15 @@ class UppaalOperationVisitor @AssistedInject constructor(
     private fun renderIntegerHavoc(variable: VariableDeclaration, name: String) {
         val values = havocValueCollector.valuesFor(variable)
         for (value in values) {
-            context.edges += UppaalEdge(sourceId, targetId, assignment = "$name = $value")
+            context.edges += UppaalEdge(source, target, assignment = "$name = $value")
         }
     }
 
     private fun renderBooleanHavoc(name: String) {
         val selectName = context.freshHavocSelectName(name)
         context.edges += UppaalEdge(
-            sourceId,
-            targetId,
+            source,
+            target,
             select = "$selectName : int[0, 1]",
             assignment = "$name = $selectName",
         )
@@ -214,8 +187,8 @@ class UppaalOperationVisitor @AssistedInject constructor(
             ?: error("Enum-typed havoc target '$name' has no enum declaration")
         val selectName = context.freshHavocSelectName(name)
         context.edges += UppaalEdge(
-            sourceId,
-            targetId,
+            source,
+            target,
             select = "$selectName : int[0, ${enum.literals.size - 1}]",
             assignment = "$name = $selectName",
         )
@@ -228,8 +201,8 @@ class UppaalOperationVisitor @AssistedInject constructor(
     interface Factory {
         fun create(
             context: UppaalEmissionContext,
-            @Assisted("sourceId") sourceId: String,
-            @Assisted("targetId") targetId: String,
+            @Assisted("source") source: String,
+            @Assisted("target") target: String,
         ): UppaalOperationVisitor
     }
 }

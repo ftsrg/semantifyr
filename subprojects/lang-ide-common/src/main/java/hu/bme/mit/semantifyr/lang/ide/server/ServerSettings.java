@@ -34,6 +34,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicReference;
+import kotlin.Lazy;
+import kotlin.LazyKt;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.slf4j.Logger;
@@ -58,7 +60,8 @@ public class ServerSettings {
 
     private final AtomicReference<ThetaEnvironment> executionEnvironment = new AtomicReference<>();
 
-    private Path temporaryArtifactDirectory;
+    // one directory per server, so a later command finds what an earlier one wrote, as gamma.witness.validate does
+    private final Lazy<Path> temporaryArtifactDirectory = LazyKt.lazy(ServerSettings::createTemporaryArtifactDirectory);
 
     @Inject
     public ServerSettings(PortfolioProvider portfolioProvider) {
@@ -190,11 +193,11 @@ public class ServerSettings {
     public Path resolveArtifactOutputDirectory(ILanguageServerAccess access) {
         return switch (effective.get().artifacts().location()) {
             case WORKSPACE -> workspaceArtifactDirectory(access);
-            case TEMPORARY -> temporaryArtifactDirectory();
+            case TEMPORARY -> temporaryArtifactDirectory.getValue();
         };
     }
 
-    public synchronized boolean isArtifact(ILanguageServerAccess access, String uri) {
+    public boolean isArtifact(ILanguageServerAccess access, String uri) {
         var parsed = URI.create(uri);
         if (!"file".equals(parsed.getScheme())) {
             return false;
@@ -202,14 +205,15 @@ public class ServerSettings {
         var path = Path.of(parsed);
         var workspaceRoot = workspaceRootOrNull(access);
         return (workspaceRoot != null && path.startsWith(workspaceRoot.resolve(WORKSPACE_ARTIFACTS_SUBDIRECTORY)))
-                || (temporaryArtifactDirectory != null && path.startsWith(temporaryArtifactDirectory));
+                || (temporaryArtifactDirectory.isInitialized()
+                        && path.startsWith(temporaryArtifactDirectory.getValue()));
     }
 
     private Path workspaceArtifactDirectory(ILanguageServerAccess access) {
         Path workspaceRoot = workspaceRootOrNull(access);
         if (workspaceRoot == null) {
             LOGGER.warn("artifacts.location=workspace but no workspace root is available, using a temporary directory");
-            return temporaryArtifactDirectory();
+            return temporaryArtifactDirectory.getValue();
         }
         Path artifactDirectory = workspaceRoot.resolve(WORKSPACE_ARTIFACTS_SUBDIRECTORY);
         try {
@@ -237,19 +241,15 @@ public class ServerSettings {
         }
     }
 
-    // one directory per server, so a later command finds what an earlier one wrote, as gamma.witness.validate does
-    private synchronized Path temporaryArtifactDirectory() {
-        if (temporaryArtifactDirectory == null) {
-            Path directory;
-            try {
-                directory = Files.createTempDirectory("semantifyr-");
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to create temporary directory for artifacts", e);
-            }
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteRecursively(directory)));
-            temporaryArtifactDirectory = directory;
+    private static Path createTemporaryArtifactDirectory() {
+        Path directory;
+        try {
+            directory = Files.createTempDirectory("semantifyr-");
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to create temporary directory for artifacts", e);
         }
-        return temporaryArtifactDirectory;
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteRecursively(directory)));
+        return directory;
     }
 
     private static void deleteRecursively(Path directory) {

@@ -7,8 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization.optimizers
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
-import hu.bme.mit.semantifyr.compiler.pipeline.optimization.AnalysisManager
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationStats
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Optimizer
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.PassOptimizer
@@ -40,16 +39,7 @@ class FlattenedPhaseOptimizer @Inject constructor(
     deadStoreElimination: DeadStoreEliminationPass,
     deadCodeRemoval: DeadCodeRemovalPass,
     variableLiveness: VariableLivenessPass,
-) : Optimizer<EvaluableCompilationContext> {
-
-    private val analysisManager = AnalysisManager(
-        listOf(
-            livenessAnalysis,
-            coneOfInfluenceAnalysis,
-            constantValueAnalysis,
-            reachingDefinitionsAnalysis,
-        ),
-    )
+) : Optimizer<InlinedCompilationContext> {
 
     private val pipeline = PassOptimizer(
         passes = listOf(
@@ -63,10 +53,15 @@ class FlattenedPhaseOptimizer @Inject constructor(
             deadCodeRemoval,
             variableLiveness,
         ),
-        analysisManager = analysisManager,
+        analyses = listOf(
+            livenessAnalysis,
+            coneOfInfluenceAnalysis,
+            constantValueAnalysis,
+            reachingDefinitionsAnalysis,
+        ),
     )
 
-    override fun optimize(input: EvaluableCompilationContext): OptimizationStats {
+    override fun optimize(input: InlinedCompilationContext): OptimizationStats {
         return pipeline.optimize(input)
     }
 

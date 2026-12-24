@@ -7,12 +7,15 @@
 package hu.bme.mit.semantifyr.oxsts.lang.tests.naming;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import java.util.stream.Stream;
+import org.eclipse.xtext.conversion.ValueConverterException;
 import org.eclipse.xtext.naming.IQualifiedNameConverter;
 import org.eclipse.xtext.naming.QualifiedName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -59,5 +62,11 @@ public class QualifiedNameConverterTests {
     public void toQualifiedNameTest(String string, QualifiedName expected) {
         var qualifiedName = qualifiedNameConverter.toQualifiedName(string);
         assertThat(qualifiedName).isEqualTo(expected);
+    }
+
+    @Test
+    public void aSegmentNoQuotedIdentifierCarriesIsRefused() {
+        assertThatThrownBy(() -> qualifiedNameConverter.toString(QualifiedName.create("a'b")))
+                .isInstanceOf(ValueConverterException.class);
     }
 }

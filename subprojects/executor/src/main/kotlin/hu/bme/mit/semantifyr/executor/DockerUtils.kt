@@ -18,7 +18,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 
 class DeferredResultCallback<T : Any> : ResultCallback<T> {
     private val job = CompletableDeferred<T>()
-    private lateinit var item: T
 
     override fun close() {}
 
@@ -29,11 +28,11 @@ class DeferredResultCallback<T : Any> : ResultCallback<T> {
     }
 
     override fun onComplete() {
-        job.complete(item)
+        job.completeExceptionally(IllegalStateException("The command completed without a result"))
     }
 
     override fun onNext(item: T) {
-        this.item = item
+        job.complete(item)
     }
 
     suspend fun await(): T {
