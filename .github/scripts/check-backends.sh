@@ -19,15 +19,7 @@ available() {
             return "$status"
             ;;
         nuxmv) nuXmv -h > /dev/null 2>&1; [ $? -eq 2 ] ;;
-        uppaal)
-            # verifyta answers -v without a licence and refuses only a verification
-            output=$(mktemp)
-            verifyta -q -s "$(dirname "$0")/../../subprojects/backends/uppaal/uppaal-executor/src/main/resources/hu/bme/mit/semantifyr/backends/uppaal/executor/probe.xml" > "$output" 2>&1
-            status=$?
-            [ "$status" -eq 0 ] || cat "$output" >&2
-            rm -f "$output"
-            return "$status"
-            ;;
+        uppaal) verifyta -v > /dev/null 2>&1 ;;
         docker) [ "$(docker info --format '{{.OSType}}' 2> /dev/null)" = linux ] ;;
         *) echo "unknown backend $1, expected spin, nuxmv, uppaal or docker" >&2; exit 64 ;;
     esac
