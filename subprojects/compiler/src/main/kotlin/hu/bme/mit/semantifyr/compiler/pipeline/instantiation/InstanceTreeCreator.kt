@@ -47,15 +47,18 @@ class InstanceTreeCreator @Inject constructor(
         return instanceTree.asInstanceTree()
     }
 
+    fun isInstantiated(feature: FeatureDeclaration): Boolean {
+        if (feature.kind != FeatureKind.CONTAINMENT) {
+            return false
+        }
+        val multiplicityRange = expressionTypeEvaluatorProvider.getEvaluator(feature).fromTypeSpecification(feature.typeSpecification).range
+        return multiplicityRange == RangeEvaluation.ONE // TODO: relax instantiation rules
+    }
+
     private fun instantiateChildren(instance: Instance, instanceTree: MutableInstanceTree) {
         val memberCollection = domainMemberCollectionProvider.getMemberCollection(instance.domain)
 
-        val allContainments = memberCollection.declarations.filterIsInstance<FeatureDeclaration>().filter {
-            it.kind == FeatureKind.CONTAINMENT
-        }.filter {
-            val multiplicityRange = expressionTypeEvaluatorProvider.getEvaluator(it).fromTypeSpecification(it.typeSpecification).range
-            multiplicityRange == RangeEvaluation.ONE // TODO: relax instantiation rules
-        }.distinct()
+        val allContainments = memberCollection.declarations.filterIsInstance<FeatureDeclaration>().filter(::isInstantiated).distinct()
 
         for (containment in allContainments) {
             instanceTree.createAndPlaceInstance(instance, containment)

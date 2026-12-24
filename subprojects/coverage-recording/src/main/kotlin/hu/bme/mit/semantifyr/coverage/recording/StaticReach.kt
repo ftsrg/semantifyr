@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.coverage.recording
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTreeCreator
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -14,7 +15,6 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
@@ -22,7 +22,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration
@@ -37,6 +36,7 @@ class StaticReach @Inject constructor(
     private val oppositeHandler: OppositeHandler,
     private val subsetHandler: SubsetHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
+    private val instanceTreeCreator: InstanceTreeCreator,
 ) {
 
     fun reachedBy(caseClass: ClassDeclaration, catalogue: LibraryCatalogue): Set<String> {
@@ -120,7 +120,7 @@ class StaticReach @Inject constructor(
 
         private fun followFeature(feature: FeatureDeclaration) {
             val type = feature.typeSpecification?.domain
-            if (type is ClassDeclaration && (isInstantiated(feature) || !isLibrary(feature))) {
+            if (type is ClassDeclaration && (instanceTreeCreator.isInstantiated(feature) || !isLibrary(feature))) {
                 instantiate(type)
             }
             feature.innerFeatures.forEach(::reach)
@@ -157,12 +157,7 @@ class StaticReach @Inject constructor(
         }
 
         private fun holdsOnItsOwn(feature: FeatureDeclaration): Boolean {
-            return feature.expression != null || OxstsUtils.isDerivedByPattern(feature) || isInstantiated(feature)
-        }
-
-        private fun isInstantiated(feature: FeatureDeclaration): Boolean {
-            return feature.kind == FeatureKind.CONTAINMENT &&
-                expressionTypeEvaluatorProvider.getEvaluator(feature).fromTypeSpecification(feature.typeSpecification).range == RangeEvaluation.ONE
+            return feature.expression != null || OxstsUtils.isDerivedByPattern(feature) || instanceTreeCreator.isInstantiated(feature)
         }
 
         private fun reachOwnOpposites(declaration: ClassDeclaration) {
