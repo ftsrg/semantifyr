@@ -6,11 +6,12 @@
 
 package hu.bme.mit.semantifyr.corpuscheck
 
+import com.github.ajalt.clikt.core.UsageError
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
-import kotlin.io.path.isDirectory
+import kotlin.io.path.exists
 import kotlin.io.path.name
 
 class LauncherRun(
@@ -30,19 +31,32 @@ class ProcessLauncher(
 ) : Launcher {
     @OptIn(ExperimentalPathApi::class)
     override fun verify(corpus: Path, file: String): LauncherRun {
+        val model = corpus.resolve(file)
         val artifactDirectory = artifactRoot.resolve(corpus.toRealPath().name).resolve(file)
-        // with the corpus itself as the artifact folder, this path is the model
-        if (artifactDirectory.isDirectory()) {
-            artifactDirectory.deleteRecursively()
+        val cleared = realPathOf(artifactDirectory)
+        val overlapsModels = listOf(realPathOf(corpus), realPathOf(model)).any {
+            it.startsWith(cleared) || cleared.startsWith(it)
         }
+        if (overlapsModels) {
+            throw UsageError("The artifacts of $file would go to $artifactDirectory, which is cleared first and overlaps the corpus $corpus")
+        }
+        artifactDirectory.deleteRecursively()
         artifactDirectory.createDirectories()
-        val process = ProcessBuilder(command(corpus.resolve(file), artifactDirectory))
+        val process = ProcessBuilder(command(model, artifactDirectory))
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
         val stdout = process.inputStream.bufferedReader().use {
             it.readText()
         }
         return LauncherRun(process.waitFor(), stdout)
+    }
+
+    private fun realPathOf(path: Path): Path {
+        val absolute = path.toAbsolutePath().normalize()
+        if (absolute.exists()) {
+            return absolute.toRealPath()
+        }
+        return realPathOf(absolute.parent).resolve(absolute.name)
     }
 
     fun command(

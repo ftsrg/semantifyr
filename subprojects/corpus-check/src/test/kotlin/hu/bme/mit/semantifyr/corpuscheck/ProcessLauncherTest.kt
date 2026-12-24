@@ -6,11 +6,11 @@
 
 package hu.bme.mit.semantifyr.corpuscheck
 
+import com.github.ajalt.clikt.core.UsageError
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -57,16 +57,27 @@ class ProcessLauncherTest {
     }
 
     @Test
-    fun `an artifact folder that holds the corpus loses no model`(@TempDir directory: Path) {
+    fun `an artifact folder that overlaps the corpus is refused, and no model is lost`(@TempDir directory: Path) {
         val corpus = directory.resolve("corpus").createDirectories()
-        val model = corpus.resolve("Model.gamma").createFile()
+        val file = corpus.resolve("Model.gamma").createFile()
+        val source = corpus.resolve("unit/Source.gamma").also {
+            it.parent.createDirectories()
+        }.createFile()
         val java = Path(System.getProperty("java.home"), "bin", "java")
 
-        assertThatThrownBy {
-            ProcessLauncher(java, directory, timeoutSeconds = null, options = emptyList()).verify(corpus, "Model.gamma")
-        }.isInstanceOf(FileAlreadyExistsException::class.java)
+        for (artifactRoot in listOf(directory, corpus, corpus.resolve("artifacts"))) {
+            for (model in listOf("Model.gamma", "unit")) {
+                assertThatThrownBy {
+                    ProcessLauncher(java, artifactRoot, timeoutSeconds = null, options = emptyList()).verify(corpus, model)
+                }.isInstanceOf(UsageError::class.java)
+            }
+        }
 
-        assertThat(model).exists()
+        assertThat(file).exists()
+        assertThat(source).exists()
+        assertThat(corpus).isDirectoryNotContaining {
+            it != file && it != source.parent
+        }
     }
 
     @Test
