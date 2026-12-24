@@ -7,10 +7,12 @@
 package hu.bme.mit.semantifyr.coverage.recording
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.Step
 import hu.bme.mit.semantifyr.coverage.refinementViolations
 import hu.bme.mit.semantifyr.portfolios.Portfolios
+import hu.bme.mit.semantifyr.verifier.assumeBackendAvailable
 import hu.bme.mit.semantifyr.verifier.assumePortfolioAvailable
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -58,6 +60,8 @@ class VerificationTimeCoverageTest {
 
     @Test
     suspend fun `a run-time loop holds what its body ran, and an empty one does not`() {
+        // of the backends on every system, nuXmv takes no loop and Spin proves no pass
+        assumeBackendAvailable(ThetaExecutorKey)
         val recorded = record("MeteringCase")
         val run = recorded.coverage.case.covered.getValue(CoverageTime.VerificationTime)
 
