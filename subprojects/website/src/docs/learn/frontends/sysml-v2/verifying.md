@@ -30,7 +30,7 @@ A model spread over the files of a folder is verified from the file that holds i
 semantifyr-sysml verify --workspace model model/checks/CrossStreet.sysml
 ```
 
-The model's names resolve in every `.sysml` and `.kerml` file of the workspace, in it and below it; without `--workspace`, the workspace is the file's own directory. The frontend transforms what the file's verification cases reach and leaves the rest of the folder alone ([Language Support](language-support.mdx)). Keep the artifact directory outside the workspace, since the traces written there are SysML v2 files the next run would read.
+The model's names resolve in every `.sysml` and `.kerml` file of the workspace, in it and below it; without `--workspace`, the workspace is the file's own directory. The frontend transforms the file's verification cases, the definitions at its top level, and what they reach, and leaves the rest of the folder alone ([Language Support](language-support.mdx)). Keep the artifact directory outside the workspace, since the traces written there are SysML v2 files the next run would read.
 
 ## Writing a Verification Case
 
