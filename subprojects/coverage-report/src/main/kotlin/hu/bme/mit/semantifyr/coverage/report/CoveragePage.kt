@@ -204,7 +204,7 @@ private fun resource(name: String): String {
         "The launcher lacks its resource $name"
     }
     return stream.bufferedReader().use {
-        it.readText()
+        it.readText().replace("\r\n", "\n")
     }
 }
 

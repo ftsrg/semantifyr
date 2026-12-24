@@ -141,10 +141,10 @@ class CoverageFilesTest {
     }
 
     @Test
-    fun `the fingerprint follows the content and the relative paths, not the folder or the order`() {
-        val first = writeLibrary("first", "class Door", "class Lock")
-        val copy = writeLibrary("copy", "class Door", "class Lock")
-        val changed = writeLibrary("changed", "class Door", "class Key")
+    fun `the fingerprint follows the content and the relative paths, not the folder, the order, or the line endings`() {
+        val first = writeLibrary("first", "class Door\n", "class Lock\n")
+        val copy = writeLibrary("copy", "class Door\r\n", "class Lock\r\n")
+        val changed = writeLibrary("changed", "class Door\n", "class Key\n")
 
         assertThat(first.map { it.path }).containsExactly("Doors.semantifyr", "parts/Locks.semantifyr")
         assertThat(fingerprintOf(copy.reversed())).isEqualTo(fingerprintOf(first))

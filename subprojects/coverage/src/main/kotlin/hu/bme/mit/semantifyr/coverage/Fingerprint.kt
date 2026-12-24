@@ -11,15 +11,17 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isRegularFile
-import kotlin.io.path.readBytes
 import kotlin.io.path.readLines
+import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 
 fun libraryFileOf(
     root: Path,
     file: Path,
 ): LibraryFile {
-    return LibraryFile(file.relativeTo(root).invariantSeparatorsPathString, sha256(file.readBytes()))
+    // a checkout on Windows may differ in its line endings alone
+    val content = file.readText().replace("\r\n", "\n")
+    return LibraryFile(file.relativeTo(root).invariantSeparatorsPathString, sha256(content.encodeToByteArray()))
 }
 
 fun libraryOf(
