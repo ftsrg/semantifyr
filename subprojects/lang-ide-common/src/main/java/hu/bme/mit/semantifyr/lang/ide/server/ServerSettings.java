@@ -102,19 +102,15 @@ public class ServerSettings {
         ServerSettingsPayload.Artifacts artifacts = payload.artifacts();
         ServerSettingsPayload.Optimization optimization = payload.optimization();
         return new ServerSettingsPayload(
-                payload.portfolio() != null && !payload.portfolio().isBlank()
-                        ? payload.portfolio()
-                        : defaults.portfolio(),
+                orDefault(payload.portfolio(), defaults.portfolio()),
                 requireNonNullElse(payload.timeoutSeconds(), defaults.timeoutSeconds()),
                 new ServerSettingsPayload.Theta(
                         requireNonNullElse(
                                 theta != null ? theta.executor() : null,
                                 defaults.theta().executor()),
-                        theta != null
-                                        && theta.dockerImage() != null
-                                        && !theta.dockerImage().isBlank()
-                                ? theta.dockerImage()
-                                : defaults.theta().dockerImage()),
+                        orDefault(
+                                theta != null ? theta.dockerImage() : null,
+                                defaults.theta().dockerImage())),
                 new ServerSettingsPayload.Artifacts(
                         requireNonNullElse(
                                 artifacts != null ? artifacts.location() : null,
@@ -127,10 +123,12 @@ public class ServerSettings {
                         defaults.optimization().level())));
     }
 
+    private static String orDefault(String value, String defaultValue) {
+        return value == null || value.isBlank() ? defaultValue : value;
+    }
+
     public VerificationSetup resolveVerification(String portfolioIdOverride, ILanguageServerAccess access) {
-        String id = portfolioIdOverride != null && !portfolioIdOverride.isBlank()
-                ? portfolioIdOverride
-                : effective.get().portfolio();
+        String id = orDefault(portfolioIdOverride, effective.get().portfolio());
         VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
             return new VerificationSetup.UnknownPortfolio(id);
