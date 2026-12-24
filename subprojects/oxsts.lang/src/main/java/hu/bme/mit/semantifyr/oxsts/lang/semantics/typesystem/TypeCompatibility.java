@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
@@ -33,6 +34,9 @@ public class TypeCompatibility {
 
     @Inject
     private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
+
+    @Inject
+    private InheritanceHandler inheritanceHandler;
 
     public boolean isDataType(TypeEvaluation typeEvaluation) {
         return typeEvaluation != null && typeEvaluation.getDomain() instanceof DataTypeDeclaration;
@@ -83,7 +87,7 @@ public class TypeCompatibility {
 
     public boolean isNumeric(TypeEvaluation typeEvaluation, EObject context) {
         if (typeEvaluation instanceof InvalidTypeEvaluation) {
-            return true; // don't cascade
+            return true;
         }
         if (isInt(typeEvaluation, context) || isReal(typeEvaluation, context) || isAny(typeEvaluation, context)) {
             return true;
@@ -131,7 +135,6 @@ public class TypeCompatibility {
         var leftDomain = left.getDomain();
         var rightDomain = right.getDomain();
         if (leftDomain instanceof FeatureDeclaration && rightDomain instanceof FeatureDeclaration) {
-            // instances of unrelated features are still comparable by identity when their classes are
             leftDomain = unwrap(leftDomain);
             rightDomain = unwrap(rightDomain);
         }
@@ -254,15 +257,13 @@ public class TypeCompatibility {
         if (assignee == assigned) {
             return true;
         }
-        if (assignee instanceof ClassDeclaration assigneeClass && assigned instanceof ClassDeclaration assignedClass) {
-            return isSubclassOf(assignedClass, assigneeClass);
+        if (assignee instanceof ClassDeclaration && assigned instanceof ClassDeclaration) {
+            return inheritanceHandler.isSubDomainOf(assigned, assignee);
         }
-        if (assignee instanceof FeatureDeclaration assigneeFeat
-                && assigned instanceof FeatureDeclaration assignedFeat) {
-            return isFeatureSubsetOf(assignedFeat, assigneeFeat);
+        if (assignee instanceof FeatureDeclaration assigneeFeature
+                && assigned instanceof FeatureDeclaration assignedFeature) {
+            return subsetHandler.isSubsetOf(assignedFeature, assigneeFeature);
         }
-        // Mixed class / feature: unwrap one level and retry. A data-typed
-        // feature (refers x: int = 3) is interchangeable with its int.
         var assigneeUnwrapped = unwrap(assignee);
         var assignedUnwrapped = unwrap(assigned);
         if (assigneeUnwrapped != assignee || assignedUnwrapped != assigned) {
@@ -299,7 +300,6 @@ public class TypeCompatibility {
         return assignedLowerBound >= assigneeLowerBound;
     }
 
-    // sizes are compared per instance by the compiler, so here an array only has to meet an array
     private boolean isPerInstanceAssignable(RangeEvaluation assignee, RangeEvaluation assigned) {
         if (!isArray(assignee) || !isArray(assigned)) {
             return false;
@@ -318,7 +318,6 @@ public class TypeCompatibility {
         return isArray(multiplicityRangeEvaluator.evaluateOrNull(typeSpecification));
     }
 
-    // a class- or feature-typed expression denotes instances, which compare by identity, not slot by slot
     public boolean isValueArray(TypeEvaluation type) {
         return isArray(type.getRange())
                 && !(type.getDomain() instanceof ClassDeclaration || type.getDomain() instanceof FeatureDeclaration);
@@ -348,29 +347,6 @@ public class TypeCompatibility {
             return slotType;
         }
         return new ImmutableTypeEvaluation(slotType.getDomain(), RangeEvaluation.OPTIONAL);
-    }
-
-    private boolean isSubclassOf(ClassDeclaration candidate, ClassDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        for (var superType : candidate.getSuperTypes()) {
-            if (isSubclassOf(superType, target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isFeatureSubsetOf(FeatureDeclaration candidate, FeatureDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        var superset = subsetHandler.getSubsetFeature(candidate);
-        if (superset == null) {
-            return false;
-        }
-        return isFeatureSubsetOf(superset, target);
     }
 
     private boolean isAnyDomain(DomainDeclaration domain, EObject context) {

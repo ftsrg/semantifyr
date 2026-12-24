@@ -10,7 +10,6 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.RedefinitionAwareReferenceResolver
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
@@ -23,7 +22,6 @@ class InstanceTreeCreator @Inject constructor(
     private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
     private val oppositeHandler: OppositeHandler,
-    private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
 ) {
 
@@ -72,26 +70,8 @@ class InstanceTreeCreator @Inject constructor(
             tree = this,
         )
 
-        private val sharedInstances = mutableMapOf<FeatureDeclaration, Instance>()
-
         fun createAndPlaceInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            if (builtinAnnotationHandler.isSharedFeature(featureDeclaration)) {
-                createAndPlaceSharedInstance(holder, featureDeclaration)
-            } else {
-                createAndPlaceIndividualInstance(holder, featureDeclaration)
-            }
-        }
-
-        fun createAndPlaceIndividualInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            val instance = createInstance(featureDeclaration, holder)
-            placeInstance(holder, featureDeclaration, instance)
-        }
-
-        fun createAndPlaceSharedInstance(holder: Instance, featureDeclaration: FeatureDeclaration) {
-            val instance = sharedInstances.getOrPut(featureDeclaration) {
-                createInstance(featureDeclaration, holder)
-            }
-            placeInstance(holder, featureDeclaration, instance)
+            placeInstance(holder, featureDeclaration, createInstance(featureDeclaration, holder))
         }
 
         private fun createInstance(domainDeclaration: DomainDeclaration, parent: Instance): Instance {
@@ -109,8 +89,7 @@ class InstanceTreeCreator @Inject constructor(
         ) {
             localPlaceInstance(holder, featureDeclaration, held)
 
-            val opposite = oppositeHandler.getOppositeFeature(featureDeclaration)
-            if (opposite != null) {
+            for (opposite in oppositeHandler.getOppositeFeatures(featureDeclaration)) {
                 localPlaceInstance(held, opposite, holder)
             }
         }

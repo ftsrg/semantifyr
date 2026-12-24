@@ -35,6 +35,7 @@ class SessionSemantifyrExtensions @Inject constructor(
 
     @JsonRequest(value = SemantifyrLiveMethods.LIBRARY_DOCUMENTS, useSegment = false)
     fun libraryDocuments(): CompletableFuture<LibraryDocuments> {
+        // a document being opened is in the resource set before it is recorded as open
         return sessionRequestManager.runRead {
             sessionDocumentManager.libraryDocuments()
         }

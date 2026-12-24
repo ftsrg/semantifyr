@@ -22,6 +22,19 @@ import org.junit.jupiter.api.Test;
 
 class OxstsInlayHintServiceTest extends OxstsLanguageServerTest {
 
+    private static final String ROADS = """
+            package example::roads
+
+            class Road {
+                refers next: Road[0..*]
+
+                error pred looping() {
+                    next(self, self)
+                }
+            }
+
+            """;
+
     @Test
     void positionalArgumentsOfCallsAreNamedByTheirParameters() throws Exception {
         var model = withGarage("""
@@ -162,6 +175,46 @@ class OxstsInlayHintServiceTest extends OxstsLanguageServerTest {
         });
     }
 
+    @Test
+    void argumentsOfPatternCallsAreNamedByTheParametersOfThePattern() throws Exception {
+        var model = MarkedText.of(ROADS + """
+                pred adjacent(source: Road, target: Road) {
+                    next(source, target)
+                }
+
+                pred near(road: Road) {
+                    adjacent(<|>road, target)
+                }
+                """);
+
+        var hints = hintsOfKind(model, InlayHintKind.Parameter);
+
+        assertThat(hints).singleElement().satisfies(hint -> {
+            assertThat(hint.getPosition()).isEqualTo(model.position());
+            assertThat(labelOf(hint)).isEqualTo("source:");
+        });
+    }
+
+    @Test
+    void aPatternVariableShowsItsTypeWhereItFirstOccurs() throws Exception {
+        var model = MarkedText.of(ROADS + """
+                pred twoSteps(source: Road, target: Road) {
+                    next(source, middle<|>)
+                    next(middle, target)
+                    next(target, _)
+                }
+                """);
+
+        var hints = hintsOfKind(model, InlayHintKind.Type);
+
+        assertThat(hints).singleElement().satisfies(hint -> {
+            assertThat(hint.getPosition()).isEqualTo(model.position());
+            assertThat(hint.getLabel().getRight())
+                    .extracting(InlayHintLabelPart::getValue)
+                    .containsExactly(": ", "Road");
+        });
+    }
+
     private static MarkedText withGarage(String garage) {
         return MarkedText.of(InlineModels.LAMP_LIBRARY + "\n" + garage);
     }
@@ -171,7 +224,9 @@ class OxstsInlayHintServiceTest extends OxstsLanguageServerTest {
         var wholeDocument =
                 new Range(new Position(0, 0), new Position(model.text().split("\n").length, 0));
         return languageServer.inlayHint(new InlayHintParams(document, wholeDocument)).get().stream()
-                .filter(hint -> hint.getKind() == kind)
+                .filter(hint -> {
+                    return hint.getKind() == kind;
+                })
                 .toList();
     }
 

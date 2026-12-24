@@ -187,7 +187,7 @@ public class TypeValidationTest {
             class Child : Base {
             }
             class Host {
-                contains children: Child[0..*]
+                redefine contains children: Child[0..*]
                 contains child: Child[1] subsets children
                 var selected: children[0..1] := nothing
                 redefine tran {

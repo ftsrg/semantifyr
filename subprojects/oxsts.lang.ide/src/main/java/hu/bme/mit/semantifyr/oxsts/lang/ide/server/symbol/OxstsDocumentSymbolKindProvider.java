@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
@@ -39,6 +40,7 @@ public class OxstsDocumentSymbolKindProvider extends DocumentSymbolMapper.Docume
             case FeatureDeclaration _ -> SymbolKind.Property;
             case TransitionDeclaration _ -> SymbolKind.Method;
             case PropertyDeclaration _ -> SymbolKind.Function;
+            case PatternDeclaration _ -> SymbolKind.Function;
             case VariableDeclaration variable -> getVariableKind(variable);
             case null, default -> null;
         };

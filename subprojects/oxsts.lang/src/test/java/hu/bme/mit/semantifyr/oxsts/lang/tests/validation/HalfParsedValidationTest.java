@@ -211,4 +211,62 @@ public class HalfParsedValidationTest {
                     assertThat(issue.getCode()).isEqualTo(Diagnostic.LINKING_DIAGNOSTIC);
                 });
     }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "signal(road) ==",
+                "weight(road) * 2 <",
+            })
+    void aComparisonMissingAnOperandReportsOnlyItsSyntaxError(String literal) {
+        var loggedErrors = new ArrayList<LogEvent>();
+        var parsedPackage = ValidatorErrorLog.recording(loggedErrors, () -> {
+            return packageParseHelper.parse("""
+                    package test
+                    enum Color {
+                        Red,
+                        Green
+                    }
+                    class Road {
+                        refers signal: Color = Color::Red
+                        refers weight: int = 1
+                    }
+                    pred lit(road: Road) {
+                        %s
+                    }
+                    """.formatted(literal), CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+        assertThat(parsedPackage.getIssues()).isNotEmpty().allSatisfy(issue -> {
+            assertThat(issue.getCode()).isEqualTo(Diagnostic.SYNTAX_DIAGNOSTIC);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "color ==",
+                "color == Color::",
+            })
+    void aPropertyMissingAnOperandLogsNoException(String expression) {
+        var loggedErrors = new ArrayList<LogEvent>();
+        ValidatorErrorLog.recording(loggedErrors, () -> {
+            return packageParseHelper.parse("""
+                    package test
+                    enum Color {
+                        Red,
+                        Green
+                    }
+                    class Host {
+                        var color: Color := Color::Red
+                        prop {
+                            return %s
+                        }
+                    }
+                    """.formatted(expression), CheckMode.ALL);
+        });
+
+        assertThat(loggedErrors).isEmpty();
+    }
 }

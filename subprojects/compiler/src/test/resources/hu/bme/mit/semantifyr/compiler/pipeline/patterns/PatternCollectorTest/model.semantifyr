@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::model
+
+import patterns::middle
+
+class Case {
+    contains part: patterns::classes::Part
+    var seen: bool := false
+
+    redefine tran {
+        inline if (patterns::remote::far(part)) {
+            seen := true
+        }
+        inline if (patterns::remote::relay) {
+            seen := true
+        }
+    }
+}
+
+pred helper(node: Anything) {
+    Anything(node)
+}

@@ -57,4 +57,32 @@ class ReferencesTest extends OxstsLanguageServerTest {
                 })
                 .containsExactlyInAnyOrderElementsOf(model.positions());
     }
+
+    @Test
+    void referencesOnAPatternVariableListEachOccurrenceOnce() throws Exception {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred twoSteps(source: Road, target: Road) {
+                    next(source, <|>middle)
+                    next(<|>middle, target)
+                }
+                """);
+        var document = openModel(model.text());
+
+        var references = languageServer
+                .references(new ReferenceParams(document, model.positions().getLast(), new ReferenceContext(true)))
+                .get();
+
+        assertThat(references)
+                .extracting(Location::getRange)
+                .extracting(range -> {
+                    return range.getStart();
+                })
+                .containsExactlyInAnyOrderElementsOf(model.positions());
+    }
 }

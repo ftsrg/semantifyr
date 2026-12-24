@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server;
 
 import hu.bme.mit.semantifyr.lang.ide.server.AbstractSemantifyrServerModule;
+import hu.bme.mit.semantifyr.lang.ide.server.CompletionTriggerCharacters;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.SemantifyrCommandService;
 import hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands.OxstsCommandService;
 
@@ -17,5 +18,11 @@ public class OxstsServerModule extends AbstractSemantifyrServerModule {
         super.configure();
 
         bind(SemantifyrCommandService.class).to(OxstsCommandService.class);
+    }
+
+    // the content assist completes a bare qualifier, so its first colon opens completion
+    @Override
+    protected CompletionTriggerCharacters completionTriggerCharacters() {
+        return CompletionTriggerCharacters.NAVIGATION_AND_QUALIFIER;
     }
 }

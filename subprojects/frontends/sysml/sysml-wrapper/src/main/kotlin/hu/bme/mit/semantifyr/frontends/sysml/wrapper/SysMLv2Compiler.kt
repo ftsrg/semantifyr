@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.utils.files.ClasspathBundle
 import hu.bme.mit.semantifyr.utils.files.moveIntoPlace
 import hu.bme.mit.semantifyr.utils.hash.sha256Hex
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,6 +21,7 @@ import java.util.UUID
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
 
 // the transformation writes its name map beside the OXSTS, which the trace generator reads
 fun nameMapPath(oxstsPath: Path): Path {
@@ -121,6 +123,33 @@ class SysMLv2Compiler(
             deleteTemporary(temporary)
         }
         return outputPath
+    }
+
+    fun elements(
+        nameMapPath: Path,
+        names: List<String>,
+    ): List<SysMLElement?> {
+        require(Files.isRegularFile(nameMapPath)) {
+            "Name map does not exist or is not a regular file: $nameMapPath"
+        }
+        if (names.isEmpty()) {
+            return emptyList()
+        }
+
+        val temporary = Files.createTempFile("sysml-elements", ".json")
+        try {
+            runCli(
+                "SysMLv2 element lookup in '$nameMapPath'",
+                "elements",
+                nameMapPath.toString(),
+                *names.toTypedArray(),
+                "-o",
+                temporary.toString(),
+            )
+            return Json.decodeFromString(temporary.readText())
+        } finally {
+            deleteTemporary(temporary)
+        }
     }
 
     private fun compileIntoCache(sourcePath: Path, entry: Path) {

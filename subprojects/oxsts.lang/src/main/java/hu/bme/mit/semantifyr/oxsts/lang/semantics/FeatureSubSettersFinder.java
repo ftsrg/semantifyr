@@ -13,10 +13,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Declaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.stream.Collectors;
 import org.eclipse.xtext.util.Tuples;
 
@@ -31,7 +29,7 @@ public class FeatureSubSettersFinder {
     private DomainMemberCollectionProvider domainMemberCollectionProvider;
 
     @Inject
-    private RedefinitionHandler redefinitionHandler;
+    private SubsetHandler subsetHandler;
 
     public Collection<FeatureDeclaration> getSubSetters(DomainDeclaration domain, FeatureDeclaration feature) {
         return resourceScopeCache.get(
@@ -47,8 +45,12 @@ public class FeatureSubSettersFinder {
         return memberCollection.getDeclarations().stream()
                 .filter(d -> d instanceof FeatureDeclaration)
                 .map(d -> (FeatureDeclaration) d)
-                .filter(f ->
-                        getSupersets(f).stream().anyMatch(superset -> resolve(memberCollection, superset) == target))
+                .filter(featureDeclaration -> {
+                    return subsetHandler.getSupersets(featureDeclaration).stream()
+                            .anyMatch(superset -> {
+                                return resolve(memberCollection, superset) == target;
+                            });
+                })
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -56,20 +58,5 @@ public class FeatureSubSettersFinder {
         var resolved = memberCollection.resolveElementOrNull(feature);
 
         return resolved != null ? resolved : feature;
-    }
-
-    private List<FeatureDeclaration> getSupersets(FeatureDeclaration feature) {
-        var supersets = new ArrayList<FeatureDeclaration>();
-        var superset = feature.getSuperset();
-
-        if (superset != null && !superset.eIsProxy()) {
-            supersets.add(superset);
-        }
-
-        if (redefinitionHandler.getRedefinedDeclaration(feature) instanceof FeatureDeclaration redefined) {
-            supersets.addAll(getSupersets(redefined));
-        }
-
-        return supersets;
     }
 }

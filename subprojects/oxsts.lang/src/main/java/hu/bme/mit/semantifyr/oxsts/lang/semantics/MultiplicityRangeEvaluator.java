@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnboundedMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import java.util.function.Function;
 import org.eclipse.xtext.util.Tuples;
 
 public class MultiplicityRangeEvaluator {
@@ -48,11 +49,26 @@ public class MultiplicityRangeEvaluator {
         }
     }
 
+    public RangeEvaluation evaluatePerInstance(
+            TypeSpecification typeSpecification, Function<Expression, ExpressionEvaluation> sizeOf) {
+        var range = evaluate(typeSpecification);
+        if (!range.isPerInstance()
+                || !(typeSpecification.getMultiplicity() instanceof DefiniteMultiplicity multiplicity)) {
+            return range;
+        }
+        var expression = multiplicity.getExpression();
+        return switch (sizeOf.apply(expression)) {
+            case RangeEvaluation size -> size;
+            case IntegerEvaluation size -> RangeEvaluation.of(size.value());
+            default -> throw EvaluationFailureException.at(expression, "This size is no integer or range");
+        };
+    }
+
     protected RangeEvaluation compute(TypeSpecification typeSpecification) {
         var multiplicity = typeSpecification.getMultiplicity();
 
         return switch (multiplicity) {
-            case null -> RangeEvaluation.ONE; // implicit multiplicity
+            case null -> RangeEvaluation.ONE;
             case UnboundedMultiplicity _ -> RangeEvaluation.UNBOUNDED;
             case DefiniteMultiplicity definiteMultiplicity -> compute(definiteMultiplicity);
             default -> throw new IllegalArgumentException("Unexpected type of multiplicity!");
