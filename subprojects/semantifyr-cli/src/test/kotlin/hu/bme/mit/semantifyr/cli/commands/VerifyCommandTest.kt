@@ -95,6 +95,14 @@ class VerifyCommandTest {
     }
 
     @Test
+    suspend fun `without the option no coverage is recorded`(@TempDir artifacts: Path) {
+        val result = runCli("verify", "--json", "-d", artifacts.toString(), smokeModel.toString(), portfolio = fakePortfolio("fixed", VerificationVerdict.Passed))
+
+        val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).single().report)
+        assertThat(report.resolveSibling(COVERAGE_FILE_NAME)).doesNotExist()
+    }
+
+    @Test
     suspend fun `recording steps without verification-time is a usage error`(@TempDir artifacts: Path) {
         val result = runCli("verify", "--coverage", "static", "--coverage-steps", "-d", artifacts.toString(), smokeModel.toString(), portfolio = fakePortfolio("fixed", VerificationVerdict.Passed))
 

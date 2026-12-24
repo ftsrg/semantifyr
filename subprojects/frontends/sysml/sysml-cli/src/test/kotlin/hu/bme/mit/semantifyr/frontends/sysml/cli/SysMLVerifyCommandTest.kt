@@ -15,6 +15,9 @@ import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
+import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
+import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.readCoverageFile
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
@@ -97,6 +100,23 @@ class SysMLVerifyCommandTest {
         assertThat(Path(lines.first().report))
             .isEqualTo(artifacts.resolve("room.semantifyr.sysml.model.TrueReachable").resolve("report.json").toAbsolutePath().normalize())
             .exists()
+    }
+
+    @Test
+    suspend fun `coverage of the bundled library is recorded beside the report`(@TempDir directory: Path) {
+        val model = directory.resolve("room.sysml").createFile()
+        whenever(compiler.compile(any(), any())).thenAnswer {
+            it.getArgument<Path>(1).createParentDirectories().apply {
+                writeText(transformed)
+            }
+        }
+
+        val result = verifyTransformed(fakePortfolio("fixed", VerificationVerdict.Passed), "--json", "--coverage", "compile-time", "-d", directory.resolve("artifacts").toString(), model.toString())
+
+        val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).first().report)
+        val coverage = readCoverageFile(report.resolveSibling(COVERAGE_FILE_NAME))
+        assertThat(coverage.library.files).isNotEmpty()
+        assertThat(coverage.case.covered.keys).contains(CoverageTime.CompileTime)
     }
 
     @Test
