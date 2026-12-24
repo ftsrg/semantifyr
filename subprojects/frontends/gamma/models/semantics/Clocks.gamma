@@ -140,6 +140,21 @@ adapter RestartingLater of component restarted : RestartedLater {
     }
 }
 
+adapter RunningOnAny of component restarted : Restarted {
+    clock ticker (rate = 2 s)
+    when any / run
+    queue ticks (priority = 1, capacity = 1) {
+        ticker
+    }
+}
+
+adapter RunningOnNothing of component restarted : Restarted {
+    clock ticker (rate = 2 s)
+    queue ticks (priority = 1, capacity = 1) {
+        ticker
+    }
+}
+
 verification case AQueuedMessageIsSeenAtTheClockRun of TickedSystem {
     EF state mover -> mover.Main.Moved
 }
@@ -153,5 +168,13 @@ verification case AStepAtATicksInstantMayComeBeforeIt of Restarting {
 }
 
 verification case AStepPastATicksInstantBeforeItUnreachable of RestartingLater {
+    EF state restarted.Main.Late
+}
+
+verification case ATickIsAMessageAnyNames of RunningOnAny {
+    EF state restarted.Main.Late
+}
+
+verification case ATickNoControlNamesRunningTheComponentUnreachable of RunningOnNothing {
     EF state restarted.Main.Late
 }
