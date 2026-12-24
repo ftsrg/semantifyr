@@ -7,6 +7,20 @@
 plugins {
     id("hu.bme.mit.semantifyr.suites")
     kotlin("jvm")
+    kotlin("plugin.serialization")
+}
+
+sourceSets.register("benchmark") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations.named("benchmarkImplementation") {
+    extendsFrom(configurations.implementation.get(), configurations.api.get())
+}
+
+configurations.named("benchmarkRuntimeOnly") {
+    extendsFrom(configurations.runtimeOnly.get())
 }
 
 dependencies {
@@ -16,6 +30,22 @@ dependencies {
     implementation(project(":logging"))
     implementation(libs.kotlinx.coroutines.core)
 
+    "benchmarkImplementation"(project(":benchmark"))
+
     testImplementation(testFixtures(project(":verifier")))
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+tasks.register<JavaExec>("benchmark") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Measures what recording adds to the compilation of the cases of -PbenchmarkModel, whose library is -PbenchmarkLibrary."
+    classpath = sourceSets["benchmark"].runtimeClasspath
+    mainClass = "hu.bme.mit.semantifyr.benchmark.BenchmarkRunnerKt"
+    args("CoverageCostBenchmark")
+    systemProperty("benchmark.output", layout.buildDirectory.dir("benchmark").get().asFile.path)
+    for ((property, name) in mapOf("benchmark.model" to "benchmarkModel", "benchmark.library" to "benchmarkLibrary", "benchmark.runexec" to "benchmarkRunexec")) {
+        providers.gradleProperty(name).orNull?.let {
+            systemProperty(property, it)
+        }
+    }
 }

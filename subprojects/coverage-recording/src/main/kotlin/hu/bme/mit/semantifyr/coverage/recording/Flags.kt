@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.coverage.Step
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
@@ -36,20 +37,23 @@ private const val FLAG_PREFIX = "${InstanceNames.INSTANCE_NAME_SEPARATOR}coverag
 // a goal is met by a state in which all variables of one of its alternatives are true
 typealias Goal = List<List<VariableDeclaration>>
 
-abstract class Flags<K : Any>(
+abstract class Flags<F, G>(
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) : CompilationObserver {
 
     protected lateinit var inlinedOxsts: InlinedOxsts
         private set
 
-    private val flags = linkedMapOf<K, VariableDeclaration>()
+    private val flags = linkedMapOf<F, VariableDeclaration>()
+
+    // the questions to ask of the compiled model, whose steps this makes start with every flag down
+    abstract fun goals(): Map<G, Goal>
 
     override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
         inlinedOxsts = context.inlinedOxsts
     }
 
-    protected fun raise(key: K, sequence: SequenceOperation) {
+    protected fun raise(key: F, sequence: SequenceOperation) {
         val flag = flags.getOrPut(key) {
             createVariable("${FLAG_PREFIX}${flags.size}")
         }
@@ -81,7 +85,7 @@ abstract class Flags<K : Any>(
     }
 
     // a flag the optimizer left nowhere stands in code that cannot run
-    protected fun flagsInModel(): Map<K, VariableDeclaration> {
+    protected fun flagsInModel(): Map<F, VariableDeclaration> {
         val raised = inlinedOxsts.eAllOfType<AssignmentOperation>().mapNotNull {
             (it.reference as? ElementReference)?.element
         }.toSet()
@@ -104,7 +108,7 @@ abstract class Flags<K : Any>(
 class BlockFlags(
     private val catalogue: LibraryCatalogue,
     builtinSymbolResolver: BuiltinSymbolResolver,
-) : Flags<List<String>>(builtinSymbolResolver) {
+) : Flags<List<String>, List<String>>(builtinSymbolResolver) {
 
     override fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
         if (!catalogue.contains(transition)) {
@@ -138,7 +142,7 @@ class BlockFlags(
         }
     }
 
-    fun goals(): Map<List<String>, Goal> {
+    override fun goals(): Map<List<String>, Goal> {
         val flags = flagsInModel()
         startStepsWith {
             flags.values.map {
@@ -162,13 +166,16 @@ class StepFlags(
     builtinSymbolResolver: BuiltinSymbolResolver,
     private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
-) : Flags<PerformedBlock>(builtinSymbolResolver) {
+) : Flags<PerformedBlock, Step>(builtinSymbolResolver) {
 
-    private lateinit var values: InstanceValues
+    private val connected = mutableMapOf<Instance, Set<Instance>>()
 
     override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
         super.instantiated(context, evaluatorProvider)
-        values = InstanceValues(evaluatorProvider, domainMemberCollectionProvider)
+        val values = InstanceValues(evaluatorProvider, domainMemberCollectionProvider)
+        for (instance in context.rootInstance.treeSequence()) {
+            connected[instance] = values.of(instance).values.flatten().toSet()
+        }
     }
 
     override fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
@@ -188,22 +195,7 @@ class StepFlags(
         }
     }
 
-    // the evaluator behind the values belongs to the compilation, so they are read before it ends
-    override fun compiled() {
-        connected = instancesOf(flagsInModel().keys).associateWith {
-            values.of(it).values.flatten().toSet()
-        }
-    }
-
-    private lateinit var connected: Map<Instance, Set<Instance>>
-
-    private fun instancesOf(blocks: Collection<PerformedBlock>): Set<Instance> {
-        return blocks.map {
-            it.instance
-        }.toSet()
-    }
-
-    fun goals(): Map<Step, Goal> {
+    override fun goals(): Map<Step, Goal> {
         val flags = flagsInModel()
         val previous = flags.values.withIndex().associate { (index, flag) ->
             flag to createVariable("${FLAG_PREFIX}previous$index")

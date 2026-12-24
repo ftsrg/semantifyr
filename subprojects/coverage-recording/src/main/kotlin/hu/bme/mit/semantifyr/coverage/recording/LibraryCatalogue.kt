@@ -84,16 +84,15 @@ class ShapedFeature(
 
 class LibraryCatalogue(
     val resourceSet: ResourceSet,
-    val roots: List<OxstsModelPackage>,
     val library: Library,
     private val ids: Map<EObject, String>,
     private val blocks: Map<SequenceOperation, Block>,
     private val shapedFeatures: Map<ClassDeclaration, List<ShapedFeature>>,
     private val classShapes: Map<ClassDeclaration, String>,
 ) {
-    private val elements = library.elements.associateBy {
-        it.id
-    }
+    private val statements = library.elements.filter {
+        it.kind == ElementKind.Statement
+    }.groupBy({ it.owner }, { it.id })
 
     fun contains(element: EObject): Boolean {
         return element in ids
@@ -103,8 +102,8 @@ class LibraryCatalogue(
         return ids[element]
     }
 
-    fun elementOf(id: String): LibraryElement {
-        return elements.getValue(id)
+    fun statementsOf(transition: TransitionDeclaration): List<String> {
+        return statements[ids[transition]].orEmpty()
     }
 
     fun blockOf(sequence: SequenceOperation): Block? {
@@ -243,9 +242,6 @@ class LibraryCatalogueBuilder @Inject constructor(
             }
             return LibraryCatalogue(
                 resourceSet = resourceSet,
-                roots = packages.map { (root, _) ->
-                    root
-                },
                 library = libraryOf(files, elements.values.toList()),
                 ids = ids,
                 blocks = blocks,

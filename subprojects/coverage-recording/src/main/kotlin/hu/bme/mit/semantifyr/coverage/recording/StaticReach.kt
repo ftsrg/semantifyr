@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.coverage.recording
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
-import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
@@ -49,14 +48,10 @@ class StaticReach @Inject constructor(
 
     private fun idsOf(element: EObject, catalogue: LibraryCatalogue): List<String> {
         val id = catalogue.idOf(element) ?: return emptyList()
-        if (element !is TransitionDeclaration) {
-            return listOf(id)
+        if (element is TransitionDeclaration) {
+            return listOf(id) + catalogue.statementsOf(element)
         }
-        return listOf(id) + element.eAllOfType<EObject>().mapNotNull {
-            catalogue.idOf(it)
-        }.filter {
-            catalogue.elementOf(it).kind == ElementKind.Statement
-        }
+        return listOf(id)
     }
 
     private data class Call(
