@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler
 
 import com.google.inject.Injector
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationModule
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationPipeline
@@ -44,7 +45,7 @@ class SemantifyrCompiler(
     fun compile(
         classDeclaration: ClassDeclaration,
         outputDirectory: Path,
-        observer: CompilationObserver = CompilationObserver.None,
+        instrumenter: CompilationInstrumenter = CompilationObserver.None,
     ): FlattenedCompilationContext {
         logger.info { "Compiling class '${classDeclaration.name}' into ${outputDirectory.toAbsolutePath()}" }
         val inputSize = modelSizeCounter.count(classDeclaration.eResource())
@@ -52,7 +53,7 @@ class SemantifyrCompiler(
         val inlinedOxsts = sharedInjector.getInstance(InlinedOxstsModelCreator::class.java)
             .create(classDeclaration, outputDirectory)
             .inlinedOxsts
-        return compile(inlinedOxsts, outputDirectory, observer, inputSize, createMark)
+        return compile(inlinedOxsts, outputDirectory, instrumenter, inputSize, createMark)
     }
 
     fun compile(inlinedOxsts: InlinedOxsts, outputDirectory: Path): FlattenedCompilationContext {
@@ -64,11 +65,11 @@ class SemantifyrCompiler(
     private fun compile(
         inlinedOxsts: InlinedOxsts,
         outputDirectory: Path,
-        observer: CompilationObserver,
+        instrumenter: CompilationInstrumenter,
         inputSize: ModelSize,
         createMark: ValueTimeMark,
     ): FlattenedCompilationContext {
-        val request = CompilationRequest(inlinedOxsts = inlinedOxsts, outputDirectory = outputDirectory, observer = observer)
+        val request = CompilationRequest(inlinedOxsts = inlinedOxsts, outputDirectory = outputDirectory, instrumenter = instrumenter)
         return withCompilationScopeBlocking(request) {
             val pipeline = sharedInjector.getInstance(CompilationPipeline::class.java)
             pipeline.compileFlattened(inlinedOxsts, inputSize, createMark)

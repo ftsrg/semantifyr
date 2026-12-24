@@ -55,7 +55,7 @@ class SysMLv2FrontendTestHelper {
         val verifierFactory = if (coverage == null) {
             SemantifyrVerifierFactory(injector)
         } else {
-            CoverageRecordingVerifierFactory(injector, coverage)
+            CoverageRecordingVerifierFactory(injector, coverage, SemantifyrVerifierFactory(injector))
         }
         return SysMLv2Frontend.Builder()
             .source(sourcePath)

@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeWriter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
@@ -71,7 +71,7 @@ class InlineOperationExpander @Inject constructor(
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val typeCompatibility: TypeCompatibility,
     private val inferredTypeWriter: InferredTypeWriter,
-    private val compilationObserver: CompilationObserver,
+    private val compilationInstrumenter: CompilationInstrumenter,
 ) {
 
     fun expand(
@@ -205,7 +205,7 @@ class InlineOperationExpander @Inject constructor(
                     it.branches += inlinedOperation
                 }
             }
-            compilationObserver.transitionInlined(actualTransition, containerInstance, inlined)
+            compilationInstrumenter.transitionInlined(actualTransition, containerInstance, inlined)
 
             val inlinedBranches = if (inlined.branches.size == 1) {
                 inlined.branches.single()
@@ -274,7 +274,7 @@ class InlineOperationExpander @Inject constructor(
             for (value in values) {
                 inlinedFor.steps += unrollBody(operation, value)
             }
-            compilationObserver.loopUnrolled(operation, inlinedFor.steps)
+            compilationInstrumenter.loopUnrolled(operation, inlinedFor.steps)
 
             if (inlinedFor.steps.isEmpty()) {
                 return if (operation.`else` == null) {
@@ -298,7 +298,7 @@ class InlineOperationExpander @Inject constructor(
             for (value in values) {
                 inlinedChoice.branches += unrollBody(operation, value)
             }
-            compilationObserver.loopUnrolled(operation, inlinedChoice.branches)
+            compilationInstrumenter.loopUnrolled(operation, inlinedChoice.branches)
 
             if (inlinedChoice.branches.isEmpty()) {
                 return if (operation.`else` == null) {
@@ -424,7 +424,7 @@ class InlineOperationExpander @Inject constructor(
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
 
         val isTaken = evaluator.evaluateBoolean(operation.guard)
-        compilationObserver.conditionDecided(operation, isTaken)
+        compilationInstrumenter.conditionDecided(operation, isTaken)
         if (isTaken) {
             return operation.body.copy()
         }

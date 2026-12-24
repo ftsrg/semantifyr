@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluationTransformer
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
@@ -44,7 +44,7 @@ class ExpressionCallExpander @Inject constructor(
     private val staticEvaluationTransformer: CompileTimeExpressionEvaluationTransformer,
     private val callTargetResolver: CallTargetResolver,
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
-    private val compilationObserver: CompilationObserver,
+    private val compilationInstrumenter: CompilationInstrumenter,
 ) {
 
     fun expandCall(
@@ -91,7 +91,7 @@ class ExpressionCallExpander @Inject constructor(
             sourceError(property, "Property '${NamingUtil.getName(property)}' is abstract and '${containerInstance.domain.name}' does not redefine it")
         }
 
-        compilationObserver.propertyInlined(property)
+        compilationInstrumenter.propertyInlined(property)
 
         // a container, so that the rewriter can replace the root expression too
         val expressionHolder = OxstsFactory.createArgument()

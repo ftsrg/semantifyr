@@ -7,7 +7,6 @@
 package hu.bme.mit.semantifyr.coverage.recording
 
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
-import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
@@ -42,10 +41,10 @@ class CompilationRecorder(
 
     private val inlined = mutableSetOf<TransitionDeclaration>()
 
-    override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
+    override fun instantiated(rootInstance: Instance, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
         val values = InstanceValues(evaluatorProvider, domainMemberCollectionProvider)
-        val referrers = referrersIn(context.rootInstance, values)
-        for (instance in context.rootInstance.treeSequence()) {
+        val referrers = referrersIn(rootInstance, values)
+        for (instance in rootInstance.treeSequence()) {
             val filled = values.of(instance).filterValues {
                 it.isNotEmpty()
             }.keys
@@ -137,11 +136,7 @@ class CompilationRecorder(
         return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: shaped.shapes[WRITTEN]
     }
 
-    override fun transitionInlined(
-        transition: TransitionDeclaration,
-        container: Instance,
-        body: Operation,
-    ) {
+    override fun transitionInlined(transition: TransitionDeclaration) {
         if (inlined.add(transition)) {
             cover(catalogue.idOf(transition))
             transition.branches.forEach(::coverBlocks)
@@ -173,14 +168,14 @@ class CompilationRecorder(
         coverDecision(source, branch, body)
     }
 
-    override fun loopUnrolled(operation: InlineForOperation, bodies: List<Operation>) {
+    override fun loopUnrolled(operation: InlineForOperation, elementCount: Int) {
         val source = SourceLocation.originOf(operation) as InlineForOperation
-        val body = if (bodies.isEmpty()) {
+        val body = if (elementCount == 0) {
             source.`else`
         } else {
             source.body
         }
-        coverDecision(source, countShape(bodies.size), body)
+        coverDecision(source, countShape(elementCount), body)
     }
 
     private fun coverDecision(

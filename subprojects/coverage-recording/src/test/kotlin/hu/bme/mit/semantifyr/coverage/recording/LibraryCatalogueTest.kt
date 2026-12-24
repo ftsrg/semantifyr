@@ -60,7 +60,7 @@ class LibraryCatalogueTest {
         val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         val context = injector.getInstance(SemantifyrLoader::class.java).startContext().loadLibraries(directory).buildAndResolve()
 
-        val elements = injector.getInstance(LibraryCatalogueBuilder::class.java).build(context.resourceSet).library.elements
+        val elements = injector.getInstance(LibraryCatalogueProvider::class.java).getCatalogue(context.resourceSet).library.elements
 
         fun shapesOf(id: String): List<String> {
             return elements.single {

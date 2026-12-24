@@ -32,7 +32,7 @@ class CompilationPipeline @Inject constructor(
     private val compilationArtifactManager: CompilationArtifactManager,
     private val modelSizeCounter: ModelSizeCounter,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
-    private val compilationObserver: CompilationObserver,
+    private val compilationInstrumenter: CompilationInstrumenter,
 ) {
 
     private val logger by loggerFactory()
@@ -57,7 +57,7 @@ class CompilationPipeline @Inject constructor(
         checkInterrupted()
         logger.debug { "Phase: patterns" }
         oxstsPatternChecker.check(instantiatedContext)
-        compilationObserver.instantiated(instantiatedContext, compileTimeExpressionEvaluatorProvider)
+        compilationInstrumenter.instantiated(instantiatedContext, compileTimeExpressionEvaluatorProvider)
         val inliningStart = markNow()
         val patternsDuration = inliningStart - patternsStart
         logger.debug { "Phase: patterns done in $patternsDuration" }
@@ -89,7 +89,7 @@ class CompilationPipeline @Inject constructor(
             inlinedSize = inlinedSize,
             flattenedSize = modelSizeCounter.count(flattenedContext.inlinedOxsts),
         )
-        compilationObserver.compiled()
+        compilationInstrumenter.compiled()
         logger.info { "Compiled '${inlinedOxsts.classDeclaration.name}' in ${compilationMetrics.unfoldingDuration}" }
 
         return FlattenedCompilationContext(

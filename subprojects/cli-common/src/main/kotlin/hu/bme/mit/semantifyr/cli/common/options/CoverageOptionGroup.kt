@@ -40,6 +40,6 @@ class CoverageOptionGroup : OptionGroup("Coverage options") {
 
     fun recordingWith(injector: Injector, verifierFactory: SemantifyrVerifierFactory): SemantifyrVerifierFactory {
         val time = upTo ?: return verifierFactory
-        return CoverageRecordingVerifierFactory(injector, CoverageConfiguration(time, steps))
+        return CoverageRecordingVerifierFactory(injector, CoverageConfiguration(time, steps), verifierFactory)
     }
 }

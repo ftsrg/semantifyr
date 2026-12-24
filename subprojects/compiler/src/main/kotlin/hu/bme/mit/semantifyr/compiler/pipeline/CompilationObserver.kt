@@ -15,12 +15,12 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 
-interface CompilationObserver {
+interface CompilationInstrumenter {
 
     fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
     }
 
-    // the body is a copy nothing has read yet, so an observer may still add steps to it
+    // the body is a copy nothing has read yet, so steps may still be added to it
     fun transitionInlined(
         transition: TransitionDeclaration,
         container: Instance,
@@ -38,6 +38,35 @@ interface CompilationObserver {
     }
 
     fun compiled() {
+    }
+
+}
+
+interface CompilationObserver : CompilationInstrumenter {
+
+    fun instantiated(rootInstance: Instance, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
+    }
+
+    fun transitionInlined(transition: TransitionDeclaration) {
+    }
+
+    fun loopUnrolled(operation: InlineForOperation, elementCount: Int) {
+    }
+
+    override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
+        instantiated(context.rootInstance, evaluatorProvider)
+    }
+
+    override fun transitionInlined(
+        transition: TransitionDeclaration,
+        container: Instance,
+        body: Operation,
+    ) {
+        transitionInlined(transition)
+    }
+
+    override fun loopUnrolled(operation: InlineForOperation, bodies: List<Operation>) {
+        loopUnrolled(operation, bodies.size)
     }
 
     object None : CompilationObserver

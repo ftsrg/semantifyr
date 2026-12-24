@@ -67,7 +67,7 @@ class SmallLibrary(
         val factory = if (coverage == null) {
             SemantifyrVerifierFactory(injector)
         } else {
-            CoverageRecordingVerifierFactory(injector, coverage)
+            CoverageRecordingVerifierFactory(injector, coverage, SemantifyrVerifierFactory(injector))
         }
         return factory.create(
             portfolio,

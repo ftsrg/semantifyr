@@ -40,6 +40,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
+import org.eclipse.emf.common.notify.impl.AdapterImpl
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.emf.ecore.resource.ResourceSet
@@ -98,14 +99,13 @@ class ClassShapes(
 }
 
 class LibraryCatalogue(
-    val resourceSet: ResourceSet,
     val library: Library,
     private val ids: Map<EObject, String>,
     private val blocks: Map<SequenceOperation, Block>,
     private val classNames: Map<ClassDeclaration, String>,
     private val shapesOfClasses: Map<ClassDeclaration, ClassShapes>,
     val referringFeatures: List<ShapedFeature>,
-) {
+) : AdapterImpl() {
     private val statements = library.elements.filter {
         it.kind == ElementKind.Statement
     }.groupBy({ it.owner }, { it.id })
@@ -171,14 +171,22 @@ fun branchId(statement: String, branch: String): String {
     return "$statement=$branch"
 }
 
-class LibraryCatalogueBuilder @Inject constructor(
+class LibraryCatalogueProvider @Inject constructor(
     private val redefinitionHandler: RedefinitionHandler,
     private val inheritanceHandler: InheritanceHandler,
     private val oppositeHandler: OppositeHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
 ) {
 
-    fun build(resourceSet: ResourceSet): LibraryCatalogue {
+    fun getCatalogue(resourceSet: ResourceSet): LibraryCatalogue {
+        return resourceSet.eAdapters().firstNotNullOfOrNull {
+            it as? LibraryCatalogue
+        } ?: build(resourceSet).also {
+            resourceSet.eAdapters() += it
+        }
+    }
+
+    private fun build(resourceSet: ResourceSet): LibraryCatalogue {
         val folders = resourceSet.resources.mapNotNull {
             LibraryResource.libraryFolderOrNull(it)
         }.toSet()
@@ -198,7 +206,7 @@ class LibraryCatalogueBuilder @Inject constructor(
                 it to file.path
             }
         }
-        return Cataloguing(resourceSet, packages).catalogue(
+        return Cataloguing(packages).catalogue(
             files.map { (_, file) ->
                 file
             },
@@ -223,7 +231,6 @@ class LibraryCatalogueBuilder @Inject constructor(
     }
 
     private inner class Cataloguing(
-        private val resourceSet: ResourceSet,
         private val packages: List<Pair<OxstsModelPackage, String>>,
     ) {
         private val elements = linkedMapOf<String, LibraryElement>()
@@ -287,7 +294,6 @@ class LibraryCatalogueBuilder @Inject constructor(
                 elements[id] = elements.getValue(id).copy(shapes = shapes.all)
             }
             return LibraryCatalogue(
-                resourceSet = resourceSet,
                 library = libraryOf(files, elements.values.toList()),
                 ids = ids,
                 blocks = blocks,

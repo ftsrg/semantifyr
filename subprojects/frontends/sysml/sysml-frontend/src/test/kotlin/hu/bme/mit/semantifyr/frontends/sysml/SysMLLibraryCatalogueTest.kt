@@ -8,7 +8,7 @@ package hu.bme.mit.semantifyr.frontends.sysml
 
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.coverage.Library
-import hu.bme.mit.semantifyr.coverage.recording.LibraryCatalogueBuilder
+import hu.bme.mit.semantifyr.coverage.recording.LibraryCatalogueProvider
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
@@ -42,6 +42,6 @@ class SysMLLibraryCatalogueTest {
             .startContext()
             .loadLibraries(path)
             .buildAndResolve()
-        return injector.getInstance(LibraryCatalogueBuilder::class.java).build(context.resourceSet).library
+        return injector.getInstance(LibraryCatalogueProvider::class.java).getCatalogue(context.resourceSet).library
     }
 }

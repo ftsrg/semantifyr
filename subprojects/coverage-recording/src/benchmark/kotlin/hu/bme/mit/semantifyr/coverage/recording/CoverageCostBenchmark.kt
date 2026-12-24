@@ -73,7 +73,7 @@ class CoverageCostBenchmark : Benchmark<Int>() {
         val instruments = measurement.measured()
         val catalogue = instruments.spans.measure("catalogue") {
             upTo?.let {
-                injector.getInstance(LibraryCatalogueBuilder::class.java).build(context.resourceSet)
+                injector.getInstance(LibraryCatalogueProvider::class.java).getCatalogue(context.resourceSet)
             }
         }
         instruments.spans.measure("cases") {

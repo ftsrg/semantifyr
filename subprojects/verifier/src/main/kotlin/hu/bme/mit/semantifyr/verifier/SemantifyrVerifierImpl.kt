@@ -71,7 +71,6 @@ class SemantifyrVerifierConfiguration(
     val timeout: Duration,
     val maxConcurrency: Int,
     val optimizationConfiguration: OptimizationConfig,
-    val compilationObserver: CompilationObserver,
 )
 
 class SemantifyrVerifierImpl @AssistedInject constructor(
@@ -97,14 +96,18 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         semantifyrVerifierConfiguration.maxConcurrency,
     )
 
-    override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
+    override suspend fun verify(
+        verificationCase: VerificationCase,
+        progressContext: ProgressContext,
+        observer: CompilationObserver,
+    ): VerificationOutcome {
         return withContext(mdcContextWith("case" to verificationCase.qualifiedName)) {
             val deadline = markNow() + semantifyrVerifierConfiguration.timeout
             progressContext.reportProgress("Compiling ${verificationCase.qualifiedName}")
             logger.info { "Compiling '${verificationCase.qualifiedName}'" }
             val caseDirectory = prepareDirectory(caseDirectoryFor(verificationCase))
             compileAndVerify(verificationCase, ReportKind.Run, caseDirectory, progressContext, deadline) {
-                compiler.compile(verificationCase.classDeclaration, caseDirectory, semantifyrVerifierConfiguration.compilationObserver)
+                compiler.compile(verificationCase.classDeclaration, caseDirectory, observer)
             }
         }
     }

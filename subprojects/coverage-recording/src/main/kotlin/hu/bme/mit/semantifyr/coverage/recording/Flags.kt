@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.coverage.recording
 
-import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
@@ -38,7 +38,7 @@ typealias Goal = List<List<VariableDeclaration>>
 
 abstract class Flags<F, G>(
     private val builtinSymbolResolver: BuiltinSymbolResolver,
-) : CompilationObserver {
+) : CompilationInstrumenter {
 
     protected lateinit var inlinedOxsts: InlinedOxsts
         private set

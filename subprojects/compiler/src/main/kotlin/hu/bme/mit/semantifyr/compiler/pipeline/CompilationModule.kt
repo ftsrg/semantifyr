@@ -52,7 +52,7 @@ class CompilationModule(
     }
 
     @Provides
-    fun compilationObserver(request: CompilationRequest): CompilationObserver {
-        return request.observer
+    fun compilationInstrumenter(request: CompilationRequest): CompilationInstrumenter {
+        return request.instrumenter
     }
 }
