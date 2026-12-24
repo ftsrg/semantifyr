@@ -124,7 +124,7 @@ Inherited members that use the name still use the inherited member. A verificati
 
 ## The `Anything` Base Class
 
-Every class extends `Anything` from the [standard library](../library-and-output/standard-library.md). `Anything` has an empty `init` and `tran`, and a `prop` that always holds:
+Every class extends `Anything` from the [standard library](../library-and-output/standard-library.md). `Anything` declares the [`children` and `parent`](features.md#container) of every instance, an empty `init` and `tran`, and a `prop` that always holds:
 
 <LibraryDeclaration library={library} name="Anything" />
 

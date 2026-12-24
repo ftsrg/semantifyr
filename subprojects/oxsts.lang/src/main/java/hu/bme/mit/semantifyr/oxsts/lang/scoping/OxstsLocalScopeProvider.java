@@ -24,6 +24,7 @@ import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.naming.IQualifiedNameProvider;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.ISelectable;
+import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
 import org.eclipse.xtext.scoping.impl.AbstractGlobalScopeDelegatingScopeProvider;
@@ -45,6 +46,9 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     @Inject
     private PackageSelectableProvider packageSelectableProvider;
 
+    @Inject
+    private IGlobalScopeProvider globalScopeProvider;
+
     @Override
     public IScope getScope(EObject context, EReference reference) {
         if (context instanceof OxstsModelPackage _package) {
@@ -62,11 +66,18 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     }
 
     protected IScope getPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(_package, reference, getGlobalScope(_package.eResource(), reference));
+    }
+
+    public IScope getUnrecordedPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(
+                _package, reference, globalScopeProvider.getScope(_package.eResource(), reference, null));
+    }
+
+    protected IScope getPackageScope(OxstsModelPackage _package, EReference reference, IScope globalScope) {
         var resource = _package.eResource();
-        var globalScope = getGlobalScope(resource, reference);
 
         if (reference == OxstsPackage.Literals.IMPORT_STATEMENT__IMPORTED_PACKAGE) {
-            // do not try to collect imports while trying to link import statements!
             return globalScope;
         }
 
@@ -118,7 +129,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         return Scopes.scopeFor(elements, QualifiedName.wrapper(NamingUtil::getName), unnamedPackagesScope);
     }
 
-    // a case in an unnamed package is named by its simple name, and its model references the declarations of its file
     protected ISelectable getUnnamedPackagesSelectable(InlinedOxsts inlinedOxsts, EReference reference) {
         if (reference == OxstsPackage.Literals.INLINED_OXSTS__CLASS_DECLARATION) {
             var selectables = new ArrayList<ISelectable>();
@@ -152,8 +162,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         }
     }
 
-    // caching feels unnecessary here, since most of the calculated instances are simple to create,
-    // or are cache anyway
     protected IScope getLocalScope(IScope containerScope, EObject context, EObject child, EReference reference) {
         if (context instanceof InlinedOxsts) {
             return containerScope;
@@ -172,7 +180,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
             return Scopes.scopeFor(operation.eContents().subList(0, index), containerScope);
         }
 
-        // a binding is evaluated on the holder, so the bound feature's own members are not in its scope
         if (context instanceof FeatureDeclaration feature && child == feature.getExpression()) {
             return containerScope;
         }

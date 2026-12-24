@@ -7,7 +7,9 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.hover;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.PatternVariableTypes;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AnnotationDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
@@ -21,6 +23,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Multiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration;
@@ -39,6 +43,9 @@ public class OxstsDeclarationRenderer {
     @Inject
     private ISerializer serializer;
 
+    @Inject
+    private PatternVariableTypes patternVariableTypes;
+
     public String render(EObject element) {
         return switch (element) {
             case OxstsModelPackage modelPackage -> "package " + modelPackage.getName();
@@ -54,6 +61,9 @@ public class OxstsDeclarationRenderer {
             case TransitionDeclaration transition -> renderTransition(transition);
             case PropertyDeclaration property -> renderProperty(property);
             case ParameterDeclaration parameter -> "parameter " + renderParameter(parameter);
+            case PatternDeclaration pattern -> renderPattern(pattern);
+            case PatternVariable variable
+            when !OxstsUtils.isSingletonVariable(variable) -> renderPatternVariable(variable);
             default -> null;
         };
     }
@@ -152,6 +162,24 @@ public class OxstsDeclarationRenderer {
             text.append(": ").append(renderTypeSpecification(property.getReturnType()));
         }
         return text.toString();
+    }
+
+    protected String renderPattern(PatternDeclaration pattern) {
+        var text = new StringBuilder();
+        if (pattern.isError()) {
+            text.append("error ");
+        }
+        text.append("pred ").append(pattern.getName());
+        text.append("(").append(renderParameters(pattern)).append(")");
+        return text.toString();
+    }
+
+    protected String renderPatternVariable(PatternVariable variable) {
+        var domain = patternVariableTypes.domainOrNull(variable);
+        if (domain == null) {
+            return "variable " + variable.getName();
+        }
+        return "variable " + variable.getName() + ": " + NamingUtil.getName(domain);
     }
 
     protected String renderRedefine(RedefinableDeclaration declaration) {

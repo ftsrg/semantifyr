@@ -52,4 +52,37 @@ class DocumentHighlightTest extends OxstsLanguageServerTest {
                         tuple(positions.get(2), DocumentHighlightKind.Read),
                         tuple(positions.get(3), DocumentHighlightKind.Write));
     }
+
+    @Test
+    void aPatternVariableIsWrittenWhereItFirstOccursAndReadWhereItOccursAgain() throws Exception {
+        var model = MarkedText.of("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+                }
+
+                pred twoSteps(source: Road, target: Road) {
+                    next(source, <|>middle)
+                    next(<|>middle, target)
+                }
+                """);
+        var document = openModel(model.text());
+
+        var highlights = languageServer
+                .documentHighlight(
+                        new DocumentHighlightParams(document, model.positions().getLast()))
+                .get();
+
+        var positions = model.positions();
+        assertThat(highlights)
+                .extracting(
+                        highlight -> {
+                            return highlight.getRange().getStart();
+                        },
+                        DocumentHighlight::getKind)
+                .containsExactly(
+                        tuple(positions.get(0), DocumentHighlightKind.Write),
+                        tuple(positions.get(1), DocumentHighlightKind.Read));
+    }
 }

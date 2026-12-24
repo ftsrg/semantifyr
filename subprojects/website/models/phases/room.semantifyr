@@ -2,9 +2,10 @@ class Fuse {
     var ok: bool := true
 }
 
+global containment mainFuse: Fuse
+
 class Lamp {
-    @Shared
-    contains fuse: Fuse
+    refers fuse: Fuse = mainFuse
 
     var on: bool := false
 

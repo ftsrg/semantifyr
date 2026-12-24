@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
@@ -93,6 +94,9 @@ public class ValidateWitnessClassCommandHandler
             } catch (CancellationException _) {
                 LOGGER.info("Witness validation cancelled");
                 return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
+            } catch (LocatedDiagnosticException exception) {
+                LOGGER.info("Witness validation refused: {}", exception.getMessage());
+                return WitnessValidationResult.errored(exception.getMessage(), portfolio.getId());
             } catch (Exception e) {
                 LOGGER.warn("Witness validation threw {}", e.getClass().getSimpleName(), e);
                 return WitnessValidationResult.errored(e.toString(), portfolio.getId());

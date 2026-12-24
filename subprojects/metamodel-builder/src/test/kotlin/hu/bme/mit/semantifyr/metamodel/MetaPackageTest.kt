@@ -40,6 +40,7 @@ object Shapes : MetaPackage(
 
     object Drawing : MetaClass() {
         val shapes by contains(MANY) { Shape }
+        val draft by contains(transient = true) { Shape }
         val focus by refers { Shape }
         val layers by attribute(EInt, ONE_OR_MORE)
         val visible by attribute(EBoolean, ONE, default = true)
@@ -121,6 +122,12 @@ class MetaPackageTest {
         assertThat(shapesReference.eType).isEqualTo(eClass("Shape"))
         assertThat(focus.isContainment).isFalse()
         assertThat(focus.eType).isEqualTo(eClass("Shape"))
+    }
+
+    @Test
+    fun `a containment marked transient is transient, and the others are not`() {
+        assertThat(eClass("Drawing").getEStructuralFeature("draft").isTransient).isTrue()
+        assertThat(eClass("Drawing").getEStructuralFeature("shapes").isTransient).isFalse()
     }
 
     @Test

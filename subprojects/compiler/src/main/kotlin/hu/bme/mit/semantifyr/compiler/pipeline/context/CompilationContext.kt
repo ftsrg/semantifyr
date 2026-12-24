@@ -27,6 +27,7 @@ data class ModelSize(
 data class CompilationMetrics(
     val createDuration: Duration = Duration.ZERO,
     val instantiationDuration: Duration = Duration.ZERO,
+    val patternsDuration: Duration = Duration.ZERO,
     val inliningDuration: Duration = Duration.ZERO,
     val flatteningDuration: Duration = Duration.ZERO,
     val inliningOptimization: OptimizationStats = OptimizationStats(),
@@ -36,7 +37,7 @@ data class CompilationMetrics(
     val flattenedSize: ModelSize = ModelSize(),
 ) {
     val unfoldingDuration: Duration
-        get() = createDuration + instantiationDuration + inliningDuration + flatteningDuration
+        get() = createDuration + instantiationDuration + patternsDuration + inliningDuration + flatteningDuration
 }
 
 interface CompilationContext {

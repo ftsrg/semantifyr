@@ -23,6 +23,7 @@ public final class OxstsIssueCodes {
     public static final String POSITIONAL_ARGUMENT_AFTER_NAMED = ISSUE_PREFIX + "POSITIONAL_ARGUMENT_AFTER_NAMED";
     public static final String INCORRECT_OPPOSITE = ISSUE_PREFIX + "INCORRECT_OPPOSITE";
     public static final String INCORRECT_SUBSETS = ISSUE_PREFIX + "INCORRECT_SUBSETS";
+    public static final String CONTAINMENT_NOT_THROUGH_PARENT = ISSUE_PREFIX + "CONTAINMENT_NOT_THROUGH_PARENT";
     public static final String ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED =
             ISSUE_PREFIX + "ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED";
     // only the commented-out check of a feature's abstract members raises it
@@ -53,4 +54,15 @@ public final class OxstsIssueCodes {
     public static final String INCORRECT_CLOCK_USE = ISSUE_PREFIX + "INCORRECT_CLOCK_USE";
     public static final String CLOCK_TEST_NOT_CLOSED = ISSUE_PREFIX + "CLOCK_TEST_NOT_CLOSED";
     public static final String INCORRECT_TIME_SCALE = ISSUE_PREFIX + "INCORRECT_TIME_SCALE";
+    public static final String INVALID_PATTERN_SYMBOL = ISSUE_PREFIX + "INVALID_PATTERN_SYMBOL";
+    public static final String INVALID_PATTERN_PARAMETER = ISSUE_PREFIX + "INVALID_PATTERN_PARAMETER";
+    public static final String PATTERN_ARITY_MISMATCH = ISSUE_PREFIX + "PATTERN_ARITY_MISMATCH";
+    public static final String UNBOUND_PATTERN_VARIABLE = ISSUE_PREFIX + "UNBOUND_PATTERN_VARIABLE";
+    public static final String SINGLETON_PATTERN_VARIABLE = ISSUE_PREFIX + "SINGLETON_PATTERN_VARIABLE";
+    public static final String VARIABLE_NAMED_AS_GLOBAL = ISSUE_PREFIX + "VARIABLE_NAMED_AS_GLOBAL";
+    public static final String RECURSIVE_PATTERN = ISSUE_PREFIX + "RECURSIVE_PATTERN";
+    public static final String INVALID_PATTERN_TERM = ISSUE_PREFIX + "INVALID_PATTERN_TERM";
+    public static final String INVALID_DERIVED_FEATURE = ISSUE_PREFIX + "INVALID_DERIVED_FEATURE";
+    public static final String READ_BEFORE_PATTERNS = ISSUE_PREFIX + "READ_BEFORE_PATTERNS";
+    public static final String LITERAL_READS_AS_CALL = ISSUE_PREFIX + "LITERAL_READS_AS_CALL";
 }

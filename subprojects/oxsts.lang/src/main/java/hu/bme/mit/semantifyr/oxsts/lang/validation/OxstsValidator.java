@@ -23,5 +23,6 @@ import org.eclipse.xtext.validation.ComposedChecks;
             TypeValidator.class,
             ModalityValidator.class,
             ExpressionValidator.class,
+            PatternValidator.class,
         })
 public class OxstsValidator extends AbstractOxstsValidator {}

@@ -49,7 +49,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class WebSocketVerificationFlowTest {
 
-    private val cannedResult = VerificationCaseResult(null, null, null, fakeVerificationReport(VerificationVerdict.Passed, "theta"), null, null)
+    private val cannedResult = VerificationCaseResult(null, null, null, fakeVerificationReport(VerificationVerdict.Passed, "theta"), null, null, null)
 
     private val validationReport = fakeVerificationReport(VerificationVerdict.Passed, "theta", ReportKind.Recheck)
 

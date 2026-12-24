@@ -8,23 +8,17 @@ package hu.bme.mit.semantifyr.compiler.pipeline.expression
 
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
-import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ReferenceExpression
 
 class InstanceReferenceProvider {
 
     fun getReference(instance: Instance): ReferenceExpression {
         if (instance.parent == null) {
-            // root instance -> self from the root context
             return OxstsFactory.createSelfReference()
         }
 
-        val containmentTree = instance.parentSequence()
-            .toList()
-            .asReversed()
-            .asSequence()
-            .drop(1)
-            .iterator()
+        val containmentTree = instance.pathFromRoot().iterator()
 
         var reference: ReferenceExpression = OxstsFactory.createElementReference(containmentTree.next().domain)
 

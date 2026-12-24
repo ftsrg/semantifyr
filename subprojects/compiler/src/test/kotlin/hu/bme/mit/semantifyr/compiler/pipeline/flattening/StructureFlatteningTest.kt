@@ -15,22 +15,6 @@ import org.junit.jupiter.api.Test
 
 class StructureFlatteningTest : FlatteningTestBase() {
     @Test
-    fun `a shared containment is one instance in every holder`() {
-        val flattened = flatten(
-            "Host",
-            testModel(javaClass, "shared_containment.semantifyr"),
-        )
-
-        assertThat(
-            flattened.inlinedOxsts.variables.map {
-                it.name
-            },
-        ).hasSize(3)
-        assertThat(serialize(flattened.inlinedOxsts.property))
-            .doesNotContain("secondUser")
-    }
-
-    @Test
     fun `a container feature navigates to the instance that contains it`() {
         assertFlattenedModel(
             "Host",
@@ -40,12 +24,12 @@ class StructureFlatteningTest : FlatteningTestBase() {
                 }
 
                 tran {
-                    assume('$$root$$parent$$generation' < 3)
-                    '$$root$$parent$$generation' := '$$root$$parent$$generation' + 1
+                    assume('$$root$$ancestor$$generation' < 3)
+                    '$$root$$ancestor$$generation' := '$$root$$ancestor$$generation' + 1
                 }
 
                 prop {
-                    EF '$$root$$parent$$generation' == 3
+                    EF '$$root$$ancestor$$generation' == 3
                 }
             """,
         )

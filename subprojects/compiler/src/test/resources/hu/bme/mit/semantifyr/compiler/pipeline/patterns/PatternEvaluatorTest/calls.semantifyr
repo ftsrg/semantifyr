@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package patterns::calls
+
+enum Level {
+    Low,
+    High,
+}
+
+class Queue {
+    refers capacity: int = 2
+    refers level: Level = Level::Low
+    refers label: string = "main"
+}
+
+pred above(queue: Queue, limit: int) {
+    capacity(queue) > limit
+}
+
+pred fits(queue: Queue, limit: int) {
+    capacity(queue, limit)
+} or {
+    capacity(queue) < limit
+}
+
+pred atLevel(queue: Queue, wanted: Level) {
+    level(queue) == wanted
+}
+
+pred labelled(queue: Queue, wanted: string) {
+    label(queue) == wanted
+}
+
+class Case {
+    contains queue: Queue
+    var seen: bool := false
+
+    redefine tran {
+        inline if (above(queue, 1)) {
+            seen := true
+        }
+        inline if (above(queue, 4)) {
+            seen := true
+        }
+        inline if (fits(queue, 2)) {
+            seen := true
+        }
+        inline if (fits(queue, 5)) {
+            seen := true
+        }
+        inline if (fits(queue, 1)) {
+            seen := true
+        }
+        inline if (atLevel(queue, Level::Low)) {
+            seen := true
+        }
+        inline if (atLevel(queue, Level::High)) {
+            seen := true
+        }
+        inline if (labelled(queue, "main")) {
+            seen := true
+        }
+        inline if (labelled(queue, "other")) {
+            seen := true
+        }
+    }
+}

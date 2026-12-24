@@ -39,6 +39,7 @@ describe("caseOutcomeOf", () => {
             report: reportOf("Errored", "the backend crashed"),
             witnessUri: null,
             traceUri: null,
+            errors: null,
         })).toEqual({
             status: VerificationStatus.Errored,
             message: "the backend crashed",
@@ -54,6 +55,7 @@ describe("caseOutcomeOf", () => {
             report: reportOf("Failed", "a counterexample"),
             witnessUri: null,
             traceUri: null,
+            errors: null,
         }).message).toBe("the trace could not be lifted");
     });
 
@@ -65,6 +67,7 @@ describe("caseOutcomeOf", () => {
             report: null,
             witnessUri: null,
             traceUri: null,
+            errors: null,
         })).toEqual({
             status: VerificationStatus.Cancelled,
             message: "Verification cancelled",
@@ -80,6 +83,7 @@ describe("caseOutcomeOf", () => {
             report: null,
             witnessUri: null,
             traceUri: null,
+            errors: null,
         }).status).toBe(VerificationStatus.Errored);
     });
 });

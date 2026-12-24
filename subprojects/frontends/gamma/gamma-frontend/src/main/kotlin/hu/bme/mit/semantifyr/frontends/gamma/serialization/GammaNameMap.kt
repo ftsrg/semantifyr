@@ -20,7 +20,12 @@ fun markQualifiedName(qualifiedName: String): String {
 }
 
 class GammaNameMap {
-    private val generatedNames = mutableMapOf<EObject, String>()
+    private data class GeneratedNameKey(
+        val element: EObject,
+        val derivedName: String,
+    )
+
+    private val generatedNames = mutableMapOf<GeneratedNameKey, String>()
     private val members = mutableMapOf<EObject, MutableMap<String, EObject>>()
     private val types = mutableMapOf<EObject, EObject>()
 
@@ -54,7 +59,7 @@ class GammaNameMap {
         element: EObject,
         derivedName: String,
     ): String {
-        val name = generatedNames.getOrPut(element) {
+        val name = generatedNames.getOrPut(GeneratedNameKey(element, derivedName)) {
             val taken = members[scope].orEmpty()
             var candidate = derivedName
             var number = 2

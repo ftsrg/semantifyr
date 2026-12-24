@@ -213,7 +213,7 @@ export function statedCase(id: string, line: number, report: VerificationReport,
   return {
     id,
     line,
-    result: { status: null, message: null, portfolioId: null, report, witnessUri, traceUri: null },
+    result: { status: null, message: null, portfolioId: null, report, witnessUri, traceUri: null, errors: null },
     validation,
     documents: witnessUri === null ? {} : { [witnessUri]: witnessOf(id) },
   }

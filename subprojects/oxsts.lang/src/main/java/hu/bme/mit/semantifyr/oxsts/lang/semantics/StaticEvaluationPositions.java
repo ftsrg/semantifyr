@@ -22,6 +22,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import org.eclipse.emf.ecore.EObject;
 
@@ -34,6 +35,7 @@ public class StaticEvaluationPositions {
         VARIABLE_INITIALIZER(Modality.COMPILE_TIME),
         MULTIPLICITY_BOUND(Modality.COMPILE_TIME),
         STATIC_ARGUMENT(Modality.COMPILE_TIME),
+        PATTERN_ARGUMENT(Modality.COMPILE_TIME),
         ANNOTATION_ARGUMENT(Modality.CONSTANT),
         ;
 
@@ -61,7 +63,8 @@ public class StaticEvaluationPositions {
                 || container instanceof FieldAssignment
                 || (container instanceof Argument argument
                         && argument.eContainer() instanceof CallSuffixExpression
-                        && staticParameterOf(argument) == null));
+                        && staticParameterOf(argument) == null
+                        && !isPatternArgument(argument)));
     }
 
     public Position positionOf(Expression expression) {
@@ -79,11 +82,17 @@ public class StaticEvaluationPositions {
             case DefiniteMultiplicity _ -> Position.MULTIPLICITY_BOUND;
             case Argument argument when argument.eContainer() instanceof Annotation -> Position.ANNOTATION_ARGUMENT;
             case Argument argument when staticParameterOf(argument) != null -> Position.STATIC_ARGUMENT;
+            case Argument argument when isPatternArgument(argument) -> Position.PATTERN_ARGUMENT;
             case VariableDeclaration variable
             when !OxstsUtils.isLocalVariable(variable) && !OxstsUtils.isLoopVariable(variable) ->
                 Position.VARIABLE_INITIALIZER;
             case null, default -> null;
         };
+    }
+
+    private boolean isPatternArgument(Argument argument) {
+        return argument.eContainer() instanceof CallSuffixExpression call
+                && callAnalysis.calledDeclaration(call) instanceof PatternDeclaration;
     }
 
     public ParameterDeclaration staticParameterOf(Argument argument) {

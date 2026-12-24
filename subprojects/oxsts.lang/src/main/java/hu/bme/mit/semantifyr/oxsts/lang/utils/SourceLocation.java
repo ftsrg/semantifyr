@@ -24,6 +24,14 @@ public final class SourceLocation {
     }
 
     public static String prefixFor(EObject eObject) {
+        var position = positionOf(eObject);
+        if (position.isEmpty()) {
+            return "";
+        }
+        return position + ": ";
+    }
+
+    public static String positionOf(EObject eObject) {
         var located = locatedElementOf(eObject);
         var node = NodeModelUtils.findActualNodeFor(located);
         var resource = located.eResource();
@@ -37,7 +45,7 @@ public final class SourceLocation {
 
         var file = fileName != null ? fileName : "<unknown>";
         var line = node != null ? String.valueOf(node.getStartLine()) : "?";
-        return file + ":" + line + ": ";
+        return file + ":" + line;
     }
 
     // a copy has no node and is located at its origin, a created element at its container

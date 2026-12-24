@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture
 class SessionSemantifyrExtensions @Inject constructor(
     private val sessionInfoBuilder: SessionInfoBuilder,
     private val sessionDocumentManager: SessionDocumentManager,
+    private val sessionRequestManager: SessionRequestManager,
 ) {
 
     @JsonRequest(value = SemantifyrLiveMethods.SESSION_INFO, useSegment = false)
@@ -34,6 +35,9 @@ class SessionSemantifyrExtensions @Inject constructor(
 
     @JsonRequest(value = SemantifyrLiveMethods.LIBRARY_DOCUMENTS, useSegment = false)
     fun libraryDocuments(): CompletableFuture<LibraryDocuments> {
-        return CompletableFuture.completedFuture(sessionDocumentManager.libraryDocuments())
+        // a document being opened is in the resource set before it is recorded as open
+        return sessionRequestManager.runRead {
+            sessionDocumentManager.libraryDocuments()
+        }
     }
 }

@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
@@ -34,6 +35,7 @@ public class OxstsDocumentSymbolDetailsProvider extends DocumentSymbolMapper.Doc
             case TransitionDeclaration transition -> getParametersDetail(transition);
             case PropertyDeclaration property -> getPropertyDetail(property);
             case AnnotationDeclaration annotation -> getAnnotationDetail(annotation);
+            case PatternDeclaration pattern -> getParametersDetail(pattern);
             case null, default -> "";
         };
     }
