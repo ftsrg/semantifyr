@@ -57,12 +57,13 @@ class CompilationPipeline @Inject constructor(
         checkInterrupted()
         logger.debug { "Phase: patterns" }
         oxstsPatternChecker.check(instantiatedContext)
-        compilationInstrumenter.instantiated(instantiatedContext, compileTimeExpressionEvaluatorProvider)
-        val inliningStart = markNow()
-        val patternsDuration = inliningStart - patternsStart
+        val patternsDuration = patternsStart.elapsedNow()
         logger.debug { "Phase: patterns done in $patternsDuration" }
 
+        compilationInstrumenter.instantiated(instantiatedContext, compileTimeExpressionEvaluatorProvider)
+
         checkInterrupted()
+        val inliningStart = markNow()
         logger.debug { "Phase: inlining" }
         val inlinedContext = oxstsInliner.inline(instantiatedContext)
         compilationArtifactManager.commitInlined()
