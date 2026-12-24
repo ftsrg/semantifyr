@@ -70,6 +70,12 @@ val renderVscodeIcons = registerRender(
     "gamma-file-icon.png=gamma@128+104",
 )
 
+configurations.consumable("logoElements") {
+    attributes(semantifyrArtifact("logo"))
+    outgoing.artifact(layout.projectDirectory.file("logo-full-light.svg"))
+    outgoing.artifact(layout.projectDirectory.file("logo-full-dark.svg"))
+}
+
 configurations.consumable("webBrandingElements") {
     attributes(semantifyrArtifact("web-branding"))
     outgoing.artifact(webAssetsDirectory) {

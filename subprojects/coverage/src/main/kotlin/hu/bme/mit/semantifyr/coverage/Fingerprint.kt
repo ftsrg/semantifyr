@@ -10,7 +10,9 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
+import kotlin.io.path.readLines
 import kotlin.io.path.relativeTo
 
 fun libraryFileOf(
@@ -34,6 +36,28 @@ fun fingerprintOf(files: List<LibraryFile>): String {
         "${it.hash} ${it.path}"
     }
     return sha256(listing.encodeToByteArray())
+}
+
+fun readLibrarySource(
+    root: Path,
+    library: Library,
+): Map<String, List<String>> {
+    val files = library.files.map {
+        root.resolve(it.path)
+    }
+    val fingerprint = fingerprintOf(
+        files.filter {
+            it.isRegularFile()
+        }.map {
+            libraryFileOf(root, it)
+        },
+    )
+    if (fingerprint != library.fingerprint) {
+        throw CoverageException("The library in $root has the fingerprint $fingerprint, and the files cover ${library.fingerprint}.")
+    }
+    return library.files.zip(files).associate { (file, path) ->
+        file.path to path.readLines()
+    }
 }
 
 private fun sha256(bytes: ByteArray): String {

@@ -1,0 +1,84 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package machines
+
+import machines::triggers
+
+class State {
+    container machine: Machine[1] opposite states
+
+    prop isActive(): bool {
+        return machine.active == self
+    }
+}
+
+class Machine {
+    contains states: State[1..*] opposite machine
+    contains transitions: Transition[0..*] opposite machine
+    refers initial: State
+
+    var active: State[0..1] := nothing
+
+    redefine init {
+        active := initial
+        inline for (transition in transitions) {
+            inline transition.trigger?.start()
+        }
+    }
+
+    redefine tran {
+        inline for choice (transition in transitions) {
+            inline transition.fire()
+        } else {
+            inline idle()
+        }
+    }
+
+    tran idle() {
+    }
+
+    // left behind when completion moved to the transitions
+    tran complete() {
+        assume(active != nothing)
+        active := nothing
+    }
+}
+
+class Transition {
+    container machine: Machine[1] opposite transitions
+    refers from: State
+    refers to: State
+    contains trigger: Trigger[0..1]
+    contains guard: Guard[1]
+
+    prop isEnabled(): bool {
+        return from.isActive() && guard.isOpen()
+    }
+
+    tran fire() {
+        assume(isEnabled())
+        inline trigger?.consume()
+        if (from != to) {
+            machine.active := to
+        }
+        inline if (trigger != nothing) {
+            inline trigger?.start()
+        }
+    }
+}
+
+class Guard {
+    prop isOpen(): bool {
+        return true
+    }
+}
+
+class ClosedGuard : Guard {
+    redefine prop isOpen(): bool {
+        return false
+    }
+}

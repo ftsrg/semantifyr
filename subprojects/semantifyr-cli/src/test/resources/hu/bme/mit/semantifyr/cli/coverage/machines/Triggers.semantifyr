@@ -1,0 +1,57 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package machines::triggers
+
+abstract class Trigger {
+    abstract tran start()
+
+    abstract tran consume()
+}
+
+class Signal : Trigger {
+    var pending: bool := false
+
+    redefine tran start() {
+        havoc(pending)
+    }
+
+    redefine tran consume() {
+        assume(pending)
+        pending := false
+    }
+}
+
+class Timer : Trigger {
+    refers delay: int = 1
+
+    var waited: clock := 0
+
+    redefine tran start() {
+        waited := 0
+    }
+
+    redefine tran consume() {
+        choice {
+            assume(waited >= delay)
+        } or {
+            assume(waited >= delay + 10)
+            waited := 0
+        }
+    }
+}
+
+class Counter : Trigger {
+    var count: int := 0
+
+    redefine tran start() {
+        count := 0
+    }
+
+    redefine tran consume() {
+        assume(count > 3)
+    }
+}
