@@ -20,6 +20,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssumptionOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ChoiceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
@@ -318,7 +320,7 @@ class LibraryCatalogueBuilder @Inject constructor(
                 it !is SequenceOperation
             }.toList()
             for ((index, statement) in statements.withIndex()) {
-                val id = add(statement, "$transitionId:${index + 1}", ElementKind.Statement, textOf(statement), file, transitionId)
+                val id = add(statement, "$transitionId:${index + 1}", ElementKind.Statement, textOf(statement), file, transitionId, neverRunningReasonOrNull(statement))
                 addBranches(statement, elements.getValue(id), branches)
             }
             for (sequence in transition.eAllOfType<SequenceOperation>()) {
@@ -367,6 +369,13 @@ class LibraryCatalogueBuilder @Inject constructor(
                     }
                 }
             }
+        }
+
+        private fun neverRunningReasonOrNull(statement: Operation): String? {
+            if (statement is AssumptionOperation && OxstsUtils.isConstantLiteralFalse(statement.expression)) {
+                return "never holds, so no step runs it"
+            }
+            return null
         }
 
         private fun textOf(statement: Operation): String {
