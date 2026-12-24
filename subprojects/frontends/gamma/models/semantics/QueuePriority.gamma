@@ -69,10 +69,37 @@ async Prioritized [
     channel [ sender.signals ] -o)- [ receiver.signals ]
 }
 
+adapter EqualQueues of component receiver : Receiver {
+    when any / run
+    queue former (priority = 1, capacity = 1) {
+        signals.second
+    }
+    queue latter (priority = 1, capacity = 1) {
+        signals.first
+    }
+}
+
+async Equal [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : EqualQueues
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
 verification case TheHigherPriorityQueueIsServedFirst of Prioritized {
     EF state receiver -> receiver.Main.SecondThenFirst
 }
 
 verification case TheDeclaredFirstQueueIsServedFirstUnreachable of Prioritized {
+    EF state receiver -> receiver.Main.FirstThenSecond
+}
+
+verification case OfEqualPrioritiesTheDeclaredFirstQueueIsServedFirst of Equal {
+    EF state receiver -> receiver.Main.SecondThenFirst
+}
+
+verification case OfEqualPrioritiesTheDeclaredLastQueueServedFirstUnreachable of Equal {
     EF state receiver -> receiver.Main.FirstThenSecond
 }

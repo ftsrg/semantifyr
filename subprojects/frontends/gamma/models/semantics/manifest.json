@@ -4,7 +4,9 @@
             "file": "AsynchronousStatechart.gamma",
             "cases": [
                 { "name": "TheDefaultAdapterServesTheNextMessageBeforeTheTimeoutIsUp", "verdict": "Passed" },
-                { "name": "TheDefaultAdapterServesTheNextMessageInALaterCycle", "verdict": "Passed" }
+                { "name": "TheDefaultAdapterServesTheNextMessageInALaterCycle", "verdict": "Passed" },
+                { "name": "TheDefaultQueueHoldsFourMessages", "verdict": "Passed" },
+                { "name": "TheDefaultQueueHoldingAFifthMessageUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -25,7 +27,9 @@
                 { "name": "RaiseIsDeliveredOnce", "verdict": "Passed" },
                 { "name": "RaiseDeliveredTwiceUnreachable", "verdict": "Failed" },
                 { "name": "CascadeKeepsTheOutputOfAnEarlierRun", "verdict": "Passed" },
-                { "name": "SynchronousCompositeRunTwiceKeepingTheOutputUnreachable", "verdict": "Failed" }
+                { "name": "SynchronousCompositeRunTwiceKeepingTheOutputUnreachable", "verdict": "Failed" },
+                { "name": "WithoutAnExecutionListTheInstancesRunInTheirOrder", "verdict": "Passed" },
+                { "name": "WithoutAnExecutionListAnInstanceRunningTwiceViolated", "verdict": "Failed" }
             ]
         },
         {
@@ -62,7 +66,15 @@
                 { "name": "AResetForgetsTheHistoryOfARegion", "verdict": "Passed" },
                 { "name": "AResetKeepingTheHistoryOfARegionUnreachable", "verdict": "Failed" },
                 { "name": "AResetForgetsAPersistentParameter", "verdict": "Passed" },
-                { "name": "AResetKeepingAPersistentParameterUnreachable", "verdict": "Failed" }
+                { "name": "AResetKeepingAPersistentParameterUnreachable", "verdict": "Failed" },
+                { "name": "AMessageNamedByAnyRunsTheComponent", "verdict": "Passed" },
+                { "name": "AMessageNamedForARunAndAResetRunningTheComponentUnreachable", "verdict": "Failed" },
+                { "name": "AMessageWaitingInAResetQueueServedUnreachable", "verdict": "Failed" },
+                { "name": "AQueueResetTakesThePlaceOfAComponentResetAndARun", "verdict": "Passed" },
+                { "name": "AQueueResetLeavesTheComponentAsItIs", "verdict": "Passed" },
+                { "name": "AMessageOfAnotherQueueServedAfterAResetOfEveryQueueUnreachable", "verdict": "Failed" },
+                { "name": "AMessageOfItsOwnQueueServedAfterAResetOfEveryQueueUnreachable", "verdict": "Failed" },
+                { "name": "AResetOfOtherQueuesWithoutAnotherQueueRunsTheComponent", "verdict": "Passed" }
             ]
         },
         {
@@ -73,6 +85,17 @@
                 { "name": "ChildExitsThenParentExitsThenTheTransitionActsThenTheTargetEnters", "verdict": "Passed" },
                 { "name": "ParentExitingBeforeItsChildUnreachable", "verdict": "Failed" },
                 { "name": "TargetEnteringBeforeTheTransitionActsUnreachable", "verdict": "Failed" }
+            ]
+        },
+        {
+            "file": "EventPassings.gamma",
+            "cases": [
+                { "name": "APassedEventBringsItsArgumentsInTheirOrder", "verdict": "Passed" },
+                { "name": "AnEventNoPassingNamesDeliveredUnreachable", "verdict": "Failed" },
+                { "name": "PortsPairTheirEventsInOrderTheInheritedOnesFirst", "verdict": "Passed" },
+                { "name": "PortsPairingTheirEventsInAnotherOrderUnreachable", "verdict": "Failed" },
+                { "name": "AMessageOfTheAdaptersOwnPortRunsTheComponent", "verdict": "Passed" },
+                { "name": "AComponentRunByAnUnstoredMessageUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -160,7 +183,9 @@
             "file": "QueuePriority.gamma",
             "cases": [
                 { "name": "TheHigherPriorityQueueIsServedFirst", "verdict": "Passed" },
-                { "name": "TheDeclaredFirstQueueIsServedFirstUnreachable", "verdict": "Failed" }
+                { "name": "TheDeclaredFirstQueueIsServedFirstUnreachable", "verdict": "Failed" },
+                { "name": "OfEqualPrioritiesTheDeclaredFirstQueueIsServedFirst", "verdict": "Passed" },
+                { "name": "OfEqualPrioritiesTheDeclaredLastQueueServedFirstUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -171,7 +196,9 @@
                 { "name": "AFullQueueDropsTheIncomingMessage", "verdict": "Passed" },
                 { "name": "AFullQueueDropsTheOldestMessageUnreachable", "verdict": "Failed" },
                 { "name": "AFullQueueDiscardingTheOldestKeepsTheNewestMessage", "verdict": "Passed" },
-                { "name": "AFullQueueDiscardingTheOldestKeepingItUnreachable", "verdict": "Failed" }
+                { "name": "AFullQueueDiscardingTheOldestKeepingItUnreachable", "verdict": "Failed" },
+                { "name": "AQueueBelowOneWithoutCapacityIsServed", "verdict": "Passed" },
+                { "name": "AQueueWithoutCapacityHoldingAMessageUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -219,7 +246,9 @@
             "cases": [
                 { "name": "TwoTurnsInACycleServeTwoMessages", "verdict": "Passed" },
                 { "name": "ALaterTurnMayComeBeforeTheTimeoutIsUp", "verdict": "Passed" },
-                { "name": "ALaterTurnSeesTheTimeoutUp", "verdict": "Passed" }
+                { "name": "ALaterTurnSeesTheTimeoutUp", "verdict": "Passed" },
+                { "name": "WithoutAnExecutionListEveryAdapterHasATurnInItsOrder", "verdict": "Passed" },
+                { "name": "WithoutAnExecutionListAnAdapterMissingItsTurnUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -229,7 +258,9 @@
                 { "name": "AFixedPeriodBringingTheSecondStepAfterTheTimeoutUnreachable", "verdict": "Failed" },
                 { "name": "APeriodRangeBringsTheFirstStepBeforeTheTimeout", "verdict": "Passed" },
                 { "name": "APeriodRangeLetsTheSecondStepComeAfterTheTimeout", "verdict": "Passed" },
-                { "name": "APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable", "verdict": "Failed" }
+                { "name": "APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable", "verdict": "Failed" },
+                { "name": "TheConstraintOfAPartBoundsNothing", "verdict": "Passed" },
+                { "name": "TheConstraintOfACompositeBoundingNothingUnreachable", "verdict": "Failed" }
             ]
         },
         {
@@ -276,7 +307,9 @@
                 { "name": "ValueBasedEqualPrioritiesBothFire", "verdict": "Passed" },
                 { "name": "ValueBasedLowerPriorityUnreachable", "verdict": "Failed" },
                 { "name": "LowerWrittenPriorityFiresUnderPriorityOff", "verdict": "Passed" },
-                { "name": "HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated", "verdict": "Failed" }
+                { "name": "HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated", "verdict": "Failed" },
+                { "name": "AHigherPriorityInAnotherRegionBlocksNothing", "verdict": "Passed" },
+                { "name": "AHigherPriorityOfATransitionLeavingTheRegionIgnoredUnreachable", "verdict": "Failed" }
             ]
         },
         {

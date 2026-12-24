@@ -54,6 +54,52 @@ scheduled-async Twice [
     execute buffered, buffered
 }
 
+interface Go {
+    in event go
+}
+
+interface Notes {
+    out event note
+}
+
+@Asynchronous
+statechart Notifier capacity (1) [
+    port control : provides Go,
+    port notes : provides Notes
+] {
+    region Main {
+        initial MainInitial
+        state Idle
+        state Sent
+    }
+
+    transition from MainInitial to Idle
+    transition from Idle to Sent when control.go / raise notes.note;
+}
+
+@Asynchronous
+statechart Listener capacity (1) [
+    port notes : requires Notes
+] {
+    region Main {
+        initial MainInitial
+        state Waiting
+        state Notified
+    }
+
+    transition from MainInitial to Waiting
+    transition from Waiting to Notified when notes.note
+}
+
+scheduled-async WithoutAList [
+    port control : provides Go
+] {
+    component notifier : Notifier
+    component listener : Listener
+    bind control -> notifier.control
+    channel [ notifier.notes ] -o)- [ listener.notes ]
+}
+
 verification case TwoTurnsInACycleServeTwoMessages of Twice {
     EF state buffered -> receiver.Main.Both
 }
@@ -64,4 +110,12 @@ verification case ALaterTurnMayComeBeforeTheTimeoutIsUp of Once {
 
 verification case ALaterTurnSeesTheTimeoutUp of Once {
     EF state buffered -> receiver.Main.Late
+}
+
+verification case WithoutAnExecutionListEveryAdapterHasATurnInItsOrder of WithoutAList {
+    AG (not state notifier.Main.Sent or state listener.Main.Notified)
+}
+
+verification case WithoutAnExecutionListAnAdapterMissingItsTurnUnreachable of WithoutAList {
+    EF (state notifier.Main.Sent and state listener.Main.Waiting)
 }

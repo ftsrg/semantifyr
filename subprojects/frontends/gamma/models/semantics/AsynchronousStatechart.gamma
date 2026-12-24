@@ -33,10 +33,76 @@ statechart Receiver [
     transition from GotFirst to Both when signals.second
 }
 
+interface Go {
+    in event go
+}
+
+interface Burst {
+    out event one
+    out event two
+    out event three
+    out event four
+    out event five
+}
+
+@Asynchronous
+statechart Sender [
+    port control : provides Go,
+    port burst : provides Burst
+] {
+    region Main {
+        initial MainInitial
+        state Idle
+        state Sent
+    }
+
+    transition from MainInitial to Idle
+    transition from Idle to Sent when control.go / raise burst.one; raise burst.two; raise burst.three; raise burst.four; raise burst.five;
+}
+
+@Asynchronous
+statechart Collector [
+    port burst : requires Burst
+] {
+    region Main {
+        initial MainInitial
+        state None
+        state One
+        state Two
+        state Three
+        state Four
+        state Five
+    }
+
+    transition from MainInitial to None
+    transition from None to One when burst.one
+    transition from One to Two when burst.two
+    transition from Two to Three when burst.three
+    transition from Three to Four when burst.four
+    transition from Four to Five when burst.five
+}
+
+async Bursting [
+    port control : provides Go
+] {
+    component sender : Sender
+    component collector : Collector
+    bind control -> sender.control
+    channel [ sender.burst ] -o)- [ collector.burst ]
+}
+
 verification case TheDefaultAdapterServesTheNextMessageBeforeTheTimeoutIsUp of Receiver {
     EF state Main.Both
 }
 
 verification case TheDefaultAdapterServesTheNextMessageInALaterCycle of Receiver {
     EF state Main.Late
+}
+
+verification case TheDefaultQueueHoldsFourMessages of Bursting {
+    EF state collector.Main.Four
+}
+
+verification case TheDefaultQueueHoldingAFifthMessageUnreachable of Bursting {
+    EF state collector.Main.Five
 }

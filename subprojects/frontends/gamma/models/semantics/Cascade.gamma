@@ -130,6 +130,15 @@ cascade TwiceSynchronousFinishing [
     execute inner, inner
 }
 
+cascade DeclaredConversation [
+    port control : provides Control
+] {
+    component asker : Asker
+    component answerer : Answerer
+    bind control -> asker.control
+    channel [ answerer.link ] -o)- [ asker.link ]
+}
+
 verification case LaterInstanceSeesTheEventInTheSameCycle of Conversation {
     AG (not state asker.Main.Sent or state answerer.Main.Asked)
 }
@@ -164,4 +173,12 @@ verification case CascadeKeepsTheOutputOfAnEarlierRun of TwiceFinishing {
 
 verification case SynchronousCompositeRunTwiceKeepingTheOutputUnreachable of TwiceSynchronousFinishing {
     EF raise inner -> finisher.control.done
+}
+
+verification case WithoutAnExecutionListTheInstancesRunInTheirOrder of DeclaredConversation {
+    AG (not state asker.Main.Sent or state answerer.Main.Asked)
+}
+
+verification case WithoutAnExecutionListAnInstanceRunningTwiceViolated of DeclaredConversation {
+    AG (not state answerer.Main.Asked or state asker.Main.Answered)
 }

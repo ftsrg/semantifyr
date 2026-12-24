@@ -66,6 +66,18 @@ statechart Ranged {
     transition from Waiting to Done when timeout delay
 }
 
+sync HoldingConstrained {
+    component fixed : Fixed
+}
+
+sync ConstrainedHolding {
+    scheduling-constraint {
+        minimum-orchestrating-period : 1 s
+        maximum-orchestrating-period : 1 s
+    }
+    component ranged : Ranged
+}
+
 verification case AFixedPeriodBringsTheThirdStepAfterTheTimeout of Fixed {
     AG (not (variable steps = 3) or state Main.Done)
 }
@@ -84,4 +96,12 @@ verification case APeriodRangeLetsTheSecondStepComeAfterTheTimeout of Ranged {
 
 verification case APeriodRangeBringingTheThirdStepBeforeTheTimeoutUnreachable of Ranged {
     EF (state Main.Waiting and variable steps = 3)
+}
+
+verification case TheConstraintOfAPartBoundsNothing of HoldingConstrained {
+    EF (state fixed.Main.Done and variable fixed.steps = 2)
+}
+
+verification case TheConstraintOfACompositeBoundingNothingUnreachable of ConstrainedHolding {
+    EF (state ranged.Main.Done and variable ranged.steps = 2)
 }
