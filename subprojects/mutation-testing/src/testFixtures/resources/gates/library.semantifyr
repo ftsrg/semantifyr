@@ -1,0 +1,107 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package gates::library
+
+class Gate {
+    var position: int := 0
+
+    redefine tran {
+        inline raise()
+    }
+
+    tran raise() {
+        assume(position < 2)
+        position := position + 1
+    }
+}
+
+class Valve {
+    var demand: bool := false
+    var flowing: bool := false
+    var seen: bool := false
+
+    redefine init {
+        havoc(demand)
+    }
+
+    redefine tran {
+        choice {
+            if (isNeeded(demand)) {
+                flowing := true
+            }
+        } or {
+            seen := flowing
+            flowing := false
+        }
+    }
+
+    prop isNeeded(wanted: bool): bool {
+        return wanted
+    }
+}
+
+class Chain {
+    var armed: bool := false
+    var fired: bool := false
+
+    redefine tran {
+        if (armed) {
+            fired := true
+        }
+        armed := true
+    }
+}
+
+class Watch {
+    var started: bool := false
+
+    redefine init {
+        assume(!started)
+        started := true
+    }
+
+    prop isRunning(): bool {
+        return started
+    }
+}
+
+class Goal {
+    prop isKept(): bool {
+        return isAlwaysReached()
+    }
+
+    prop isAlwaysReached(): bool {
+        return AG(isReached())
+    }
+
+    prop isReached(): bool {
+        return true
+    }
+}
+
+class Counter {
+    refers limit: int = 2
+
+    var count: int := 0
+
+    redefine tran {
+        inline if (limit > 1) {
+            inline for (step in 0..limit - 1) {
+                inline add(step + 1)
+            }
+        }
+        for (step in 0..count + 1) {
+            count := step
+        }
+    }
+
+    tran add(static amount: int) {
+        count := count * amount
+    } or {
+        havoc(count)
+    }
+}

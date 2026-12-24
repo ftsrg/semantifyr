@@ -95,6 +95,7 @@ include(
     "coverage",
     "coverage-recording",
     "coverage-report",
+    "mutation-testing",
     "utils",
     "guice-common",
     "xtext-common",

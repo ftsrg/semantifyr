@@ -1,0 +1,156 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package gates::cases
+
+import gates::library
+
+@VerificationCase
+class GateReachesTheTop {
+    contains gate: Gate[1]
+
+    redefine tran {
+        inline gate.main()
+    }
+
+    redefine prop {
+        return EF(gate.position == 2)
+    }
+}
+
+@VerificationCase
+class GateStaysBelowTheTop {
+    contains gate: Gate[1]
+
+    redefine tran {
+        inline gate.main()
+    }
+
+    redefine prop {
+        return AG(gate.position <= 2)
+    }
+}
+
+@VerificationCase
+class GateNeverReachesTheTop {
+    contains gate: Gate[1]
+
+    redefine tran {
+        inline gate.main()
+    }
+
+    redefine prop {
+        return AG(gate.position < 2)
+    }
+}
+
+@VerificationCase
+class GateLeavesTheTop {
+    contains gate: Gate[1]
+
+    redefine tran {
+        inline gate.main()
+    }
+
+    redefine prop {
+        return EF(gate.position == 3)
+    }
+}
+
+@VerificationCase
+class ValveFlows {
+    contains valve: Valve[1]
+
+    redefine init {
+        inline valve.init()
+    }
+
+    redefine tran {
+        inline valve.main()
+    }
+
+    redefine prop {
+        return EF(valve.flowing)
+    }
+}
+
+@VerificationCase
+class ValveIsSeen {
+    contains valve: Valve[1]
+
+    redefine init {
+        inline valve.init()
+    }
+
+    redefine tran {
+        inline valve.main()
+    }
+
+    redefine prop {
+        return EF(valve.seen)
+    }
+}
+
+@VerificationCase
+class ChainFires {
+    contains chain: Chain[1]
+
+    redefine tran {
+        inline chain.main()
+    }
+
+    redefine prop {
+        return EF(chain.fired)
+    }
+}
+
+@VerificationCase
+class ChainIsArmedFirst {
+    contains chain: Chain[1]
+
+    redefine tran {
+        inline chain.main()
+    }
+
+    redefine prop {
+        return AG(!chain.fired || chain.armed)
+    }
+}
+
+@VerificationCase
+class WatchRuns {
+    contains watch: Watch[1]
+
+    redefine init {
+        inline watch.init()
+    }
+
+    redefine prop {
+        return EF(watch.isRunning())
+    }
+}
+
+@VerificationCase
+class WatchAlwaysRuns {
+    contains watch: Watch[1]
+
+    redefine init {
+        inline watch.init()
+    }
+
+    redefine prop {
+        return AG(watch.isRunning())
+    }
+}
+
+@VerificationCase
+class GoalIsKept {
+    contains goal: Goal[1]
+
+    redefine prop {
+        return goal.isKept()
+    }
+}

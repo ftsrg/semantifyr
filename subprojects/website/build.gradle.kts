@@ -46,6 +46,7 @@ dependencies {
         ":guice-common",
         ":lang-ide-common",
         ":logging",
+        ":mutation-testing",
         ":nuxmv-backend",
         ":nuxmv-executor",
         ":oxsts.lang",
