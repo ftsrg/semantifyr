@@ -173,6 +173,32 @@ class CastInliningTest : InliningTestBase() {
     }
 
     @Test
+    fun `a cast of an any parameter to a type unrelated to its run-time argument is a source error`() {
+        prepare(
+            "Case",
+            """
+                package inlining::tests::cast_of_a_run_time_argument
+                @VerificationCase
+                class Case {
+                    var count: int := 0
+                    var flag: bool := false
+                    tran take(anything: any) {
+                        flag := anything as bool
+                    }
+                    redefine tran {
+                        inline take(count)
+                    }
+                    redefine prop {
+                        return EF true
+                    }
+                }
+            """,
+        ) {
+            assertCastRefused(it)
+        }
+    }
+
+    @Test
     fun `a cast of a data feature whose value is of another type is a source error`() {
         prepare(
             "Case",
