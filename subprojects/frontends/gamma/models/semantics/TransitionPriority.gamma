@@ -76,6 +76,50 @@ statechart WrittenUnderOff [
     transition (2) from Idle to High when control.go
 }
 
+@TransitionPriority = value-based
+statechart NestedPriorities [
+    port control : provides Control
+] {
+    region Main {
+        initial MainInitial
+        state Outer {
+            region Inner {
+                initial InnerInitial
+                state Start
+                state Stayed
+            }
+        }
+        state Left
+    }
+
+    transition from MainInitial to Outer
+    transition from InnerInitial to Start
+    transition (1) from Outer to Left when control.go
+    transition (2) from Start to Stayed when control.go
+}
+
+@TransitionPriority = value-based
+statechart LeavingPriorities [
+    port control : provides Control
+] {
+    region Main {
+        initial MainInitial
+        state Outer {
+            region Inner {
+                initial InnerInitial
+                state Start
+                state Stayed
+            }
+        }
+        state Escaped
+    }
+
+    transition from MainInitial to Outer
+    transition from InnerInitial to Start
+    transition (2) from Start to Escaped when control.go
+    transition (1) from Start to Stayed when control.go
+}
+
 verification case OrderBasedFirstDeclaredFires of OrderBased {
     EF state Main.First
 }
@@ -106,4 +150,12 @@ verification case LowerWrittenPriorityFiresUnderPriorityOff of WrittenUnderOff {
 
 verification case HigherWrittenPriorityBlocksTheLowerUnderPriorityOffViolated of WrittenUnderOff {
     AG not state Main.Low
+}
+
+verification case AHigherPriorityInAnotherRegionBlocksNothing of NestedPriorities {
+    EF state Main.Left
+}
+
+verification case AHigherPriorityOfATransitionLeavingTheRegionIgnoredUnreachable of LeavingPriorities {
+    EF state Inner.Stayed
 }

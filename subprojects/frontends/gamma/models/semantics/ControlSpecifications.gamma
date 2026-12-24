@@ -240,6 +240,110 @@ async ParameterReset [
     bind commands -> probe.commands
 }
 
+adapter RunningOrResettingCounter of component counter : Counter {
+    when any / run
+    when commands.restart / reset
+    queue messages (priority = 1, capacity = 1) {
+        commands.any
+    }
+}
+
+adapter ResettingItsQueue of component receiver : Receiver {
+    when any / run
+    when signals.first / reset-queue
+    queue messages (priority = 1, capacity = 2) {
+        signals.any
+    }
+}
+
+adapter ResettingItsQueueLater of component receiver : Receiver {
+    when any / run
+    when signals.second / reset
+    when signals.second / reset-queue
+    queue messages (priority = 1, capacity = 2) {
+        signals.any
+    }
+}
+
+adapter ResettingEveryQueue of component receiver : Receiver {
+    when any / run
+    when signals.second / reset-queues
+    queue low (priority = 1, capacity = 1) {
+        signals.first
+    }
+    queue high (priority = 2, capacity = 1) {
+        signals.second
+    }
+}
+
+adapter ResettingEveryQueueOfOne of component receiver : Receiver {
+    when any / run
+    when signals.first / reset-queues
+    queue messages (priority = 1, capacity = 2) {
+        signals.any
+    }
+}
+
+adapter ResettingNoOtherQueue of component receiver : Receiver {
+    when any / run
+    when signals.second / reset-other-queues
+    queue messages (priority = 1, capacity = 2) {
+        signals.any
+    }
+}
+
+async RunOrReset [
+    port commands : provides Commands
+] {
+    component counter : RunningOrResettingCounter
+    bind commands -> counter.commands
+}
+
+async QueueReset [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : ResettingItsQueue
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
+async LaterQueueReset [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : ResettingItsQueueLater
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
+async EveryQueueReset [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : ResettingEveryQueue
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
+async EveryQueueOfOneReset [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : ResettingEveryQueueOfOne
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
+async NoOtherQueueReset [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : ResettingNoOtherQueue
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
 verification case AMessageWithoutARunIsSeenAtTheNextRun of Controlled {
     EF state receiver -> receiver.Main.GotFirst
 }
@@ -290,4 +394,36 @@ verification case AResetForgetsAPersistentParameter of ParameterReset {
 
 verification case AResetKeepingAPersistentParameterUnreachable of ParameterReset {
     EF (state probe -> probe.Main.Probed and not variable probe -> probe.sawLevel and not variable probe -> probe.observed = 0)
+}
+
+verification case AMessageNamedByAnyRunsTheComponent of RunOrReset {
+    EF state counter -> counter.Main.Moved
+}
+
+verification case AMessageNamedForARunAndAResetRunningTheComponentUnreachable of RunOrReset {
+    EF state counter -> counter.Main.Ran
+}
+
+verification case AMessageWaitingInAResetQueueServedUnreachable of QueueReset {
+    EF state receiver -> receiver.Main.GotSecond
+}
+
+verification case AQueueResetTakesThePlaceOfAComponentResetAndARun of LaterQueueReset {
+    AG (not state sender.Main.Sent or not state receiver -> receiver.Main.FirstThenSecond)
+}
+
+verification case AQueueResetLeavesTheComponentAsItIs of LaterQueueReset {
+    EF (state sender.Main.Sent and state receiver -> receiver.Main.GotFirst)
+}
+
+verification case AMessageOfAnotherQueueServedAfterAResetOfEveryQueueUnreachable of EveryQueueReset {
+    EF state receiver -> receiver.Main.GotFirst
+}
+
+verification case AMessageOfItsOwnQueueServedAfterAResetOfEveryQueueUnreachable of EveryQueueOfOneReset {
+    EF state receiver -> receiver.Main.GotSecond
+}
+
+verification case AResetOfOtherQueuesWithoutAnotherQueueRunsTheComponent of NoOtherQueueReset {
+    EF state receiver -> receiver.Main.FirstThenSecond
 }
