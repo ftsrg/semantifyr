@@ -165,12 +165,15 @@ class LibraryCatalogueBuilder @Inject constructor(
 ) {
 
     fun build(resourceSet: ResourceSet): LibraryCatalogue {
+        val folders = resourceSet.resources.mapNotNull {
+            LibraryResource.folderOrNull(it)
+        }.toSet()
         val paths = resourceSet.resources.filter {
-            LibraryResource.isMarked(it)
+            LibraryResource.folderOrNull(it) != null
         }.associateBy {
             pathOf(it)
-        }.toSortedMap()
-        val root = commonDirectoryOf(paths.keys)
+        }
+        val root = commonFolderOf(folders)
         val files = paths.keys.associateWith {
             libraryFileOf(root, it)
         }.toList().sortedBy { (_, file) ->
@@ -192,15 +195,15 @@ class LibraryCatalogueBuilder @Inject constructor(
         return Path(resource.uri.toFileString()).toAbsolutePath().normalize()
     }
 
-    // two launchers load one library from different folders, so its files are named from the closest folder that holds them all
-    private fun commonDirectoryOf(paths: Collection<Path>): Path {
-        return paths.map {
-            it.parent
-        }.reduceOrNull { common, directory ->
+    // the files are named from the library's folder, so that every launcher that loads the library names them alike
+    private fun commonFolderOf(folders: Collection<Path>): Path {
+        return folders.map {
+            it.toAbsolutePath().normalize()
+        }.reduceOrNull { common, folder ->
             generateSequence(common) {
                 it.parent
             }.first {
-                directory.startsWith(it)
+                folder.startsWith(it)
             }
         } ?: Path("")
     }

@@ -13,7 +13,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import kotlin.coroutines.cancellation.CancellationException
@@ -57,10 +56,7 @@ class InstanceValues(
             evaluatorProvider.evaluate(instance, OxstsFactory.createElementReference(feature))
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: EvaluationFailureException) {
-            logger.debug { "${feature.name} of '${instance.name}' has no value: ${exception.message}" }
-            return emptySet()
-        } catch (exception: IllegalStateException) {
+        } catch (exception: RuntimeException) {
             logger.debug { "${feature.name} of '${instance.name}' has no value: ${exception.message}" }
             return emptySet()
         }

@@ -98,7 +98,7 @@ class CoverageRecordingTest {
         val unplugged = recordCompiled("UnpluggedCase").coverage.library
 
         assertThat(unplugged).isEqualTo(burning)
-        assertThat(burning.files.map { it.path }).containsExactly("library.semantifyr")
+        assertThat(burning.files.map { it.path }).containsExactly("electric/library.semantifyr")
         assertThat(burning.elements.single { it.id == "lamps::library::Contact" }.notMeasured).isEqualTo("abstract")
         assertThat(burning.elements.single { it.id == "$LAMP.neverCalled:1" }.notMeasured).contains("never holds")
         assertThat(burning.elements.single { it.id == LAMP }.shapes).contains("$LAMP.contact=absent", "$LAMP.contact=OpenContact", "$LAMP.bulbs=none")

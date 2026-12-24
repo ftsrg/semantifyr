@@ -40,7 +40,7 @@ class Lamps(
 
     fun case(name: String): VerificationCase {
         val library = directory.resolve("library").createDirectories()
-        copy("library.semantifyr", library)
+        copy("library.semantifyr", library.resolve("electric").createDirectories())
         copy("cases.semantifyr", directory)
         val context = injector.getInstance(SemantifyrLoader::class.java)
             .startContext()

@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.coverage.Library
 import hu.bme.mit.semantifyr.coverage.recording.LibraryCatalogueBuilder
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.xtext.resource.FileExtensionProvider
 import org.junit.jupiter.api.Test
@@ -29,7 +30,7 @@ class SysMLLibraryCatalogueTest {
     @Test
     fun `the bundled library and its own folder give one catalogue`() {
         val variant = SysMLv2Variant.Default
-        val bundled = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), javaClass.classLoader, variant.resourcePrefix, temporaryDirectory)
+        val bundled = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), javaClass.classLoader, variant.resourcePrefix, temporaryDirectory)
 
         val library = libraryIn(bundled.extractedLibraryPath)
 

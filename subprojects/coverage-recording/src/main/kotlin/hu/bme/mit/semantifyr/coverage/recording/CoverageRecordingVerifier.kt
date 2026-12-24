@@ -87,21 +87,30 @@ class CoverageRecordingVerifier(
     private val logger by loggerFactory()
 
     override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
-        val catalogue = catalogueOf(verificationCase.classDeclaration.eResource().resourceSet)
+        val catalogue = unlessItFails(verificationCase) {
+            catalogueOf(verificationCase.classDeclaration.eResource().resourceSet)
+        } ?: return verifierWith(CompilationObserver.None).verify(verificationCase, progressContext)
         val recorder = recording.recorder(catalogue)
         val outcome = verifierWith(recorder ?: CompilationObserver.None).verify(verificationCase, progressContext)
-        // the verdict stands, whatever happens to its coverage
-        try {
+        unlessItFails(verificationCase) {
             val coverage = recording.record(verificationCase, catalogue, recorder, outcome.reportPath.parent, progressContext)
             val path = outcome.reportPath.resolveSibling(COVERAGE_FILE_NAME)
             writeCoverageFile(path, CoverageFile(catalogue.library, coverage))
             logger.info { "[${verificationCase.qualifiedName}] wrote coverage to $path" }
+        }
+        return outcome
+    }
+
+    // the verdict stands, whatever happens to its coverage
+    private inline fun <T> unlessItFails(verificationCase: VerificationCase, block: () -> T): T? {
+        try {
+            return block()
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
             logger.warn(exception) { "[${verificationCase.qualifiedName}] coverage could not be recorded" }
         }
-        return outcome
+        return null
     }
 
     override suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext): VerificationOutcome {
