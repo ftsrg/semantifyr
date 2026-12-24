@@ -69,7 +69,6 @@ fun verdictThenRounds(verdict: VerificationVerdict, vararg rounds: (BackendVerif
     }
 }
 
-// a run that takes no branch of any operation
 fun witnessWithoutBranches(request: BackendVerificationRequest): BackendVerificationResult {
     val inlinedOxsts = request.inlinedOxsts
     val raised = inlinedOxsts.mainTransition.branches.single().steps.filterIsInstance<AssignmentOperation>().filter {

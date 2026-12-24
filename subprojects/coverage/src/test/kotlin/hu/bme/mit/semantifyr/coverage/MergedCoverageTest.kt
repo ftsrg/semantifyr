@@ -198,6 +198,31 @@ class MergedCoverageTest {
     }
 
     @Test
+    fun `a combination of what most cases have, and never together, may be impossible`() {
+        val shapes = setOf("trigger=Timer", "guard=written")
+        val everywhere = suiteFile("unit", mapOf(CoverageTime.CompileTime to shapes), combinations = emptySet())
+        val elsewhere = suiteFile("unit", mapOf(CoverageTime.CompileTime to emptySet()))
+
+        assertThat(MergedCoverage.merge(listOf(everywhere, everywhere, elsewhere)).openCombinations.single().kind).isEqualTo(CombinationKind.Common)
+        assertThat(MergedCoverage.merge(listOf(everywhere, elsewhere)).openCombinations.single().kind).isEqualTo(CombinationKind.Present)
+    }
+
+    @Test
+    fun `each suite is counted against the combinations open to all`() {
+        val unit = suiteFile("unit", mapOf(CoverageTime.CompileTime to setOf("trigger=absent", "guard=written")), combinations = setOf(Combination.of("trigger=absent", "guard=written")))
+        val corpus = suiteFile("corpus", mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=written")), combinations = emptySet())
+
+        val result = coverageResultOf(MergedCoverage.merge(listOf(unit, corpus)))
+
+        assertThat(result.combinations).isEqualTo(Count(1, 0, 2))
+        assertThat(
+            result.suites.map {
+                it.combinations
+            },
+        ).containsExactly(Count(1, 0, 2), Count(0, 0, 2))
+    }
+
+    @Test
     fun `a later time may hold only what the time before it holds`() {
         val contained = suiteFile(
             "unit",

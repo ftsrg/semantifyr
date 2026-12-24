@@ -27,15 +27,15 @@ class CorpusCheckerTest {
     @TempDir
     lateinit var corpus: Path
 
-    private val runs = mutableListOf<String>()
+    private val runs = mutableListOf<Path>()
 
     private fun writeManifest(vararg models: ManifestModel) {
         corpus.resolve("manifest.json").writeText(jsonLineFormat.encodeToString(CaseManifest(models.toList())))
     }
 
     private fun answering(vararg lines: String, exitCode: Int = 0): Launcher {
-        return Launcher { _, file ->
-            runs.add(file)
+        return Launcher { folder, file ->
+            runs.add(folder.resolve(file))
             LauncherRun(exitCode, lines.joinToString("\n"))
         }
     }
@@ -136,7 +136,7 @@ class CorpusCheckerTest {
 
         val checks = checker.check(corpus)
 
-        assertThat(runs).containsExactly("model.sysml")
+        assertThat(runs).containsExactly(corpus.resolve("model.sysml"))
         assertThat(statuses(checks)).containsExactlyInAnyOrderEntriesOf(
             mapOf(
                 "Known" to CaseStatus.Reached,

@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.coverage
 
+import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class CoverageFilesTest {
@@ -167,12 +167,8 @@ class CoverageFilesTest {
 
     @Test
     fun `times are written by the names the command line uses`() {
-        val path = directory.resolve(COVERAGE_FILE_NAME)
-        writeCoverageFile(
-            path,
-            CoverageFile(library, CaseCoverage("doors::Opens", "doors.semantifyr", CoverageTime.entries.associateWith { emptySet() })),
-        )
-
-        assertThat(path.readText()).contains("\"static\"", "\"compile-time\"", "\"verification-time\"")
+        assertThat(CoverageTime.entries).allSatisfy {
+            assertThat(Json.encodeToString(it)).isEqualTo("\"${it.wireName}\"")
+        }
     }
 }
