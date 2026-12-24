@@ -19,62 +19,62 @@
     "result": {
         "metadata": {
             "backendId": "theta:cegar-pred-cart",
-            "startedAt": "2026-12-24T15:05:23.106053287Z"
+            "startedAt": "2026-12-24T15:24:35.651241905Z"
         },
         "verdict": "Failed",
         "soundness": "Exact",
         "isTrusted": true,
         "metrics": {
-            "totalDuration": "PT1.798947975S",
+            "totalDuration": "PT1.532981234S",
             "backend": {
-                "preparationDuration": "PT0.554871216S",
-                "verificationDuration": "PT1.086666745S",
-                "backAnnotationDuration": "PT0.072542452S"
+                "preparationDuration": "PT0.381578558S",
+                "verificationDuration": "PT1.026976086S",
+                "backAnnotationDuration": "PT0.066748211S"
             },
             "verifier": {
-                "compilationDuration": "PT3.943206005S",
+                "compilationDuration": "PT3.101845480S",
                 "compilation": {
-                    "createDuration": "PT0.099621792S",
-                    "instantiationDuration": "PT0.093055448S",
-                    "patternsDuration": "PT0.915134381S",
-                    "inliningDuration": "PT2.144475051S",
-                    "flatteningDuration": "PT0.690919333S",
+                    "createDuration": "PT0.057043692S",
+                    "instantiationDuration": "PT0.050968407S",
+                    "patternsDuration": "PT0.602046928S",
+                    "inliningDuration": "PT1.782090787S",
+                    "flatteningDuration": "PT0.609695666S",
                     "inliningOptimization": {
-                        "duration": "PT0.180590555S",
+                        "duration": "PT0.147369133S",
                         "passes": [
                             {
                                 "name": "OperationCallInlining",
-                                "duration": "PT0.065233594S",
-                                "runs": 2301,
-                                "firings": 421
+                                "duration": "PT0.064198532S",
+                                "runs": 2261,
+                                "firings": 381
                             },
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.054944254S",
+                                "duration": "PT0.039416876S",
                                 "runs": 5,
                                 "firings": 4
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.031688587S",
+                                "duration": "PT0.022561254S",
                                 "runs": 5,
                                 "firings": 3
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.013929055S",
+                                "duration": "PT0.010721508S",
                                 "runs": 5,
                                 "firings": 1
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.014174747S",
+                                "duration": "PT0.010114401S",
                                 "runs": 5,
                                 "firings": 2
                             },
                             {
                                 "name": "PropertyExpressionNormalization",
-                                "duration": "PT0.000023090S",
+                                "duration": "PT0.000018450S",
                                 "runs": 1,
                                 "firings": 0
                             }
@@ -82,59 +82,59 @@
                         "analyses": []
                     },
                     "flatteningOptimization": {
-                        "duration": "PT0.345388281S",
+                        "duration": "PT0.351263450S",
                         "passes": [
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.005792577S",
+                                "duration": "PT0.006442920S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.001816498S",
+                                "duration": "PT0.001606403S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.001726817S",
+                                "duration": "PT0.002120609S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.002700866S",
+                                "duration": "PT0.002067037S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "ConstantVariableSubstitutionPass",
-                                "duration": "PT0.072334122S",
+                                "duration": "PT0.062142990S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "CopyPropagationPass",
-                                "duration": "PT0.119850533S",
+                                "duration": "PT0.132467953S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "DeadStoreEliminationPass",
-                                "duration": "PT0.064895219S",
+                                "duration": "PT0.064511323S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "DeadCodeRemovalPass",
-                                "duration": "PT0.049198017S",
+                                "duration": "PT0.048346608S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "VariableLivenessPass",
-                                "duration": "PT0.026687448S",
+                                "duration": "PT0.031169611S",
                                 "runs": 3,
                                 "firings": 1
                             }
@@ -142,22 +142,22 @@
                         "analyses": [
                             {
                                 "name": "ConstantValueAnalysis",
-                                "duration": "PT0.020757880S",
+                                "duration": "PT0.023014579S",
                                 "computations": 2
                             },
                             {
                                 "name": "ReachingDefinitionsAnalysis",
-                                "duration": "PT0.178647894S",
+                                "duration": "PT0.189526252S",
                                 "computations": 3
                             },
                             {
                                 "name": "ConeOfInfluenceAnalysis",
-                                "duration": "PT0.046809164S",
+                                "duration": "PT0.043490672S",
                                 "computations": 2
                             },
                             {
                                 "name": "LivenessAnalysis",
-                                "duration": "PT0.019594591S",
+                                "duration": "PT0.022813805S",
                                 "computations": 2
                             }
                         ]
@@ -169,17 +169,17 @@
                     },
                     "inlinedSize": {
                         "variables": 76,
-                        "operations": 819,
-                        "expressions": 5761
+                        "operations": 739,
+                        "expressions": 5561
                     },
                     "flattenedSize": {
-                        "variables": 196,
-                        "operations": 778,
-                        "expressions": 2083
+                        "variables": 156,
+                        "operations": 698,
+                        "expressions": 1883
                     }
                 },
-                "backAnnotationDuration": "PT0.017164236S",
-                "portfolioDuration": "PT1.795587122S"
+                "backAnnotationDuration": "PT0.016264034S",
+                "portfolioDuration": "PT1.526698247S"
             }
         },
         "message": null
@@ -222,16 +222,6 @@
                 "annotations": [
                     {
                         "annotation": "semantifyr::sysml::traces::TransitionFiring",
-                        "arguments": {}
-                    }
-                ]
-            },
-            {
-                "transition": "semantifyr::sysml::states::State::leave",
-                "parameters": [],
-                "annotations": [
-                    {
-                        "annotation": "semantifyr::sysml::traces::StateExit",
                         "arguments": {}
                     }
                 ]
@@ -1282,12 +1272,6 @@
                         "arguments": {},
                         "calls": [
                             {
-                                "self": "root.system.controller.Behaviour.Operating.BothYellow",
-                                "transition": "semantifyr::sysml::states::State::leave",
-                                "arguments": {},
-                                "calls": []
-                            },
-                            {
                                 "self": "root.system.controller.Behaviour.Operating.transition1.action.send1",
                                 "transition": "semantifyr::sysml::actions::SendItemAction::send",
                                 "arguments": {},
@@ -1320,12 +1304,6 @@
                         "arguments": {},
                         "calls": [
                             {
-                                "self": "root.system.controller.Behaviour.Operating.BothRed",
-                                "transition": "semantifyr::sysml::states::State::leave",
-                                "arguments": {},
-                                "calls": []
-                            },
-                            {
                                 "self": "root.system.controller.Behaviour.Operating.transition2.action.send1",
                                 "transition": "semantifyr::sysml::actions::SendItemAction::send",
                                 "arguments": {},
@@ -1344,12 +1322,6 @@
                         "transition": "semantifyr::sysml::states::Transition::fire",
                         "arguments": {},
                         "calls": [
-                            {
-                                "self": "root.system.trafficLightA.Behaviour.Normal.Yellow",
-                                "transition": "semantifyr::sysml::states::State::leave",
-                                "arguments": {},
-                                "calls": []
-                            },
                             {
                                 "self": "root.system.trafficLightA.Behaviour.Normal.Red",
                                 "transition": "semantifyr::sysml::states::State::activate",
@@ -1370,12 +1342,6 @@
                         "transition": "semantifyr::sysml::states::Transition::fire",
                         "arguments": {},
                         "calls": [
-                            {
-                                "self": "root.system.trafficLightB.Behaviour.Normal.Yellow",
-                                "transition": "semantifyr::sysml::states::State::leave",
-                                "arguments": {},
-                                "calls": []
-                            },
                             {
                                 "self": "root.system.trafficLightB.Behaviour.Normal.Red",
                                 "transition": "semantifyr::sysml::states::State::activate",
@@ -1403,12 +1369,6 @@
                         "transition": "semantifyr::sysml::states::Transition::fire",
                         "arguments": {},
                         "calls": [
-                            {
-                                "self": "root.system.trafficLightA.Behaviour.Normal.Red",
-                                "transition": "semantifyr::sysml::states::State::leave",
-                                "arguments": {},
-                                "calls": []
-                            },
                             {
                                 "self": "root.system.trafficLightA.Behaviour.Normal.Green",
                                 "transition": "semantifyr::sysml::states::State::activate",

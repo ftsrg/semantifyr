@@ -20,13 +20,9 @@ annotation AttributeValue
 @Target(DeclarationKind::Transition)
 annotation TransitionFiring
 
-// a state is entered
+// a state is entered, a new occurrence of it even where it was active
 @Target(DeclarationKind::Transition)
 annotation StateEntry
-
-// a state is left
-@Target(DeclarationKind::Transition)
-annotation StateExit
 
 // a send action sends its item
 @Target(DeclarationKind::Transition)

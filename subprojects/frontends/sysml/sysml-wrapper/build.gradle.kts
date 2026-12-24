@@ -26,7 +26,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 }
 
-val sysmlCommit = "c618502e29c1ef4033beeeaa567ba5710b9426e7"
+val sysmlCommit = "46c485121f7d9810463741c5a8af641ea4784ba4"
 val sysmlUrl = "https://github.com/arminzavada/sysml-2ls.git"
 val sysmlDirectory = layout.projectDirectory.dir("sysml-2ls")
 

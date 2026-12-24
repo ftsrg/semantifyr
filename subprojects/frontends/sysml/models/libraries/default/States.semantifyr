@@ -194,16 +194,10 @@ class State : AbstractState {
 
     tran deactivate() {
         if (isActive()) {
-            inline leave()
+            inline exitAction.main()
+
+            inline enclosingState?.setActiveState(nothing)
         }
-    }
-
-    @Trace
-    @StateExit
-    tran leave() {
-        inline exitAction.main()
-
-        inline enclosingState?.setActiveState(nothing)
     }
 
     tran complete() {
@@ -224,10 +218,6 @@ class ExhibitedState : State {
     }
 
     redefine tran complete() {
-        inline leave()
-    }
-
-    redefine tran leave() {
         inline exitAction.main()
 
         performing := false
@@ -391,17 +381,11 @@ class ParallelState : AbstractState {
     tran deactivate() {
         inline if (enclosingState != nothing) {
             if (isActive()) {
-                inline leave()
+                inline exitAction.main()
+
+                inline enclosingState?.setActiveState(nothing)
             }
         }
-    }
-
-    @Trace
-    @StateExit
-    tran leave() {
-        inline exitAction.main()
-
-        inline enclosingState?.setActiveState(nothing)
     }
 }
 

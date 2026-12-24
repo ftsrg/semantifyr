@@ -99,7 +99,7 @@ snapshot :>> done : Machine {
 The trace is generated from what the [semantic library](semantic-decisions.mdx) marks in a run, and from nothing else of it. The library declares an [annotation](../../language/reference/library-and-output/annotations.md#annotations-in-the-trace) for every meaning the trace shows, in its package `semantifyr::sysml::traces`, and puts them on the transitions and properties it observes with `@Trace`:
 
 - `@ActiveState`: a property of a state that says whether the state is active.
-- `@StateEntry` and `@StateExit`: a call that enters or leaves a state. A state left and entered again in one step gets a new occurrence.
+- `@StateEntry`: a call that enters a state. An active state entered again gets a new occurrence.
 - `@TransitionFiring`: a call that fires a transition.
 - `@ItemSend`: a call by which a send action sends its item.
 - `@AttributeValue`: a property that gives the value of an attribute, or `nothing` where the trace leaves it out.
