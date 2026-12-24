@@ -95,7 +95,20 @@
                 { "name": "TargetTransitionLeavesPreviousStateTestCase", "verdict": "Passed" },
                 { "name": "TargetTransitionLeavesLaterStateUnreachable", "verdict": "Failed" },
                 { "name": "EntryTransitionsEnterOpenGuardTestCase", "verdict": "Passed" },
-                { "name": "EntryTransitionsEnterClosedGuardUnreachable", "verdict": "Failed" }
+                { "name": "EntryTransitionsEnterClosedGuardUnreachable", "verdict": "Failed" },
+                { "name": "SuccessionsOrderActionsTestCase", "verdict": "Passed" },
+                { "name": "SuccessionToNestedActionOrdersItsActionTestCase", "verdict": "Passed" },
+                { "name": "ActionsOfOneRankRunInDeclarationOrderTestCase", "verdict": "Passed" },
+                { "name": "OrderedActionsCompleteTestCase", "verdict": "Passed" },
+                { "name": "PlainStateIsPerformedWhereNoneIsExhibitedTestCase", "verdict": "Passed" },
+                { "name": "ExhibitedStateIsPerformedBesideInheritedPlainStateTestCase", "verdict": "Passed" },
+                { "name": "PlainStateBesideExhibitedStateIsNeverActiveTestCase", "verdict": "Passed" },
+                { "name": "DefaultValueHoldsForGoodTestCase", "verdict": "Passed" },
+                { "name": "DefaultInitialValueChangesTestCase", "verdict": "Passed" },
+                { "name": "ConstraintWithoutTemporalOperatorHoldsAlwaysTestCase", "verdict": "Passed" },
+                { "name": "ConstraintWithoutTemporalOperatorFailsLaterViolated", "verdict": "Failed" },
+                { "name": "NegatedConstraintWithoutTemporalOperatorFailsLaterViolated", "verdict": "Failed" },
+                { "name": "SuccessionFlowDeliversAsAFlowTestCase", "verdict": "Passed" }
             ]
         }
     ]

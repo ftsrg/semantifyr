@@ -9,8 +9,13 @@ class Part {
     contains parts: Part[0..*]
     contains attributes: Attribute[0..*]
     contains ports: Port[0..*]
-    contains exhibitState: AbstractState[0..1]
+    contains exhibitState: AbstractState[0..*]
+    contains ownedStates: AbstractState[0..*]
     contains flows: Flow[0..*]
+
+    derived refers performedState: AbstractState[0..1] {
+        performs(self, performedState)
+    }
 
     tran havocInputEvents() {
         inline for (port in ports) {
@@ -29,14 +34,14 @@ class Part {
             inline part.sendTimeSignals()
         }
 
-        inline exhibitState?.sendTimeSignals()
+        inline performedState?.sendTimeSignals()
     }
 
-    tran executeExhibitState() {
+    tran executePerformedState() {
         choice {
-            inline exhibitState?.fireTransitions()
+            inline performedState?.fireTransitions()
         } or {
-            inline exhibitState?.assumeNoTransitionEnabled()
+            inline performedState?.assumeNoTransitionEnabled()
         }
 
         inline for (port in ports) {
@@ -56,8 +61,8 @@ class Part {
             inline attribute.init()
         }
 
-        inline exhibitState?.activate()
-        inline exhibitState?.activateRecursive()
+        inline performedState?.activate()
+        inline performedState?.activateRecursive()
 
         inline for (part in parts) {
             inline part.init()
@@ -77,14 +82,18 @@ class Part {
             inline part.main()
         }
 
-        inline executeExhibitState()
+        inline executePerformedState()
 
         inline executeFlows()
     }
 }
 
-error pred severalExhibitedStates(part: Part) {
-    count { exhibitState(part, _) } > 1
+// a part performs its exhibited state, and its plain state when it exhibits none
+pred performs(part: Part, state: AbstractState) {
+    exhibitState(part, state)
+} or {
+    ownedStates(part, state)
+    !exhibitState(part, _)
 }
 
 class Flow {
@@ -97,3 +106,6 @@ class Flow {
         }
     }
 }
+
+// the succession of the flow is not read
+class SuccessionFlow : Flow

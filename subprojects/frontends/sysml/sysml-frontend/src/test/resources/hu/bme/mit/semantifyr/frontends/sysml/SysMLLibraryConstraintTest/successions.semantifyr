@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::fixture
+
+import semantifyr::sysml::actions
+
+@VerificationCase
+class CyclicSuccessionsCase {
+    contains action: CompositeAction {
+        contains first: CompositeAction subsets subactions
+        contains second: CompositeAction subsets subactions
+        contains forth: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = first
+            redefine refers laterOccurrence: Occurrence = second
+        }
+        contains back: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = second
+            redefine refers laterOccurrence: Occurrence = first
+        }
+    }
+}
+
+@VerificationCase
+class CycleThroughNestedActionsCase {
+    contains action: CompositeAction {
+        contains outer: CompositeAction subsets subactions {
+            contains early: CompositeAction subsets subactions
+            contains late: CompositeAction subsets subactions
+        }
+        contains between: CompositeAction subsets subactions
+        contains into: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = outer.early
+            redefine refers laterOccurrence: Occurrence = between
+        }
+        contains out: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = between
+            redefine refers laterOccurrence: Occurrence = outer.late
+        }
+    }
+}
+
+@VerificationCase
+class SuccessionToStartCase {
+    contains action: CompositeAction {
+        contains first: CompositeAction subsets subactions
+        contains back: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = first
+            redefine refers laterOccurrence: Occurrence = start
+        }
+    }
+}
+
+@VerificationCase
+class SuccessionIntoItsOwnActionCase {
+    contains action: CompositeAction {
+        contains outer: CompositeAction subsets subactions {
+            contains inner: CompositeAction subsets subactions
+        }
+        contains inside: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = outer
+            redefine refers laterOccurrence: Occurrence = outer.inner
+        }
+    }
+}

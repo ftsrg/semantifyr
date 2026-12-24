@@ -10,8 +10,76 @@ import semantifyr::sysml::attributes
 import semantifyr::sysml::expressions
 import semantifyr::sysml::ports
 import semantifyr::sysml::items
+import semantifyr::sysml::traces
 
-abstract class Action
+abstract class Occurrence
+
+// the instant an action starts or is done
+class ActionSnapshot : Occurrence
+
+abstract class Action : Occurrence {
+    contains start: ActionSnapshot
+    contains done: ActionSnapshot
+}
+
+class Succession {
+    refers earlierOccurrence: Occurrence
+    refers laterOccurrence: Occurrence
+}
+
+pred within(occurrence: Occurrence, holder: Occurrence) {
+    Occurrence(occurrence)
+    occurrence == holder
+} or {
+    Anything::children+(holder, occurrence)
+}
+
+// an action runs whole, so a succession to anything in an action orders the action itself
+pred ordered(succession: Succession, earlier: Occurrence, later: Occurrence) {
+    CompositeAction(composite)
+    Anything::children(composite, earlier)
+    Anything::children(composite, later)
+    earlier != later
+    earlierOccurrence(succession, earlierEnd)
+    laterOccurrence(succession, laterEnd)
+    within(earlierEnd, earlier)
+    within(laterEnd, later)
+}
+
+pred precedes(earlier: Occurrence, later: Occurrence) {
+    ordered(_, earlier, later)
+} or {
+    CompositeAction::subactions(composite, later)
+    Action::start(composite, earlier)
+} or {
+    CompositeAction::subactions(composite, earlier)
+    Action::done(composite, later)
+} or {
+    Action::start(action, earlier)
+    Action::done(action, later)
+}
+
+pred ranked(action: Action, rank: int) {
+    Action(action)
+    count { precedes+(_, action) } == rank
+}
+
+pred rankedAbove(composite: CompositeAction, rank: int) {
+    CompositeAction::subactions(composite, action)
+    count { precedes+(_, action) } > rank
+}
+
+// no order of whole actions keeps these successions
+error pred cyclicSuccessions(composite: CompositeAction) {
+    Anything::children(composite, occurrence)
+    precedes+(occurrence, occurrence)
+}
+
+// a succession orders two members of one composite action, never an action and what it contains
+error pred unorderedSuccession(succession: Succession) {
+    Succession(succession)
+    !ordered(succession, _, _)
+}
 
 class SendItemAction : Action {
     refers viaPort: Port
@@ -22,6 +90,7 @@ class SendItemAction : Action {
     }
 
     @Trace
+    @ItemSend
     tran send() {
         inline viaPort.setOutgoingItem(payload)
     }
@@ -36,10 +105,22 @@ class AssignmentAction : Action {
 }
 
 class CompositeAction : Action {
-    redefine contains children: Action[0..*]
+    contains subactions: Action[0..*]
+    contains successions: Succession[0..*]
+
+    // an action's rank is the number of the occurrences before it, and actions of one rank run in declaration order
     redefine tran {
-        inline for (child in children) {
-            inline child.main()
+        inline runFrom(0)
+    }
+
+    tran runFrom(static rank: int) {
+        inline for (action in subactions) {
+            inline if (ranked(action, rank)) {
+                inline action.main()
+            }
+        }
+        inline if (rankedAbove(self, rank)) {
+            inline runFrom(rank + 1)
         }
     }
 }

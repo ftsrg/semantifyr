@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import java.nio.file.Path
 import kotlin.io.path.Path
@@ -35,39 +36,72 @@ class SysMLLibraryConstraintTest {
 
     private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
     private val loader = injector.getInstance(SemantifyrLoader::class.java)
-    private val exhibitedStatesFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "exhibited_states.semantifyr")
+    private val partStatesFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "part_states.semantifyr")
+    private val successionsFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "successions.semantifyr")
     private val portCapacityFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "port_capacity.semantifyr")
 
     @TempDir
     lateinit var temporaryDirectory: Path
 
     @ParameterizedTest
-    @EnumSource(SysMLv2Variant::class)
-    fun `a part exhibiting two states is one compile error`(variant: SysMLv2Variant) {
-        val exception = assertThrows<LocatedDiagnosticException> {
-            compile(variant, "TwoExhibitedStatesCase")
-        }
+    @CsvSource(
+        "Default, TwoExhibitedStatesCase",
+        "TopDown, TwoExhibitedStatesCase",
+        "Fifo, TwoExhibitedStatesCase",
+        "Default, TwoPlainStatesCase",
+        "TopDown, TwoPlainStatesCase",
+        "Fifo, TwoPlainStatesCase",
+    )
+    fun `a part with two states to perform is one compile error`(variant: SysMLv2Variant, caseName: String) {
+        val violation = violationOf(variant, caseName, partStatesFixture) as PatternViolation.Multiplicity
 
-        val violation = (exception.diagnostics.single() as LocatedPatternViolation).violation as PatternViolation.ErrorPredicate
-        assertThat(violation.definition.name).isEqualTo("severalExhibitedStates")
-        assertThat(pathsOf(violation.match.arguments)).containsExactly("root.system")
+        assertThat(violation.definition.name).isEqualTo("performedState")
+        assertThat(pathOf(violation.holder)).isEqualTo("root.system")
+    }
+
+    @ParameterizedTest
+    @EnumSource(SysMLv2Variant::class)
+    fun `successions that no order of the actions keeps are one compile error`(variant: SysMLv2Variant) {
+        for (caseName in listOf("CyclicSuccessionsCase", "CycleThroughNestedActionsCase", "SuccessionToStartCase")) {
+            val violation = violationOf(variant, caseName, successionsFixture) as PatternViolation.ErrorPredicate
+
+            assertThat(violation.definition.name).describedAs(caseName).isEqualTo("cyclicSuccessions")
+            assertThat(pathsOf(violation.match.arguments)).describedAs(caseName).containsExactly("root.action")
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(SysMLv2Variant::class)
+    fun `a succession from an action to an action inside it is one compile error`(variant: SysMLv2Variant) {
+        val violation = violationOf(variant, "SuccessionIntoItsOwnActionCase", successionsFixture) as PatternViolation.ErrorPredicate
+
+        assertThat(violation.definition.name).isEqualTo("unorderedSuccession")
+        assertThat(pathsOf(violation.match.arguments)).containsExactly("root.action.inside")
     }
 
     @Test
     fun `a port of negative capacity is one compile error`() {
-        val exception = assertThrows<LocatedDiagnosticException> {
-            compile(SysMLv2Variant.Fifo, "NegativeCapacityCase", portCapacityFixture)
-        }
+        val violation = violationOf(SysMLv2Variant.Fifo, "NegativeCapacityCase", portCapacityFixture) as PatternViolation.ErrorPredicate
 
-        val violation = (exception.diagnostics.single() as LocatedPatternViolation).violation as PatternViolation.ErrorPredicate
         assertThat(violation.definition.name).isEqualTo("negativeCapacity")
         assertThat(pathsOf(violation.match.arguments)).containsExactly("root.system.input")
+    }
+
+    private fun violationOf(
+        variant: SysMLv2Variant,
+        caseName: String,
+        fixture: Path,
+    ): PatternViolation {
+        val exception = assertThrows<LocatedDiagnosticException> {
+            compile(variant, caseName, fixture)
+        }
+        return (exception.diagnostics.single() as LocatedPatternViolation).violation
     }
 
     private fun compile(
         variant: SysMLv2Variant,
         caseName: String,
-        fixture: Path = exhibitedStatesFixture,
+        fixture: Path,
     ): FlattenedCompilationContext {
         val extractionDirectory = temporaryDirectory.resolve("library").createDirectories()
         val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), javaClass.classLoader, variant.resourcePrefix, extractionDirectory)
@@ -84,10 +118,14 @@ class SysMLLibraryConstraintTest {
     }
 
     private fun pathsOf(arguments: List<Any>): List<String> {
-        return arguments.map { argument ->
-            (argument as Instance).pathFromRoot().joinToString(".") {
-                it.domain.name
-            }
+        return arguments.map {
+            pathOf(it as Instance)
+        }
+    }
+
+    private fun pathOf(instance: Instance): String {
+        return instance.pathFromRoot().joinToString(".") {
+            it.domain.name
         }
     }
 }
