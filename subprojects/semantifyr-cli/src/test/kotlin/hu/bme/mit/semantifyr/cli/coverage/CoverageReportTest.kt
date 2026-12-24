@@ -108,7 +108,8 @@ class CoverageReportTest {
 
     @Test
     fun `a branch is open only where its statement is reached`() {
-        assertThat(gap("Branches never taken")).containsExactly("`none`", "`else`", "`branch 2`")
+        assertThat(gap("Branches never taken")).containsExactly("`none`", "`else`")
+        assertThat(gap("Undecided")).containsExactly("`Timer.consume`", "`branch 2`")
         assertThat(
             line("if (from != to)", after = "tran fire()").notes.map {
                 it.summary

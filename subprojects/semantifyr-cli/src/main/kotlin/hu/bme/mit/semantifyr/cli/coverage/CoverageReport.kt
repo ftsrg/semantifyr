@@ -133,13 +133,11 @@ class CoverageReport(
         ),
         GapGroup("Never compiled", "Calls lead to it, and no test has the construct that needs it.", constructGaps(ElementState.NotCompiled)),
         GapGroup("Never run", "It is compiled into some test, and no reachable state performs it.", constructGaps(ElementState.NotRun)),
-        GapGroup("Undecided", "Time ran out before it was known whether it can run.", constructGaps(ElementState.Undecided)),
+        GapGroup("Undecided", "Time ran out before it was known whether it can run.", constructGaps(ElementState.Undecided) + branchGaps(ElementState.Undecided)),
         GapGroup(
             "Branches never taken",
             "The statement is reached, and it never goes this way.",
-            openBranches.map {
-                GapItem(it.file, it.firstLine, "`${it.name}`", sourceOf(it))
-            },
+            branchGaps(ElementState.NotCompiled) + branchGaps(ElementState.NotRun),
         ),
         GapGroup(
             "Shapes never seen",
@@ -190,6 +188,14 @@ class CoverageReport(
                 null
             }
             GapItem(it.file, it.firstLine, "`${qualifiedName(it)}`" + sizeWords(it), source)
+        }
+    }
+
+    private fun branchGaps(state: ElementState): List<GapItem> {
+        return openBranches.filter {
+            states[it.id] == state
+        }.map {
+            GapItem(it.file, it.firstLine, "`${it.name}`", sourceOf(it))
         }
     }
 
