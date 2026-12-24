@@ -15,16 +15,18 @@ class RecordedCase(
     val coverage: CaseCoverage,
 )
 
+enum class CoverageState {
+    Covered,
+    Uncovered,
+    Undecided,
+}
+
 @Serializable
 data class Count(
     val covered: Int,
     val unknown: Int,
     val total: Int,
-) {
-    operator fun plus(other: Count): Count {
-        return Count(covered + other.covered, unknown + other.unknown, total + other.total)
-    }
-}
+)
 
 @Serializable
 data class Total(
@@ -61,6 +63,11 @@ private val emptyContents = setOf(
 class MergedCoverage(
     val library: Library,
     val cases: List<RecordedCase>,
+    val times: List<CoverageTime> = CoverageTime.entries.filter { time ->
+        cases.any {
+            time in it.coverage.covered
+        }
+    },
 ) {
     private val byId = library.elements.associateBy {
         it.id
@@ -70,6 +77,20 @@ class MergedCoverage(
         cases.flatMapTo(mutableSetOf()) {
             it.coverage.covered[time].orEmpty()
         }
+    }
+
+    private val classesOfContents = buildMap<String, MutableSet<String>> {
+        for (element in library.elements) {
+            for (content in element.featureContents) {
+                getOrPut(content, ::mutableSetOf) += element.id
+            }
+        }
+    }
+
+    private val classesWithOpenPairs = cases.filter {
+        it.coverage.featurePairs == null
+    }.flatMapTo(mutableSetOf()) {
+        it.coverage.covered[CoverageTime.Static].orEmpty()
     }
 
     // a case that stopped at an earlier time leaves open how far what it covers there gets
@@ -87,16 +108,10 @@ class MergedCoverage(
             it.coverage.unknown
         }
         library.elements.filter {
-            it.countsAt(time) && (it.id in unknown || it.id in pending || (it.decidedAt != null && it.owner in pending))
+            it.countsAt(time) && (it.id in unknown || it.id in pending || (it.kind == ElementKind.Branch && it.owner in pending) || classesWith(it.id).any(pending::contains))
         }.mapTo(mutableSetOf()) {
             it.id
         } - covered.getValue(time)
-    }
-
-    val times = CoverageTime.entries.filter { time ->
-        cases.any {
-            time in it.coverage.covered
-        }
     }
 
     val suites = cases.map {
@@ -107,7 +122,7 @@ class MergedCoverage(
         it.coverage.featurePairs.orEmpty()
     }
 
-    val uncoveredFeaturePairs = library.elements.flatMap { element ->
+    val featurePairs = coveredFeaturePairs + library.elements.flatMap { element ->
         val seen = element.featureContents.map(::elementOf).filter {
             isCovered(it.id, CoverageTime.CompileTime)
         }
@@ -118,7 +133,15 @@ class MergedCoverage(
                 FeaturePair.of(content.id, it.id)
             }
         }
-    }.toSet().minus(coveredFeaturePairs).map {
+    }
+
+    val undecidedFeaturePairs = featurePairs.filter {
+        stateOf(it) == CoverageState.Undecided
+    }
+
+    val uncoveredFeaturePairs = featurePairs.filter {
+        stateOf(it) == CoverageState.Uncovered
+    }.map {
         UncoveredFeaturePair(it.first, it.second, kindOf(elementOf(it.first), elementOf(it.second)))
     }
 
@@ -153,12 +176,25 @@ class MergedCoverage(
         }
     }
 
+    fun classesWith(content: String): Set<String> {
+        return classesOfContents[content].orEmpty()
+    }
+
     fun isCovered(element: String, time: CoverageTime): Boolean {
         return element in covered.getValue(time)
     }
 
     fun isUndecided(element: String, time: CoverageTime): Boolean {
         return element in undecided.getValue(time)
+    }
+
+    fun stateOf(featurePair: FeaturePair): CoverageState {
+        val classes = classesWith(featurePair.first).intersect(classesWith(featurePair.second))
+        return when {
+            featurePair in coveredFeaturePairs -> CoverageState.Covered
+            classes.any(classesWithOpenPairs::contains) -> CoverageState.Undecided
+            else -> CoverageState.Uncovered
+        }
     }
 
     fun casesCovering(element: String, time: CoverageTime): List<RecordedCase> {
@@ -173,6 +209,7 @@ class MergedCoverage(
             cases.filter {
                 it.suite == suite
             },
+            times,
         )
     }
 

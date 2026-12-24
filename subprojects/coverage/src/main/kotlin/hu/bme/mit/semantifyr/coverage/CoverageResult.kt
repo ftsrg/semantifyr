@@ -40,17 +40,36 @@ data class Gap(
 )
 
 @Serializable
+data class CaseResult(
+    val suite: String,
+    val model: String,
+    val name: String,
+)
+
+@Serializable
+data class ElementCases(
+    val element: String,
+    val file: String,
+    val firstLine: Int,
+    val lastLine: Int,
+    val time: CoverageTime,
+    val cases: List<Int>,
+)
+
+@Serializable
 data class CoverageResult(
     val version: Int,
     val fingerprint: String,
-    val cases: Int,
+    val cases: List<CaseResult>,
     val totals: List<Total>,
     val featurePairs: Count?,
     val steps: Count?,
     val suites: List<SuiteResult>,
     val files: List<FileResult>,
     val gaps: List<Gap>,
+    val elementCases: List<ElementCases>,
     val uncoveredFeaturePairs: List<UncoveredFeaturePair>,
+    val undecidedFeaturePairs: List<FeaturePair>,
     val uncoveredSteps: List<Step>,
     val undecidedSteps: List<Step>,
 )
@@ -59,7 +78,9 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
     return CoverageResult(
         version = COVERAGE_RESULT_VERSION,
         fingerprint = merged.library.fingerprint,
-        cases = merged.cases.size,
+        cases = merged.cases.map {
+            CaseResult(it.suite, it.coverage.model, it.coverage.name)
+        },
         totals = merged.totals(),
         featurePairs = featurePairTotal(merged, merged),
         steps = stepTotal(merged, merged),
@@ -79,15 +100,29 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
         },
         gaps = merged.library.elements.mapNotNull { element ->
             merged.stateOf(element)?.takeIf {
-                it.isGap
+                it.coverage != CoverageState.Covered
             }?.let {
                 Gap(element.id, element.kind, element.name, it, element.file, element.firstLine, element.lastLine)
             }
         },
+        elementCases = merged.library.elements.mapNotNull {
+            elementCasesOrNull(merged, it)
+        },
         uncoveredFeaturePairs = merged.uncoveredFeaturePairs,
+        undecidedFeaturePairs = merged.undecidedFeaturePairs,
         uncoveredSteps = merged.uncoveredSteps.toList(),
         undecidedSteps = merged.undecidedSteps.toList(),
     )
+}
+
+private fun elementCasesOrNull(merged: MergedCoverage, element: LibraryElement): ElementCases? {
+    val time = merged.times.lastOrNull {
+        element.countsAt(it) && merged.isCovered(element.id, it)
+    } ?: return null
+    val cases = merged.cases.indices.filter {
+        element.id in merged.cases[it].coverage.covered[time].orEmpty()
+    }
+    return ElementCases(element.id, element.file, element.firstLine, element.lastLine, time, cases)
 }
 
 private fun featurePairTotal(
@@ -97,7 +132,10 @@ private fun featurePairTotal(
     if (suite.cases.none { it.coverage.featurePairs != null }) {
         return null
     }
-    return Count(suite.coveredFeaturePairs.size, 0, merged.coveredFeaturePairs.size + merged.uncoveredFeaturePairs.size)
+    val undecided = merged.featurePairs.count {
+        suite.stateOf(it) == CoverageState.Undecided
+    }
+    return Count(suite.coveredFeaturePairs.size, undecided, merged.featurePairs.size)
 }
 
 private fun stepTotal(

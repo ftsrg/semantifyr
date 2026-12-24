@@ -9,10 +9,10 @@ import hu.bme.mit.semantifyr.gradle.artifactsOf
 plugins {
     id("hu.bme.mit.semantifyr.jvm")
     kotlin("jvm")
-    kotlin("plugin.serialization")
 }
 
 val editorCommon = artifactsOf("npm-package", ":semantifyr-editor-common")
+val grammar = artifactsOf("textmate-grammar", ":oxsts.lang")
 val logo = artifactsOf("logo", ":branding")
 
 dependencies {
@@ -28,6 +28,9 @@ tasks.processResources {
     from(editorCommon) {
         include("look/tokens.css", "look/fonts/*-latin-*-normal.woff2")
         exclude("**/*-latin-ext-*")
+        into("coverage")
+    }
+    from(grammar) {
         into("coverage")
     }
     from(logo) {

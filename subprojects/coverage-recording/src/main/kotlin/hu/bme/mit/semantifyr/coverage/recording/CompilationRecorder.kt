@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
+import hu.bme.mit.semantifyr.coverage.BranchName
 import hu.bme.mit.semantifyr.coverage.FeatureContent
 import hu.bme.mit.semantifyr.coverage.FeaturePair
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -162,9 +163,9 @@ class CompilationRecorder(
     override fun conditionDecided(operation: InlineIfOperation, isTaken: Boolean) {
         val source = SourceLocation.originOf(operation) as InlineIfOperation
         val (branch, body) = if (isTaken) {
-            THEN to source.body
+            BranchName.THEN to source.body
         } else {
-            ELSE to source.`else`
+            BranchName.ELSE to source.`else`
         }
         coverDecision(source, branch, body)
     }

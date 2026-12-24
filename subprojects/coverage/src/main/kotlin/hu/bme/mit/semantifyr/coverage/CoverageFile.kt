@@ -69,6 +69,14 @@ object FeatureContent {
     const val SEVERAL = "several"
 }
 
+object BranchName {
+    const val THEN = "then"
+    const val ELSE = "else"
+    const val AN_ELEMENT = "an element"
+    const val FIRST_ELEMENT = "first element"
+    const val LATER_ELEMENT = "later element"
+}
+
 data class FeatureContentFamily(
     val owner: String?,
     val relation: FeatureRelation,

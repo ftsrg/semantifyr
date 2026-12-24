@@ -121,7 +121,7 @@ class MergedCoverageTest {
         assertThat(operationsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Operation, CoverageTime.CompileTime, Count(1, 1, 2)))
         assertThat(operationsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Operation, CoverageTime.VerificationTime, Count(0, 2, 2)))
         assertThat(stateOf(merged, "stop:else")).isEqualTo(ElementState.Undecided)
-        assertThat(stateOf(merged, "trigger=nothing")).isEqualTo(ElementState.NotCompiled)
+        assertThat(stateOf(merged, "trigger=nothing")).isEqualTo(ElementState.Undecided)
         assertThat(coverageResultOf(merged).gaps.map { it.state }).contains(ElementState.Undecided)
     }
 
@@ -205,6 +205,30 @@ class MergedCoverageTest {
 
         assertThat(MergedCoverage.merge(listOf(everywhere, everywhere, elsewhere)).uncoveredFeaturePairs.single().kind).isEqualTo(FeaturePairKind.Common)
         assertThat(MergedCoverage.merge(listOf(everywhere, elsewhere)).uncoveredFeaturePairs.single().kind).isEqualTo(FeaturePairKind.Present)
+    }
+
+    @Test
+    fun `a feature pair that a case with an instance of the class leaves open is undecided`() {
+        val seen = suiteFile("unit", mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=redefined")), featurePairs = emptySet())
+        val stopped = suiteFile("unit", mapOf(CoverageTime.Static to setOf("Machine")))
+
+        val result = coverageResultOf(MergedCoverage.merge(listOf(seen, stopped)))
+
+        assertThat(result.undecidedFeaturePairs).containsExactly(FeaturePair.of("trigger=Timer", "guard=redefined"))
+        assertThat(result.uncoveredFeaturePairs).isEmpty()
+        assertThat(result.featurePairs).isEqualTo(Count(0, 1, 1))
+    }
+
+    @Test
+    fun `the result names the cases that cover an element at the last time it is covered`() {
+        val compiled = suiteFile("unit", mapOf(CoverageTime.Static to setOf("start"), CoverageTime.CompileTime to setOf("start")), featurePairs = emptySet())
+        val reachable = suiteFile("corpus", mapOf(CoverageTime.Static to setOf("start")))
+
+        val start = coverageResultOf(MergedCoverage.merge(listOf(reachable, compiled))).elementCases.single()
+
+        assertThat(start.element).isEqualTo("start")
+        assertThat(start.time).isEqualTo(CoverageTime.CompileTime)
+        assertThat(start.cases).containsExactly(1)
     }
 
     @Test

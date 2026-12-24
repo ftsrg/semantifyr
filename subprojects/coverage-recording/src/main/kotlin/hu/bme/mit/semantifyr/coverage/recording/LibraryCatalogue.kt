@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.coverage.recording
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.reader.LibraryResource
+import hu.bme.mit.semantifyr.coverage.BranchName
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.FeatureContent
@@ -50,12 +51,6 @@ import java.io.File
 import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.Path
-
-const val THEN = "then"
-const val ELSE = "else"
-private const val AN_ELEMENT = "an element"
-const val FIRST_ELEMENT = "first element"
-const val LATER_ELEMENT = "later element"
 
 // with more classes or holders than this, the contents would repeat the coverage of classes and features
 private const val MOST_CLASS_CONTENTS = 8
@@ -406,8 +401,8 @@ class LibraryCatalogueProvider @Inject constructor(
         ) {
             when (operation) {
                 is IfOperation -> {
-                    branches[operation.body] = addBranch(element, THEN, CoverageTime.VerificationTime)
-                    val otherwise = addBranch(element, ELSE, CoverageTime.VerificationTime)
+                    branches[operation.body] = addBranch(element, BranchName.THEN, CoverageTime.VerificationTime)
+                    val otherwise = addBranch(element, BranchName.ELSE, CoverageTime.VerificationTime)
                     if (operation.`else` != null) {
                         branches[operation.`else`] = otherwise
                     }
@@ -418,19 +413,19 @@ class LibraryCatalogueProvider @Inject constructor(
                     }
                 }
                 is ForOperation -> {
-                    branches[operation.body] = addBranch(element, AN_ELEMENT, CoverageTime.VerificationTime)
+                    branches[operation.body] = addBranch(element, BranchName.AN_ELEMENT, CoverageTime.VerificationTime)
                 }
                 is InlineIfOperation -> {
-                    addBranch(element, THEN, CoverageTime.CompileTime)
-                    addBranch(element, ELSE, CoverageTime.CompileTime)
+                    addBranch(element, BranchName.THEN, CoverageTime.CompileTime)
+                    addBranch(element, BranchName.ELSE, CoverageTime.CompileTime)
                 }
                 is InlineForOperation -> {
                     for (name in listOf(FeatureContent.NONE, FeatureContent.ONE, FeatureContent.SEVERAL)) {
                         addBranch(element, name, CoverageTime.CompileTime)
                     }
                     if (operation is InlineChoiceFor) {
-                        addBranch(element, FIRST_ELEMENT, CoverageTime.VerificationTime)
-                        addBranch(element, LATER_ELEMENT, CoverageTime.VerificationTime)
+                        addBranch(element, BranchName.FIRST_ELEMENT, CoverageTime.VerificationTime)
+                        addBranch(element, BranchName.LATER_ELEMENT, CoverageTime.VerificationTime)
                     }
                 }
             }

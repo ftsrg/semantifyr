@@ -12,28 +12,28 @@ import kotlinx.serialization.Serializable
 // the order matters: a line shows the first of its elements' states
 @Serializable
 enum class ElementState(
-    val isGap: Boolean,
+    val coverage: CoverageState,
 ) {
     @SerialName("not-reachable")
-    NotReachable(true),
+    NotReachable(CoverageState.Uncovered),
 
     @SerialName("not-compiled")
-    NotCompiled(true),
+    NotCompiled(CoverageState.Uncovered),
 
     @SerialName("not-run")
-    NotRun(true),
+    NotRun(CoverageState.Uncovered),
 
     @SerialName("undecided")
-    Undecided(true),
+    Undecided(CoverageState.Undecided),
 
     @SerialName("reachable")
-    Reachable(false),
+    Reachable(CoverageState.Covered),
 
     @SerialName("compiled")
-    Compiled(false),
+    Compiled(CoverageState.Covered),
 
     @SerialName("run")
-    Run(false),
+    Run(CoverageState.Covered),
 }
 
 fun MergedCoverage.stateOf(element: LibraryElement): ElementState? {

@@ -24,7 +24,6 @@ import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.coverageResultOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
 import hu.bme.mit.semantifyr.coverage.readSuites
-import hu.bme.mit.semantifyr.coverage.report.CoverageReport
 import hu.bme.mit.semantifyr.coverage.report.coveragePage
 import hu.bme.mit.semantifyr.coverage.writeCoverageResult
 import hu.bme.mit.semantifyr.logging.info
@@ -60,21 +59,25 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
     override suspend fun run() {
         logger.info { "coverage recorded=$recorded library=$library output=$output" }
 
-        val report = try {
-            val merged = MergedCoverage.merge(readSuites(recorded))
-            CoverageReport(merged, readLibrarySource(library, merged.library))
+        try {
+            report()
         } catch (exception: CoverageException) {
             throw CommandExit(ExitCode.Input, exception.message)
         }
-        val result = coverageResultOf(report.merged)
+    }
+
+    private fun report() {
+        val merged = MergedCoverage.merge(readSuites(recorded))
+        val page = coveragePage(merged, readLibrarySource(library, merged.library))
+        val result = coverageResultOf(merged)
 
         output.createDirectories()
-        val page = output.resolve("index.html")
-        page.writeText(coveragePage(report, result))
+        val pagePath = output.resolve("index.html")
+        pagePath.writeText(page)
         writeCoverageResult(output.resolve("result.json"), result)
 
         echoTotals(result)
-        echo("report: ${page.toAbsolutePath().normalize()}")
+        echo("report: ${pagePath.toAbsolutePath().normalize()}")
     }
 
     private fun echoTotals(result: CoverageResult) {

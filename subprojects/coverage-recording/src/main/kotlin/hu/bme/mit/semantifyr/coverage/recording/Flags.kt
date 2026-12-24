@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
+import hu.bme.mit.semantifyr.coverage.BranchName
 import hu.bme.mit.semantifyr.coverage.Step
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
@@ -119,7 +120,7 @@ class BlockFlags(
             val operationId = catalogue.idOf(SourceLocation.originOf(operation))
             if (operationId != null && operation.`else` == null) {
                 operation.`else` = OxstsFactory.createSequenceOperation()
-                raise(listOf(branchId(operationId, ELSE)), operation.`else`)
+                raise(listOf(branchId(operationId, BranchName.ELSE)), operation.`else`)
             }
         }
         for (sequence in body.eAllOfType<SequenceOperation>().toList()) {
@@ -135,9 +136,9 @@ class BlockFlags(
         val operationId = catalogue.idOf(SourceLocation.originOf(operation)) ?: return
         for ((index, body) in bodies.withIndex()) {
             val branch = if (index == 0) {
-                FIRST_ELEMENT
+                BranchName.FIRST_ELEMENT
             } else {
-                LATER_ELEMENT
+                BranchName.LATER_ELEMENT
             }
             raise(listOf(branchId(operationId, branch)), body as SequenceOperation)
         }

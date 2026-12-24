@@ -4,42 +4,29 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-const { cases, sets } = JSON.parse(document.getElementById("cases").textContent);
+const pages = document.querySelectorAll("main > section");
 
-const textOf = (tag, text) => {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  return element;
-};
-
-const listOf = (button) => {
-  const panel = document.createElement("div");
-  panel.className = "note reached-by";
-  const shown = sets[button.dataset.set].map((index) => cases[index]);
-  for (const [suite, ofSuite] of Map.groupBy(shown, (one) => one.suite)) {
-    panel.append(textOf("strong", `${suite}, ${button.title.split(" by ")[0].toLowerCase()} by ${ofSuite.length}`));
-    const list = document.createElement("ul");
-    for (const one of ofSuite) {
-      const item = textOf("li", one.name.split("::").pop());
-      item.append(textOf("span", one.model));
-      list.append(item);
-    }
-    panel.append(list);
+const show = (address) => {
+  const shown = document.getElementById(decodeURIComponent(address.slice(1))) ?? pages[0];
+  for (const page of pages) {
+    page.hidden = page !== shown;
   }
-  return panel;
 };
 
 document.addEventListener("click", (event) => {
-  const button = event.target.closest("button.cases");
-  if (button === null) {
+  const link = event.target.closest("a");
+  if (link === null) {
     return;
   }
-  const line = button.parentElement;
-  const open = line.querySelector(".reached-by");
-  button.setAttribute("aria-expanded", String(open === null));
-  if (open === null) {
-    line.append(listOf(button));
-  } else {
-    open.remove();
+  event.preventDefault();
+  show(link.hash);
+  scrollTo(0, 0);
+  try {
+    history.pushState(null, "", link.hash);
+  } catch {
+    // a sandboxed preview refuses a new address
   }
 });
+
+addEventListener("popstate", () => show(location.hash));
+show(location.hash);
