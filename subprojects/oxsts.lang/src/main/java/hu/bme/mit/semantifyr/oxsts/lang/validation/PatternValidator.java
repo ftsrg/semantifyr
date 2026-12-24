@@ -921,6 +921,19 @@ public class PatternValidator extends ComposedOxstsValidator {
     }
 
     @Check
+    public void checkNavigatedPattern(NavigationSuffixExpression navigation) {
+        if (navigation.getMember() instanceof PatternDeclaration pattern
+                && !(navigation.eContainer() instanceof CallSuffixExpression)) {
+            acceptError(
+                    ERROR_PREDICATE_CALLED.formatted(pattern.getName()),
+                    navigation,
+                    OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER,
+                    0,
+                    OxstsIssueCodes.INCORRECT_CALLED_ELEMENT);
+        }
+    }
+
+    @Check
     public void checkContainmentMultiplicityReadsNoPattern(DefiniteMultiplicity multiplicity) {
         if (!(multiplicity.eContainer() instanceof TypeSpecification typeSpecification
                 && typeSpecification.eContainer() instanceof FeatureDeclaration holder
