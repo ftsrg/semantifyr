@@ -113,7 +113,7 @@ data class FakeConfig(
 class FakeBackend(
     override val id: String,
     override val executorKey: ExecutorKey<BackendExecutor> = FakeExecutorKey,
-    private val behavior: suspend () -> BackendVerificationResult,
+    private val behavior: suspend (BackendVerificationRequest) -> BackendVerificationResult,
 ) : VerificationBackend<FakeConfig>() {
     override val displayName = id
 
@@ -132,7 +132,7 @@ class FakeBackend(
     ): BackendVerificationResult {
         invocations.incrementAndGet()
         try {
-            return behavior()
+            return behavior(request)
         } catch (cancellation: CancellationException) {
             cancellations.incrementAndGet()
             throw cancellation

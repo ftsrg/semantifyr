@@ -86,15 +86,20 @@ class ConcurrentVerificationTest {
     }
 
     @Test
-    fun `two cases of one session verified at once through the compiler each get the report of their own case`(@TempDir temporaryDirectory: Path) = testApplication {
+    fun `two cases of one session in the backend at once each get the verdict and the report of their own model`(@TempDir temporaryDirectory: Path) = testApplication {
         val arrived = AtomicInteger()
         val bothArrived = CompletableDeferred<Unit>()
-        val backend = FakeBackend("fake") {
+        val backend = FakeBackend("fake") { request ->
             if (arrived.incrementAndGet() == 2) {
                 bothArrived.complete(Unit)
             }
             bothArrived.await()
-            BackendVerificationResult(verdict = VerificationVerdict.Passed, metadata = fakeMetadata("fake"))
+            val verdict = if (request.inlinedOxsts.variables.single().name.endsWith("x")) {
+                VerificationVerdict.Passed
+            } else {
+                VerificationVerdict.Failed
+            }
+            BackendVerificationResult(verdict = verdict, metadata = fakeMetadata("fake"))
         }
         val portfolio = SingleBackendPortfolio(backend, FakeConfig("fake"))
         val config = BackendConfig(
@@ -127,9 +132,13 @@ class ConcurrentVerificationTest {
             }
             val responses = awaitResponsesFor(requestIds.values.toSet())
 
+            val expectedStatuses = mapOf(
+                "First" to "passed",
+                "Second" to "failed",
+            )
             for ((name, requestId) in requestIds) {
                 val result = responses.getValue(requestId).resultAs(VerificationCaseResult::class.java)
-                assertThat(result.outcomeStatus()).describedAs("$name: $result").isEqualTo("passed")
+                assertThat(result.outcomeStatus()).describedAs("$name: $result").isEqualTo(expectedStatuses[name])
                 assertThat(result.report().verificationCase).isEqualTo("concurrent::$name")
             }
         }
