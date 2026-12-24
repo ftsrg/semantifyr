@@ -115,11 +115,10 @@ class MutationTestingVerifier(
         val rounds = roundRunner.run(case, instrumenter, outcome.reportPath.resolveSibling("mutants"), progress) {
             MutantRounds(it.inlinedOxsts, instrumenter.selector, instrumenter.selectorValues, outcome.report.result.verdict)
         }
-        val askedIds = idsOf(asked)
         val notCompilable = if (rounds == null) {
             emptySet()
         } else {
-            askedIds - instrumenter.selectorValues.keys
+            instrumenter.neverPlaced
         }
         val noticed = rounds?.noticed.orEmpty()
         val unnoticed = rounds?.unnoticed.orEmpty()
@@ -129,14 +128,8 @@ class MutationTestingVerifier(
             contained = idsOf(contained) - notCompilable,
             noticed = noticed,
             unnoticed = unnoticed,
-            undecided = askedIds - noticed - unnoticed - notCompilable,
+            undecided = idsOf(asked) - noticed - unnoticed - notCompilable,
             notCompilable = notCompilable,
         )
-    }
-
-    private fun idsOf(mutants: List<SourceMutant>): Set<String> {
-        return mutants.map {
-            it.mutant.id
-        }.toSet()
     }
 }

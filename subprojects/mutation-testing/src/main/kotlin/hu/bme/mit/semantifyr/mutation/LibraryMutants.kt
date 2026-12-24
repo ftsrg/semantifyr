@@ -37,14 +37,34 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
+import org.eclipse.emf.common.util.Enumerator
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils
+
+private val symbols = mapOf<Enumerator, String>(
+    BooleanOp.AND to "&&",
+    BooleanOp.OR to "||",
+    ComparisonOp.LESS to "<",
+    ComparisonOp.LESS_EQ to "<=",
+    ComparisonOp.GREATER to ">",
+    ComparisonOp.GREATER_EQ to ">=",
+    ArithmeticOp.ADD to "+",
+    ArithmeticOp.SUB to "-",
+    ArithmeticOp.MUL to "*",
+    ArithmeticOp.DIV to "/",
+)
 
 class SourceMutant(
     val mutant: Mutant,
     val declaration: EObject,
     val source: EObject,
 )
+
+fun idsOf(mutants: List<SourceMutant>): Set<String> {
+    return mutants.map {
+        it.mutant.id
+    }.toSet()
+}
 
 class LibraryMutantsProvider @Inject constructor(
     private val propertyTypeHandler: PropertyTypeHandler,
@@ -171,19 +191,16 @@ class LibraryMutantsProvider @Inject constructor(
         if (expressionModalityEvaluatorProvider.evaluate(expression) != Modality.RUNTIME || isRangeOfLoop(expression)) {
             return emptyList()
         }
-        val change = when (expression) {
-            is BooleanOperator -> replacementOf(expression.op)?.let {
-                Change(MutantKind.Operator, expression, expression.op.literal, it.literal)
-            }
-            is ComparisonOperator -> replacementOf(expression.op)?.let {
-                Change(MutantKind.Operator, expression, expression.op.literal, it.literal)
-            }
-            is ArithmeticBinaryOperator -> replacementOf(expression.op).let {
-                Change(MutantKind.Operator, expression, expression.op.literal, it.literal)
-            }
-            else -> null
+        val (op, replacement) = when (expression) {
+            is BooleanOperator -> expression.op to replacementOf(expression.op)
+            is ComparisonOperator -> expression.op to replacementOf(expression.op)
+            is ArithmeticBinaryOperator -> expression.op to replacementOf(expression.op)
+            else -> return emptyList()
         }
-        return listOfNotNull(change)
+        if (replacement == null) {
+            return emptyList()
+        }
+        return listOf(Change(MutantKind.Operator, expression, symbols.getValue(op), symbols.getValue(replacement)))
     }
 
     // no backend takes a loop whose range reads the selector

@@ -42,15 +42,19 @@ import org.eclipse.xtext.EcoreUtil2
 const val UNMUTATED = 0
 
 class MutantInstrumenter(
-    mutants: List<SourceMutant>,
+    private val mutants: List<SourceMutant>,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) : CompilationInstrumenter {
 
     lateinit var selector: VariableDeclaration
         private set
 
-    // a mutant that stands only where no selector can choose it is never a key
     val selectorValues = linkedMapOf<String, Int>()
+
+    val neverPlaced: Set<String>
+        get() {
+            return idsOf(mutants) - selectorValues.keys
+        }
 
     private val byDeclaration = mutants.groupBy(SourceMutant::declaration)
 
