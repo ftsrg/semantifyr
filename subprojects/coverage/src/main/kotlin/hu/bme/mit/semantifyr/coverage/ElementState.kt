@@ -43,20 +43,13 @@ fun MergedCoverage.stateOf(element: LibraryElement): ElementState? {
     val missing = counted.firstOrNull {
         !isCovered(element.id, it)
     }
+    if (missing != null && isUndecided(element.id, missing)) {
+        return ElementState.Undecided
+    }
     return when (missing) {
-        CoverageTime.Static -> {
-            ElementState.NotReachable
-        }
-        CoverageTime.CompileTime -> {
-            ElementState.NotCompiled
-        }
-        CoverageTime.VerificationTime -> {
-            if (isUnknown(element.id)) {
-                ElementState.Undecided
-            } else {
-                ElementState.NotRun
-            }
-        }
+        CoverageTime.Static -> ElementState.NotReachable
+        CoverageTime.CompileTime -> ElementState.NotCompiled
+        CoverageTime.VerificationTime -> ElementState.NotRun
         null -> {
             when (counted.lastOrNull()) {
                 CoverageTime.Static -> ElementState.Reachable

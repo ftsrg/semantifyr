@@ -7,32 +7,84 @@
 package hu.bme.mit.semantifyr.coverage.recording
 
 import com.google.inject.Injector
-import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.WitnessState
+import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
+import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.ProgressContext
+import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.createDirectories
+import kotlin.time.Duration
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 import kotlin.time.TimeSource.Monotonic.markNow
+
+class FlagRuns(
+    private val injector: Injector,
+    private val portfolio: VerificationPortfolio,
+    private val environment: ExecutionEnvironment,
+    private val timeout: Duration,
+    optimization: OptimizationConfig,
+) {
+    private val logger by loggerFactory()
+
+    // it keeps what the case's own property depends on, and the rounds ask for more
+    private val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, OptimizationConfig(optimization.enabled - OptimizationPass.DeadCodeRemoval))
+
+    suspend fun <K> ask(
+        case: VerificationCase,
+        flags: Flags<*, K>,
+        directory: Path,
+        progress: ProgressContext,
+    ): Rounds<K>? {
+        val deadline = markNow() + timeout
+        var rounds: Rounds<K>? = null
+        try {
+            withTimeoutOrNull(timeout) {
+                val context = runInterruptible(Dispatchers.IO) {
+                    compiler.compile(case.classDeclaration, directory, flags)
+                }
+                val running = Rounds(flags.goals())
+                rounds = running
+                running.run(context, portfolio, injector, environment, directory, deadline, progress)
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            logger.warn(exception) { "[${case.qualifiedName}] the rest of the coverage stays unknown" }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+        return rounds
+    }
+}
 
 class Rounds<K>(
     goals: Map<K, Goal>,
 ) {
+    val goals = goals.keys
+
     private val logger by loggerFactory()
 
     private val open = goals.toMutableMap()
@@ -64,13 +116,8 @@ class Rounds<K>(
                 transitionCallTraces = context.transitionCallTraces,
                 timeout = deadline - markNow(),
             )
-            val result = try {
-                portfolio.verify(injector, request, gate, environment, progress) {
-                    it
-                }
-            } catch (exception: BackendUnsupportedException) {
-                logger.info(exception) { "Round $round is not supported, ${open.size} open" }
-                return
+            val result = portfolio.verify(injector, request, gate, environment, progress) {
+                it
             }
             if (!settle(result)) {
                 logger.info { "Round $round decided nothing, ${open.size} open: ${result.verdict} ${result.message.orEmpty()}" }

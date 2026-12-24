@@ -90,7 +90,7 @@ private fun wordsOf(state: ElementState): StateWords {
         ElementState.NotReachable -> StateWords("not reachable", "no test uses it, and no call leads to it")
         ElementState.NotCompiled -> StateWords("reachable", "never compiled into a test")
         ElementState.NotRun -> StateWords("compiled", "never run")
-        ElementState.Undecided -> StateWords("undecided", "time ran out")
+        ElementState.Undecided -> StateWords("undecided", "the recording leaves open how far")
         ElementState.Reachable -> StateWords("reachable", "nothing later was recorded")
         ElementState.Compiled -> StateWords("compiled", "all there is to a declaration or a property")
         ElementState.Run -> StateWords("run", "in some reachable state")

@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.RecordedCase
 import hu.bme.mit.semantifyr.coverage.ShapeAspect
 import hu.bme.mit.semantifyr.coverage.ShapeFamily
+import hu.bme.mit.semantifyr.coverage.Step
 import hu.bme.mit.semantifyr.coverage.stateOf
 
 private val shapeNames = mapOf(
@@ -94,15 +95,6 @@ class CoverageReport(
 
     private val combinations = OpenCombinations(merged)
 
-    private val openSteps = merged.openSteps.groupBy(
-        {
-            it.statement
-        },
-        {
-            byId.getValue(it.next)
-        },
-    )
-
     val files = merged.library.files.map {
         sourceFileOf(it.path)
     }
@@ -124,7 +116,11 @@ class CoverageReport(
         ),
         GapGroup("Never compiled", "Calls lead to it, and no test has the construct that needs it.", constructGaps(ElementState.NotCompiled)),
         GapGroup("Never run", "It is compiled into some test, and no reachable state performs it.", constructGaps(ElementState.NotRun)),
-        GapGroup("Undecided", "Time ran out before it was known whether it can run.", constructGaps(ElementState.Undecided) + branchGaps(ElementState.Undecided)),
+        GapGroup(
+            "Undecided",
+            "The recording leaves open whether a test gets here.",
+            constructGaps(ElementState.Undecided) + branchGaps(ElementState.Undecided) + stepGaps(merged.undecidedSteps),
+        ),
         GapGroup(
             "Branches never taken",
             "The statement is reached, and it never goes this way.",
@@ -155,11 +151,7 @@ class CoverageReport(
         GapGroup(
             "Steps never taken",
             "One statement never runs in the step before the other.",
-            elements.filter {
-                it.id in openSteps
-            }.map {
-                GapItem(it.file, it.firstLine, "`${sourceOf(it)}` in `${enclosingName(it)}`, never before ${nextWords(it).joinToString(", ")}")
-            },
+            stepGaps(merged.openSteps),
             merged.openSteps.size,
         ),
     ).filter {
@@ -314,14 +306,11 @@ class CoverageReport(
                     }
                     add(LineNote(counted(open.size, "combination") + " never seen", details))
                 }
-                val next = openSteps[element.id].orEmpty()
+                val next = merged.openSteps.filter {
+                    it.statement == element.id
+                }
                 if (next.isNotEmpty()) {
-                    add(
-                        LineNote(
-                            counted(next.size, "next step") + " never taken",
-                            nextWords(element),
-                        ),
-                    )
+                    add(LineNote("${counted(next.size, "next step")} never taken", next.map(::nextWords)))
                 }
             }
         }
@@ -428,10 +417,17 @@ class CoverageReport(
         }
     }
 
-    private fun nextWords(statement: LibraryElement): List<String> {
-        return openSteps.getValue(statement.id).map {
-            "`${sourceOf(it)}` in `${enclosingName(it)}`"
+    private fun stepGaps(steps: Set<Step>): List<GapItem> {
+        return steps.groupBy {
+            byId.getValue(it.statement)
+        }.map { (statement, next) ->
+            GapItem(statement.file, statement.firstLine, "`${sourceOf(statement)}` in `${enclosingName(statement)}`, before ${next.joinToString(transform = ::nextWords)}")
         }
+    }
+
+    private fun nextWords(step: Step): String {
+        val next = byId.getValue(step.next)
+        return "`${sourceOf(next)}` in `${enclosingName(next)}`"
     }
 
     private fun qualifiedName(element: LibraryElement): String {

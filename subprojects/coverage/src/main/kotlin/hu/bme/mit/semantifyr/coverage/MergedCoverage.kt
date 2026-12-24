@@ -43,8 +43,25 @@ class MergedCoverage(
         }
     }
 
-    private val unknown = cases.flatMapTo(mutableSetOf()) {
-        it.coverage.unknown
+    // a case that stopped at an earlier time leaves open how far what it covers there gets
+    private val undecided = CoverageTime.entries.associateWith { time ->
+        val pending = cases.filter {
+            time !in it.coverage.covered
+        }.flatMapTo(mutableSetOf()) {
+            it.coverage.covered.maxByOrNull { recorded ->
+                recorded.key
+            }?.value.orEmpty()
+        }
+        val unknown = cases.filter {
+            time == CoverageTime.VerificationTime
+        }.flatMapTo(mutableSetOf()) {
+            it.coverage.unknown
+        }
+        library.elements.filter {
+            it.countsAt(time) && (it.id in unknown || it.id in pending || (it.decidedAt != null && it.owner in pending))
+        }.mapTo(mutableSetOf()) {
+            it.id
+        } - covered.getValue(time)
     }
 
     val times = CoverageTime.entries.filter { time ->
@@ -78,20 +95,20 @@ class MergedCoverage(
         it.coverage.steps?.covered.orEmpty()
     }
 
-    val openSteps = cases.flatMapTo(mutableSetOf()) {
-        it.coverage.steps?.possible.orEmpty()
-    } - coveredSteps
-
-    val unknownSteps = cases.flatMapTo(mutableSetOf()) {
+    val undecidedSteps = cases.flatMapTo(mutableSetOf()) {
         it.coverage.steps?.unknown.orEmpty()
     } - coveredSteps
+
+    val openSteps = cases.flatMapTo(mutableSetOf()) {
+        it.coverage.steps?.possible.orEmpty()
+    } - coveredSteps - undecidedSteps
 
     fun isCovered(element: String, time: CoverageTime): Boolean {
         return element in covered.getValue(time)
     }
 
-    fun isUnknown(element: String): Boolean {
-        return element in unknown && !isCovered(element, CoverageTime.VerificationTime)
+    fun isUndecided(element: String, time: CoverageTime): Boolean {
+        return element in undecided.getValue(time)
     }
 
     fun casesCovering(element: String, time: CoverageTime): List<RecordedCase> {
@@ -125,7 +142,7 @@ class MergedCoverage(
                             isCovered(it.id, time)
                         },
                         unknown = counted.count {
-                            time == CoverageTime.VerificationTime && isUnknown(it.id)
+                            isUndecided(it.id, time)
                         },
                         total = counted.size,
                     )

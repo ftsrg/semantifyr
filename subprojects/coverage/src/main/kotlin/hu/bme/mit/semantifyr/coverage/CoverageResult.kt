@@ -59,6 +59,7 @@ data class CoverageResult(
     val gaps: List<Gap>,
     val openCombinations: List<Combination>,
     val openSteps: List<Step>,
+    val undecidedSteps: List<Step>,
 )
 
 fun coverageResultOf(merged: MergedCoverage): CoverageResult {
@@ -92,6 +93,7 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
         },
         openCombinations = merged.openCombinations.toList(),
         openSteps = merged.openSteps.toList(),
+        undecidedSteps = merged.undecidedSteps.toList(),
     )
 }
 
@@ -112,7 +114,7 @@ private fun stepTotal(
     if (suite.cases.none { it.coverage.steps != null }) {
         return null
     }
-    return PairTotal(suite.coveredSteps.size, suite.unknownSteps.size, merged.coveredSteps.size + merged.openSteps.size)
+    return PairTotal(suite.coveredSteps.size, suite.undecidedSteps.size, merged.coveredSteps.size + merged.openSteps.size + merged.undecidedSteps.size)
 }
 
 fun writeCoverageResult(

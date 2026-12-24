@@ -53,8 +53,9 @@ class MergedCoverageTest {
         unknown: Set<String> = emptySet(),
         combinations: Set<Combination>? = null,
         library: Library = this.library,
+        steps: StepCoverage? = null,
     ): SuiteFile {
-        return SuiteFile(suite, Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, combinations)))
+        return SuiteFile(suite, Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, combinations, steps)))
     }
 
     @Test
@@ -103,6 +104,59 @@ class MergedCoverageTest {
         val merged = MergedCoverage.merge(listOf(undecided, covering))
 
         assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, 1, 1, 2))
+    }
+
+    @Test
+    fun `what a case covers at the last time it recorded is undecided at the next`() {
+        val merged = MergedCoverage.merge(
+            listOf(
+                suiteFile("unit", mapOf(CoverageTime.Static to setOf("Machine", "start", "stop"))),
+                suiteFile("unit", mapOf(CoverageTime.Static to setOf("start"), CoverageTime.CompileTime to setOf("start"))),
+                suiteFile("unit", CoverageTime.entries.associateWith { emptySet() }),
+            ),
+        )
+
+        assertThat(stateOf(merged, "Machine")).isEqualTo(ElementState.Undecided)
+        assertThat(stateOf(merged, "start")).isEqualTo(ElementState.Undecided)
+        assertThat(statementsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.CompileTime, 1, 1, 2))
+        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, 0, 2, 2))
+        assertThat(stateOf(merged, "stop:else")).isEqualTo(ElementState.Undecided)
+        assertThat(stateOf(merged, "trigger=absent")).isEqualTo(ElementState.NotCompiled)
+        assertThat(coverageResultOf(merged).gaps.map { it.state }).contains(ElementState.Undecided)
+    }
+
+    private fun stateOf(merged: MergedCoverage, id: String): ElementState? {
+        return merged.stateOf(
+            library.elements.single {
+                it.id == id
+            },
+        )
+    }
+
+    @Test
+    fun `an undecided step is neither open nor out of the total`() {
+        val restart = Step("stop", "start")
+        val repeat = Step("start", "start")
+        val merged = MergedCoverage.merge(
+            listOf(
+                suiteFile("unit", emptyMap(), steps = StepCoverage(setOf(restart, repeat), emptySet(), setOf(restart))),
+            ),
+        )
+
+        val result = coverageResultOf(merged)
+
+        assertThat(result.openSteps).containsExactly(repeat)
+        assertThat(result.undecidedSteps).containsExactly(restart)
+        assertThat(result.steps).isEqualTo(PairTotal(0, 1, 2))
+    }
+
+    @Test
+    fun `files that list other elements for one fingerprint are refused`() {
+        val other = library.copy(elements = library.elements.drop(1))
+
+        assertThatThrownBy {
+            MergedCoverage.merge(listOf(suiteFile("unit", emptyMap()), suiteFile("corpus", emptyMap(), library = other)))
+        }.isInstanceOf(CoverageException::class.java)
     }
 
     @Test

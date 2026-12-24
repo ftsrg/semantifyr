@@ -154,7 +154,7 @@ The report also shows gaps between lines that are all covered:
 - A shape never seen, below the feature or class it belongs to: how a feature is filled, how many instances refer to one instance through a reference, or which feature holds an instance, that no test has. Examples are a transition without a guard, a state that is the `to` of several transitions, and a part held by another part.
 - A combination never seen: two shapes that one instance can have, both of which occur in the tests, and never together, such as a written guard and a timed trigger. A combination counts only once each of its shapes occurs somewhere, so a new test can add combinations to the total. Some combinations are impossible. The report cannot tell which, but lists apart those whose two shapes both occur in most cases and still never together.
 
-An element is undecided when the time ran out before it was known whether it can run.
+An element is undecided when the recording leaves open how far the tests get: the time ran out, a backend failed, or a case that covers it was recorded up to an earlier time only.
 
 A covered line is not a checked one: a case can run a rule whose result its property never observes.
 
