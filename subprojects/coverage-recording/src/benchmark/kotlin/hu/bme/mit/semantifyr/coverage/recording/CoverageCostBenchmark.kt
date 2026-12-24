@@ -45,8 +45,7 @@ class CoverageCostBenchmark : Benchmark<Int>() {
         "compile-time" to CoverageTime.CompileTime,
     )
 
-    override fun measure(environment: BenchmarkEnvironment): BenchmarkRun<Int> {
-        val run = BenchmarkRun<Int>()
+    override fun measure(environment: BenchmarkEnvironment, run: BenchmarkRun<Int>) {
         repeat(REPETITIONS) {
             for ((name, upTo) in configurations) {
                 run.add(
@@ -59,7 +58,6 @@ class CoverageCostBenchmark : Benchmark<Int>() {
                 )
             }
         }
-        return run
     }
 
     private fun compileAll(measurement: Measurement, upTo: CoverageTime?): Int {

@@ -36,6 +36,10 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+tasks.named("check") {
+    dependsOn("benchmarkClasses")
+}
+
 tasks.register<JavaExec>("benchmark") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Measures what recording adds to the compilation of the cases of -PbenchmarkModel, whose library is -PbenchmarkLibrary."
