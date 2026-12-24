@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.frontends.gamma
 
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaCorpus
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
 import hu.bme.mit.semantifyr.portfolios.Portfolios
@@ -39,5 +40,29 @@ class GammaTraceSmokeTest {
         assertThat(witness!!.gammaTracePath).exists()
         val reportTrace = requireNotNull(result.outcome.report.trace)
         assertThat(witness.gammaTrace.steps).hasSize(1 + reportTrace.steps.size)
+    }
+
+    @Test
+    suspend fun `a trace the generator cannot read leaves the verdict and the report without a Gamma trace`() {
+        val case = helper.discoverInWorkspace(GammaCorpus.smoke, "smoke.gamma").single {
+            it.declaration.name == "OnReachable"
+        }
+        val libraryPath = helper.writeLibraryVariant(
+            artifactRoot.resolve("library"),
+            "Ports.semantifyr",
+            "    @ReceivedEvent\n    tran raiseInputEvent",
+            "    @FiredTransition\n    tran raiseInputEvent",
+        )
+        val frontend = helper.buildFrontend(
+            portfolio = Portfolios.SmartFull,
+            outputDirectory = artifactRoot.resolve("unreadable"),
+            libraryPath = libraryPath,
+        )
+
+        val result = helper.checkVerificationCase(frontend, case, VerificationVerdict.Passed)
+
+        assertThat(result.witness).isNull()
+        assertThat(result.outcome.report.trace).isNotNull()
+        assertThat(result.outcome.reportPath).exists()
     }
 }

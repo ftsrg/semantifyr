@@ -36,6 +36,10 @@ object GammaCorpus {
 
     val tests: Path = Path("..", "models", "tests")
 
+    val semantics: Path = Path("..", "models", "semantics")
+
+    val library: Path = Path("..", "models", "libraries", "default")
+
     fun load(directory: Path): List<GammaCorpusEntry> {
         return CaseManifest.load(directory).models.flatMap { model ->
             model.cases.map {
