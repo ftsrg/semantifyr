@@ -13,7 +13,7 @@ Semantifyr needs Java 25 and at least one [backend](../backends/index.mdx) to ve
 
 ## The VS Code Extension
 
-Requirements: VS Code 1.109 or newer.
+Requirements: VS Code 1.146 or newer.
 
 Install [Semantifyr](https://marketplace.visualstudio.com/items?itemName=ftsrg.semantifyr) from the Visual Studio Marketplace or [Open VSX](https://open-vsx.org/extension/ftsrg/semantifyr). For SysML v2, also install the [sysml-2ls extension](https://github.com/arminzavada/sysml-2ls/releases/latest).
 

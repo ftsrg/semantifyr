@@ -4,7 +4,7 @@
 
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -31,7 +31,7 @@ services:
 
   # reads the host's /proc, /sys and mounts read-only; the JVM and the cgroup meters of the live backends cover the containers
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     command:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
@@ -58,7 +58,7 @@ services:
       - host-metrics
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.1
     restart: unless-stopped
     environment:
       GF_SERVER_ENABLE_GZIP: "true"

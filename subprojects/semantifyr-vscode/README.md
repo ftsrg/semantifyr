@@ -17,7 +17,7 @@ Edit and verify Semantifyr and Gamma models with [Semantifyr](https://semantifyr
 
 ## Requirements
 
-- VS Code 1.109 or newer.
+- VS Code 1.146 or newer.
 - Java 25 or newer.
 - At least one backend on `PATH`: Theta (`theta-xsts-cli`, or Docker), nuXmv, Spin with gcc, or Uppaal's `verifyta`.
 

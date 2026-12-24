@@ -20,10 +20,12 @@ import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioOutcome
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioTask
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 class ThetaFullPortfolio(
     private val theta: VerificationBackend<ThetaConfig> = Backends.Theta.backend,
-) : VerificationPortfolio() {
+    timeSource: TimeSource = TimeSource.Monotonic,
+) : VerificationPortfolio(timeSource) {
     override val id: String = "theta"
     override val displayName: String = "Theta"
     override val description: String = "Runs Theta's CEGAR and k-induction configurations side by side and takes the first answer."
