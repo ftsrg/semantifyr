@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.validation;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation;
@@ -65,12 +66,12 @@ public class ExpressionValidator extends ComposedOxstsValidator {
                 || expression.eContainer() instanceof CallSuffixExpression call && call.getPrimary() == expression) {
             return;
         }
+        var name = NamingUtil.getName(element);
         var message = switch (element) {
-            case TransitionDeclaration transition ->
-                "'" + transition.getName() + "' is a transition, which has no value; run it with an inline call.";
-            case PropertyDeclaration property ->
-                "'" + property.getName() + "' is a property; call it to read its value, as in '" + property.getName()
-                        + "()'.";
+            case TransitionDeclaration _ ->
+                "'%s' is a transition, which has no value; run it with an inline call.".formatted(name);
+            case PropertyDeclaration _ ->
+                "'%s' is a property; call it to read its value, as in '%s()'.".formatted(name, name);
             default -> null;
         };
         if (message != null) {
