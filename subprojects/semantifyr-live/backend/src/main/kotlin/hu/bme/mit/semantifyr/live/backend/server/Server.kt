@@ -9,7 +9,6 @@ package hu.bme.mit.semantifyr.live.backend.server
 import com.google.inject.Inject
 import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
-import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -28,7 +27,6 @@ import io.ktor.server.websocket.timeout
 @Singleton
 class Server @Inject constructor(
     private val config: BackendConfig,
-    private val serverStatus: ServerStatus,
     private val sessionManager: SessionManager,
     private val apiRoutesHandler: ApiRoutesHandler,
     private val webSocketHandler: WebSocketHandler,
@@ -42,7 +40,6 @@ class Server @Inject constructor(
     private val ktorServer = createKtorServer()
 
     fun start() {
-        serverStatus.markStartNow()
         logger.info { "Starting server on :${config.server.port}" }
         ktorServer.start(wait = true)
     }
