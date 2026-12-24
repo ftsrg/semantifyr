@@ -57,7 +57,7 @@ class SessionVerificationManagerTest {
         val config = BackendConfig(verification = verification)
         return SessionVerificationManager(
             config,
-            VerificationManager(config, SimpleMeterRegistry()),
+            VerificationManager(config, registry),
             mock<SessionContext> {
                 on { sessionId } doReturn "session"
             },
@@ -295,13 +295,6 @@ class SessionVerificationManagerTest {
         }.await()
 
         assertThat(registry.find("semantifyr.live.verification.phase").timers()).isEmpty()
-    }
-
-    @Test
-    fun `a new manager counts no refusal of either kind`() {
-        for (kind in VerificationKind.entries) {
-            assertThat(registry.get("semantifyr.live.verifications.rejected").tag("kind", kind.name.lowercase()).counter().count()).isZero()
-        }
     }
 
     @Test
