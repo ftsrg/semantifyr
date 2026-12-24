@@ -9,7 +9,7 @@ Every verdict about a model rests on the semantic library the model is written o
 
 ## A test for one rule
 
-Take a small library in which a transition moves from one state to another when its guard is open:
+Take a small library in which a transition moves from one state to another when its accept action is triggered and its guard is open:
 
 ```oxsts
 package transitions
@@ -30,7 +30,13 @@ class State {
     }
 }
 
-class Guard {
+abstract class AcceptAction {
+    prop isTriggered(): bool {
+        return true
+    }
+}
+
+abstract class Guard {
     prop isOpen(): bool {
         return true
     }
@@ -39,10 +45,11 @@ class Guard {
 class Transition {
     refers from: State
     refers to: State
+    contains acceptAction: AcceptAction
     contains guard: Guard
 
     redefine tran {
-        assume(from.isActive() && guard.isOpen())
+        assume(from.isActive() && acceptAction.isTriggered() && guard.isOpen())
         inline from.leave()
         inline to.enter()
     }
@@ -144,17 +151,17 @@ Each folder is a suite, named after the folder, and the report compares the suit
 
 `index.html` is the report to read. It is one file and needs no server.
 
-- *Where the tests do not reach* lists the gaps. Dead code comes first: no call leads to it from anything a test uses.
-- *Totals* counts the same elements at every time, by kind, by suite, and by file.
-- *The library* is the source. The mark of a line tells how far the tests get: not reachable, reachable but never compiled, compiled but never run, or run. A declaration or a property does not run, so for it, compiled is as far as it goes. The number beside a line opens the cases that reach it.
+The first page, *Library Coverage*, lists the classes of the library. The table of *Uncovered Classes* counts for each class what no case covers: operations, features, and feature pairs. *Classes Without Instances* are those no case has an instance of. With several suites, each has columns of its own.
 
-The report also shows gaps between lines that are all covered:
+The page of a class names what is counted there and shows the source of the class. The class `Transition` above shows the three kinds:
 
-- A branch never taken, below its statement: the way an `if`, a `choice`, or an inline operation never went.
-- A feature content never seen, below the feature or class it belongs to: what a feature holds, how many instances refer to one instance through a reference, or which feature holds an instance, that no test has. Examples are a transition without a guard, a state that is the `to` of several transitions, and a part held by another part.
-- A feature pair never seen: two feature contents that one instance can have, both of which occur in the tests, and never together, such as a redefined guard and a timed trigger. A feature pair counts only once each of its contents occurs somewhere, so a new test can add feature pairs to the total. Some feature pairs are impossible. The report cannot tell which, but lists apart those whose two contents both occur in most cases and still never together.
+- An operation is covered when it runs in some reachable state of some case. The page marks each line as covered or uncovered and says why an uncovered one is: it is never called, no case inlines it, or it never runs. A covered `if` may still say that its condition is never true, or never false.
+- Feature coverage tells what a feature of an instance holds: an instance of some class, nothing, one, or several, or whether the feature is redefined. Both cases above redefine the `guard` and leave the `acceptAction` as it is. The report therefore lists two uncovered features: "`acceptAction` is redefined" and "`guard` is not redefined". Two more things are told about an instance: how many others refer to it, and which feature holds it.
+- Pairwise feature coverage tells which two of these occur in one instance. When one test redefines the `guard` and another the `acceptAction`, both features are covered. The feature pair "`acceptAction` is redefined, and `guard` is redefined" stays uncovered until one transition redefines both. A feature pair counts only once each of its two parts is covered, so a new test can add uncovered feature pairs.
 
-An element is undecided when the recording leaves open how far the tests get: the time ran out, a backend failed, or a case that covers it was recorded up to an earlier time only.
+Some feature pairs cannot occur in any model. The report cannot tell which. The ones under *Probably Impossible* are those whose two parts both occur in most cases and still never in one instance, and the table does not count them.
+
+What the recording left open is undecided and counted apart: the time ran out, a backend failed, or a case was recorded up to an earlier time only.
 
 A covered line is not a checked one: a case can run a rule whose result its property never observes.
 
@@ -162,4 +169,10 @@ A covered line is not a checked one: a case can run a rule whose result its prop
 
 `coverage.json` holds a format `version`, the `library`, and the `case`. The library lists its files with their hashes, a `fingerprint` over them, and its `elements`, each with an identifier, a kind, a name, and its lines. The case lists the identifiers it covers at each recorded time.
 
-The report folder also holds `result.json`, for programs: the totals, the suites, the files, every gap with its place and its state (`not-reachable`, `not-compiled`, `not-run`, or `undecided`), and every uncovered feature pair with its kind: `present` when both features hold something, `empty` when one of them holds nothing or is not redefined, and `common` when both occur in most cases.
+The report folder also holds `result.json`, for programs, with more than the page shows:
+
+- `totals`, for the library, each suite, and each file: how many elements of each kind are covered at each of the three times.
+- `gaps`: every element that is not fully covered, with its place and its state, `not-reachable`, `not-compiled`, `not-run`, or `undecided`.
+- `cases` and `elementCases`: the cases, and for each covered element the positions in `cases` of those that cover it, at the last time it is covered.
+- `uncoveredFeaturePairs`, each with its kind: `present` when both features hold something, `empty` when one of them holds nothing or is not redefined, and `common` when both parts occur in most cases. `undecidedFeaturePairs` lists the undecided ones.
+- `steps`, `uncoveredSteps`, and `undecidedSteps`, with `--coverage-steps`: which operations run in one step after another.
