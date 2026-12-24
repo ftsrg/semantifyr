@@ -12,4 +12,5 @@ import java.nio.file.Path
 data class CompilationRequest(
     val inlinedOxsts: InlinedOxsts,
     val outputDirectory: Path,
+    val observer: CompilationObserver = CompilationObserver.None,
 )

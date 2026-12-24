@@ -62,7 +62,7 @@ public final class SourceLocation {
         return eObject;
     }
 
-    private static EObject originOf(EObject eObject) {
+    public static EObject originOf(EObject eObject) {
         var adapters = eObject.eAdapters();
         if (adapters == null) {
             return eObject;

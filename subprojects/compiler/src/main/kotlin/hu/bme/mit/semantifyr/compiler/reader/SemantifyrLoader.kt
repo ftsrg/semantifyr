@@ -155,6 +155,7 @@ class SemantifyrLoader @Inject constructor(
 
             val resource = loadFile(resourceSet, path)
             libraryResources += resource
+            LibraryResource.mark(resource)
 
             return this
         }

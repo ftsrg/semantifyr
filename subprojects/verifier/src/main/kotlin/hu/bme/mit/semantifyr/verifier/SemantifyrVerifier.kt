@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.verifier
 import com.google.inject.AbstractModule
 import com.google.inject.Injector
 import com.google.inject.assistedinject.FactoryModuleBuilder
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
@@ -33,6 +34,7 @@ interface SemantifyrVerifier {
         private var timeout = DEFAULT_TIMEOUT
         private var maxConcurrency = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
         private var optimization = DEFAULT_OPTIMIZATION
+        private var compilationObserver: CompilationObserver = CompilationObserver.None
 
         fun injector(injector: Injector): Builder {
             this.injector = injector
@@ -80,6 +82,11 @@ interface SemantifyrVerifier {
             return this
         }
 
+        fun compilationObserver(observer: CompilationObserver): Builder {
+            this.compilationObserver = observer
+            return this
+        }
+
         fun build(): SemantifyrVerifier {
             val resolvedPortfolio = requireNotNull(verificationPortfolio) {
                 "SemantifyrVerifier.Builder requires .portfolio(...)."
@@ -105,6 +112,7 @@ interface SemantifyrVerifier {
                 timeout = timeout,
                 maxConcurrency = maxConcurrency,
                 optimizationConfiguration = optimization,
+                compilationObserver = compilationObserver,
             )
 
             val verifierFactory = verifierInjector.getInstance(SemantifyrVerifierImpl.Factory::class.java)

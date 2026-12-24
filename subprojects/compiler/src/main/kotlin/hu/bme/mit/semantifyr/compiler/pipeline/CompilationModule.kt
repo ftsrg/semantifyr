@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline
 
 import com.google.inject.AbstractModule
 import com.google.inject.Provider
+import com.google.inject.Provides
 import com.google.inject.assistedinject.FactoryModuleBuilder
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeElementValueEvaluator
@@ -48,5 +49,10 @@ class CompilationModule(
         install(FactoryModuleBuilder().build(PatternEvaluator.Factory::class.java))
         install(FactoryModuleBuilder().build(ClauseCompiler.Factory::class.java))
         install(FactoryModuleBuilder().build(AggregationCompiler.Factory::class.java))
+    }
+
+    @Provides
+    fun compilationObserver(request: CompilationRequest): CompilationObserver {
+        return request.observer
     }
 }

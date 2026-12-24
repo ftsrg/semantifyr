@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManag
 import hu.bme.mit.semantifyr.compiler.pipeline.context.CreatedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.context.ModelSize
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.flattening.OxstsFlattener
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.OxstsInliner
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.OxstsInstantiator
@@ -30,6 +31,8 @@ class CompilationPipeline @Inject constructor(
     private val oxstsFlattener: OxstsFlattener,
     private val compilationArtifactManager: CompilationArtifactManager,
     private val modelSizeCounter: ModelSizeCounter,
+    private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
+    private val compilationObserver: CompilationObserver,
 ) {
 
     private val logger by loggerFactory()
@@ -54,6 +57,7 @@ class CompilationPipeline @Inject constructor(
         checkInterrupted()
         logger.debug { "Phase: patterns" }
         oxstsPatternChecker.check(instantiatedContext)
+        compilationObserver.instantiated(instantiatedContext, compileTimeExpressionEvaluatorProvider)
         val inliningStart = markNow()
         val patternsDuration = inliningStart - patternsStart
         logger.debug { "Phase: patterns done in $patternsDuration" }
@@ -85,6 +89,7 @@ class CompilationPipeline @Inject constructor(
             inlinedSize = inlinedSize,
             flattenedSize = modelSizeCounter.count(flattenedContext.inlinedOxsts),
         )
+        compilationObserver.compiled()
         logger.info { "Compiled '${inlinedOxsts.classDeclaration.name}' in ${compilationMetrics.unfoldingDuration}" }
 
         return FlattenedCompilationContext(
