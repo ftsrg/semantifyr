@@ -15,12 +15,12 @@ plugins {
 }
 
 dependencies {
-    jacocoAggregation(project(":benchmark"))
     jacocoAggregation(project(":corpus-check"))
     jacocoAggregation(project(":gamma-cli"))
     jacocoAggregation(project(":metamodel-builder"))
     jacocoAggregation(project(":semantifyr-cli"))
     jacocoAggregation(project(":semantifyr-live-backend"))
+    jacocoAggregation(project(":sysml-benchmark"))
     jacocoAggregation(project(":sysml-cli"))
     jacocoAggregation(project(":website"))
 }
