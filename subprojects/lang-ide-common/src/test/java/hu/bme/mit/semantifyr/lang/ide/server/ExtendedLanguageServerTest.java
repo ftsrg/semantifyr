@@ -27,6 +27,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.time.Duration;
 import java.util.List;
@@ -51,6 +52,7 @@ import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
+import org.eclipse.lsp4j.jsonrpc.services.GenericEndpoint;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.WorkspaceManager;
 import org.eclipse.xtext.ide.server.concurrent.IRequestManager;
@@ -159,20 +161,22 @@ class ExtendedLanguageServerTest {
     void anotherRequestIsAnsweredWhileThePortfoliosRequestProbesTheBackends() throws Exception {
         var probing = new CountDownLatch(1);
         var released = new CountDownLatch(1);
-        when(probed.availability(any())).thenAnswer(invocation -> {
+        var environment = injector.getInstance(ServerSettings.class).resolveExecutionEnvironment();
+        when(probed.availability(environment)).thenAnswer(invocation -> {
             probing.countDown();
             released.await(10, TimeUnit.SECONDS);
             return AvailabilityReport.Available.INSTANCE;
         });
 
-        var portfolios = server.portfolios();
+        var portfolios = new GenericEndpoint(server).request("semantifyr/portfolios", null);
         assertThat(probing.await(10, TimeUnit.SECONDS)).isTrue();
         var hints = server.inlayHint(new InlayHintParams(TEXT_DOCUMENT, RANGE)).get(10, TimeUnit.SECONDS);
 
         assertThat(hints).isEmpty();
         assertThat(portfolios).isNotDone();
         released.countDown();
-        assertThat(portfolios.get(10, TimeUnit.SECONDS).getDefaultPortfolio()).isEqualTo(probed.getId());
+        var response = (PortfoliosResponse) portfolios.get(10, TimeUnit.SECONDS);
+        assertThat(response.getDefaultPortfolio()).isEqualTo(probed.getId());
     }
 
     @Test

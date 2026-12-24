@@ -172,6 +172,19 @@ class VerifyClassCommandHandlerTest {
     }
 
     @Test
+    void anUnknownPortfolioIsAnsweredErroredNamingItWithoutVerifying() {
+        when(serverSettings.resolveVerification("bogus", access))
+                .thenReturn(new VerificationSetup.UnknownPortfolio("bogus"));
+
+        var result = (VerificationCaseResult) execute("bogus");
+
+        assertThat(result.status()).isEqualTo(VerificationStatus.ERRORED);
+        assertThat(result.message()).contains("'bogus'");
+        assertThat(result.portfolioId()).isEqualTo("bogus");
+        verifyNoInteractions(semantifyrVerifierFactory);
+    }
+
+    @Test
     void aLibraryErrorIsAnsweredErroredWithItsLocatedErrors() {
         stubTheRun();
         var verificationCase = new VerificationCase(CASE_NAME, mock(ClassDeclaration.class), Set.of());
