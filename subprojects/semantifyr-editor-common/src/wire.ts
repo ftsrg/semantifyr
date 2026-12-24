@@ -139,7 +139,6 @@ interface ReportResult {
     message: string | null;
 }
 
-// the SysML worker reads verificationCase to lift a trace
 export interface VerificationReport {
     verificationCase: string;
     portfolioId: string;
@@ -147,7 +146,12 @@ export interface VerificationReport {
     trace: ReportTrace | null;
 }
 
-// the server sets status, message and portfolioId only on a result without a report; a client may add a message of its own beside a report
+export interface LocatedError {
+    description: string;
+    location: string;
+    qualifiedName: string | null;
+}
+
 export interface VerificationCaseResult {
     status: VerificationStatus | null;
     message: string | null;
@@ -155,6 +159,7 @@ export interface VerificationCaseResult {
     report: VerificationReport | null;
     witnessUri: string | null;
     traceUri: string | null;
+    errors: LocatedError[] | null;
 }
 
 export const WitnessValidationStatus = {

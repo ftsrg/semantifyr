@@ -110,7 +110,6 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
     protected Modality visit(ElementReference expression) {
         var element = expression.getElement();
         if (element == null || element.eIsProxy()) {
-            // Unresolved reference - be conservative.
             return Modality.RUNTIME;
         }
         return modalityOfReference(element);
@@ -165,7 +164,7 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
         return result;
     }
 
-    private Modality modalityOfReference(NamedElement element) {
+    public Modality modalityOfReference(NamedElement element) {
         if (element == null) {
             return Modality.RUNTIME;
         }
@@ -176,9 +175,9 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
             case FeatureDeclaration _ -> Modality.COMPILE_TIME;
             case ClassDeclaration _ -> Modality.COMPILE_TIME;
             case RecordDeclaration _ -> Modality.COMPILE_TIME;
+            case PatternDeclaration _ -> Modality.COMPILE_TIME;
             case ParameterDeclaration parameter when parameter.isStatic() -> Modality.COMPILE_TIME;
             case ParameterDeclaration _ -> Modality.RUNTIME;
-            // `inline for` substitutes its loop variable before the body is evaluated.
             case VariableDeclaration variable
             when variable.eContainer() instanceof InlineForOperation forOperation
                     && forOperation.getLoopVariable() == variable -> Modality.COMPILE_TIME;

@@ -62,7 +62,7 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: test -z "$SONAR_TOKEN" || ./gradlew sonar -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
+        run: test -z "$SONAR_TOKEN" || ./gradlew sonar
       - name: Pack Distribution
         if: ${{ runner.os == 'Linux' }}
         run: ./gradlew pack

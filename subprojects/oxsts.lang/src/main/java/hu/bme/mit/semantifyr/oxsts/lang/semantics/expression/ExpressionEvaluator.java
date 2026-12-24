@@ -16,6 +16,9 @@ public abstract class ExpressionEvaluator<T> extends ExpressionVisitor<T> {
     protected final Map<Expression, T> evaluations = new HashMap<>();
 
     public T evaluate(Expression expression) {
+        if (expression == null) {
+            throw new EvaluationFailureException("An operand is missing.");
+        }
         var evaluation = evaluations.get(expression);
 
         // cannot use computeIfAbsent due to concurrent modification (recursive calL!)

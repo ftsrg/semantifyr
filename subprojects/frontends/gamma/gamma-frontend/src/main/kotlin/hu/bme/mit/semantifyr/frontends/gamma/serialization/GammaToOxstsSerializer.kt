@@ -193,7 +193,7 @@ class GammaToOxstsSerializer(
         }
 
         appendIndent("class $VARIABLE_CLASS$recordName : Variable") {
-            val defaults = defaultBindings(recordType)
+            val defaults = leafFieldBindings(recordType)
             for (binding in defaults) {
                 appendLine("refers ${binding.name}: ${oxstsType(binding.path.last().type)} = ${defaultValue(binding.path.last().type)}")
             }
@@ -238,8 +238,7 @@ class GammaToOxstsSerializer(
         val name: String,
     )
 
-    // one binding per leaf field, since a feature binding cannot hold a record
-    private fun defaultBindings(recordType: RecordType): List<DefaultBinding> {
+    private fun leafFieldBindings(recordType: RecordType): List<DefaultBinding> {
         val bindings = mutableListOf<DefaultBinding>()
         val taken = mutableSetOf<String>()
         fun collect(type: RecordType, prefix: List<FieldDeclaration>) {
@@ -291,12 +290,11 @@ class GammaToOxstsSerializer(
     }
 
     private fun recordClassName(prefix: String, typeDeclaration: TypeDeclaration): String {
-        return "${markQualifiedName(gammaPackageOf(typeDeclaration).name)}::$prefix${markName(typeDeclaration.name)}"
+        return qualifiedName(typeDeclaration, "$prefix${markName(typeDeclaration.name)}")
     }
 
     private fun accessClassName(field: FieldDeclaration): String {
-        val gammaPackage = gammaPackageOf(field)
-        return "${markQualifiedName(gammaPackage.name)}::${accessClassNames(gammaPackage).getValue(field)}"
+        return qualifiedName(field, accessClassNames(gammaPackageOf(field)).getValue(field))
     }
 
     private fun accessClassNames(gammaPackage: GammaModelPackage): Map<FieldDeclaration, String> {
@@ -375,6 +373,9 @@ class GammaToOxstsSerializer(
     }
 
     private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration) {
+        for (event in interfaceDeclaration.events) {
+            serializeDeclarations(event)
+        }
         val parents = interfaceDeclaration.parents
         if (parents.size == 1) {
             appendIndent("class ${markName(interfaceDeclaration.name)} : ${qualifiedClassName(parents.single())}") {
@@ -387,7 +388,6 @@ class GammaToOxstsSerializer(
             }
             return
         }
-        // several parents have no common superclass, so every ancestor's events are flattened in, ancestors first
         val inheritedEvents = GammaUtils.getAllEvents(interfaceDeclaration) - interfaceDeclaration.events.toSet()
         val events = inheritedEvents + interfaceDeclaration.events
         appendIndent("class ${markName(interfaceDeclaration.name)} : Interface") {
@@ -419,12 +419,35 @@ class GammaToOxstsSerializer(
         }
     }
 
+    private fun IndentingStringBuilder.serializeDeclarations(event: EventDeclaration) {
+        for (half in eventHalves(event)) {
+            appendLine("global containment ${declarationName(event, half)}: EventDeclaration")
+        }
+        for (parameter in event.parameters) {
+            appendLine("global containment ${declarationName(parameter)}: ParameterDeclaration")
+        }
+    }
+
+    private fun declarationName(event: EventDeclaration, half: EventHalf): String {
+        val interfaceDeclaration = event.eContainer() as InterfaceDeclaration
+        return nameMap.declareGenerated(gammaPackageOf(event), event, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${half.name}")
+    }
+
+    private fun declarationName(parameter: ParameterDeclaration): String {
+        val event = parameter.eContainer() as EventDeclaration
+        val interfaceDeclaration = event.eContainer() as InterfaceDeclaration
+        return nameMap.declareGenerated(gammaPackageOf(parameter), parameter, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${markName(event.name)}_${markName(parameter.name)}")
+    }
+
+    private fun qualifiedName(element: EObject, name: String): String {
+        return "${markQualifiedName(gammaPackageOf(element).name)}::$name"
+    }
+
     private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration, event: EventDeclaration) {
         for (half in eventHalves(event)) {
             val name = nameMap.declare(interfaceDeclaration, event, half.name)
             appendIndent("contains $name: Event subsets ${half.subsets}") {
-                appendLine("@Shared")
-                appendLine("redefine contains declaration: EventDeclaration")
+                appendLine("redefine refers declaration: EventDeclaration = ${qualifiedName(event, declarationName(event, half))}")
                 if (event.persistency == Persistency.PERSISTENT) {
                     appendLine("redefine refers persistent: bool = true")
                 }
@@ -438,8 +461,7 @@ class GammaToOxstsSerializer(
     private fun IndentingStringBuilder.serialize(event: EventDeclaration, parameter: ParameterDeclaration) {
         val name = nameMap.declare(event, parameter, markName(parameter.name))
         appendIndent("contains $name: ${parameterClassName(parameter.type)} subsets parameters") {
-            appendLine("@Shared")
-            appendLine("redefine contains declaration: ParameterDeclaration")
+            appendLine("redefine refers declaration: ParameterDeclaration = ${qualifiedName(parameter, declarationName(parameter))}")
         }
     }
 
@@ -462,7 +484,7 @@ class GammaToOxstsSerializer(
 
     private fun componentClassName(component: ComponentDeclaration): String {
         if (component is StatechartDeclaration && component.isAsynchronous) {
-            return "${markQualifiedName(gammaPackageOf(component).name)}::${adapterClassName(component)}"
+            return qualifiedName(component, adapterClassName(component))
         }
         return qualifiedClassName(component)
     }
@@ -797,8 +819,7 @@ class GammaToOxstsSerializer(
     }
 
     private fun qualifiedClassName(element: NamedElement): String {
-        val gammaPackage = EcoreUtil2.getContainerOfType(element, GammaModelPackage::class.java)
-        return "${markQualifiedName(gammaPackage.name)}::${markName(element.name)}"
+        return qualifiedName(element, markName(element.name))
     }
 
     private fun getRegionSchedule(schedulingOrder: SchedulingOrder): String {
@@ -853,7 +874,7 @@ class GammaToOxstsSerializer(
             val default = variable.default ?: return@appendIndent
             if (default is RecordLiteralExpression) {
                 val recordType = recordTypeOf(variable.type) ?: error("Variable '${variable.name}' is not of a record type")
-                val bindings = defaultBindings(recordType)
+                val bindings = leafFieldBindings(recordType)
                 for (leaf in literalLeaves(default, emptyList())) {
                     val binding = bindings.single {
                         it.path == leaf.path
@@ -1215,7 +1236,7 @@ class GammaToOxstsSerializer(
             val component = verificationCase.component
             nameMap.declareTyped(verificationCase, component, CASE_COMPONENT, component)
             appendLine("redefine contains $CASE_COMPONENT: ${componentClassName(component)}")
-            // the validator lets a component hold one constraint, which only the case verifying it reads
+            // the validator lets a component hold one constraint
             component.schedulingConstraints.firstOrNull()?.let {
                 serialize(it)
             }
@@ -1415,7 +1436,6 @@ class GammaToOxstsSerializer(
         expression: RaiseEventAct,
         redefines: String,
     ) {
-        // a bound port is a reference typed Port, so the event is named on the instance port the binding reaches
         val path = instancePath(expression).toMutableList()
         var component = GammaUtils.getReferencedComponent(expression)
         var port = expression.port
@@ -1533,5 +1553,6 @@ class GammaToOxstsSerializer(
         private const val TICK_MESSAGE = "tick_"
         private const val DISPATCH_FEATURE = "dispatch_"
         private const val ENVIRONMENTAL_FLAG = "environmental_"
+        private const val DECLARATION_GLOBAL = "declaration_"
     }
 }

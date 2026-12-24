@@ -50,6 +50,27 @@ class OxstsSemanticTokensTest extends OxstsLanguageServerTest {
             }
             """;
 
+    private static final String ROADS_WITH_PATTERNS = """
+            package example::roads
+
+            class Road {
+                refers next: Road[0..*]
+
+                error pred looping() {
+                    next(self, self)
+                }
+            }
+
+            pred twoSteps(source: Road, target: Road) {
+                next(source, middle)
+                next(middle, target)
+            }
+
+            pred near(road: Road) {
+                twoSteps(road, _)
+            }
+            """;
+
     record Token(int length, String type, Set<String> modifiers) {}
 
     record HighlightedModel(String text, Map<Position, Token> tokens) {
@@ -151,6 +172,17 @@ class OxstsSemanticTokensTest extends OxstsLanguageServerTest {
 
         assertThat(model.tokenAt("open: <|>bool"))
                 .isEqualTo(new Token(4, SemanticTokenTypes.Type, Set.of(SemanticTokenModifiers.DefaultLibrary)));
+    }
+
+    @Test
+    void aPatternIsAFunctionAndItsVariableAVariableWhileSelfIsNoToken() throws Exception {
+        var model = highlight(ROADS_WITH_PATTERNS);
+
+        assertThat(model.tokenAt("pred <|>twoSteps"))
+                .isEqualTo(new Token(8, SemanticTokenTypes.Function, Set.of(SemanticTokenModifiers.Declaration)));
+        assertThat(model.tokenAt("<|>twoSteps(road")).isEqualTo(new Token(8, SemanticTokenTypes.Function, Set.of()));
+        assertThat(model.tokenAt("source, <|>middle")).isEqualTo(new Token(6, SemanticTokenTypes.Variable, Set.of()));
+        assertThat(model.tokenAt("next(<|>self, self)")).isNull();
     }
 
     private HighlightedModel highlightWithLibrary(String text) throws Exception {

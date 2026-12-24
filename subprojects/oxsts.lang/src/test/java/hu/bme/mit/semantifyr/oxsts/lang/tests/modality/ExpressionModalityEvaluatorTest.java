@@ -109,6 +109,27 @@ public class ExpressionModalityEvaluatorTest {
     }
 
     @Test
+    void patternCallOverAFeature_isCompileTime() {
+        var parsedPackage = parse("""
+            package test
+            class Node {
+                refers weight: int = 1
+            }
+            pred heavy(node: Node) {
+                weight(node) > 1
+            }
+            class Holder {
+                contains node: Node
+                refers loaded: bool = heavy(node)
+            }
+            """);
+        var expression =
+                parsedPackage.classByName("Holder").featureByName("loaded").expression();
+
+        assertThat(modalityEvaluatorProvider.evaluate(expression)).isEqualTo(Modality.COMPILE_TIME);
+    }
+
+    @Test
     void bareSelfReference_isCompileTime() {
         var parsedPackage = parse("""
             package test

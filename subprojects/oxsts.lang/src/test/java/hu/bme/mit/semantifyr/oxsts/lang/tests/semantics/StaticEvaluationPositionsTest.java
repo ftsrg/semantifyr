@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.semantics;
 
+import static hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
@@ -37,42 +38,7 @@ public class StaticEvaluationPositionsTest {
 
     @BeforeEach
     void parseHolder() {
-        parsedPackage = parseHelper.parse("""
-            package test
-            annotation Limit(value: int)
-            record Point {
-                var x: int := 0
-            }
-            class Item {
-            }
-            class Holder {
-                refers size: int = 3
-                refers doubled: int = twice(6)
-                contains items: Item[size - 1]
-                @Limit(7)
-                var count: int := 5
-                var origin: Point := Point { x = 4 }
-                prop twice(value: int): int {
-                    return value * 2
-                }
-                prop below(static limit: int): bool {
-                    return count < limit
-                }
-                redefine tran {
-                    var local: int := count + 2
-                    inline if (size > 8) {
-                        count := local + 1
-                    }
-                    inline for (index in 1..size) {
-                        count := index
-                    }
-                    for (other in 2..size) {
-                        count := other
-                    }
-                    assume(below(9))
-                }
-            }
-            """);
+        parsedPackage = parseHelper.parse(testModel(StaticEvaluationPositionsTest.class, "holder.semantifyr"));
         parsedPackage.assertNoResourceErrors();
     }
 
@@ -87,6 +53,7 @@ public class StaticEvaluationPositionsTest {
                 "size - 1  | MULTIPLICITY_BOUND",
                 "7         | ANNOTATION_ARGUMENT",
                 "9         | STATIC_ARGUMENT",
+                "11        | PATTERN_ARGUMENT",
             })
     void anOutermostExpressionInAStaticPositionHasThatPosition(String text, Position position) {
         var expression = expression(text);

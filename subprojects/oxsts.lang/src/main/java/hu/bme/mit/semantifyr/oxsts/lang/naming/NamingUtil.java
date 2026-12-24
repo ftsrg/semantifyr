@@ -18,7 +18,11 @@ import org.eclipse.xtext.util.Strings;
 public class NamingUtil {
 
     public static final String ID_REGEX_STRING = "[a-zA-Z_]\\w*";
+    public static final String QUOTED_ID_REGEX_STRING = "'[^'\\r\\n]*'";
     private static final Pattern ID_REGEX = Pattern.compile(ID_REGEX_STRING);
+
+    public static final String SINGLETON_VARIABLE_NAME = "_";
+    public static final String SELF_VARIABLE_NAME = "self";
 
     public static String getName(EObject element) {
         return switch (element) {
@@ -87,5 +91,9 @@ public class NamingUtil {
 
     public static boolean isSimpleId(String name) {
         return name != null && ID_REGEX.matcher(name).matches();
+    }
+
+    public static boolean isReservedVariableName(String name) {
+        return SINGLETON_VARIABLE_NAME.equals(name) || SELF_VARIABLE_NAME.equals(name);
     }
 }

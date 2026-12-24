@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
 import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
@@ -14,6 +15,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory;
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome;
@@ -28,6 +30,9 @@ public class VerifyInlinedOxstsCommandHandler
         extends AbstractCommandHandler<VerificationCaseRequest, VerifyInlinedOxstsCommandParams> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VerifyInlinedOxstsCommandHandler.class);
+
+    @Inject
+    protected OxstsQualifiedNameProvider oxstsQualifiedNameProvider;
 
     @Inject
     protected ServerSettings serverSettings;
@@ -89,6 +94,12 @@ public class VerifyInlinedOxstsCommandHandler
                         LOGGER.info("Verification cancelled");
                         return VerificationCaseResult.cancelled(
                                 VerificationStatus.CANCELLED_MESSAGE,
+                                setup.portfolio().getId());
+                    } catch (LocatedDiagnosticException exception) {
+                        LOGGER.info("Verification refused: {}", exception.getMessage());
+                        return VerificationCaseResult.errored(
+                                exception,
+                                oxstsQualifiedNameProvider,
                                 setup.portfolio().getId());
                     } catch (Exception e) {
                         LOGGER.warn("Verification threw {}", e.getClass().getSimpleName(), e);

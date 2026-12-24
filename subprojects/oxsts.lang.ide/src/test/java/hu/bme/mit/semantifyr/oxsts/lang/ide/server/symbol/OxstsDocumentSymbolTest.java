@@ -105,6 +105,41 @@ class OxstsDocumentSymbolTest extends OxstsLanguageServerTest {
                 """);
     }
 
+    @Test
+    void outlineShowsAPatternAsAFunctionWithItsParameters() throws Exception {
+        var document = openModel("""
+                package example::roads
+
+                class Road {
+                    refers next: Road[0..*]
+
+                    error pred looping() {
+                        next(self, self)
+                    }
+                }
+
+                pred adjacent(source: Road, target: Road) {
+                    next(source, target)
+                }
+                """);
+
+        var symbols = languageServer
+                .documentSymbol(new DocumentSymbolParams(document))
+                .get();
+
+        var outline = new StringBuilder();
+        for (var symbol : symbols) {
+            render(symbol.getRight(), "", outline);
+        }
+        assertThat(outline.toString()).isEqualTo("""
+                Package example::roads
+                    Class Road
+                        Property next refers Road[0..*]
+                        Function looping ()
+                    Function adjacent (source: Road, target: Road)
+                """);
+    }
+
     private static void render(DocumentSymbol symbol, String indentation, StringBuilder outline) {
         outline.append(indentation).append(symbol.getKind()).append(' ').append(symbol.getName());
         if (!symbol.getDetail().isEmpty()) {

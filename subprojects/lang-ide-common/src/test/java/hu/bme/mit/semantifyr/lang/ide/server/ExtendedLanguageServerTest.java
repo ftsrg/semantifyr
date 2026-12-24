@@ -126,6 +126,13 @@ class ExtendedLanguageServerTest {
     }
 
     @Test
+    void completionOpensAfterTheBoundTriggerCharacters() {
+        var capabilities = server.createServerCapabilities(new InitializeParams());
+
+        assertThat(capabilities.getCompletionProvider().getTriggerCharacters()).containsExactly(".", ":");
+    }
+
+    @Test
     void anInfoIsPublishedAsAHint() {
         assertThat(server.toDiagnosticSeverity(Severity.INFO)).isEqualTo(DiagnosticSeverity.Hint);
     }
@@ -265,6 +272,8 @@ class ExtendedLanguageServerTest {
                 bind(IResourceServiceProvider.Registry.class).toInstance(registry);
                 bind(WorkspaceManager.class).toProvider(() -> workspaceManager);
                 bind(PortfolioProvider.class).toInstance(portfolioProvider);
+                bind(CompletionTriggerCharacters.class)
+                        .toInstance(CompletionTriggerCharacters.NAVIGATION_AND_QUALIFIER);
             }
         });
     }

@@ -31,14 +31,14 @@ public class FeatureSyntaxTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Leaf {
-                container parent: Host[0..1] opposite children
+                container owner: Host[0..1] opposite leaves
             }
             class Host {
-                contains children: Leaf[0..*] opposite parent
+                contains leaves: Leaf[0..*] opposite owner
             }
             """);
         parsedPackage.assertNoResourceErrors();
-        assertThat(parsedPackage.classByName("Leaf").featureByName("parent").kind())
+        assertThat(parsedPackage.classByName("Leaf").featureByName("owner").kind())
                 .isEqualTo(FeatureKind.CONTAINER);
     }
 
@@ -115,15 +115,15 @@ public class FeatureSyntaxTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
-                container parent: Node[0..1] opposite children
-                contains children: Node[0..*] opposite parent
+                container owner: Node[0..1] opposite members
+                contains members: Node[0..*] opposite owner
             }
             """);
         parsedPackage.assertNoResourceErrors();
         var node = parsedPackage.classByName("Node");
-        assertThat(node.featureByName("parent").opposite()).isNotNull();
-        assertThat(node.featureByName("parent").opposite().name()).isEqualTo("children");
-        assertThat(node.featureByName("children").opposite().name()).isEqualTo("parent");
+        assertThat(node.featureByName("owner").opposite()).isNotNull();
+        assertThat(node.featureByName("owner").opposite().name()).isEqualTo("members");
+        assertThat(node.featureByName("members").opposite().name()).isEqualTo("owner");
     }
 
     @Test

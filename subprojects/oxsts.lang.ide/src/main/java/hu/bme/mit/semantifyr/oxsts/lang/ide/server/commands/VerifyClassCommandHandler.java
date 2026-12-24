@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader;
 import hu.bme.mit.semantifyr.lang.ide.server.OpenDocumentTexts;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
@@ -124,6 +125,12 @@ public class VerifyClassCommandHandler
                         LOGGER.info("LSP verify '{}' cancelled", targetQualifiedName);
                         return VerificationCaseResult.cancelled(
                                 VerificationStatus.CANCELLED_MESSAGE,
+                                setup.portfolio().getId());
+                    } catch (LocatedDiagnosticException exception) {
+                        LOGGER.info("LSP verify '{}' refused: {}", targetQualifiedName, exception.getMessage());
+                        return VerificationCaseResult.errored(
+                                exception,
+                                oxstsQualifiedNameProvider,
                                 setup.portfolio().getId());
                     } catch (Exception e) {
                         LOGGER.error(
