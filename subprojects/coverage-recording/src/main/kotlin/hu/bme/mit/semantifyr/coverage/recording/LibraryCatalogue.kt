@@ -46,6 +46,8 @@ import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.emf.ecore.resource.ResourceSet
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils
+import java.io.File
+import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -206,8 +208,9 @@ class LibraryCatalogueProvider @Inject constructor(
         )
     }
 
+    // toFileString() keeps the empty authority, which is no path on Windows, and Path.of(URI) refuses letters outside ASCII
     private fun pathOf(resource: Resource): Path {
-        return Path(resource.uri.toFileString()).toAbsolutePath().normalize()
+        return File(URI(resource.uri.toString())).toPath().toAbsolutePath().normalize()
     }
 
     // named from the library's folder, so that every launcher names them alike

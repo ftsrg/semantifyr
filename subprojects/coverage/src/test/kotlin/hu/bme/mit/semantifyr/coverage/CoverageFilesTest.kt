@@ -137,7 +137,7 @@ class CoverageFilesTest {
 
         assertThatThrownBy {
             readSuites(listOf(file))
-        }.isInstanceOf(CoverageException::class.java).hasMessageContainingAll(file.toString(), "Door.open:1")
+        }.isInstanceOf(CoverageException::class.java).hasMessageContainingAll(file.toRealPath().toString(), "Door.open:1")
     }
 
     @Test
