@@ -57,6 +57,11 @@ export const learnParts: LearnPart[] = [
         doc: 'learn/language/compilation/index',
         directory: 'learn/language/compilation',
       },
+      {
+        label: 'Testing a Library',
+        doc: 'learn/language/testing/index',
+        directory: 'learn/language/testing',
+      },
     ],
   },
 ];

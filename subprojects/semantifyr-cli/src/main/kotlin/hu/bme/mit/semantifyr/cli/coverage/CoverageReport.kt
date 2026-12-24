@@ -82,11 +82,11 @@ class CoverageReport(
     }
 
     private val openBranches = elements.filter {
-        it.kind == ElementKind.Branch && isAloneInItsGap(it)
+        it.kind == ElementKind.Branch && isOpen(it)
     }
 
     private val openShapes = elements.filter {
-        it.kind == ElementKind.Shape && isAloneInItsGap(it)
+        it.kind == ElementKind.Shape && isOpen(it)
     }
 
     // by the feature, then by its shape, the shapes never together with it
@@ -172,16 +172,9 @@ class CoverageReport(
         it.items.isNotEmpty()
     }
 
-    // what lies in a gap of its owner is not told again
-    private fun isAloneInItsGap(element: LibraryElement): Boolean {
-        if (states[element.id]?.isGap != true) {
-            return false
-        }
-        return generateSequence(element.owner) {
-            byId[it]?.owner
-        }.none {
-            states[it]?.isGap == true
-        }
+    // a branch or a shape of what is itself in a gap is not told again
+    private fun isOpen(element: LibraryElement): Boolean {
+        return states[element.id]?.isGap == true && states[element.owner]?.isGap != true
     }
 
     private fun constructGaps(
@@ -189,7 +182,7 @@ class CoverageReport(
         accepts: (LibraryElement) -> Boolean = { true },
     ): List<GapItem> {
         return constructs.filter {
-            states[it.id] == state && isAloneInItsGap(it) && accepts(it)
+            states[it.id] == state && states[it.owner] != state && accepts(it)
         }.map {
             val source = if (it.kind == ElementKind.Statement) {
                 sourceOf(it)
