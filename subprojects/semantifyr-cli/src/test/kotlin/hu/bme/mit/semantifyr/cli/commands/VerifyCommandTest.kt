@@ -20,6 +20,9 @@ import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.cli.runCli
 import hu.bme.mit.semantifyr.cli.smokeModel
 import hu.bme.mit.semantifyr.cli.testModels
+import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
+import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.readCoverageFile
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.FakeBackend
@@ -76,6 +79,26 @@ class VerifyCommandTest {
         val report = Path(line.report)
         assertThat(report).isAbsolute().startsWith(artifacts.toAbsolutePath())
         assertThat(Json.decodeFromString<VerificationReport>(report.readText()).result.verdict).isEqualTo(verdict)
+    }
+
+    @Test
+    suspend fun `coverage is recorded beside the report, up to the time asked for`(@TempDir artifacts: Path) {
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
+
+        val result = runCli("verify", "--json", "--coverage", "compile-time", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).single().report)
+        val coverage = readCoverageFile(report.resolveSibling(COVERAGE_FILE_NAME))
+        assertThat(coverage.case.name).isEqualTo(SMOKE_CASE)
+        assertThat(coverage.case.covered.keys).containsExactly(CoverageTime.Static, CoverageTime.CompileTime)
+    }
+
+    @Test
+    suspend fun `recording steps without verification-time is a usage error`(@TempDir artifacts: Path) {
+        val result = runCli("verify", "--coverage", "static", "--coverage-steps", "-d", artifacts.toString(), smokeModel.toString(), portfolio = fakePortfolio("fixed", VerificationVerdict.Passed))
+
+        assertThat(result.statusCode).isEqualTo(2)
     }
 
     @Test

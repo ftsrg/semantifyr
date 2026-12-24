@@ -9,11 +9,13 @@ package hu.bme.mit.semantifyr.cli.commands
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.google.inject.Inject
+import com.google.inject.Injector
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
+import hu.bme.mit.semantifyr.cli.common.options.CoverageOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.VerificationCaseSpecificationOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
@@ -30,6 +32,7 @@ class VerifyCommand @Inject constructor(
     semantifyrLoader: SemantifyrLoader,
     fileExtensionProvider: FileExtensionProvider,
     verificationCaseDiscoverer: VerificationCaseDiscoverer,
+    private val injector: Injector,
     private val verifierFactory: SemantifyrVerifierFactory,
     portfolioProvider: PortfolioProvider,
 ) : BaseSemantifyrCommand("verify", semantifyrLoader, fileExtensionProvider) {
@@ -40,6 +43,7 @@ class VerifyCommand @Inject constructor(
     private val backendOptions by BackendOptionGroup(portfolioProvider)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
+    private val coverageOptions by CoverageOptionGroup()
     private val output by verifyOutputOption()
 
     override fun help(context: Context): String {
@@ -53,13 +57,14 @@ class VerifyCommand @Inject constructor(
         }
 
         checkInputs()
+        coverageOptions.check()
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
         val semantifyrModelContext = readModelContext()
         val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
-        val verifier = verifierFactory.create(
+        val verifier = coverageOptions.recordingWith(injector, verifierFactory).create(
             portfolio,
             backendOptions.resolved,
             backendOptions.timeout.toJavaDuration(),

@@ -11,8 +11,9 @@ plugins {
 }
 
 dependencies {
-    api(project(":verifier"))
+    api(project(":coverage-recording"))
     api(project(":portfolios"))
+    api(project(":verifier"))
     api(libs.clikt)
     api(libs.clikt.core)
     api(libs.kotlinx.serialization.json)
