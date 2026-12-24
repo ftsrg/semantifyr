@@ -53,6 +53,10 @@ class MergedCoverage(
         }
     }
 
+    val suites = cases.map {
+        it.suite
+    }.distinct()
+
     val coveredCombinations = cases.flatMapTo(mutableSetOf()) {
         it.coverage.combinations.orEmpty()
     }
