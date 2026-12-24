@@ -34,7 +34,7 @@ class ModelFamilyVerdictTest {
             val model = family.model(SIZE)
             return when (family) {
                 ModelFamily.Parts -> model.replaceFirst("    flow from part2.next to part3.previous;\n", "")
-                ModelFamily.Regions -> model.replaceFirst(" do action { assign even := not even; }", "")
+                ModelFamily.Regions -> model.replaceFirst(" do action { assign arrived1 := true; }", "")
                 ModelFamily.Depth -> model.replaceFirst("entry action { assign even := not even; }", "")
                 ModelFamily.Time -> model.replaceFirst("after $SIZE [s]", "after ${SIZE - 1} [s]")
                 ModelFamily.Data -> model.replaceFirst("count < $SIZE", "count < ${SIZE - 1}").replaceFirst("count >= $SIZE", "count >= ${SIZE - 1}")

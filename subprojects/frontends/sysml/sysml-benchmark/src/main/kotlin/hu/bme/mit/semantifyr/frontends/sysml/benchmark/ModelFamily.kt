@@ -97,6 +97,9 @@ private fun parallelRegions(size: Int): String {
     val inputs = (1..size).joinToString("\n") {
         "    in item item$it : Item$it;"
     }
+    val attributes = (1..size).joinToString("\n") {
+        "    attribute arrived$it : Boolean := false;"
+    }
     val regions = (1..size).joinToString("\n") {
         """
 state region$it {
@@ -105,12 +108,15 @@ state region$it {
     state Waiting;
     state Done;
 
-    transition first Waiting accept : Item$it via input do action { assign even := not even; } then Done;
+    transition first Waiting accept : Item$it via input do action { assign arrived$it := true; } then Done;
 }
 """.trim()
     }
     val everyRegionDone = (1..size).joinToString(" and ") {
         "isStateActive(system.Behaviour.region$it.Done)"
+    }
+    val everyItemArrived = (1..size).joinToString(" and ") {
+        "system.arrived$it"
     }
     return """
 private import ScalarValues::Boolean;
@@ -122,14 +128,14 @@ $inputs
 }
 
 part def Regions {
-    attribute even : Boolean := true;
+$attributes
     port input : Inputs;
 
     exhibit state Behaviour parallel {
 ${regions.prependIndent("        ")}
     }
 }
-${verificationCasesAtEnd("Regions", end = everyRegionDone, result = "system.even == ${size % 2 == 0}")}
+${verificationCasesAtEnd("Regions", end = everyRegionDone, result = "($everyItemArrived)")}
 """
 }
 
