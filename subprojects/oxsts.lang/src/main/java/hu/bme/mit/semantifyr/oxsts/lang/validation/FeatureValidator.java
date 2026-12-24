@@ -122,6 +122,29 @@ public class FeatureValidator extends ComposedOxstsValidator {
     }
 
     @Check
+    public void checkOppositeOfDerivedFeature(FeatureDeclaration featureDeclaration) {
+        if (!isDerivedByOpposite(featureDeclaration)) {
+            return;
+        }
+        var opposite = oppositeHandler.getOppositeFeature(featureDeclaration);
+        if (opposite != null
+                && isDerivedByOpposite(opposite)
+                && subsetHandler.isSubsetOf(featureDeclaration, oppositeHandler.getOppositeFeature(opposite))) {
+            acceptError(
+                    "'%s' and its opposite '%s' are derived from each other, so neither has a value."
+                            .formatted(NamingUtil.getName(featureDeclaration), NamingUtil.getName(opposite)),
+                    featureDeclaration,
+                    OxstsPackage.Literals.NAMED_ELEMENT__NAME,
+                    0,
+                    OxstsIssueCodes.INCORRECT_OPPOSITE);
+        }
+    }
+
+    private static boolean isDerivedByOpposite(FeatureDeclaration feature) {
+        return feature.getKind() == FeatureKind.DERIVED && !OxstsUtils.isDerivedByPattern(feature);
+    }
+
+    @Check
     public void checkContainmentEntersThroughParent(FeatureDeclaration featureDeclaration) {
         if (featureDeclaration.getKind() != FeatureKind.CONTAINMENT
                 || featureDeclaration.getTypeSpecification() == null

@@ -53,6 +53,40 @@ public class FeatureValidationTest {
     }
 
     @Test
+    void derivedReferencesOppositeToEachOtherAreRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                derived refers a: Node[0..*] opposite b
+                derived refers b: Node[0..*] opposite a
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(
+                parsedPackage, OxstsIssueCodes.INCORRECT_OPPOSITE + "@3", OxstsIssueCodes.INCORRECT_OPPOSITE + "@4");
+    }
+
+    @Test
+    void derivedReferenceInheritingADerivedOppositeIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                derived refers incoming: Node[0..*] opposite targets
+                refers targets: Node[0..*] opposite incoming
+                derived refers subsetting: Node[0..*] subsets targets
+            }
+            class Redefining : Node {
+                redefine derived refers targets: Node[0..*]
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(
+                parsedPackage, OxstsIssueCodes.INCORRECT_OPPOSITE + "@5", OxstsIssueCodes.INCORRECT_OPPOSITE + "@8");
+    }
+
+    @Test
     void subsettingABoundReferenceIsRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
