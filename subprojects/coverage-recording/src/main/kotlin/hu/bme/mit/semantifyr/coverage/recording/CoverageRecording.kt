@@ -22,7 +22,7 @@ import java.nio.file.Path
 class CoverageRecording(
     injector: Injector,
     private val configuration: CoverageConfiguration,
-    private val flagRuns: FlagRuns,
+    private val roundRunner: RoundRunner,
 ) {
     private val staticReach = injector.getInstance(StaticReach::class.java)
     private val redefinitionHandler = injector.getInstance(RedefinitionHandler::class.java)
@@ -92,9 +92,9 @@ class CoverageRecording(
         catalogue: LibraryCatalogue,
         directory: Path,
         progress: ProgressContext,
-    ): Rounds<List<String>>? {
+    ): FlagRounds<List<String>>? {
         val flags = BlockFlags(catalogue, builtinSymbolResolver)
-        return flagRuns.ask(case, flags, directory.resolve("coverage-blocks"), progress)
+        return askFlags(case, flags, directory.resolve("coverage-blocks"), progress)
     }
 
     private suspend fun askSteps(
@@ -104,8 +104,19 @@ class CoverageRecording(
         progress: ProgressContext,
     ): StepCoverage? {
         val flags = StepFlags(catalogue, builtinSymbolResolver, builtinAnnotationHandler, domainMemberCollectionProvider)
-        return flagRuns.ask(case, flags, directory.resolve("coverage-steps"), progress)?.let {
+        return askFlags(case, flags, directory.resolve("coverage-steps"), progress)?.let {
             StepCoverage(it.goals, it.met, it.undecided)
+        }
+    }
+
+    private suspend fun <K> askFlags(
+        case: VerificationCase,
+        flags: Flags<*, K>,
+        directory: Path,
+        progress: ProgressContext,
+    ): FlagRounds<K>? {
+        return roundRunner.run(case, flags, directory, progress) {
+            FlagRounds(flags.goals())
         }
     }
 }

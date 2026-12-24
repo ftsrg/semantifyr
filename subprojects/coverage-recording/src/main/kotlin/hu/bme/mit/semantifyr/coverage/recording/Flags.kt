@@ -21,6 +21,9 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ChoiceOperation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation
@@ -36,6 +39,36 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 private const val FLAG_PREFIX = "${InstanceNames.INSTANCE_NAME_SEPARATOR}coverage${InstanceNames.INSTANCE_NAME_SEPARATOR}"
 
 typealias Goal = List<List<VariableDeclaration>>
+
+fun createKeptVariable(
+    name: String,
+    type: DomainDeclaration,
+    value: Expression,
+    inlinedOxsts: InlinedOxsts,
+    builtinSymbolResolver: BuiltinSymbolResolver,
+): VariableDeclaration {
+    val variable = OxstsFactory.createVariableDeclaration().also {
+        it.name = name
+        it.typeSpecification = OxstsFactory.createTypeSpecification().also {
+            it.domain = type
+        }
+        it.expression = value
+        it.annotation = OxstsFactory.createAnnotationContainer().also {
+            it.annotations += OxstsFactory.createAnnotation().also {
+                it.declaration = builtinSymbolResolver.nonOptimizableAnnotation(inlinedOxsts)
+            }
+        }
+    }
+    inlinedOxsts.variables += variable
+    return variable
+}
+
+fun createAssignment(variable: VariableDeclaration, value: Expression): AssignmentOperation {
+    return OxstsFactory.createAssignmentOperation().also {
+        it.reference = OxstsFactory.createElementReference(variable)
+        it.expression = value
+    }
+}
 
 abstract class Flags<F, G>(
     private val builtinSymbolResolver: BuiltinSymbolResolver,
@@ -56,31 +89,11 @@ abstract class Flags<F, G>(
         val flag = flags.getOrPut(key) {
             createVariable("${FLAG_PREFIX}${flags.size}")
         }
-        sequence.steps.add(0, assign(flag, OxstsFactory.createLiteralBoolean(true)))
+        sequence.steps.add(0, createAssignment(flag, OxstsFactory.createLiteralBoolean(true)))
     }
 
     protected fun createVariable(name: String): VariableDeclaration {
-        val variable = OxstsFactory.createVariableDeclaration().also {
-            it.name = name
-            it.typeSpecification = OxstsFactory.createTypeSpecification().also {
-                it.domain = builtinSymbolResolver.boolDatatype(inlinedOxsts)
-            }
-            it.expression = OxstsFactory.createLiteralBoolean(false)
-            it.annotation = OxstsFactory.createAnnotationContainer().also {
-                it.annotations += OxstsFactory.createAnnotation().also {
-                    it.declaration = builtinSymbolResolver.nonOptimizableAnnotation(inlinedOxsts)
-                }
-            }
-        }
-        inlinedOxsts.variables += variable
-        return variable
-    }
-
-    protected fun assign(variable: VariableDeclaration, value: Expression): AssignmentOperation {
-        return OxstsFactory.createAssignmentOperation().also {
-            it.reference = OxstsFactory.createElementReference(variable)
-            it.expression = value
-        }
+        return createKeptVariable(name, builtinSymbolResolver.boolDatatype(inlinedOxsts), OxstsFactory.createLiteralBoolean(false), inlinedOxsts, builtinSymbolResolver)
     }
 
     protected fun keepRaisedFlags(): Map<F, VariableDeclaration> {
@@ -111,7 +124,8 @@ class BlockFlags(
     override fun transitionInlined(
         transition: TransitionDeclaration,
         container: Instance,
-        body: Operation,
+        call: CallSuffixExpression,
+        body: ChoiceOperation,
     ) {
         if (!catalogue.contains(transition)) {
             return
@@ -148,7 +162,7 @@ class BlockFlags(
         val flags = keepRaisedFlags()
         startStepsWith {
             flags.values.map {
-                assign(it, OxstsFactory.createLiteralBoolean(false))
+                createAssignment(it, OxstsFactory.createLiteralBoolean(false))
             }
         }
         return flags.mapValues { (_, flag) ->
@@ -182,7 +196,8 @@ class StepFlags(
     override fun transitionInlined(
         transition: TransitionDeclaration,
         container: Instance,
-        body: Operation,
+        call: CallSuffixExpression,
+        body: ChoiceOperation,
     ) {
         if (!catalogue.contains(transition)) {
             return
@@ -208,9 +223,9 @@ class StepFlags(
         }
         startStepsWith {
             previous.map { (flag, variable) ->
-                assign(variable, OxstsFactory.createElementReference(flag))
+                createAssignment(variable, OxstsFactory.createElementReference(flag))
             } + flags.values.map {
-                assign(it, OxstsFactory.createLiteralBoolean(false))
+                createAssignment(it, OxstsFactory.createLiteralBoolean(false))
             }
         }
         val goals = linkedMapOf<Step, MutableList<List<VariableDeclaration>>>()

@@ -10,6 +10,7 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageFile
 import hu.bme.mit.semantifyr.coverage.CoverageTime
@@ -49,8 +50,10 @@ class CoverageRecordingVerifierFactory(
         optimizationConfig: OptimizationConfig,
     ): SemantifyrVerifier {
         val verifier = verifierFactory.create(portfolio, environment, timeout, artifactConfig, outputDirectory, optimizationConfig)
-        val flagRuns = FlagRuns(injector, portfolio, environment, timeout.toKotlinDuration(), optimizationConfig)
-        return CoverageRecordingVerifier(verifier, injector.getInstance(LibraryCatalogueProvider::class.java), CoverageRecording(injector, coverage, flagRuns))
+        // it keeps what the case's own property depends on, and the rounds ask for more
+        val optimizationOfFlags = OptimizationConfig(optimizationConfig.enabled - OptimizationPass.DeadCodeRemoval)
+        val roundRunner = RoundRunner(injector, portfolio, environment, timeout.toKotlinDuration(), optimizationOfFlags)
+        return CoverageRecordingVerifier(verifier, injector.getInstance(LibraryCatalogueProvider::class.java), CoverageRecording(injector, coverage, roundRunner))
     }
 }
 

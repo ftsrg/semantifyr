@@ -205,7 +205,7 @@ class InlineOperationExpander @Inject constructor(
                     it.branches += inlinedOperation
                 }
             }
-            compilationInstrumenter.transitionInlined(actualTransition, containerInstance, inlined)
+            compilationInstrumenter.transitionInlined(actualTransition, containerInstance, callExpression, inlined)
 
             val inlinedBranches = if (inlined.branches.size == 1) {
                 inlined.branches.single()

@@ -194,8 +194,8 @@ class CoverageRecordingTest {
     @Test
     suspend fun `a flagged compilation without time left leaves its elements unknown`() {
         val portfolio = passing()
-        val flagRuns = FlagRuns(lamps.injector, portfolio, ExecutionEnvironment.Empty, Duration.ZERO, OptimizationConfig.ALL)
-        val recording = CoverageRecording(lamps.injector, verificationTime, flagRuns)
+        val roundRunner = RoundRunner(lamps.injector, portfolio, ExecutionEnvironment.Empty, Duration.ZERO, OptimizationConfig.ALL)
+        val recording = CoverageRecording(lamps.injector, verificationTime, roundRunner)
         val verifier = CoverageRecordingVerifier(lamps.verifier(portfolio, null), lamps.injector.getInstance(LibraryCatalogueProvider::class.java), recording)
 
         val case = lamps.recorded(verifier.verify(lamps.case("BurningCase"))).coverage.case

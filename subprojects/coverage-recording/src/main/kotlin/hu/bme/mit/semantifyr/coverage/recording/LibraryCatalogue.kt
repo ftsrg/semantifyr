@@ -100,6 +100,11 @@ class LibraryCatalogue(
 ) : AdapterImpl() {
     private val blocksOfTransitions = blocks.values.groupBy(Block::transition)
 
+    val measuredElements: Set<EObject>
+        get() {
+            return ids.keys
+        }
+
     fun contains(element: EObject): Boolean {
         return element in ids
     }

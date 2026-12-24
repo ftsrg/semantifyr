@@ -12,10 +12,10 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.WitnessState
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
-import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.BooleanOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EF
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.VerificationCase
@@ -45,7 +46,15 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 import kotlin.time.TimeSource.Monotonic.markNow
 
-class FlagRuns(
+interface Rounds {
+    val isFinished: Boolean
+
+    fun prepare(inlinedOxsts: InlinedOxsts)
+
+    fun settle(result: BackendVerificationResult): Boolean
+}
+
+class RoundRunner(
     private val injector: Injector,
     private val portfolio: VerificationPortfolio,
     private val environment: ExecutionEnvironment,
@@ -54,36 +63,67 @@ class FlagRuns(
 ) {
     private val logger by loggerFactory()
 
-    // it keeps what the case's own property depends on, and the rounds ask for more
-    private val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, OptimizationConfig(optimization.enabled - OptimizationPass.DeadCodeRemoval))
+    private val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, optimization)
 
-    suspend fun <K> ask(
+    suspend fun <R : Rounds> run(
         case: VerificationCase,
-        flags: Flags<*, K>,
+        instrumenter: CompilationInstrumenter,
         directory: Path,
         progress: ProgressContext,
-    ): Rounds<K>? {
+        roundsOf: (FlattenedCompilationContext) -> R,
+    ): R? {
         val deadline = markNow() + timeout
-        var rounds: Rounds<K>? = null
+        var rounds: R? = null
         try {
             withTimeoutOrNull(timeout) {
                 val context = runInterruptible(Dispatchers.IO) {
-                    compiler.compile(case.classDeclaration, directory, flags)
+                    compiler.compile(case.classDeclaration, directory, instrumenter)
                 }
-                val running = Rounds(flags.goals())
+                val running = roundsOf(context)
                 rounds = running
-                running.run(context, portfolio, injector, environment, directory, deadline, progress)
+                ask(running, context, directory, deadline, progress)
             }
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            logger.warn(exception) { "[${case.qualifiedName}] the rest of the coverage stays unknown" }
+            logger.warn(exception) { "[${case.qualifiedName}] the rounds stopped, and what they left open stays undecided" }
         } finally {
             withContext(NonCancellable) {
                 delete(directory)
             }
         }
         return rounds
+    }
+
+    private suspend fun ask(
+        rounds: Rounds,
+        context: FlattenedCompilationContext,
+        directory: Path,
+        deadline: ValueTimeMark,
+        progress: ProgressContext,
+    ) {
+        val gate = LimitedConcurrencyGate(Runtime.getRuntime().availableProcessors())
+        var round = 0
+        while (!rounds.isFinished) {
+            round++
+            progress.checkIsCancelled()
+            rounds.prepare(context.inlinedOxsts)
+            val request = BackendVerificationRequest(
+                inlinedOxsts = context.inlinedOxsts,
+                artifactOutputPath = directory.resolve("round-$round").createDirectories(),
+                flatteningInfo = context.flatteningInfo,
+                transitionCallTraces = context.transitionCallTraces,
+                timeout = deadline - markNow(),
+            )
+            val result = portfolio.verify(injector, request, gate, environment, progress) {
+                it
+            }
+            if (!rounds.settle(result)) {
+                logger.info { "Round $round decided nothing: ${result.verdict} ${result.message.orEmpty()}" }
+                return
+            }
+        }
+        logger.info { "Everything is decided after $round round(s)" }
     }
 
     private suspend fun delete(directory: Path) {
@@ -99,12 +139,10 @@ class FlagRuns(
     }
 }
 
-class Rounds<K>(
+class FlagRounds<K>(
     goals: Map<K, Goal>,
-) {
+) : Rounds {
     val goals = goals.keys
-
-    private val logger by loggerFactory()
 
     private val open = goals.toMutableMap()
 
@@ -115,40 +153,16 @@ class Rounds<K>(
             return open.keys
         }
 
-    suspend fun run(
-        context: FlattenedCompilationContext,
-        portfolio: VerificationPortfolio,
-        injector: Injector,
-        environment: ExecutionEnvironment,
-        directory: Path,
-        deadline: ValueTimeMark,
-        progress: ProgressContext,
-    ) {
-        val gate = LimitedConcurrencyGate(Runtime.getRuntime().availableProcessors())
-        var round = 0
-        while (open.isNotEmpty()) {
-            round++
-            progress.checkIsCancelled()
-            context.inlinedOxsts.property.expression = anyOpenGoal()
-            val request = BackendVerificationRequest(
-                inlinedOxsts = context.inlinedOxsts,
-                artifactOutputPath = directory.resolve("round-$round").createDirectories(),
-                flatteningInfo = context.flatteningInfo,
-                transitionCallTraces = context.transitionCallTraces,
-                timeout = deadline - markNow(),
-            )
-            val result = portfolio.verify(injector, request, gate, environment, progress) {
-                it
-            }
-            if (!settle(result)) {
-                logger.info { "Round $round decided nothing, ${open.size} open: ${result.verdict} ${result.message.orEmpty()}" }
-                return
-            }
+    override val isFinished: Boolean
+        get() {
+            return open.isEmpty()
         }
-        logger.info { "${met.size} met in $round round(s)" }
+
+    override fun prepare(inlinedOxsts: InlinedOxsts) {
+        inlinedOxsts.property.expression = anyOpenGoal()
     }
 
-    private fun settle(result: BackendVerificationResult): Boolean {
+    override fun settle(result: BackendVerificationResult): Boolean {
         if (!result.isTrusted) {
             return false
         }

@@ -91,14 +91,13 @@ class ExpressionCallExpander @Inject constructor(
             sourceError(property, "Property '${NamingUtil.getName(property)}' is abstract and '${containerInstance.domain.name}' does not redefine it")
         }
 
-        compilationInstrumenter.propertyInlined(property)
-
         // a container, so that the rewriter can replace the root expression too
         val expressionHolder = OxstsFactory.createArgument()
         expressionHolder.expression = property.expression.copy()
 
         expressionRewriter.rewriteExpressionsToContext(expressionHolder.expression, actualContainerInstanceReference)
         expressionRewriter.rewriteExpressionsToCall(expressionHolder.expression, property, callExpression)
+        compilationInstrumenter.propertyInlined(property, callExpression, expressionHolder)
 
         return expressionHolder.expression
     }
