@@ -2,6 +2,7 @@ package semantifyr::gamma::ports
 
 import semantifyr::gamma::events
 import semantifyr::gamma::expressions
+import semantifyr::gamma::traces
 
 class Interface {
     container port: Port[0..1] opposite interface
@@ -25,6 +26,7 @@ class Port {
     }
 
     @Trace
+    @RaisedEvent
     tran setOutputEvent(static event: Event) {
         event.isRaised := true
     }
@@ -59,11 +61,13 @@ class Port {
     }
 
     @Trace
+    @ReceivedEvent
     tran raiseInputEvent(static event: Event) {
         event.isRaised := true
     }
 
     @Trace
+    @ReceivedEvent
     tran receiveInputMessage(event: Event) {
     }
 

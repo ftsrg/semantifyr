@@ -749,6 +749,7 @@ class GammaToOxstsSerializerTest {
             "@VerificationCase",
             "class _LeaderIdleReachable : GammaVerificationCase {",
             "redefine contains component: _test::_System",
+            "redefine refers timeUnitMilliseconds: int = 1",
             "redefine contains propertyExpression: Eventually {",
             "redefine contains body: IsStateActiveExpression {",
             "redefine refers state: State = component._leader._Main._Idle",

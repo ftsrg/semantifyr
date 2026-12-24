@@ -33,6 +33,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VariableDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.serialization.GammaNameMap
 import hu.bme.mit.semantifyr.verifier.ReportCall
+import hu.bme.mit.semantifyr.verifier.ReportPropertyValue
 import hu.bme.mit.semantifyr.verifier.ReportState
 import hu.bme.mit.semantifyr.verifier.ReportStep
 import hu.bme.mit.semantifyr.verifier.ReportTrace
@@ -42,13 +43,23 @@ import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.xtext.resource.IResourceDescription
 import org.eclipse.xtext.resource.IResourceFactory
+import org.eclipse.xtext.resource.SaveOptions
 import org.eclipse.xtext.resource.XtextResourceSet
 import org.eclipse.xtext.resource.impl.ResourceDescriptionsData
+import org.eclipse.xtext.serializer.ISerializer
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+
+class GammaTraceException(
+    message: String,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)
 
 class GammaTraceGenerator @Inject constructor(
     private val resourceSetProvider: Provider<XtextResourceSet>,
     private val resourceFactory: IResourceFactory,
     private val resourceDescriptionManager: IResourceDescription.Manager,
+    private val serializer: ISerializer,
 ) {
 
     private val factory = GammaFactory.eINSTANCE
@@ -57,8 +68,8 @@ class GammaTraceGenerator @Inject constructor(
         verificationCase: VerificationCaseDeclaration,
         trace: ReportTrace,
         nameMap: GammaNameMap,
-        timeUnitMilliseconds: Int,
     ): ExecutionTrace {
+        val roles = GammaTraceRoles(trace)
         val paths = InstancePaths(verificationCase, nameMap)
 
         val executionTrace = factory.createExecutionTrace().also {
@@ -67,14 +78,25 @@ class GammaTraceGenerator @Inject constructor(
             }
             it.name = "${verificationCase.name}Trace"
             it.verificationCase = verificationCase
-            it.steps += createInitializationStep(trace.initial.calls, trace.states[trace.initial.state], paths)
-            for (step in trace.steps) {
-                it.steps += createStep(step, trace.states[step.target], paths, timeUnitMilliseconds)
+            it.steps += createInitializationStep(trace, roles, paths)
+            for (steps in stepsOfTheComponent(trace, roles)) {
+                it.steps += createStep(trace, steps, roles, paths)
             }
         }
 
         addToResource(executionTrace, verificationCase)
         return executionTrace
+    }
+
+    fun serialize(executionTrace: ExecutionTrace): String {
+        try {
+            return serializer.serialize(executionTrace, SaveOptions.newBuilder().format().options)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: RuntimeException) {
+            // Xtext throws a plain RuntimeException for what its grammar cannot write
+            throw GammaTraceException("The Gamma trace has no textual form", exception)
+        }
     }
 
     private fun addToResource(executionTrace: ExecutionTrace, verificationCase: VerificationCaseDeclaration) {
@@ -86,99 +108,148 @@ class GammaTraceGenerator @Inject constructor(
         resource.contents += executionTrace
     }
 
+    private fun stepsOfTheComponent(trace: ReportTrace, roles: GammaTraceRoles): List<List<ReportStep>> {
+        val componentSteps = mutableListOf<MutableList<ReportStep>>()
+        var ended = true
+        for (step in trace.steps) {
+            if (ended) {
+                componentSteps += mutableListOf<ReportStep>()
+            }
+            componentSteps.last() += step
+            ended = roles.valuesOf(GammaTraceRole.StepEnd, trace.states[step.target]).all {
+                it.value == ReportValue.Bool(true)
+            }
+        }
+        return componentSteps
+    }
+
     private fun createInitializationStep(
-        calls: List<ReportCall>,
-        state: ReportState,
+        trace: ReportTrace,
+        roles: GammaTraceRoles,
         paths: InstancePaths,
     ): Step {
         return factory.createStep().also {
             it.acts += factory.createResetAct()
-            it.asserts += createTraceAssertions(calls, paths)
-            it.asserts += createStateAssertions(state, paths)
+            it.asserts += createCallAssertions(trace.initial.calls, roles, paths)
+            it.asserts += createStateAssertions(trace.states[trace.initial.state], roles, paths)
         }
     }
 
     private fun createStep(
-        reportStep: ReportStep,
-        state: ReportState,
+        trace: ReportTrace,
+        steps: List<ReportStep>,
+        roles: GammaTraceRoles,
         paths: InstancePaths,
-        timeUnitMilliseconds: Int,
     ): Step {
+        val calls = steps.flatMap {
+            it.calls
+        }
+        val lastState = trace.states[steps.last().target]
         return factory.createStep().also { step ->
-            step.acts += flatten(reportStep.calls).mapNotNull {
+            step.acts += flatten(calls).filter {
+                roles.hasRole(it, GammaTraceRole.ReceivedEvent)
+            }.map {
                 createInputAct(it, paths)
             }
-            if (reportStep.elapsed != Fraction.ZERO) {
-                step.acts += createTimeElapseAct(reportStep.elapsed, timeUnitMilliseconds)
+            createTimeElapseAct(trace, steps, roles)?.let {
+                step.acts += it
             }
             step.acts += factory.createScheduleAct()
-            step.asserts += createTraceAssertions(reportStep.calls, paths)
-            step.asserts += createStateAssertions(state, paths)
+            step.asserts += createCallAssertions(calls, roles, paths)
+            step.asserts += createStateAssertions(lastState, roles, paths)
         }
     }
 
-    private fun createTimeElapseAct(elapsed: Fraction, timeUnitMilliseconds: Int): Act {
-        val milliseconds = Fraction.of(elapsed.numerator * timeUnitMilliseconds.toBigInteger(), elapsed.denominator)
-        return factory.createTimeElapseAct().also {
-            it.time = milliseconds.numerator.intValueExact()
-            it.denominator = milliseconds.denominator.intValueExact()
-        }
-    }
-
-    private fun createInputAct(call: ReportCall, paths: InstancePaths): Act? {
-        if (call.transition !in INPUT_CALLS) {
+    private fun createTimeElapseAct(
+        trace: ReportTrace,
+        steps: List<ReportStep>,
+        roles: GammaTraceRoles,
+    ): Act? {
+        val elapsed = steps.map {
+            durationOf(it, trace.states[it.target], roles)
+        }.reduce(Fraction::plus)
+        val timeUnit = roles.valuesOf(GammaTraceRole.TimeUnit, trace.states[steps.last().target]).firstOrNull()
+        if (elapsed == Fraction.ZERO || timeUnit == null) {
             return null
         }
-        val receiver = paths.resolve(call.self)
-        val port = paths.tracedPort(receiver) ?: error("Input on '${call.self}' does not reach a port of the traced component")
+        val milliseconds = Fraction.of(elapsed.numerator * integerOf(timeUnit).toBigInteger(), elapsed.denominator)
+        if (milliseconds.numerator.bitLength() >= Int.SIZE_BITS || milliseconds.denominator.bitLength() >= Int.SIZE_BITS) {
+            throw GammaTraceException("The elapsed time of $milliseconds ms does not fit an elapse")
+        }
+        return factory.createTimeElapseAct().also {
+            it.time = milliseconds.numerator.toInt()
+            it.denominator = milliseconds.denominator.toInt()
+        }
+    }
+
+    private fun durationOf(
+        step: ReportStep,
+        state: ReportState,
+        roles: GammaTraceRoles,
+    ): Fraction {
+        val duration = roles.valuesOf(GammaTraceRole.StepDuration, state).firstOrNull() ?: return step.elapsed
+        return Fraction.of(integerOf(duration).toLong())
+    }
+
+    private fun integerOf(value: ReportPropertyValue): Int {
+        return (value.value as? ReportValue.Integer)?.value ?: throw GammaTraceException("'${value.property}' of '${value.self}' is no integer")
+    }
+
+    private fun createInputAct(call: ReportCall, paths: InstancePaths): Act {
+        val path = eventPath(call, paths)
+        val event = path.last() as EventDeclaration
+        val port = paths.tracedPort(portPath(path)) ?: throw GammaTraceException("The received event '${event.name}' does not reach a port of the traced component")
         return factory.createRaiseEventAct().also {
             it.port = port
-            it.event = resolveEvent(call, paths)
+            it.event = event
         }
     }
 
-    private fun createTraceAssertions(calls: List<ReportCall>, paths: InstancePaths): List<Expression> {
+    private fun createCallAssertions(
+        calls: List<ReportCall>,
+        roles: GammaTraceRoles,
+        paths: InstancePaths,
+    ): List<Expression> {
         return flatten(calls).mapNotNull {
-            createTraceAssertion(it, paths)
-        }
-    }
-
-    private fun createTraceAssertion(call: ReportCall, paths: InstancePaths): Expression? {
-        val receiver = paths.resolve(call.self)
-        return when (val element = receiver.lastOrNull()) {
-            null -> null
-            is Transition -> createFiredTransitionAssertion(receiver, element)
-            is PortDeclaration -> {
-                when (call.transition) {
-                    in INPUT_CALLS -> null
-                    SET_OUTPUT_EVENT -> {
-                        factory.createRaiseEventAct().also {
-                            it.instance = createInstanceReference(receiver)
-                            it.port = element
-                            it.event = resolveEvent(call, paths)
-                        }
-                    }
-                    else -> error("Traced call '${call.transition}' on port '${call.self}' is not an event raise")
+            when {
+                roles.hasRole(it, GammaTraceRole.FiredTransition) -> {
+                    createFiredTransitionAssertion(it, paths)
+                }
+                roles.hasRole(it, GammaTraceRole.RaisedEvent) -> {
+                    createRaiseAssertion(it, paths)
+                }
+                else -> {
+                    null
                 }
             }
-            else -> error("Traced call on '${call.self}' is not a transition firing or an event raise")
+        }
+    }
+
+    private fun createRaiseAssertion(call: ReportCall, paths: InstancePaths): Expression {
+        val path = eventPath(call, paths)
+        return factory.createRaiseEventAct().also {
+            it.instance = createInstanceReference(path)
+            it.port = portPath(path).last() as PortDeclaration
+            it.event = path.last() as EventDeclaration
         }
     }
 
     // a transition into a history node without an id has no fired-transition form, the asserted states show where it led
-    private fun createFiredTransitionAssertion(receiver: List<EObject>, transition: Transition): Expression? {
-        val from = transition.from as State
+    private fun createFiredTransitionAssertion(call: ReportCall, paths: InstancePaths): Expression? {
+        val path = paths.resolve(call.self)
+        val transition = path.last() as? Transition ?: throw GammaTraceException("The fired '${call.self}' is no Gamma transition")
+        val from = transition.from
         val to = transition.to
-        if (transition.name == null && to !is State) {
+        if (transition.name == null && (from !is State || to !is State)) {
             return null
         }
         return factory.createFiredTransitionExpression().also {
-            it.instance = createInstanceReference(receiver)
+            it.instance = createInstanceReference(path)
             if (transition.name != null) {
                 it.transition = transition
                 return@also
             }
-            it.from = from
+            it.from = from as State
             it.to = to as State
             if (GammaUtils.findTransitions(from, to, null).size > 1) {
                 it.trigger = EcoreUtil.copy(transition.trigger)
@@ -186,40 +257,40 @@ class GammaTraceGenerator @Inject constructor(
         }
     }
 
-    private fun resolveEvent(call: ReportCall, paths: InstancePaths): EventDeclaration {
-        val path = (call.arguments.values.single() as? ReportValue.Text)?.value ?: error("Traced event of '${call.self}' is no instance")
-        return paths.resolve(path).last() as? EventDeclaration ?: error("Traced event '$path' is not a Gamma event")
+    private fun eventPath(call: ReportCall, paths: InstancePaths): List<EObject> {
+        return call.arguments.values.filterIsInstance<ReportValue.Text>().mapNotNull {
+            paths.resolveOrNull(it.value)
+        }.singleOrNull {
+            it.last() is EventDeclaration
+        } ?: throw GammaTraceException("The call of '${call.transition}' on '${call.self}' names no one Gamma event")
     }
 
-    private fun createStateAssertions(state: ReportState, paths: InstancePaths): List<Expression> {
-        val activeStates = mutableListOf<List<EObject>>()
-        val variableValues = mutableListOf<VariableValue>()
-        for ((variable, value) in state.values) {
-            val holder = paths.resolveOrNull(variable.substringBeforeLast('.')) ?: continue
-            when (holder.lastOrNull()) {
-                is Region -> {
-                    (value as? ReportValue.Text)?.let {
-                        paths.resolveOrNull(it.value)
-                    }?.let {
-                        activeStates += it
-                    }
-                }
-                is VariableDeclaration -> {
-                    // a record value has no assertion form in the trace yet
-                    if (value !is ReportValue.Record) {
-                        variableValues += VariableValue(holder, value)
-                    }
-                }
-            }
+    private fun portPath(eventPath: List<EObject>): List<EObject> {
+        return eventPath.dropLastWhile {
+            it !is PortDeclaration
         }
+    }
 
+    private fun createStateAssertions(
+        state: ReportState,
+        roles: GammaTraceRoles,
+        paths: InstancePaths,
+    ): List<Expression> {
+        val activeStates = roles.valuesOf(GammaTraceRole.ActiveState, state).filter {
+            it.value != ReportValue.Null
+        }.map {
+            activeStatePath(it, paths)
+        }
         val stateAssertions = activeStates.sortedWith(MODEL_ORDER).map { path ->
-            val state = path.last() as State
+            val activeState = path.last() as State
             factory.createStateReferenceExpression().also {
                 it.instance = createInstanceReference(path)
-                it.region = state.eContainer() as Region
-                it.state = state
+                it.region = activeState.eContainer() as Region
+                it.state = activeState
             }
+        }
+        val variableValues = roles.valuesOf(GammaTraceRole.VariableValue, state).map {
+            VariableValue(variablePath(it, paths), it.value)
         }
         val variableAssertions = variableValues.sortedWith(compareBy(MODEL_ORDER) { it.path }).map { variableValue ->
             val variable = variableValue.path.last() as VariableDeclaration
@@ -233,6 +304,20 @@ class GammaTraceGenerator @Inject constructor(
             }
         }
         return stateAssertions + variableAssertions
+    }
+
+    private fun activeStatePath(value: ReportPropertyValue, paths: InstancePaths): List<EObject> {
+        return (value.value as? ReportValue.Text)?.let {
+            paths.resolveOrNull(it.value)
+        }?.takeIf {
+            it.last() is State
+        } ?: throw GammaTraceException("The active state of '${value.self}' is no Gamma state")
+    }
+
+    private fun variablePath(value: ReportPropertyValue, paths: InstancePaths): List<EObject> {
+        return paths.resolve(value.self).takeIf {
+            it.last() is VariableDeclaration
+        } ?: throw GammaTraceException("'${value.self}', whose value is observed, is no Gamma variable")
     }
 
     private class VariableValue(
@@ -256,12 +341,15 @@ class GammaTraceGenerator @Inject constructor(
     private fun createValue(variable: VariableDeclaration, value: ReportValue): Expression {
         if (GammaUtils.resolveType(variable.type) is BooleanType) {
             return factory.createLiteralBoolean().also {
-                it.isValue = (value as? ReportValue.Bool)?.value ?: error("Variable '${variable.name}' holds $value, not a boolean")
+                it.isValue = (value as? ReportValue.Bool)?.value ?: throw GammaTraceException("Variable '${variable.name}' holds $value, not a boolean")
             }
         }
-        val number = (value as? ReportValue.Integer)?.value ?: error("Variable '${variable.name}' holds $value, not an integer")
+        val number = (value as? ReportValue.Integer)?.value ?: throw GammaTraceException("Variable '${variable.name}' holds $value, not an integer")
+        if (number == Int.MIN_VALUE) {
+            throw GammaTraceException("Variable '${variable.name}' holds $number, which has no literal")
+        }
         val literal = factory.createLiteralInteger().also {
-            it.value = Math.absExact(number)
+            it.value = abs(number)
         }
         if (number >= 0) {
             return literal
@@ -291,7 +379,7 @@ class GammaTraceGenerator @Inject constructor(
         }
 
         fun resolve(path: String): List<EObject> {
-            return resolveOrNull(path) ?: error("Instance path '$path' has no Gamma element")
+            return resolveOrNull(path) ?: throw GammaTraceException("Instance path '$path' has no Gamma element")
         }
 
         fun tracedPort(path: List<EObject>): PortDeclaration? {
@@ -320,13 +408,6 @@ class GammaTraceGenerator @Inject constructor(
 
     companion object {
         private const val TRACE_RESOURCE_NAME = "trace.get"
-        private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
-        private const val SET_OUTPUT_EVENT = "semantifyr::gamma::ports::Port::setOutputEvent"
-        private const val RECEIVE_INPUT_MESSAGE = "semantifyr::gamma::ports::Port::receiveInputMessage"
-        private val INPUT_CALLS = setOf(
-            RAISE_INPUT_EVENT,
-            RECEIVE_INPUT_MESSAGE,
-        )
 
         private val MODEL_ORDER = Comparator<List<EObject>> { left, right ->
             val leftIndices = left.map {

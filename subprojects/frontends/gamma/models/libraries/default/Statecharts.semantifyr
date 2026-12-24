@@ -12,6 +12,7 @@ import semantifyr::gamma::components
 import semantifyr::gamma::triggers
 import semantifyr::gamma::actions
 import semantifyr::gamma::events
+import semantifyr::gamma::traces
 
 enum RegionSchedule {
     TopDown,
@@ -124,6 +125,12 @@ class Region {
 
     @Control
     var activeState: states[0..1] := nothing
+
+    @Trace
+    @ActiveState
+    prop observedState(): State[0..1] {
+        return activeState
+    }
 
     tran restore() {
         activeState := nothing
@@ -451,6 +458,7 @@ class Transition : AbstractTransition {
     }
 
     @Trace
+    @FiredTransition
     redefine tran fire() {
         inline to.receive(self)
     }

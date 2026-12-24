@@ -23,7 +23,6 @@ class CompiledGammaModel(
     val modelPath: Path,
     val importedPaths: List<Path>,
     val nameMap: GammaNameMap,
-    val timeUnitMilliseconds: Int,
 )
 
 @Singleton
@@ -63,7 +62,7 @@ class GammaCompiler {
             write(it, path, nameMap, timeUnitMilliseconds)
             path
         }
-        return CompiledGammaModel(modelPath, importedPaths, nameMap, timeUnitMilliseconds)
+        return CompiledGammaModel(modelPath, importedPaths, nameMap)
     }
 
     private fun write(
