@@ -94,11 +94,12 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         .multiple()
         .help("An artifact to skip, repeatable.")
 
-    private var temporaryDirectory: Path? = null
-
-    val resolvedOutputDirectory by lazy {
-        artifactDirectory ?: createTemporaryDirectory()
+    private val temporaryDirectory = lazy {
+        createTemporaryDirectory()
     }
+
+    val resolvedOutputDirectory: Path
+        get() = artifactDirectory ?: temporaryDirectory.value
 
     val resolved by lazy {
         val resolved = artifactPreset.config.enabled + enableArtifacts.toSet() - disableArtifacts.toSet()
@@ -113,16 +114,17 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
     private fun createTemporaryDirectory(): Path {
         val root = Path(System.getProperty("java.io.tmpdir"))
         try {
-            return createTempDirectory(root, "semantifyr-").also {
-                temporaryDirectory = it
-            }
+            return createTempDirectory(root, "semantifyr-")
         } catch (exception: IOException) {
             throw CommandExit(ExitCode.Output, "A temporary artifact directory cannot be created in '$root': ${exception.message}")
         }
     }
 
     fun removeTemporaryDirectoryIfEmpty() {
-        val directory = temporaryDirectory ?: return
+        if (!temporaryDirectory.isInitialized()) {
+            return
+        }
+        val directory = temporaryDirectory.value
         if (directory.listDirectoryEntries().isEmpty()) {
             directory.deleteExisting()
         }
