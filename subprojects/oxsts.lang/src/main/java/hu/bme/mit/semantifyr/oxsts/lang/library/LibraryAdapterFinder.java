@@ -38,7 +38,7 @@ public class LibraryAdapterFinder {
         var adapter = getAdapter(resourceSet);
         if (adapter == null) {
             adapter = delegateProvider.get();
-            adapter.setResourceSet(resourceSet);
+            adapter.getLibrary().loadLibrary(resourceSet);
             resourceSet.eAdapters().add(adapter);
         }
         return adapter;

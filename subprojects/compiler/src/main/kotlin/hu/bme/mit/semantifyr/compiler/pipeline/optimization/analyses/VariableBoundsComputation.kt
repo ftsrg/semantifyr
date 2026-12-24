@@ -60,31 +60,28 @@ class VariableBoundsComputation(
     }.toSet()
     private val thresholds = collectThresholds()
 
-    private var recording = false
-    private val variableRanges = LinkedHashMap<VariableDeclaration, IntegerRange>()
-    private val arithmeticRanges = LinkedHashMap<Expression, IntegerRange>()
-
     fun compute(): VariableBoundsInfo {
-        val reachable = reachableStates(initialState())
+        val reachable = reachableStates()
 
-        recording = true
-        val initial = initialState()
-        execute(inlinedOxsts.initTransition, initial)
+        val recorder = Recorder()
+        val interpreter = Interpreter(recorder)
+        interpreter.execute(inlinedOxsts.initTransition, interpreter.initialState())
         if (reachable != null) {
-            execute(inlinedOxsts.mainTransition, reachable)
-            evaluate(inlinedOxsts.property.expression, reachable)
+            interpreter.execute(inlinedOxsts.mainTransition, reachable)
+            interpreter.evaluate(inlinedOxsts.property.expression, reachable)
         }
 
-        return VariableBoundsInfo(variableRanges, arithmeticRanges)
+        return VariableBoundsInfo(recorder.variableRanges, recorder.arithmeticRanges)
     }
 
-    private fun reachableStates(initial: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
-        val afterInit = execute(inlinedOxsts.initTransition, initial) ?: return null
+    private fun reachableStates(): MutableMap<VariableDeclaration, IntegerRange>? {
+        val interpreter = Interpreter(null)
+        val afterInit = interpreter.execute(inlinedOxsts.initTransition, interpreter.initialState()) ?: return null
 
         var states: MutableMap<VariableDeclaration, IntegerRange> = afterInit
         var round = 0
         while (true) {
-            val next = join(states, execute(inlinedOxsts.mainTransition, states))!!
+            val next = join(states, interpreter.execute(inlinedOxsts.mainTransition, states))!!
             if (isWithin(next, states)) {
                 break
             }
@@ -97,7 +94,7 @@ class VariableBoundsComputation(
         }
 
         repeat(NARROWING_ROUNDS) {
-            val next = join(afterInit, execute(inlinedOxsts.mainTransition, states))!!
+            val next = join(afterInit, interpreter.execute(inlinedOxsts.mainTransition, states))!!
             states = states.mapValuesTo(HashMap()) { (variable, range) ->
                 next[variable]?.let {
                     range.intersect(it)
@@ -107,132 +104,266 @@ class VariableBoundsComputation(
         return states
     }
 
-    private fun initialState(): MutableMap<VariableDeclaration, IntegerRange> {
-        val state = HashMap<VariableDeclaration, IntegerRange>()
-        for (variable in globals) {
-            val initializer = variable.expression ?: error("Variable ${variable.name} has no initializer")
-            write(state, variable, evaluate(initializer, state))
-        }
-        return state
-    }
+    private inner class Interpreter(
+        private val recorder: Recorder?,
+    ) {
 
-    private fun execute(transition: TransitionDeclaration, state: Map<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
-        if (transition.branches.isEmpty()) {
-            return HashMap(state)
+        fun initialState(): MutableMap<VariableDeclaration, IntegerRange> {
+            val state = HashMap<VariableDeclaration, IntegerRange>()
+            for (variable in globals) {
+                val initializer = variable.expression ?: error("Variable ${variable.name} has no initializer")
+                write(state, variable, evaluate(initializer, state))
+            }
+            return state
         }
-        val result = transition.branches.map {
-            execute(it, HashMap(state))
-        }.reduce { first, second ->
-            join(first, second)
-        } ?: return null
-        result.keys.retainAll(globals)
-        return result
-    }
 
-    private fun execute(operation: Operation, state: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
-        return when (operation) {
-            is SequenceOperation -> {
-                var current = state
-                for (step in operation.steps) {
-                    current = execute(step, current) ?: return null
-                }
-                current
+        fun execute(transition: TransitionDeclaration, state: Map<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
+            if (transition.branches.isEmpty()) {
+                return HashMap(state)
             }
-            is ChoiceOperation -> {
-                operation.branches.map {
-                    execute(it, HashMap(state))
-                }.reduce { first, second ->
-                    join(first, second)
-                }
-            }
-            is IfOperation -> {
-                val thenState = refine(HashMap(state), operation.guard, true)?.let {
-                    execute(operation.body, it)
-                }
-                val elseState = refine(state, operation.guard, false)?.let { refined ->
-                    operation.`else`?.let {
-                        execute(it, refined)
-                    } ?: refined
-                }
-                join(thenState, elseState)
-            }
-            is AssumptionOperation -> refine(state, operation.expression, true)
-            is AssignmentOperation -> {
-                val value = evaluate(operation.expression, state)
-                val variable = integerVariableOf(operation.reference)
-                if (variable != null) {
-                    write(state, variable, value)
-                } else if (variableOf(operation.reference) == null) {
-                    return havocEverything(state, operation)
-                }
-                state
-            }
-            is HavocOperation -> {
-                val variable = integerVariableOf(operation.reference)
-                if (variable != null) {
-                    write(state, variable, havocRange(variable))
-                } else if (variableOf(operation.reference) == null) {
-                    return havocEverything(state, operation)
-                }
-                state
-            }
-            is LocalVarDeclarationOperation -> {
-                val initializer = operation.expression ?: error("Local variable ${operation.name} has no initializer")
-                val value = evaluate(initializer, state)
-                if (isIntegerVariable(operation)) {
-                    write(state, operation, value)
-                }
-                state
-            }
-            is ForOperation -> executeLoop(operation, state)
-            else -> havocEverything(state, operation)
+            val result = transition.branches.map {
+                execute(it, HashMap(state))
+            }.reduce { first, second ->
+                join(first, second)
+            } ?: return null
+            result.keys.retainAll(globals)
+            return result
         }
-    }
 
-    private fun executeLoop(operation: ForOperation, state: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
-        val loopVariable = operation.loopVariable
-        val rangeExpression = operation.rangeExpression
-        if (rangeExpression is RangeExpression) {
-            val first = evaluate(rangeExpression.left, state)
-            val end = evaluate(rangeExpression.right, state)
-            val last = if (rangeExpression.isExclusive) {
-                end - IntegerRange.of(1)
+        private fun execute(operation: Operation, state: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
+            return when (operation) {
+                is SequenceOperation -> {
+                    var current = state
+                    for (step in operation.steps) {
+                        current = execute(step, current) ?: return null
+                    }
+                    current
+                }
+                is ChoiceOperation -> {
+                    operation.branches.map {
+                        execute(it, HashMap(state))
+                    }.reduce { first, second ->
+                        join(first, second)
+                    }
+                }
+                is IfOperation -> {
+                    val thenState = refine(HashMap(state), operation.guard, true)?.let {
+                        execute(operation.body, it)
+                    }
+                    val elseState = refine(state, operation.guard, false)?.let { refined ->
+                        operation.`else`?.let {
+                            execute(it, refined)
+                        } ?: refined
+                    }
+                    join(thenState, elseState)
+                }
+                is AssumptionOperation -> refine(state, operation.expression, true)
+                is AssignmentOperation -> {
+                    val value = evaluate(operation.expression, state)
+                    val variable = integerVariableOf(operation.reference)
+                    if (variable != null) {
+                        write(state, variable, value)
+                    } else if (variableOf(operation.reference) == null) {
+                        return havocEverything(state, operation)
+                    }
+                    state
+                }
+                is HavocOperation -> {
+                    val variable = integerVariableOf(operation.reference)
+                    if (variable != null) {
+                        write(state, variable, havocRange(variable))
+                    } else if (variableOf(operation.reference) == null) {
+                        return havocEverything(state, operation)
+                    }
+                    state
+                }
+                is LocalVarDeclarationOperation -> {
+                    val initializer = operation.expression ?: error("Local variable ${operation.name} has no initializer")
+                    val value = evaluate(initializer, state)
+                    if (isIntegerVariable(operation)) {
+                        write(state, operation, value)
+                    }
+                    state
+                }
+                is ForOperation -> executeLoop(operation, state)
+                else -> havocEverything(state, operation)
+            }
+        }
+
+        private fun executeLoop(operation: ForOperation, state: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
+            val loopVariable = operation.loopVariable
+            val rangeExpression = operation.rangeExpression
+            if (rangeExpression is RangeExpression) {
+                val first = evaluate(rangeExpression.left, state)
+                val end = evaluate(rangeExpression.right, state)
+                val last = if (rangeExpression.isExclusive) {
+                    end - IntegerRange.of(1)
+                } else {
+                    end
+                }
+                if (!isSatisfiable(first, ComparisonOp.LESS_EQ, last)) {
+                    return state
+                }
+                // a backend's bound variable holds the last value from the start, also when the body blocks earlier
+                write(state, loopVariable, IntegerRange(first.lower, last.upper))
+                val constant = constantIterations(first, last)
+                if (constant != null) {
+                    var current = state
+                    for (value in constant) {
+                        write(current, loopVariable, IntegerRange.of(value))
+                        current = execute(operation.body, current) ?: return null
+                    }
+                    return current
+                }
             } else {
-                end
+                evaluate(rangeExpression, state)
             }
-            if (!isSatisfiable(first, ComparisonOp.LESS_EQ, last)) {
-                return state
-            }
-            // a backend's bound variable holds the last value from the start, also when the body blocks earlier
-            write(state, loopVariable, IntegerRange(first.lower, last.upper))
-            val constant = constantIterations(first, last)
-            if (constant != null) {
-                var current = state
-                for (value in constant) {
-                    write(current, loopVariable, IntegerRange.of(value))
-                    current = execute(operation.body, current) ?: return null
+
+            var head: MutableMap<VariableDeclaration, IntegerRange> = state
+            var round = 0
+            while (true) {
+                val next = join(head, execute(operation.body, HashMap(head)))!!
+                next.keys.retainAll(head.keys)
+                if (isWithin(next, head)) {
+                    return head
                 }
-                return current
+                head = if (round < WIDENING_DELAY) {
+                    next
+                } else {
+                    widen(head, next)
+                }
+                round++
             }
-        } else {
-            evaluate(rangeExpression, state)
         }
 
-        var head: MutableMap<VariableDeclaration, IntegerRange> = state
-        var round = 0
-        while (true) {
-            val next = join(head, execute(operation.body, HashMap(head)))!!
-            next.keys.retainAll(head.keys)
-            if (isWithin(next, head)) {
-                return head
+        private fun havocEverything(state: MutableMap<VariableDeclaration, IntegerRange>, operation: Operation): MutableMap<VariableDeclaration, IntegerRange> {
+            for (expression in operation.eAllOfType<Expression>()) {
+                if (expression is ArithmeticBinaryOperator || expression is ArithmeticUnaryOperator) {
+                    record(expression, IntegerRange.UNBOUNDED)
+                }
             }
-            head = if (round < WIDENING_DELAY) {
-                next
-            } else {
-                widen(head, next)
+            for (variable in state.keys + operation.eAllOfType<VariableDeclaration>().filter { isIntegerVariable(it) }) {
+                write(state, variable, IntegerRange.UNBOUNDED)
             }
-            round++
+            return state
         }
+
+        private fun refine(
+            state: MutableMap<VariableDeclaration, IntegerRange>,
+            guard: Expression,
+            polarity: Boolean,
+        ): MutableMap<VariableDeclaration, IntegerRange>? {
+            return when {
+                guard is LiteralBoolean -> state.takeIf { guard.isValue == polarity }
+                guard is NegationOperator -> refine(state, guard.body, !polarity)
+                guard is BooleanOperator && guard.op != BooleanOp.XOR -> {
+                    val conjunction = (guard.op == BooleanOp.AND) == polarity
+                    if (conjunction) {
+                        refine(state, guard.left, polarity)?.let {
+                            refine(it, guard.right, polarity)
+                        }
+                    } else {
+                        join(refine(HashMap(state), guard.left, polarity), refine(state, guard.right, polarity))
+                    }
+                }
+                guard is ComparisonOperator && isIntegerExpression(guard.left) && isIntegerExpression(guard.right) -> {
+                    refineComparison(state, guard, polarity)
+                }
+                else -> {
+                    evaluate(guard, state)
+                    state
+                }
+            }
+        }
+
+        private fun refineComparison(
+            state: MutableMap<VariableDeclaration, IntegerRange>,
+            comparison: ComparisonOperator,
+            polarity: Boolean,
+        ): MutableMap<VariableDeclaration, IntegerRange>? {
+            val operator = if (polarity) {
+                comparison.op
+            } else {
+                negate(comparison.op)
+            }
+            val left = evaluate(comparison.left, state)
+            val right = evaluate(comparison.right, state)
+            if (!isSatisfiable(left, operator, right)) {
+                return null
+            }
+            integerVariableOf(comparison.left)?.let {
+                state[it] = constrain(left, operator, right) ?: return null
+            }
+            integerVariableOf(comparison.right)?.let {
+                state[it] = constrain(right, flip(operator), left) ?: return null
+            }
+            return state
+        }
+
+        fun evaluate(expression: Expression, state: Map<VariableDeclaration, IntegerRange>): IntegerRange {
+            return when (expression) {
+                is LiteralInteger -> IntegerRange.of(expression.value.toLong())
+                is ArithmeticUnaryOperator -> {
+                    val body = evaluate(expression.body, state)
+                    val value = when (expression.op) {
+                        UnaryOp.PLUS -> body
+                        UnaryOp.MINUS -> -body
+                    }
+                    record(expression, value)
+                }
+                is ArithmeticBinaryOperator -> {
+                    val left = evaluate(expression.left, state)
+                    val right = evaluate(expression.right, state)
+                    val value = when (expression.op) {
+                        ArithmeticOp.ADD -> left + right
+                        ArithmeticOp.SUB -> left - right
+                        ArithmeticOp.MUL -> left * right
+                        ArithmeticOp.DIV -> left / right
+                    }
+                    record(expression, value)
+                }
+                is IfThenElse -> {
+                    val thenValue = refine(HashMap(state), expression.guard, true)?.let {
+                        evaluate(expression.then, it)
+                    }
+                    val elseValue = refine(HashMap(state), expression.guard, false)?.let {
+                        evaluate(expression.`else`, it)
+                    }
+                    when {
+                        thenValue == null -> elseValue ?: IntegerRange.UNBOUNDED
+                        elseValue == null -> thenValue
+                        else -> thenValue join elseValue
+                    }
+                }
+                else -> {
+                    val variable = integerVariableOf(expression)
+                    if (variable != null) {
+                        state[variable] ?: IntegerRange.UNBOUNDED
+                    } else {
+                        for (child in expression.eContents().filterIsInstance<Expression>()) {
+                            evaluate(child, state)
+                        }
+                        IntegerRange.UNBOUNDED
+                    }
+                }
+            }
+        }
+
+        private fun write(
+            state: MutableMap<VariableDeclaration, IntegerRange>,
+            variable: VariableDeclaration,
+            range: IntegerRange,
+        ) {
+            val value = limited(variable, range)
+            state[variable] = value
+            recorder?.write(variable, value)
+        }
+
+        private fun record(expression: Expression, range: IntegerRange): IntegerRange {
+            recorder?.record(expression, range)
+            return range
+        }
+
     }
 
     private fun constantIterations(first: IntegerRange, last: IntegerRange): LongRange? {
@@ -242,70 +373,6 @@ class VariableBoundsComputation(
             return null
         }
         return from..to
-    }
-
-    private fun havocEverything(state: MutableMap<VariableDeclaration, IntegerRange>, operation: Operation): MutableMap<VariableDeclaration, IntegerRange> {
-        for (expression in operation.eAllOfType<Expression>()) {
-            if (expression is ArithmeticBinaryOperator || expression is ArithmeticUnaryOperator) {
-                record(expression, IntegerRange.UNBOUNDED)
-            }
-        }
-        for (variable in state.keys + operation.eAllOfType<VariableDeclaration>().filter { isIntegerVariable(it) }) {
-            write(state, variable, IntegerRange.UNBOUNDED)
-        }
-        return state
-    }
-
-    private fun refine(
-        state: MutableMap<VariableDeclaration, IntegerRange>,
-        guard: Expression,
-        polarity: Boolean,
-    ): MutableMap<VariableDeclaration, IntegerRange>? {
-        return when {
-            guard is LiteralBoolean -> state.takeIf { guard.isValue == polarity }
-            guard is NegationOperator -> refine(state, guard.body, !polarity)
-            guard is BooleanOperator && guard.op != BooleanOp.XOR -> {
-                val conjunction = (guard.op == BooleanOp.AND) == polarity
-                if (conjunction) {
-                    refine(state, guard.left, polarity)?.let {
-                        refine(it, guard.right, polarity)
-                    }
-                } else {
-                    join(refine(HashMap(state), guard.left, polarity), refine(state, guard.right, polarity))
-                }
-            }
-            guard is ComparisonOperator && isIntegerExpression(guard.left) && isIntegerExpression(guard.right) -> {
-                refineComparison(state, guard, polarity)
-            }
-            else -> {
-                evaluate(guard, state)
-                state
-            }
-        }
-    }
-
-    private fun refineComparison(
-        state: MutableMap<VariableDeclaration, IntegerRange>,
-        comparison: ComparisonOperator,
-        polarity: Boolean,
-    ): MutableMap<VariableDeclaration, IntegerRange>? {
-        val operator = if (polarity) {
-            comparison.op
-        } else {
-            negate(comparison.op)
-        }
-        val left = evaluate(comparison.left, state)
-        val right = evaluate(comparison.right, state)
-        if (!isSatisfiable(left, operator, right)) {
-            return null
-        }
-        integerVariableOf(comparison.left)?.let {
-            state[it] = constrain(left, operator, right) ?: return null
-        }
-        integerVariableOf(comparison.right)?.let {
-            state[it] = constrain(right, flip(operator), left) ?: return null
-        }
-        return state
     }
 
     // the values of range that stand in relation operator to some value of bound
@@ -369,78 +436,10 @@ class VariableBoundsComputation(
         }
     }
 
-    private fun evaluate(expression: Expression, state: Map<VariableDeclaration, IntegerRange>): IntegerRange {
-        return when (expression) {
-            is LiteralInteger -> IntegerRange.of(expression.value.toLong())
-            is ArithmeticUnaryOperator -> {
-                val body = evaluate(expression.body, state)
-                val value = when (expression.op) {
-                    UnaryOp.PLUS -> body
-                    UnaryOp.MINUS -> -body
-                }
-                record(expression, value)
-            }
-            is ArithmeticBinaryOperator -> {
-                val left = evaluate(expression.left, state)
-                val right = evaluate(expression.right, state)
-                val value = when (expression.op) {
-                    ArithmeticOp.ADD -> left + right
-                    ArithmeticOp.SUB -> left - right
-                    ArithmeticOp.MUL -> left * right
-                    ArithmeticOp.DIV -> left / right
-                }
-                record(expression, value)
-            }
-            is IfThenElse -> {
-                val thenValue = refine(HashMap(state), expression.guard, true)?.let {
-                    evaluate(expression.then, it)
-                }
-                val elseValue = refine(HashMap(state), expression.guard, false)?.let {
-                    evaluate(expression.`else`, it)
-                }
-                when {
-                    thenValue == null -> elseValue ?: IntegerRange.UNBOUNDED
-                    elseValue == null -> thenValue
-                    else -> thenValue join elseValue
-                }
-            }
-            else -> {
-                val variable = integerVariableOf(expression)
-                if (variable != null) {
-                    state[variable] ?: IntegerRange.UNBOUNDED
-                } else {
-                    for (child in expression.eContents().filterIsInstance<Expression>()) {
-                        evaluate(child, state)
-                    }
-                    IntegerRange.UNBOUNDED
-                }
-            }
-        }
-    }
-
-    private fun write(
-        state: MutableMap<VariableDeclaration, IntegerRange>,
-        variable: VariableDeclaration,
-        range: IntegerRange,
-    ) {
-        val value = limited(variable, range)
-        state[variable] = value
-        if (recording) {
-            variableRanges[variable] = variableRanges[variable]?.join(value) ?: value
-        }
-    }
-
     // a backend that stops on a value outside a variable's limit goes on only with values within it
     private fun limited(variable: VariableDeclaration, range: IntegerRange): IntegerRange {
         val bound = limit(variable)
         return range.intersect(bound) ?: bound
-    }
-
-    private fun record(expression: Expression, range: IntegerRange): IntegerRange {
-        if (recording) {
-            arithmeticRanges[expression] = arithmeticRanges[expression]?.join(range) ?: range
-        }
-        return range
     }
 
     private fun join(first: Map<VariableDeclaration, IntegerRange>?, second: Map<VariableDeclaration, IntegerRange>?): MutableMap<VariableDeclaration, IntegerRange>? {
@@ -543,6 +542,19 @@ class VariableBoundsComputation(
                     isIntegerExpression(it)
                 } ?: false
             }
+        }
+    }
+
+    private class Recorder {
+        val variableRanges = LinkedHashMap<VariableDeclaration, IntegerRange>()
+        val arithmeticRanges = LinkedHashMap<Expression, IntegerRange>()
+
+        fun write(variable: VariableDeclaration, range: IntegerRange) {
+            variableRanges[variable] = variableRanges[variable]?.join(range) ?: range
+        }
+
+        fun record(expression: Expression, range: IntegerRange) {
+            arithmeticRanges[expression] = arithmeticRanges[expression]?.join(range) ?: range
         }
     }
 

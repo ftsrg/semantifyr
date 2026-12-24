@@ -12,6 +12,8 @@ import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -19,6 +21,7 @@ import org.mockito.Mockito.mock
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ThetaFullPortfolioTest {
 
     private val gate = LimitedConcurrencyGate(4)
@@ -38,16 +41,16 @@ class ThetaFullPortfolioTest {
     }
 
     @Test
-    suspend fun `the request's timeout bounds every racing leg`(
+    fun `the request's timeout bounds every racing leg`(
         @TempDir output: Path,
-    ) {
+    ) = runTest {
         val theta = SlowBackend<ThetaConfig>("theta")
-        val portfolio = ThetaFullPortfolio(theta)
+        val portfolio = ThetaFullPortfolio(theta, testScheduler.timeSource)
 
         val result = portfolio.verify(parentInjector, stubRequest(output, timeout = 200.milliseconds), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Timeout)
         assertThat(result.message).contains("no trusted verdict within 200ms")
-        assertThat(theta.cancellations.get()).isPositive
+        assertThat(theta.cancellations.get()).isEqualTo(4)
     }
 }

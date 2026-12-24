@@ -140,6 +140,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `firstDecisive returns the first decisive verdict`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val slow = FakeBackend.delayed("slow", 200, VerificationVerdict.Passed)
         val fastInconclusive = FakeBackend.delayed("fast-inconclusive", 10, VerificationVerdict.Inconclusive)
         val midDecisive = FakeBackend.delayed("mid", 50, VerificationVerdict.Failed)
@@ -157,6 +158,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `firstDecisive times out when a job is still pending at the timeout`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val fastInconclusive = FakeBackend.delayed("fast", 10, VerificationVerdict.Inconclusive)
         val slow = FakeBackend.delayed("slow", 10_000, VerificationVerdict.Passed)
 
@@ -172,6 +174,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `firstDecisive skips a Timeout job and waits for a decisive one`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val timedOut = FakeBackend.verdict("timed-out", VerificationVerdict.Timeout)
         val decisive = FakeBackend.delayed("decisive", 10, VerificationVerdict.Failed)
 
@@ -213,6 +216,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `firstDecisive waits past a Passed from an under-approximating leg`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val underApproximating = FakeBackend.delayed("under", 10, VerificationVerdict.Passed, SoundnessDirection.UnderApproximating)
         val exact = FakeBackend.delayed("exact", 50, VerificationVerdict.Failed)
 
@@ -228,6 +232,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `firstDecisive waits past a Failed from an over-approximating leg`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val overApproximating = FakeBackend.delayed("over", 10, VerificationVerdict.Failed, SoundnessDirection.OverApproximating)
         val exact = FakeBackend.delayed("exact", 50, VerificationVerdict.Passed)
 
@@ -295,6 +300,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `all times out when nothing is decisive and a job is pending at the timeout`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val fastInconclusive = FakeBackend.delayed("fast", 10, VerificationVerdict.Inconclusive)
         val slow = FakeBackend.delayed("slow", 10_000, VerificationVerdict.Passed)
 
@@ -304,6 +310,7 @@ class VerificationPortfolioTest {
         }
 
         assertThat(outcome).isInstanceOf(PortfolioOutcome.TimedOut::class.java)
+        assertThat(slow.cancellations.get()).isEqualTo(1)
     }
 
     @Test
@@ -913,6 +920,7 @@ class VerificationPortfolioTest {
 
     @Test
     fun `all is Timeout when refusals meet a leg cut at the time limit`() = runTest {
+        val portfolio = TestPortfolio(timeSource = testScheduler.timeSource)
         val refusing = FakeBackend.verdict("refusing", VerificationVerdict.NotSupported)
         val slow = FakeBackend.delayed("slow", 10_000, VerificationVerdict.Passed)
 
@@ -922,6 +930,7 @@ class VerificationPortfolioTest {
         }
 
         assertThat(outcome).isInstanceOf(PortfolioOutcome.TimedOut::class.java)
+        assertThat(slow.cancellations.get()).isEqualTo(1)
     }
 
     @Test

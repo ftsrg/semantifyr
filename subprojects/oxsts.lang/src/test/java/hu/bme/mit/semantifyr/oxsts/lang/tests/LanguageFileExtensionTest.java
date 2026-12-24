@@ -9,10 +9,10 @@ package hu.bme.mit.semantifyr.oxsts.lang.tests;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.inject.Inject;
-import com.google.inject.Injector;
 import com.google.inject.Provider;
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary;
 import hu.bme.mit.semantifyr.oxsts.lang.library.PathBasedOxstsLibrary;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -46,7 +46,7 @@ public class LanguageFileExtensionTest {
     private IResourceValidator resourceValidator;
 
     @Inject
-    private Injector injector;
+    private ResourceUriProvider resourceUriProvider;
 
     @TempDir
     private Path temporaryDirectory;
@@ -107,7 +107,7 @@ public class LanguageFileExtensionTest {
 
     @Test
     void aLibraryFolderContributesTheFilesOfEveryExtension() throws Exception {
-        var library = new PathBasedOxstsLibrary(fileExtensionProvider) {
+        var library = new PathBasedOxstsLibrary(fileExtensionProvider, resourceUriProvider) {
             @Override
             protected Path getLibraryPath() {
                 return temporaryDirectory;
@@ -118,7 +118,6 @@ public class LanguageFileExtensionTest {
                 return List.of();
             }
         };
-        injector.injectMembers(library);
         writeLibraryFiles(temporaryDirectory);
         Files.writeString(temporaryDirectory.resolve("notes.txt"), "not a model");
         var resourceSet = resourceSetProvider.get();
@@ -139,8 +138,11 @@ public class LanguageFileExtensionTest {
 
         try (var classLoader = new URLClassLoader(new URL[] {classes.toUri().toURL()}, null)) {
             var library = new ClasspathBasedOxstsLibrary(
-                    fileExtensionProvider, classLoader, "library", temporaryDirectory.resolve("extracted"));
-            injector.injectMembers(library);
+                    fileExtensionProvider,
+                    resourceUriProvider,
+                    classLoader,
+                    "library",
+                    temporaryDirectory.resolve("extracted"));
             var resourceSet = resourceSetProvider.get();
 
             library.loadLibrary(resourceSet);

@@ -85,6 +85,8 @@ sonar {
                 "**/emf-gen/**",
             ),
         )
+        // it runs only on Windows, and coverage is measured on Linux
+        property("sonar.coverage.exclusions", "**/WindowsJobProcess.kt")
         property("sonar.projectKey", "ftsrg_semantifyr")
         property("sonar.organization", "ftsrg-github")
         property("sonar.projectName", "Semantifyr")

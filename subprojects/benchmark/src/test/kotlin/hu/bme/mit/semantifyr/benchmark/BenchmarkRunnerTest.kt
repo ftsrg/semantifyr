@@ -20,8 +20,7 @@ import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeText
 
 class StoppingBenchmark : Benchmark<BackendAnswer>() {
-    override fun measure(environment: BenchmarkEnvironment): BenchmarkRun<BackendAnswer> {
-        val run = BenchmarkRun<BackendAnswer>()
+    override fun measure(environment: BenchmarkEnvironment, run: BenchmarkRun<BackendAnswer>) {
         val measured = environment.inThisJvm {
             BackendAnswer("Passed", null)
         }

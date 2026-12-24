@@ -10,6 +10,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.frontends.gamma.testing.GammaFrontendTestHelper
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
 import hu.bme.mit.semantifyr.verifier.VerificationCase
@@ -33,7 +34,7 @@ class GammaQueueCapacityTests {
 
         private val context by lazy {
             val extractionDirectory = artifactRoot.resolve("library").createDirectories()
-            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), GammaQueueCapacityTests::class.java.classLoader, "default", extractionDirectory)
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), GammaQueueCapacityTests::class.java.classLoader, "default", extractionDirectory)
             loader.startContext()
                 .loadLibraryPaths(listOf(library.extractedLibraryPath))
                 .loadModelPaths(listOf(fixture))

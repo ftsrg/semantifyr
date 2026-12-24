@@ -41,9 +41,7 @@ class AdminProxyTrustTest {
     }
 
     private suspend fun statusFromLoopback(serverConfig: ServerConfig): HttpStatusCode {
-        val serverStatus = ServerStatus().also {
-            it.markStartNow()
-        }
+        val serverStatus = ServerStatus()
         val handler = testInjector(BackendConfig(server = serverConfig)) {
             bind(ServerStatus::class.java).toInstance(serverStatus)
         }.handler<AdminHandler>()

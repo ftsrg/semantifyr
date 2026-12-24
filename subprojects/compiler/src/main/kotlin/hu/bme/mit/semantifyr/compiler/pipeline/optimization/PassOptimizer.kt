@@ -11,7 +11,7 @@ import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import kotlin.time.TimeSource.Monotonic.markNow
 
-interface Pass<T> {
+interface Pass<in T> {
     fun run(input: T, analysisManager: AnalysisManager): PassResult
 }
 
@@ -25,14 +25,13 @@ sealed interface PassResult {
 
 class PassOptimizer<T>(
     private val passes: List<Pass<T>>,
-    private val analysisManager: AnalysisManager,
+    private val analyses: List<Analysis<*>>,
 ) : Optimizer<T> {
 
     private val logger by loggerFactory()
 
     override fun optimize(input: T): OptimizationStats {
-        analysisManager.invalidateAll()
-        analysisManager.resetStatistics()
+        val analysisManager = AnalysisManager(analyses)
 
         val totalMark = markNow()
         val stats = LinkedHashMap<String, PassStats>()

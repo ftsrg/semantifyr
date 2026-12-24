@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.frontends.gamma.trace.GammaTraceGenerator
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -320,7 +321,7 @@ class GammaFrontend @Inject private constructor(
             val loader = effectiveOxstsInjector.getInstance(SemantifyrLoader::class.java)
             val discoverer = effectiveOxstsInjector.getInstance(VerificationCaseDiscoverer::class.java)
 
-            val resolvedLibraryPaths = libraryOverride ?: extractVariantLibrary(effectiveOxstsInjector.getInstance(FileExtensionProvider::class.java))
+            val resolvedLibraryPaths = libraryOverride ?: extractVariantLibrary(effectiveOxstsInjector)
             logger.info { "Building GammaFrontend (variant=${variant.name}, libraryPaths=$resolvedLibraryPaths)" }
 
             val gammaFrontendConfiguration = GammaFrontendConfig(
@@ -345,7 +346,7 @@ class GammaFrontend @Inject private constructor(
             )
         }
 
-        private fun extractVariantLibrary(fileExtensionProvider: FileExtensionProvider): List<Path> {
+        private fun extractVariantLibrary(injector: Injector): List<Path> {
             val libraryPath = Path.of(
                 System.getProperty("user.home"),
                 ".semantifyr",
@@ -353,7 +354,8 @@ class GammaFrontend @Inject private constructor(
                 variant.name.lowercase(),
             )
             val library = ClasspathBasedOxstsLibrary(
-                fileExtensionProvider,
+                injector.getInstance(FileExtensionProvider::class.java),
+                injector.getInstance(ResourceUriProvider::class.java),
                 javaClass.classLoader,
                 variant.resourcePrefix,
                 libraryPath,

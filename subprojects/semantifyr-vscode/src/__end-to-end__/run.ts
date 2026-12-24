@@ -91,9 +91,12 @@ async function describeLauncher() {
     });
     const address = server.address();
     const port = address !== null && typeof address === 'object' ? address.port : 0;
-    console.error(`launcher: ${launcher} --socket=${String(port)}`);
-    const child = spawn(windows ? `"${launcher}"` : launcher, [`--socket=${String(port)}`], {
-        shell: windows,
+    const socketArgument = `--socket=${String(port)}`;
+    console.error(`launcher: ${launcher} ${socketArgument}`);
+    const child = windows ? spawn(`"${launcher}" ${socketArgument}`, {
+        shell: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+    }) : spawn(launcher, [socketArgument], {
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -179,11 +182,14 @@ async function runVSCode(command: string, args: string[]): Promise<void> {
         throw new Error(`interrupted by ${interruption}`);
     }
     const shell = windows && command.endsWith('.cmd');
-    const child = spawn(shell ? `"${command}"` : command, shell ? args.map((arg) => {
-        return `"${arg}"`;
-    }) : args, {
+    const child = shell ? spawn([command, ...args].map((part) => {
+        return `"${part}"`;
+    }).join(' '), {
         stdio: 'inherit',
-        shell,
+        shell: true,
+        detached: !windows,
+    }) : spawn(command, args, {
+        stdio: 'inherit',
         detached: !windows,
     });
     running = child.pid;

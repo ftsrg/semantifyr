@@ -42,9 +42,7 @@ class AdminHandlerTest {
 
     private val verificationManager = mock<VerificationManager>()
 
-    private val serverStatus = ServerStatus().also {
-        it.markStartNow()
-    }
+    private val serverStatus = ServerStatus()
 
     private fun signedIn(user: String?): ProxyUserResolver {
         return mock {

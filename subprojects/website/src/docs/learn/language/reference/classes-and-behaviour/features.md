@@ -104,7 +104,7 @@ class File {
 
 ## `derived refers`
 
-A `derived refers` feature is computed from exactly one of an `opposite` or a pattern body. With an `opposite`, it collects the instances that refer to this one through it. Here, `incoming` holds every edge whose `target` is this node:
+A `derived refers` feature is computed from exactly one of an `opposite` or a pattern body. With an `opposite`, it collects the instances that refer to this one through it. The opposite cannot itself be a `derived refers`, since neither would have a value. Here, `incoming` holds every edge whose `target` is this node:
 
 ```oxsts
 class Node {
@@ -179,7 +179,7 @@ class Counter {
 }
 ```
 
-A bound feature is used like a value of its type, as in `value < maximum`. The value is computed at compile time, once for each instance, so it cannot read variables. It can also be an instance, as in `refers source: Counter = counter`. A subclass or a [nested block](#nested-features) can redefine the feature with another value.
+A bound feature is used like a value of its type, as in `value < maximum`. The value is computed at compile time, once for each instance, so it cannot read variables. Nor can it depend on the feature itself, on the same or another instance, directly or through other features. It can also be an instance, as in `refers source: Counter = counter`. A subclass or a [nested block](#nested-features) can redefine the feature with another value.
 
 ## Nested Features
 

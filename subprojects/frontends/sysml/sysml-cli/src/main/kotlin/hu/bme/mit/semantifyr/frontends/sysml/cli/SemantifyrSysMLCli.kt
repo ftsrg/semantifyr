@@ -19,7 +19,7 @@ class SemantifyrSysMLCommand @Inject constructor(
     portfoliosCommand: PortfoliosCommand,
 ) : RootCommand(
     "semantifyr-sysml",
-    "Verify SysML v2 models with Semantifyr, a framework to support the declarative definition of engineering model semantics. It needs Node.js 22 or newer on PATH.",
+    "Verify SysML v2 models with Semantifyr, a framework to support the declarative definition of engineering model semantics. It needs Node.js 26 or newer on PATH.",
     listOf(
         verifyCommand,
         compileCommand,

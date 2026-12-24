@@ -29,6 +29,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Named
@@ -102,11 +103,11 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         portfolio: VerificationPortfolio,
         outputDirectory: Path,
         filter: CaseFilter = CaseFilter.All,
-    ): List<Arguments> {
+    ): List<Named<VerificationCase>> {
         return collectSupportedCases(context, portfolio.legs.single(), outputDirectory, filter).filter {
             !it.loweredExactly
         }.map {
-            Arguments.of(Named.of(it.case.qualifiedName, it.case))
+            Named.of(it.case.qualifiedName, it.case)
         }
     }
 
@@ -236,6 +237,18 @@ class SemantifyrVerifierTestHelper @Inject constructor(
     ): VerificationOutcome {
         val verifier = buildVerifier(verificationPortfolio, timeout, outputDirectory, environment, artifacts, optimization)
         return verifier.verify(case)
+    }
+
+    fun runVerificationCaseBlocking(
+        context: SemantifyrModelContext,
+        case: VerificationCase,
+        verificationPortfolio: VerificationPortfolio,
+        outputDirectory: Path,
+        timeout: Duration,
+    ): VerificationOutcome {
+        return runBlocking {
+            runVerificationCase(context, case, verificationPortfolio, outputDirectory, timeout)
+        }
     }
 
     suspend fun checkTestModel(

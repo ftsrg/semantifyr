@@ -42,35 +42,38 @@ class OxstsInliner @Inject constructor(
         val inlinedOxsts = instantiatedContext.inlinedOxsts
         val instanceTree = instantiatedContext.instanceTree
         val witnessComparisons = witnessTimeScaler.ownComparisons(inlinedOxsts)
+        // keyed by the inlined name, which copies of an inlined body share
+        val localInstanceDomains = mutableMapOf<String, Set<Instance>>()
 
         logger.debug { "Inlining init transition" }
-        val initOptimization = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition)
+        val initInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition, localInstanceDomains)
 
         logger.debug { "Inlining main transition" }
-        val mainOptimization = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition)
+        val mainInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition, localInstanceDomains)
+        val tracedCalls = initInlining.tracedCalls + mainInlining.tracedCalls
 
         logger.debug { "Inlining property expression" }
-        inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property)
+        inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property, localInstanceDomains)
 
         clockBoundChecker.check(inlinedOxsts)
         castValueChecker.checkVariableCasts(inlinedOxsts, instanceTree.rootInstance)
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
 
         logger.debug { "Resetting transition call tracer state" }
-        transitionCallTraceTransformer.resetTracers()
+        transitionCallTraceTransformer.resetTracers(tracedCalls)
 
         logger.debug { "Running post-inlining optimizers" }
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
-        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers()
+        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers(tracedCalls)
 
         logger.debug { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)
 
         ensureTemporalExpressions(inlinedOxsts)
 
-        return instantiatedContext.inlined(transitionCallTraces, initOptimization + mainOptimization + phaseOptimization + normalization)
+        return instantiatedContext.inlined(transitionCallTraces, localInstanceDomains, initInlining.optimization + mainInlining.optimization + phaseOptimization + normalization)
     }
 
     private fun ensureTemporalExpressions(inlinedOxsts: InlinedOxsts) {
@@ -97,16 +100,32 @@ class OxstsInliner @Inject constructor(
         }
     }
 
-    private fun inlineOperationCalls(rootInstance: Instance, transition: TransitionDeclaration): OptimizationStats {
-        val processor = operationCallInlinerProvider.create(rootInstance)
+    private fun inlineOperationCalls(
+        rootInstance: Instance,
+        transition: TransitionDeclaration,
+        localInstanceDomains: MutableMap<String, Set<Instance>>,
+    ): OperationInlining {
+        val processor = operationCallInlinerProvider.create(rootInstance, localInstanceDomains)
 
-        return transition.branches.fold(OptimizationStats()) { optimization, branch ->
-            optimization + processor.process(branch)
+        val inlinings = transition.branches.map {
+            processor.process(it)
         }
+        return OperationInlining(
+            inlinings.fold(OptimizationStats()) { optimization, inlining ->
+                optimization + inlining.optimization
+            },
+            inlinings.flatMap {
+                it.tracedCalls
+            },
+        )
     }
 
-    private fun inlineExpressionCalls(rootInstance: Instance, propertyDeclaration: PropertyDeclaration) {
-        val processor = expressionCallInlinerProvider.create(rootInstance)
+    private fun inlineExpressionCalls(
+        rootInstance: Instance,
+        propertyDeclaration: PropertyDeclaration,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ) {
+        val processor = expressionCallInlinerProvider.create(rootInstance, localInstanceDomains)
         processor.process(propertyDeclaration.expression)
     }
 

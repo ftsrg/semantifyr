@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
 
@@ -95,15 +96,26 @@ class NuxmvModelTransformer @Inject constructor(
         return inlinedOxsts.initTransition.branches.mapIndexed { branchIndex, branch ->
             val branchTag = "b$branchIndex"
             val seed = nuxmvBranchSeeder.seedInitBranch(variables, initializedVariables, branchTag)
-            nuxmvOperationVisitorFactory.create(NuxmvTransitionKind.Init, branchTag, seed).transform(branch)
+            transformBranch(NuxmvTransitionKind.Init, branchTag, seed, branch)
         }
     }
 
     private fun transformTranBranches(inlinedOxsts: InlinedOxsts, clocks: List<VariableDeclaration>): List<NuxmvBranchResult> {
         val seed = waitSeed(clocks)
         return inlinedOxsts.mainTransition.branches.mapIndexed { branchIndex, branch ->
-            nuxmvOperationVisitorFactory.create(NuxmvTransitionKind.Tran, "b$branchIndex", seed).transform(branch)
+            transformBranch(NuxmvTransitionKind.Tran, "b$branchIndex", seed, branch)
         }
+    }
+
+    private fun transformBranch(
+        transitionKind: NuxmvTransitionKind,
+        branchTag: String,
+        seed: NuxmvBranch,
+        branch: SequenceOperation,
+    ): NuxmvBranchResult {
+        val context = NuxmvEmissionContext(transitionKind, branchTag, seed)
+        val transformed = nuxmvOperationVisitorFactory.create(context, seed).transform(branch)
+        return NuxmvBranchResult(transformed, context.inputVariables, context.frozenVariables)
     }
 
     private fun waitSeed(clocks: List<VariableDeclaration>): NuxmvBranch {

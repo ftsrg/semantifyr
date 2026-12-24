@@ -16,14 +16,13 @@ class Measurement(
     private val runexec: Runexec,
     timeLimit: Duration?,
     private val directory: Path,
+    private val writeFinishedCalls: (List<Call<Any?>>) -> Unit = {},
 ) {
     private val deadline = timeLimit?.let {
         TimeSource.Monotonic.markNow() + it
     }
 
     private val opened = mutableListOf<Instruments>()
-
-    var writeFinishedCalls: ((List<Call<Any?>>) -> Unit)? = null
 
     fun warmUp(): Instruments {
         return open(true)
@@ -34,7 +33,7 @@ class Measurement(
     }
 
     private fun open(warmUp: Boolean): Instruments {
-        writeFinishedCalls?.invoke(
+        writeFinishedCalls(
             opened.map {
                 Call(it.warmUp, it.spans.observations.toList(), it.processes.observations.toList(), null)
             },
