@@ -47,4 +47,17 @@ The value is the last of three times to record, and each includes the ones befor
 
 `--coverage-steps` adds, to `verification-time`, which blocks run in one step after another, again for at most `--timeout-seconds`.
 
-[Testing a Semantic Library](../language/testing/index.md) explains how to read the files.
+## Test the tests
+
+`mutate` changes the semantic library in one place at a time, and tells for each case how many of the changes its verdict notices, in every CLI. It takes the options of `verify`, except those for coverage. Each case writes a `mutation.json` beside its report.
+
+```bash
+semantifyr-sysml mutate model.sysml
+```
+
+- `--keep-noticed` asks every case about every change it contains, also about those an earlier case has noticed.
+- `--swaps` also swaps neighboring operations.
+
+The backends answer about the changes on a second model, for at most `--timeout-seconds` after the verdict. What they leave open is undecided. A case whose property fails is no error here: the command exits with 0 when every case has a verdict.
+
+[Testing a Semantic Library](../language/testing/index.md) explains how to read the files of both commands.

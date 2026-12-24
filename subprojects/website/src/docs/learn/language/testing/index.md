@@ -1,11 +1,11 @@
 ---
 title: Testing a Semantic Library
-description: Test the rules of a semantic library one at a time with mocks, record what the tests reach of the library, and read the coverage report.
+description: Test the rules of a semantic library one at a time with mocks, record what the tests reach of the library, find the changes of the library they do not notice, and read the report.
 ---
 
 # Testing a Semantic Library
 
-Every verdict about a model rests on the semantic library the model is written on. A library is tested as a model is verified: a test is a [verification case](../lessons/modeling-and-verification.md) whose expected verdict is known. Coverage then shows which parts of the library no test reaches.
+Every verdict about a model rests on the semantic library the model is written on. A library is tested as a model is verified: a test is a [verification case](../lessons/modeling-and-verification.md) whose expected verdict is known. Coverage then shows which parts of the library no test reaches, and mutation testing shows which changes of it no test notices.
 
 ## A test for one rule
 
@@ -164,7 +164,48 @@ Some feature pairs cannot occur in any model. The report cannot tell which. The 
 
 What the recording left open is undecided and counted apart: the time ran out, a backend failed, or a case was recorded up to an earlier time only.
 
-A covered line is not a checked one: a case can run a rule whose result its property never observes.
+A covered line is not a checked one: a case can run a rule whose result its property never observes. Mutation testing finds those.
+
+## Mutation testing
+
+A mutant is the library with one small change. A case notices a mutant when its verdict is another one than with the library itself. A mutant that every case leaves unnoticed is a fault the tests would not find.
+
+`mutate` takes the same model, libraries, and options as `verify`, makes the mutants, and asks each case about those it contains:
+
+```bash
+semantifyr mutate --library library --artifact-directory mutated/unit tests/unit
+```
+
+These changes are made to the operations and conditions of the library, never to a test or its mocks:
+
+- An assignment, a `havoc`, or an inline call is removed.
+- A condition that is evaluated at run time is always true, or always false. Each part of an `&&` or `||` is a condition of its own.
+- A branch of a `choice` or of a transition is removed.
+- An operator is replaced: `&&` and `||` by each other, `<` and `<=` by each other, `>` and `>=` by each other, `+` and `-` by each other, `*` by `+`, and `/` by `*`.
+- With `--swaps`, two neighboring operations are swapped. Many of these mutants cannot be noticed, because the order makes no difference.
+
+What the [compiler](../compilation/index.mdx) decides has no mutants: the condition of an `inline if`, the range of an `inline for`, and a condition that decides whether the property is an `AG` or an `EF`. The range of a `for` has none either.
+
+A case is first verified with the library itself. If that gives no trusted verdict, the case is left out and says so. A case that fails can notice mutants as well as one that passes.
+
+A mutant that blocks every step, or leaves no initial state, makes every invariant hold and no state reachable. An invariant that passes does not notice it, and its reachability case does.
+
+A mutant leaves the run once a case has noticed it. `--keep-noticed` asks every case about all its mutants, which takes longer and shows which mutants only one case notices.
+
+`semantifyr coverage` adds the mutants to the report. It takes the folders of both runs, and two folders of one name are the same suite when one holds the coverage and the other the mutants:
+
+```bash
+semantifyr coverage recorded/unit mutated/unit --library library --output coverage-report
+```
+
+The first page then tells two figures. Mutation coverage is the share of all mutants that some case notices. Test strength is the share among the mutants that some case contains. A low mutation coverage with a high test strength asks for cases that reach more of the library. A low test strength asks for cases that observe more of what they already run.
+
+The table counts the *Unnoticed Mutants* of each class: those that some case contains and none notices. The page of the class marks their lines and names the changes. For the two cases above, the class `Transition` has two such lines:
+
+- The `assume` is "unnoticed if `&&` is `||`, `from.isActive()` is true, or `acceptAction.isTriggered()` is true". `MockState` is always active, so no case shows that a transition needs an active source.
+- `inline from.leave()` is "unnoticed if removed". `MockState` does nothing in `leave`, so no case shows that the source is left.
+
+A `var` in the mock for each of the two, as `entered` does for `enter`, and a case that reads it close the gap. A mutant that no case contains is on an uncovered line and is not marked again. What time or a backend left open is undecided, and counts as neither noticed nor unnoticed.
 
 ## The files
 
@@ -177,3 +218,6 @@ The report folder also holds `result.json`, for programs, with more than the pag
 - `cases` and `elementCases`: the cases, and for each covered element the positions in `cases` of those that cover it, at the last time it is covered.
 - `uncoveredFeaturePairs`, each with its kind: `present` when both features hold something, `empty` when one of them holds nothing or is not redefined, and `common` when both parts occur in most cases. `undecidedFeaturePairs` lists the undecided ones.
 - `steps`, `uncoveredSteps`, and `undecidedSteps`, with `--coverage-steps`: which operations run in one step after another.
+- `mutation`, with the files of `mutate`: the `count` for the library and each suite, and each of the `mutants` with its `state`, `noticed`, `unnoticed`, `undecided`, or `not-contained`, the number of cases that contain it, and the positions in `mutation.cases` of those that notice it. `notCompilable` lists the conditions that decide the kind of a property.
+
+`mutate` writes a `mutation.json` for each case. It holds a format `version`, the `fingerprint` of the library, its `mutants`, and the `case`. A mutant has an identifier, a kind, the identifier of the operation or property it changes, the changed text, and its lines. The case lists the mutants it has `contained`, `noticed`, `unnoticed`, and `undecided`. A contained mutant in none of the last three had left the run.
