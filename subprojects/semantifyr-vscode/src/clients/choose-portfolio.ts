@@ -25,9 +25,10 @@ function itemOf(portfolio: PortfolioInfo): PortfolioItem {
 async function choosePortfolio(client: LanguageClient) {
     const configuration = vscode.workspace.getConfiguration("semantifyr");
     const { portfolios, defaultPortfolio } = await requestPortfolios(client);
+    const chosen = configuration.get<string>("portfolio");
     const picked = await vscode.window.showQuickPick(portfolios.map(itemOf), {
         title: "Choose Portfolio",
-        placeHolder: `Now ${configuration.get<string>("portfolio") || defaultPortfolio}`,
+        placeHolder: `Now ${chosen === undefined || chosen === "" ? defaultPortfolio : chosen}`,
         matchOnDescription: true,
         matchOnDetail: true,
     });
