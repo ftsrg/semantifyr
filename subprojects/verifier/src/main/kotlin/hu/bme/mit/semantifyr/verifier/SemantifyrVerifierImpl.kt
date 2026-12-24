@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -311,6 +312,18 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         if (trivialVerifier.isTriviallyVerifiable(inlinedOxsts)) {
             return BackendOutcomeWithDuration(
                 trivialVerifier.verifyTrivially(inlinedOxsts, startedAt),
+                Duration.ZERO,
+            )
+        }
+
+        val availability = semantifyrVerifierConfiguration.portfolio.availability(semantifyrVerifierConfiguration.environment)
+        if (availability is AvailabilityReport.Unavailable) {
+            return BackendOutcomeWithDuration(
+                BackendVerificationResult(
+                    metadata = VerificationMetadata(backendId = null, startedAt = startedAt),
+                    verdict = VerificationVerdict.Inconclusive,
+                    message = (listOf(availability.reason) + availability.hints).joinToString("\n"),
+                ),
                 Duration.ZERO,
             )
         }

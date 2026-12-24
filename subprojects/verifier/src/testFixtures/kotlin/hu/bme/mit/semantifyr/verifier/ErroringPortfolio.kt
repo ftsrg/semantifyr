@@ -16,18 +16,16 @@ import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.util.concurrent.atomic.AtomicInteger
 
-class ErroringPortfolio(
-    override val id: String = "erroring",
-    private val availability: AvailabilityReport = AvailabilityReport.Available,
-) : VerificationPortfolio() {
-    override val displayName: String = id
+class ErroringPortfolio : VerificationPortfolio() {
+    override val id: String = "erroring"
+    override val displayName: String = "erroring"
     override val description: String = "test-only"
     override val legs: List<PortfolioLeg<*>> = emptyList()
 
     val invocations = AtomicInteger(0)
 
     override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-        return availability
+        return AvailabilityReport.Available
     }
 
     override suspend fun verify(

@@ -144,23 +144,6 @@ class SmartFullPortfolioTest {
     }
 
     @Test
-    suspend fun `no available backends yields Inconclusive naming why each cannot run and how to install one`(
-        @TempDir output: Path,
-    ) {
-        val portfolio = SmartFullPortfolio(
-            theta = PassingBackend("theta", UnavailableKey),
-            uppaal = PassingBackend("uppaal", UnavailableKey),
-            nuxmv = PassingBackend("nuxmv", UnavailableKey),
-            spin = PassingBackend("spin", OtherUnavailableKey),
-        )
-
-        val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
-
-        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("fake is not on PATH", "other-fake -V exited with code 1", "Install the other fake.")
-    }
-
-    @Test
     fun `a trusted answer cancels the legs still running`(@TempDir output: Path) = runTest {
         val slowUppaal = SlowBackend<UppaalConfig>("uppaal")
         val portfolio = SmartFullPortfolio(

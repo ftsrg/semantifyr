@@ -28,6 +28,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -165,6 +166,28 @@ class SemantifyrVerifierImplTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
         assertThat(result.message).isEqualTo("scripted does not support simple.semantifyr:11: variables of type int (x)")
+    }
+
+    @Test
+    suspend fun `a portfolio without a backend that can run is not run, and the case is Inconclusive with each reason and hint`(@TempDir output: Path) {
+        val absent = FakeBackend("absent", absentKey("absent")) {
+            error("a backend that cannot run was run")
+        }
+        val missing = FakeBackend("missing", absentKey("missing")) {
+            error("a backend that cannot run was run")
+        }
+        val portfolio = RacingPortfolio(
+            listOf(
+                PortfolioTask(absent, FakeConfig(), "absent"),
+                PortfolioTask(missing, FakeConfig(), "missing"),
+            ),
+        )
+
+        val result = build(portfolio, output).verify(loadFirstCase()).report.result
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
+        assertThat(result.message).contains("absent is not on PATH", "missing is not on PATH", "Install absent.", "Install missing.")
+        assertThat(absent.invocations.get() + missing.invocations.get()).isZero()
     }
 
     @Test
@@ -520,6 +543,16 @@ class SemantifyrVerifierImplTest {
         )
     }
 
+    private fun absentKey(name: String): ExecutorKey<BackendExecutor> {
+        return ExecutorKey(name, listOf("Install $name.")) {
+            object : BackendExecutor {
+                override fun checkAvailability(): AvailabilityReport {
+                    return AvailabilityReport.Unavailable("$name is not on PATH")
+                }
+            }
+        }
+    }
+
     private class RejectingVariables : BackendCapabilityChecker() {
         override fun describeUnsupported(element: EObject): String? {
             if (element is VariableDeclaration) {
@@ -580,10 +613,6 @@ class SemantifyrVerifierImplTest {
         override val description: String = "test-only"
         override val legs = tasks.map {
             it.leg
-        }
-
-        override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-            return AvailabilityReport.Available
         }
 
         override suspend fun verify(

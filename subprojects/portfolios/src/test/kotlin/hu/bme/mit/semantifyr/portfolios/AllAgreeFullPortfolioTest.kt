@@ -73,21 +73,4 @@ class AllAgreeFullPortfolioTest {
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(result.message).isNull()
     }
-
-    @Test
-    suspend fun `no available backends yields Inconclusive naming why each cannot run and how to install one`(
-        @TempDir output: Path,
-    ) {
-        val portfolio = AllAgreeFullPortfolio(
-            theta = PassingBackend("theta", UnavailableKey),
-            nuxmv = PassingBackend("nuxmv", UnavailableKey),
-            uppaal = PassingBackend("uppaal", UnavailableKey),
-            spin = PassingBackend("spin", OtherUnavailableKey),
-        )
-
-        val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
-
-        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("fake is not on PATH", "other-fake -V exited with code 1", "Install the other fake.")
-    }
 }
