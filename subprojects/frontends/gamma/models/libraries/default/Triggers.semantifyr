@@ -19,7 +19,13 @@ abstract class Trigger {
 
 class EventTrigger : Trigger {
     refers port: Port[1]
-    refers event: Event[1]
+    refers declaration: EventDeclaration[1]
+
+    derived refers event: Event[1] {
+        port(self, port)
+        EventTrigger::declaration(self, declaration)
+        inputEvent(port, declaration, event)
+    }
 
     redefine prop isTriggered(): bool {
         return port.hasInputEvent(event)

@@ -203,7 +203,7 @@ class GammaTraceGeneratorTest {
         val trace = generate(
             "Events.gamma",
             "BothEventsOfAPortAreRaisedInOneStep",
-            listOf(ReportCall("root.component._Main.transition_Idle_to_Sent", FIRE, emptyMap(), emptyList())),
+            listOf(ReportCall("root.component.transition_Idle_to_Sent", FIRE, emptyMap(), emptyList())),
             mapOf("root.component._Main.activeState" to instance("root.component._Main._Sent")),
         )
 
@@ -215,7 +215,7 @@ class GammaTraceGeneratorTest {
         val trace = generate(
             "Events.gamma",
             "BothEventsOfAPortAreRaisedInOneStep",
-            listOf(ReportCall("root.component._Main.transition_Idle_to_Sent", FIRE, emptyMap(), emptyList())),
+            listOf(ReportCall("root.component.transition_Idle_to_Sent", FIRE, emptyMap(), emptyList())),
             mapOf("root.component._Main.activeState" to instance("root.component._Main._Sent")),
         )
 
@@ -229,7 +229,7 @@ class GammaTraceGeneratorTest {
         val trace = generate(
             "Triggers.gamma",
             "TransitionOnTheSecondTriggerFires",
-            listOf(ReportCall("root.component._Main.transition_Idle_to_Active_on_control_second", FIRE, emptyMap(), emptyList())),
+            listOf(ReportCall("root.component.transition_Idle_to_Active_on_control_second", FIRE, emptyMap(), emptyList())),
             mapOf("root.component._Main.activeState" to instance("root.component._Main._Active")),
         )
 

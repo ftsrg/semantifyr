@@ -6,15 +6,32 @@
 
 package semantifyr::gamma::events
 
-import semantifyr::gamma::expressions
+import semantifyr::gamma::asynchronous
+import semantifyr::gamma::ports
+
+// what a message queue stores
+abstract class Message {
+    derived refers queue: MessageQueue[0..1] {
+        stores(queue, self)
+    }
+}
 
 class EventDeclaration
 
-class Event {
-    refers declaration: EventDeclaration
-    contains parameters: Parameter[0..*]
+class Event : Message {
+    container interface: Interface[0..1] opposite events
+    contains parameters: Parameter[0..*] opposite event
 
+    refers declaration: EventDeclaration
+    refers index: int = 0
     refers persistent: bool = false
+
+    derived refers wrappedEvent: Event[0..1] {
+        reachesWrapped(self, wrappedEvent)
+    }
+    derived refers receivers: Event[0..*] {
+        carries(_, self, receivers)
+    }
 
     var isRaised: bool := false
 
@@ -49,12 +66,57 @@ class Event {
             }
         }
     }
+
+    tran storeArguments(slot: int, static raised: Event) {
+        inline for (parameter in parameters) {
+            inline for (raisedParameter in raised.parameters) {
+                inline if (parameter.declaration == raisedParameter.declaration) {
+                    inline parameter.store(slot, raisedParameter.evaluate())
+                }
+            }
+        }
+    }
+
+    tran storeArbitraryArguments(slot: int) {
+        inline for (parameter in parameters) {
+            inline parameter.storeArbitrary(slot)
+        }
+    }
+
+    tran deliver() {
+        inline for (target in wrappedEvent) {
+            target.isRaised := true
+            inline for (parameter in parameters) {
+                inline for (targetParameter in target.parameters) {
+                    inline if (parameter.index == targetParameter.index) {
+                        inline targetParameter.set(parameter.head())
+                    }
+                }
+            }
+        }
+    }
+
+    tran shiftArguments() {
+        inline for (parameter in parameters) {
+            inline parameter.shift()
+        }
+    }
+
+    tran clearArguments() {
+        inline for (parameter in parameters) {
+            inline parameter.clear()
+        }
+    }
 }
 
 class ParameterDeclaration
 
 abstract class Parameter {
+    container event: Event[1] opposite parameters
+
     refers declaration: ParameterDeclaration
+    refers index: int = 0
+    refers slots: int = if event.queue == nothing then 0 else event.queue.capacity
 
     abstract prop evaluate(): any
 
@@ -63,10 +125,21 @@ abstract class Parameter {
     abstract tran reset()
 
     abstract tran havoc()
+
+    abstract prop head(): any
+
+    abstract tran store(slot: int, value: any)
+
+    abstract tran storeArbitrary(slot: int)
+
+    abstract tran shift()
+
+    abstract tran clear()
 }
 
 class IntegerParameter : Parameter {
     var value: int := 0
+    var queued: int[slots] := [0, ...]
 
     redefine prop evaluate(): int {
         return value
@@ -83,10 +156,38 @@ class IntegerParameter : Parameter {
     redefine tran havoc() {
         havoc(value)
     }
+
+    redefine prop head(): int {
+        return queued[0]
+    }
+
+    redefine tran store(slot: int, value: int) {
+        queued[slot] := value
+    }
+
+    redefine tran storeArbitrary(slot: int) {
+        var value: int := 0
+        havoc(value)
+        queued[slot] := value
+    }
+
+    redefine tran shift() {
+        inline for (slot in 0..<slots - 1) {
+            queued[slot] := queued[slot + 1]
+        }
+        queued[slots - 1] := 0
+    }
+
+    redefine tran clear() {
+        inline for (slot in 0..<slots) {
+            queued[slot] := 0
+        }
+    }
 }
 
 class BooleanParameter : Parameter {
     var value: bool := false
+    var queued: bool[slots] := [false, ...]
 
     redefine prop evaluate(): bool {
         return value
@@ -103,13 +204,32 @@ class BooleanParameter : Parameter {
     redefine tran havoc() {
         havoc(value)
     }
-}
 
-class ParameterExpression : Expression {
-    refers parameter: Parameter
+    redefine prop head(): bool {
+        return queued[0]
+    }
 
-    redefine prop evaluate(): any {
-        return parameter.evaluate()
+    redefine tran store(slot: int, value: bool) {
+        queued[slot] := value
+    }
+
+    redefine tran storeArbitrary(slot: int) {
+        var value: bool := false
+        havoc(value)
+        queued[slot] := value
+    }
+
+    redefine tran shift() {
+        inline for (slot in 0..<slots - 1) {
+            queued[slot] := queued[slot + 1]
+        }
+        queued[slots - 1] := false
+    }
+
+    redefine tran clear() {
+        inline for (slot in 0..<slots) {
+            queued[slot] := false
+        }
     }
 }
 

@@ -9,9 +9,23 @@ package semantifyr::gamma::components
 import semantifyr::gamma::events
 import semantifyr::gamma::ports
 
+class SchedulingConstraint {
+    refers minimumPeriod: int
+    refers maximumPeriod: int
+
+    var timer: clock := 0
+
+    tran waitPeriod() {
+        assume(timer >= minimumPeriod)
+        assume(timer <= maximumPeriod)
+        timer := 0
+    }
+}
+
 abstract class Component {
     contains ports: Port[0..*]
     contains timeouts: Timeout[0..*]
+    contains schedulingConstraint: SchedulingConstraint[0..1]
 
     redefine tran {
         inline schedule()
@@ -49,6 +63,17 @@ abstract class Component {
             inline port.restore()
         }
     }
+}
+
+pred partOfAComponent(component: Component) {
+    Anything::children(owner, component)
+    Component(owner)
+}
+
+// a port of the system is one the component a case verifies offers, itself or through a binding
+pred systemPort(port: Port) {
+    Component::ports(component, port)
+    !partOfAComponent(component)
 }
 
 class Channel {
@@ -118,6 +143,14 @@ abstract class CompositeComponent : Component {
     }
 }
 
+pred connects(channel: Channel, port: Port, otherPort: Port) {
+    Channel::inputPort(channel, port)
+    Channel::outputPort(channel, otherPort)
+} or {
+    Channel::outputPort(channel, port)
+    Channel::inputPort(channel, otherPort)
+}
+
 class SyncComponent : CompositeComponent {
     redefine tran schedule() {
         inline for (component in components) {
@@ -140,18 +173,27 @@ class ExecutionStep {
 class CascadeComponent : CompositeComponent {
     contains executionSteps: ExecutionStep[0..*]
 
-    // a channel delivers at the raise; its source's outputs are not state in Gamma, so they are cleared before the source runs again
+    // without an execution list every component runs once, in the order of their declaration
     redefine tran schedule() {
         inline for (step in executionSteps) {
-            inline for (channel in channels) {
-                inline channel.resetOutputEventsOf(step.component)
+            inline run(step.component)
+        } else {
+            inline for (component in components) {
+                inline run(component)
             }
+        }
+    }
 
-            inline step.component.main()
+    // a channel delivers at the raise; its source's outputs are not state in Gamma, so they are cleared before the source runs again
+    tran run(static component: Component) {
+        inline for (channel in channels) {
+            inline channel.resetOutputEventsOf(component)
+        }
 
-            inline for (channel in channels) {
-                inline channel.transferOutputEventsOf(step.component)
-            }
+        inline component.main()
+
+        inline for (channel in channels) {
+            inline channel.transferOutputEventsOf(component)
         }
     }
 }

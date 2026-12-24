@@ -10,156 +10,208 @@ import semantifyr::gamma::components
 import semantifyr::gamma::events
 import semantifyr::gamma::ports
 
-class Clock {
+class Clock : Message {
     refers rate: int
 
     var elapsed: clock := 0
 }
 
-abstract class StoredParameter {
-    container message: StoredMessage[0..1] opposite parameters
+abstract class MessageReference
 
-    refers declaration: ParameterDeclaration
-    refers parameter: Parameter
-    refers capacity: int = message.queue.capacity
-
-    abstract tran store(index: int, value: any)
-
-    abstract tran storeArbitrary(index: int)
-
-    abstract tran deliver()
-
-    abstract tran shift()
-
-    abstract tran clear()
+class PortEventReference : MessageReference {
+    refers port: Port
+    refers declaration: EventDeclaration
 }
 
-class StoredInteger : StoredParameter {
-    var values: int[capacity] := [0, ...]
-
-    redefine tran store(index: int, value: int) {
-        values[index] := value
-    }
-
-    redefine tran storeArbitrary(index: int) {
-        var value: int := 0
-        havoc(value)
-        values[index] := value
-    }
-
-    redefine tran deliver() {
-        inline parameter.set(values[0])
-    }
-
-    redefine tran shift() {
-        inline for (index in 0..<capacity - 1) {
-            values[index] := values[index + 1]
-        }
-        values[capacity - 1] := 0
-    }
-
-    redefine tran clear() {
-        inline for (index in 0..<capacity) {
-            values[index] := 0
-        }
-    }
+class AnyPortEventReference : MessageReference {
+    refers port: Port
 }
 
-class StoredBoolean : StoredParameter {
-    var values: bool[capacity] := [false, ...]
-
-    redefine tran store(index: int, value: bool) {
-        values[index] := value
-    }
-
-    redefine tran storeArbitrary(index: int) {
-        var value: bool := false
-        havoc(value)
-        values[index] := value
-    }
-
-    redefine tran deliver() {
-        inline parameter.set(values[0])
-    }
-
-    redefine tran shift() {
-        inline for (index in 0..<capacity - 1) {
-            values[index] := values[index + 1]
-        }
-        values[capacity - 1] := false
-    }
-
-    redefine tran clear() {
-        inline for (index in 0..<capacity) {
-            values[index] := false
-        }
-    }
+class ClockTickReference : MessageReference {
+    refers clock: Clock
 }
 
-class StoredMessage {
-    container queue: MessageQueue[0..1] opposite messages
-    contains parameters: StoredParameter[0..*] opposite message
+pred refersTo(reference: MessageReference, message: Message) {
+    PortEventReference::port(reference, port)
+    PortEventReference::declaration(reference, declaration)
+    inputEvent(port, declaration, message)
+} or {
+    AnyPortEventReference::port(reference, port)
+    Port::inputEvents(port, message)
+} or {
+    ClockTickReference::clock(reference, message)
+}
 
-    refers port: Port[0..1]
-    refers source: Event[0..1]
-    refers event: Event[0..1]
-    refers clock: Clock[0..1]
+class EventPassing {
+    refers position: int
 
-    tran store(index: int, static raised: Event) {
-        inline for (parameter in parameters) {
-            inline for (raisedParameter in raised.parameters) {
-                inline if (parameter.declaration == raisedParameter.declaration) {
-                    inline parameter.store(index, raisedParameter.evaluate())
-                }
-            }
-        }
-    }
+    contains source: MessageReference
+    contains target: MessageReference[0..1]
+}
 
-    tran storeArbitrary(index: int) {
-        inline for (parameter in parameters) {
-            inline parameter.storeArbitrary(index)
-        }
-    }
+pred passes(queue: MessageQueue, passing: EventPassing, message: Message) {
+    MessageQueue::capacity(queue) > 0
+    MessageQueue::passings(queue, passing)
+    EventPassing::source(passing, reference)
+    refersTo(reference, message)
+}
 
-    tran deliver() {
-        inline if (event != nothing) {
-            event.isRaised := true
-        }
-        inline for (parameter in parameters) {
-            inline parameter.deliver()
-        }
-    }
+pred stores(queue: MessageQueue, message: Message) {
+    passes(queue, _, message)
+} or {
+    MessageQueue::capacity(queue) > 0
+    DefaultAdapter::queue(adapter, queue)
+    AsynchronousAdapter::wrapped(adapter, component)
+    Component::ports(component, port)
+    Port::inputEvents(port, message)
+}
 
-    tran shift() {
-        inline for (parameter in parameters) {
-            inline parameter.shift()
-        }
-    }
+// where several passings of a queue name an event, the first one delivers it
+pred delivers(passing: EventPassing, event: Event) {
+    passes(queue, passing, event)
+    EventPassing::position(passing) == min { passes(queue, other, event) -> EventPassing::position(other) }
+}
 
-    tran clear() {
-        inline for (parameter in parameters) {
-            inline parameter.clear()
-        }
-    }
+// a passing from any event of a port to any event of another one pairs their input events in order
+pred passesOn(event: Event, target: Event) {
+    delivers(passing, event)
+    !EventPassing::target(passing, _)
+    event == target
+} or {
+    delivers(passing, event)
+    EventPassing::target(passing, reference)
+    PortEventReference::port(reference, port)
+    PortEventReference::declaration(reference, declaration)
+    inputEvent(port, declaration, target)
+} or {
+    delivers(passing, event)
+    EventPassing::target(passing, reference)
+    AnyPortEventReference::port(reference, port)
+    Port::inputEvents(port, target)
+    count { precedingInputEvent(event, _) } == count { precedingInputEvent(target, _) }
+} or {
+    DefaultAdapter::queue(_, queue)
+    stores(queue, event)
+    event == target
+}
+
+pred reachesWrapped(event: Event, target: Event) {
+    passesOn(event, target)
+    stores(queue, event)
+    AsynchronousAdapter::queues(adapter, queue)
+    AsynchronousAdapter::wrapped(adapter, component)
+    Component::ports(component, port)
+    Port::inputEvents(port, target)
+}
+
+enum ControlFunction {
+    RunOnce,
+    Reset,
+    ResetMessageQueue,
+    ResetMessageQueues,
+    ResetOtherMessageQueues,
+}
+
+abstract class ControlTrigger
+
+class AnyTrigger : ControlTrigger
+
+class MessageTrigger : ControlTrigger {
+    contains reference: MessageReference
+}
+
+class ControlSpecification {
+    contains trigger: ControlTrigger
+
+    refers controlFunction: ControlFunction
+}
+
+pred names(specification: ControlSpecification, message: Message) {
+    ControlSpecification::trigger(specification, trigger)
+    AnyTrigger(trigger)
+    Message(message)
+} or {
+    ControlSpecification::trigger(specification, trigger)
+    MessageTrigger::reference(trigger, reference)
+    refersTo(reference, message)
+}
+
+pred controls(queue: MessageQueue, message: Message, function: ControlFunction) {
+    stores(queue, message)
+    AsynchronousAdapter::queues(adapter, queue)
+    AsynchronousAdapter::controlSpecifications(adapter, specification)
+    names(specification, message)
+    ControlSpecification::controlFunction(specification, function)
+}
+
+// a queue reset comes before a component reset, which comes before a run, as in Gamma's adapter transformation
+pred clears(queue: MessageQueue, message: Message) {
+    controls(queue, message, function)
+    function == ControlFunction::ResetMessageQueue
+} or {
+    controls(queue, message, function)
+    function == ControlFunction::ResetMessageQueues
+}
+
+pred clearsOthers(queue: MessageQueue, message: Message) {
+    controls(queue, message, function)
+    function == ControlFunction::ResetOtherMessageQueues
+    siblings(queue, other)
+    MessageQueue::capacity(other) > 0
+} or {
+    controls(queue, message, function)
+    function == ControlFunction::ResetMessageQueues
+}
+
+pred resets(queue: MessageQueue, message: Message) {
+    controls(queue, message, function)
+    function == ControlFunction::Reset
+    !clears(queue, message)
+    !clearsOthers(queue, message)
+}
+
+pred runs(queue: MessageQueue, message: Message) {
+    controls(queue, message, function)
+    function == ControlFunction::RunOnce
+    !resets(queue, message)
+    !clears(queue, message)
+    !clearsOthers(queue, message)
+}
+
+enum DiscardStrategy {
+    Incoming,
+    Oldest,
 }
 
 class MessageQueue {
     container adapter: AsynchronousAdapter[0..1] opposite queues
-    contains messages: StoredMessage[0..*] opposite queue
-    contains runningMessages: StoredMessage[0..*] subsets messages
-    contains resettingMessages: StoredMessage[0..*] subsets messages
-    contains clearingMessages: StoredMessage[0..*] subsets messages
-    contains clearingAllMessages: StoredMessage[0..*] subsets messages
-    contains clearingOtherMessages: StoredMessage[0..*] subsets messages
+    contains passings: EventPassing[0..*]
 
     refers capacity: int
     refers priority: int
     refers position: int
-    refers rank: int
-    refers environmental: bool = false
-    refers discardsOldest: bool = false
+    refers discardStrategy: DiscardStrategy = DiscardStrategy::Incoming
 
-    var stored: StoredMessage[0..capacity] := [nothing, ...]
+    derived refers messages: Message[0..*] {
+        stores(self, messages)
+    }
+    derived refers events: Event[0..*] {
+        stores(self, events)
+    }
+    derived refers runningMessages: Message[0..*] {
+        runs(self, runningMessages)
+    }
+    derived refers resettingMessages: Message[0..*] {
+        resets(self, resettingMessages)
+    }
+    derived refers clearingMessages: Message[0..*] {
+        clears(self, clearingMessages)
+    }
+    derived refers clearingOtherMessages: Message[0..*] {
+        clearsOthers(self, clearingOtherMessages)
+    }
+
+    var stored: messages[0..capacity] := [nothing, ...]
     var size: int := 0
 
     prop isEmpty(): bool {
@@ -170,21 +222,21 @@ class MessageQueue {
         return size >= capacity
     }
 
-    tran enqueue(message: StoredMessage, static raised: Event) {
+    tran enqueue(static event: Event, static raised: Event) {
         inline if (capacity > 0) {
-            inline message.store(size, raised)
-            inline enqueueTick(message)
+            inline event.storeArguments(size, raised)
+            inline append(event)
         }
     }
 
-    tran enqueueArbitrary(message: StoredMessage) {
+    tran enqueueArbitrary(static event: Event) {
         inline if (capacity > 0) {
-            inline message.storeArbitrary(size)
-            inline enqueueTick(message)
+            inline event.storeArbitraryArguments(size)
+            inline append(event)
         }
     }
 
-    tran enqueueTick(message: StoredMessage) {
+    tran append(static message: Message) {
         inline if (capacity > 0) {
             stored[size] := message
             size := size + 1
@@ -193,10 +245,10 @@ class MessageQueue {
 
     tran receive() {
         inline if (capacity > 0) {
-            var head: StoredMessage[0..1] := stored[0]
-            inline for (message in messages) {
-                if (head == message) {
-                    inline message.deliver()
+            var head: messages[0..1] := stored[0]
+            inline for (event in events) {
+                if (head == event) {
+                    inline event.deliver()
                 }
             }
             inline shift()
@@ -239,19 +291,6 @@ class MessageQueue {
                     }
                 }
             }
-            inline if (clearingAllMessages == messages) {
-                inline adapter?.clearQueues()
-            } else {
-                inline if (clearingAllMessages != nothing) {
-                    var clearsAll: bool := false
-                    inline for (message in clearingAllMessages) {
-                        clearsAll := clearsAll || head == message
-                    }
-                    if (clearsAll) {
-                        inline adapter?.clearQueues()
-                    }
-                }
-            }
             inline if (clearingOtherMessages == messages) {
                 inline adapter?.clearOtherQueues(self)
             } else {
@@ -274,8 +313,8 @@ class MessageQueue {
                 stored[index] := stored[index + 1]
             }
             stored[capacity - 1] := nothing
-            inline for (message in messages) {
-                inline message.shift()
+            inline for (event in events) {
+                inline event.shiftArguments()
             }
             size := size - 1
         }
@@ -285,8 +324,8 @@ class MessageQueue {
         inline for (index in 0..<capacity) {
             stored[index] := nothing
         }
-        inline for (message in messages) {
-            inline message.clear()
+        inline for (event in events) {
+            inline event.clearArguments()
         }
         size := 0
     }
@@ -294,29 +333,32 @@ class MessageQueue {
     tran receiveEnvironmentMessage() {
         choice {
         } or {
-            inline for choice (message in messages) {
-                inline if (message.port != nothing) {
-                    inline message.port?.receiveInputMessage(message.source)
-                    inline enqueueArbitrary(message)
-                }
+            inline for choice (event in events) {
+                inline event.interface.port?.receiveInputMessage(event)
+                inline enqueueArbitrary(event)
             }
         }
     }
 
     tran receiveClockTick(static clock: Clock) {
-        inline for (message in messages) {
-            inline if (message.clock == clock) {
-                inline dropOldestWhenFull()
-                if (!isFull()) {
-                    inline enqueueTick(message)
-                }
+        inline if (stores(self, clock)) {
+            inline dropOldestWhenFull()
+            if (!isFull()) {
+                inline append(clock)
             }
         }
     }
 
-    // the environment never drops a message, as in Gamma, so only a dispatch and a clock tick call this
+    tran receiveOutput(static event: Event, static raised: Event) {
+        inline dropOldestWhenFull()
+        if (!isFull()) {
+            inline enqueue(event, raised)
+        }
+    }
+
+    // the environment never drops a message, as in Gamma, so only a carried output and a clock tick call this
     tran dropOldestWhenFull() {
-        inline if (discardsOldest) {
+        inline if (discardStrategy == DiscardStrategy::Oldest) {
             if (isFull()) {
                 inline shift()
             }
@@ -324,12 +366,45 @@ class MessageQueue {
     }
 }
 
+// Gamma serves the queues by descending priority, in the order of their declaration among equal ones
+pred servedBefore(queue: MessageQueue, earlier: MessageQueue) {
+    siblings(queue, earlier)
+    MessageQueue::capacity(earlier) > 0
+    MessageQueue::priority(earlier) > MessageQueue::priority(queue)
+} or {
+    siblings(queue, earlier)
+    MessageQueue::capacity(earlier) > 0
+    MessageQueue::priority(earlier) == MessageQueue::priority(queue)
+    MessageQueue::position(earlier) < MessageQueue::position(queue)
+}
+
+pred served(queue: MessageQueue, rank: int) {
+    MessageQueue::capacity(queue) > 0
+    rank == count { servedBefore(queue, _) }
+}
+
+pred comesFromTheEnvironment(message: Message) {
+    systemPort(port)
+    Port::inputEvents(port, message)
+}
+
+pred storesAnother(queue: MessageQueue) {
+    stores(queue, message)
+    !comesFromTheEnvironment(message)
+}
+
+pred filledByTheEnvironment(queue: MessageQueue) {
+    stores(queue, _)
+    !storesAnother(queue)
+}
+
 abstract class AsynchronousAdapter : Component {
     contains wrapped: Component
     contains queues: MessageQueue[0..*] opposite adapter
+    contains controlSpecifications: ControlSpecification[0..*]
     contains clocks: Clock[0..*]
 
-    refers scheduleCount: int = 1
+    derived refers executionSteps: AsynchronousExecutionStep[0..*] opposite adapter
 
     redefine init {
         inline wrapped.init()
@@ -363,7 +438,7 @@ abstract class AsynchronousAdapter : Component {
         var received: bool := false
         inline for (turn in queues) {
             inline for (queue in queues) {
-                inline if (queue.rank == turn.position) {
+                inline if (served(queue, turn.position)) {
                     if (!received && !queue.isEmpty()) {
                         received := true
                         inline queue.receive()
@@ -383,12 +458,6 @@ abstract class AsynchronousAdapter : Component {
         inline wrapped.init()
     }
 
-    tran clearQueues() {
-        inline for (queue in queues) {
-            inline queue.clear()
-        }
-    }
-
     tran clearOtherQueues(static kept: MessageQueue) {
         inline for (queue in queues) {
             inline if (queue != kept) {
@@ -403,7 +472,7 @@ abstract class AsynchronousAdapter : Component {
 
     redefine tran havocInputEvents() {
         inline for (queue in queues) {
-            inline if (queue.environmental) {
+            inline if (filledByTheEnvironment(queue)) {
                 inline for (attempt in 1..queue.capacity) {
                     inline offerEnvironmentMessage(queue)
                 }
@@ -411,6 +480,7 @@ abstract class AsynchronousAdapter : Component {
         }
     }
 
+    // the environment fills a queue below others only up to the messages the adapter takes in a cycle
     tran offerEnvironmentMessage(static queue: MessageQueue) {
         var load: int := queue.size
         var constrained: bool := false
@@ -420,42 +490,63 @@ abstract class AsynchronousAdapter : Component {
                 constrained := true
             }
         }
-        if (!queue.isFull() && (!constrained || load < scheduleCount)) {
+        var turns: int := 0
+        inline if (scheduledByAList(self)) {
+            turns := 0
+            inline for (step in executionSteps) {
+                turns := turns + 1
+            }
+        } else {
+            turns := 1
+        }
+        if (!queue.isFull() && (!constrained || load < turns)) {
             inline queue.receiveEnvironmentMessage()
         }
     }
 }
 
-class MessageDispatch {
-    refers source: AsynchronousAdapter
-    refers event: Event
-    refers message: StoredMessage
-    refers resetsSource: bool = true
+// the adapter of an asynchronous statechart: one queue takes every input event, and every message runs the statechart
+class DefaultAdapter : AsynchronousAdapter {
+    redefine refers ports: Port[0..*] = wrapped.ports
 
-    tran dispatch() {
-        if (event.isRaised) {
-            inline message.queue?.dropOldestWhenFull()
-            if (!message.queue.isFull()) {
-                inline message.queue?.enqueue(message, event)
-            }
-            inline if (resetsSource) {
-                inline event.reset()
-            }
-        }
+    refers queueCapacity: int = 4
+
+    contains queue: MessageQueue subsets queues {
+        redefine refers capacity: int = queueCapacity
+        redefine refers priority: int = 1
+        redefine refers position: int = 0
     }
+
+    contains running: ControlSpecification subsets controlSpecifications {
+        redefine contains trigger: AnyTrigger
+        redefine refers controlFunction: ControlFunction = ControlFunction::RunOnce
+    }
+}
+
+pred carries(channel: Channel, event: Event, receiver: Event) {
+    connects(channel, port, receivingPort)
+    Port::outputEvents(port, event)
+    Event::declaration(event, declaration)
+    inputEvent(receivingPort, declaration, receiver)
+    stores(_, receiver)
+}
+
+pred leavesTheSystem(event: Event) {
+    systemPort(port)
+    Port::outputEvents(port, event)
 }
 
 abstract class AsynchronousComposite : Component {
     contains adapters: AsynchronousAdapter[0..*]
-    contains dispatches: MessageDispatch[0..*]
+    contains channels: Channel[0..*]
 
     redefine init {
         inline for (adapter in adapters) {
             inline adapter.init()
         }
 
-        inline for (dispatch in dispatches) {
-            inline dispatch.dispatch()
+        inline for (adapter in adapters) {
+            inline carryOutputEventsOf(adapter)
         }
     }
 
@@ -473,10 +564,32 @@ abstract class AsynchronousComposite : Component {
 
     tran turn(static adapter: AsynchronousAdapter) {
         inline adapter.receiveMessage()
-        inline for (dispatch in dispatches) {
-            inline if (dispatch.source == adapter) {
-                inline dispatch.dispatch()
+        inline carryOutputEventsOf(adapter)
+    }
+
+    tran carryOutputEventsOf(static adapter: AsynchronousAdapter) {
+        inline for (port in adapter.ports) {
+            inline for (event in port.outputEvents) {
+                inline if (event.receivers != nothing) {
+                    if (event.isRaised) {
+                        inline carry(event)
+                    }
+                }
             }
+        }
+    }
+
+    // an output that leaves the system stays raised, so it is carried again at every later turn until its component runs
+    tran carry(static event: Event) {
+        inline for (channel in channels) {
+            inline for (receiver in event.receivers) {
+                inline if (carries(channel, event, receiver)) {
+                    inline receiver.queue?.receiveOutput(receiver, event)
+                }
+            }
+        }
+        inline if (!leavesTheSystem(event)) {
+            inline event.reset()
         }
     }
 
@@ -501,7 +614,12 @@ class AsynchronousCompositeComponent : AsynchronousComposite {
 }
 
 class AsynchronousExecutionStep {
-    refers adapter: AsynchronousAdapter[1]
+    refers adapter: AsynchronousAdapter[1] opposite executionSteps
+}
+
+pred scheduledByAList(adapter: AsynchronousAdapter) {
+    AsynchronousComposite::adapters(composite, adapter)
+    ScheduledAsynchronousCompositeComponent::executionSteps(composite, _)
 }
 
 class ScheduledAsynchronousCompositeComponent : AsynchronousComposite {
@@ -511,6 +629,10 @@ class ScheduledAsynchronousCompositeComponent : AsynchronousComposite {
         inline tickClocks()
         inline for (step in executionSteps) {
             inline turn(step.adapter)
+        } else {
+            inline for (adapter in adapters) {
+                inline turn(adapter)
+            }
         }
     }
 }

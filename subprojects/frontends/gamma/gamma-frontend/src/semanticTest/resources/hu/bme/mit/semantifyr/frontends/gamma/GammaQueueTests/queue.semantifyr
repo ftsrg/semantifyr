@@ -1,0 +1,372 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::gamma::fixture
+
+import semantifyr::gamma::components
+import semantifyr::gamma::events
+import semantifyr::gamma::ports
+import semantifyr::gamma::asynchronous
+
+global containment numberedDeclaration: EventDeclaration
+global containment copiedDeclaration: EventDeclaration
+global containment valueDeclaration: ParameterDeclaration
+global containment copiedValueDeclaration: ParameterDeclaration
+
+class NumberedInterface : Interface {
+    contains numbered: Event subsets inputEvents {
+        redefine refers declaration: EventDeclaration = numberedDeclaration
+        redefine refers index: int = 0
+        contains value: IntegerParameter subsets parameters {
+            redefine refers declaration: ParameterDeclaration = valueDeclaration
+        }
+    }
+    contains copied: Event subsets inputEvents {
+        redefine refers declaration: EventDeclaration = copiedDeclaration
+        redefine refers index: int = 1
+        contains value: IntegerParameter subsets parameters {
+            redefine refers declaration: ParameterDeclaration = copiedValueDeclaration
+        }
+    }
+}
+
+class Sink : Component {
+    contains input: ProvidedPort subsets ports {
+        redefine contains interface: NumberedInterface
+    }
+
+    redefine tran schedule() {
+    }
+}
+
+abstract class SinkAdapter : AsynchronousAdapter {
+    redefine contains wrapped: Sink
+    refers input: Port subsets ports = wrapped.input
+
+    refers numbered: Event = wrapped.input.interface.numbered
+    refers copied: Event = wrapped.input.interface.copied
+}
+
+class OneQueueAdapter : SinkAdapter {
+    refers queueCapacity: int = 1
+    refers strategy: DiscardStrategy = DiscardStrategy::Incoming
+
+    contains queue: MessageQueue subsets queues {
+        redefine refers position: int = 0
+        redefine refers priority: int = 1
+        redefine refers capacity: int = queueCapacity
+        redefine refers discardStrategy: DiscardStrategy = strategy
+        contains passing: EventPassing subsets passings {
+            redefine refers position: int = 0
+            redefine contains source: PortEventReference {
+                redefine refers port: Port = input
+                redefine refers declaration: EventDeclaration = numberedDeclaration
+            }
+        }
+    }
+}
+
+abstract class QueueHarness {
+    contains adapter: OneQueueAdapter
+    contains origin: Event {
+        contains value: IntegerParameter subsets parameters {
+            redefine refers declaration: ParameterDeclaration = valueDeclaration
+        }
+    }
+
+    refers queue: MessageQueue = adapter.queue
+    refers destination: Event = adapter.wrapped.input.interface.numbered
+    refers receivedValue: IntegerParameter = adapter.wrapped.input.interface.numbered.value
+
+    var sent: int := 0
+    var received: int := 0
+    var lastValue: int := -1
+    var inOrder: bool := true
+
+    redefine tran {
+        choice {
+            if (sent < 5) {
+                inline queue.dropOldestWhenFull()
+                if (!queue.isFull()) {
+                    origin.value.value := sent
+                    inline queue.enqueue(destination, origin)
+                    sent := sent + 1
+                }
+            }
+        } or {
+            if (!queue.isEmpty()) {
+                inline destination.reset()
+                inline queue.receive()
+                inOrder := inOrder && destination.isRaised && (receivedValue.value == received || (queue.discardStrategy == DiscardStrategy::Oldest && receivedValue.value > lastValue))
+                lastValue := receivedValue.value
+                received := received + 1
+            }
+        }
+    }
+}
+
+class QueueOfThree : QueueHarness {
+    redefine contains adapter: OneQueueAdapter {
+        redefine refers queueCapacity: int = 3
+    }
+}
+
+class QueueOfOne : QueueHarness {
+    redefine contains adapter: OneQueueAdapter {
+        redefine refers queueCapacity: int = 1
+    }
+}
+
+class DroppingQueueOfThree : QueueHarness {
+    redefine contains adapter: OneQueueAdapter {
+        redefine refers queueCapacity: int = 3
+        redefine refers strategy: DiscardStrategy = DiscardStrategy::Oldest
+    }
+}
+
+class DroppingQueueOfOne : QueueHarness {
+    redefine contains adapter: OneQueueAdapter {
+        redefine refers queueCapacity: int = 1
+        redefine refers strategy: DiscardStrategy = DiscardStrategy::Oldest
+    }
+}
+
+class QueueOfNone : QueueHarness {
+    redefine contains adapter: OneQueueAdapter {
+        redefine refers queueCapacity: int = 0
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class QueueOfThreeDeliversInOrderTestCase : QueueOfThree {
+    redefine prop {
+        return AG inOrder
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class QueueOfThreeHoldsThreeTestCase : QueueOfThree {
+    redefine prop {
+        return EF (queue.size == 3 && received == 1)
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class QueueOfThreeHoldingFourUnreachableTestCase : QueueOfThree {
+    redefine prop {
+        return EF queue.size > 3
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class QueueOfOneDeliversInOrderTestCase : QueueOfOne {
+    redefine prop {
+        return AG inOrder
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class QueueOfOneDeliversEveryMessageTestCase : QueueOfOne {
+    redefine prop {
+        return EF received == 5
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class QueueOfOneHoldingTwoUnreachableTestCase : QueueOfOne {
+    redefine prop {
+        return EF queue.size > 1
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class QueueOfNoneHoldsNothingTestCase : QueueOfNone {
+    redefine prop {
+        return AG (queue.size == 0 && received == 0)
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class DroppingQueueOfThreeKeepsTheOrderTestCase : DroppingQueueOfThree {
+    redefine prop {
+        return AG inOrder
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class DroppingQueueOfThreeDropsTheOldestTestCase : DroppingQueueOfThree {
+    redefine prop {
+        return EF (received == 1 && lastValue == 1)
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class DroppingQueueOfOneDropsTheOldestTestCase : DroppingQueueOfOne {
+    redefine prop {
+        return EF (received == 1 && lastValue == 4)
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class DroppingQueueOfOneKeepingTheOldestUnreachableTestCase : DroppingQueueOfOne {
+    redefine prop {
+        return EF (sent == 2 && received == 0 && receivedValue.queued[0] == 0)
+    }
+}
+
+// Gamma refuses an event that two passings of a queue name
+class TwoPassingsAdapter : SinkAdapter {
+    contains queue: MessageQueue subsets queues {
+        redefine refers position: int = 0
+        redefine refers priority: int = 1
+        redefine refers capacity: int = 1
+        contains later: EventPassing subsets passings {
+            redefine refers position: int = 1
+            redefine contains source: AnyPortEventReference {
+                redefine refers port: Port = input
+            }
+        }
+        contains first: EventPassing subsets passings {
+            redefine refers position: int = 0
+            redefine contains source: PortEventReference {
+                redefine refers port: Port = input
+                redefine refers declaration: EventDeclaration = numberedDeclaration
+            }
+            redefine contains target: PortEventReference {
+                redefine refers port: Port = input
+                redefine refers declaration: EventDeclaration = copiedDeclaration
+            }
+        }
+    }
+}
+
+abstract class TwoPassingsHarness {
+    contains adapter: TwoPassingsAdapter
+
+    redefine tran {
+        inline adapter.queue.append(adapter.numbered)
+        inline adapter.queue.receive()
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class TheFirstPassingDeliversAnEventTestCase : TwoPassingsHarness {
+    redefine prop {
+        return EF adapter.copied.isRaised
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class ALaterPassingDeliveringAnEventUnreachableTestCase : TwoPassingsHarness {
+    redefine prop {
+        return EF adapter.numbered.isRaised
+    }
+}
+
+class TwoQueuesAdapter : SinkAdapter {
+    contains low: MessageQueue subsets queues {
+        redefine refers position: int = 0
+        redefine refers priority: int = 1
+        redefine refers capacity: int = 2
+        contains passing: EventPassing subsets passings {
+            redefine refers position: int = 0
+            redefine contains source: PortEventReference {
+                redefine refers port: Port = input
+                redefine refers declaration: EventDeclaration = numberedDeclaration
+            }
+        }
+    }
+    contains high: MessageQueue subsets queues {
+        redefine refers position: int = 1
+        redefine refers priority: int = 2
+        redefine refers capacity: int = 1
+        contains passing: EventPassing subsets passings {
+            redefine refers position: int = 0
+            redefine contains source: PortEventReference {
+                redefine refers port: Port = input
+                redefine refers declaration: EventDeclaration = copiedDeclaration
+            }
+        }
+    }
+}
+
+class FilledSystem : ScheduledAsynchronousCompositeComponent {
+    contains filled: TwoQueuesAdapter subsets adapters
+    contains other: TwoQueuesAdapter subsets adapters
+    refers input: Port subsets ports = filled.wrapped.input
+}
+
+class SystemRunningTheAdapterTwice : FilledSystem {
+    contains former: AsynchronousExecutionStep subsets executionSteps {
+        redefine refers adapter: AsynchronousAdapter = filled
+    }
+    contains latter: AsynchronousExecutionStep subsets executionSteps {
+        redefine refers adapter: AsynchronousAdapter = filled
+    }
+}
+
+class SystemRunningAnotherAdapter : FilledSystem {
+    contains only: AsynchronousExecutionStep subsets executionSteps {
+        redefine refers adapter: AsynchronousAdapter = other
+    }
+}
+
+abstract class FillingHarness {
+    contains system: FilledSystem
+
+    redefine tran {
+        inline system.havocInputEvents()
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class WithoutAListTheEnvironmentFillsALowerQueueTestCase : FillingHarness {
+    redefine prop {
+        return EF system.filled.low.size == 1
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class WithoutAListTheEnvironmentFillingALowerQueueTwiceUnreachableTestCase : FillingHarness {
+    redefine prop {
+        return EF system.filled.low.size > 1
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class TheEnvironmentFillsALowerQueueUpToTheTurnsOfItsAdapterTestCase : FillingHarness {
+    redefine contains system: SystemRunningTheAdapterTwice
+
+    redefine prop {
+        return EF system.filled.low.size == 2
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class TheEnvironmentFillingALowerQueueOfAnAdapterOutsideTheListUnreachableTestCase : FillingHarness {
+    redefine contains system: SystemRunningAnotherAdapter
+
+    redefine prop {
+        return EF system.filled.low.size > 0
+    }
+}
