@@ -55,20 +55,21 @@ import org.eclipse.xtext.EcoreUtil2
 
 private class FlatExpressionEvaluationTransformer : ConstantExpressionEvaluationTransformer() {
 
-    private var nextInstanceId = 0
     private val instanceToId = mutableMapOf<Instance, Int>()
-    private val idToInstance = mutableMapOf<Int, Instance>()
 
     override fun visit(evaluation: InstanceEvaluation): Expression {
         val instance = evaluation.instances.single()
         val id = instanceToId.getOrPut(instance) {
-            nextInstanceId++.also { idToInstance[it] = instance }
+            instanceToId.size
         }
         return OxstsFactory.createLiteralInteger(id)
     }
 
     fun buildMapping(): InstanceIdMapping {
-        return InstanceIdMapping(instanceToId.toMap(), idToInstance.toMap())
+        val idToInstance = instanceToId.entries.associate { (instance, id) ->
+            id to instance
+        }
+        return InstanceIdMapping(instanceToId.toMap(), idToInstance)
     }
 
 }

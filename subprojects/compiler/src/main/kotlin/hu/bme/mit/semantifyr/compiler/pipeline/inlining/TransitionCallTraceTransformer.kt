@@ -70,7 +70,7 @@ class TracedCall(
     val trace: TransitionCallTrace,
 )
 
-fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
+private fun classOrDatatypeOf(domain: DomainDeclaration?): DomainDeclaration? {
     if (domain is FeatureDeclaration) {
         return domain.typeSpecification.domain
     }
@@ -131,7 +131,7 @@ class TransitionCallTraceTransformer @Inject constructor(
             it.variable
         }
 
-        val tracerAssignment = createTracerAssignment(tracerVariable, value = true)
+        val tracerAssignment = createTracerAssignment(tracerVariable)
         return TracedCall(tracerAssignment, argumentRecords, transitionCallTrace)
     }
 
@@ -250,10 +250,10 @@ class TransitionCallTraceTransformer @Inject constructor(
         }
     }
 
-    private fun createTracerAssignment(variable: VariableDeclaration, value: Boolean): AssignmentOperation {
+    private fun createTracerAssignment(variable: VariableDeclaration): AssignmentOperation {
         return OxstsFactory.createAssignmentOperation().also {
             it.reference = OxstsFactory.createElementReference(variable)
-            it.expression = OxstsFactory.createLiteralBoolean(value)
+            it.expression = OxstsFactory.createLiteralBoolean(true)
         }
     }
 

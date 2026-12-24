@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.flattening
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalVariableManager
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalNameAllocator
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
@@ -34,7 +34,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.eclipse.xtext.EcoreUtil2
 
 class RecordFlatteningPass @Inject constructor(
-    private val localVariableManager: LocalVariableManager,
+    private val localNameAllocator: LocalNameAllocator,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) {
 
@@ -53,7 +53,7 @@ class RecordFlatteningPass @Inject constructor(
         val fieldVariables = recordVariables.associateWith {
             createFieldVariables(it)
         }
-        RecordRewriting(fieldVariables, localVariableManager, builtinSymbolResolver).rewrite(inlinedOxsts)
+        RecordRewriting(fieldVariables, localNameAllocator, builtinSymbolResolver).rewrite(inlinedOxsts)
         return fieldVariables
     }
 
@@ -108,7 +108,7 @@ private fun isRecordField(element: Any?): Boolean {
 // every list of field expressions follows the leaf order of `leafPaths`
 private class RecordRewriting(
     private val fieldVariables: Map<VariableDeclaration, Map<List<VariableDeclaration>, VariableDeclaration>>,
-    private val localVariableManager: LocalVariableManager,
+    private val localNameAllocator: LocalNameAllocator,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) {
 
@@ -276,7 +276,7 @@ private class RecordRewriting(
                     it.typeSpecification = field.typeSpecification.copy()
                     it.expression = value
                 }
-                temporary.name = localVariableManager.allocateInlinedName(temporary)
+                temporary.name = localNameAllocator.allocateInlinedName(temporary)
                 saved += temporary
                 OxstsFactory.createElementReference(temporary)
             } else {
@@ -318,7 +318,7 @@ private class RecordRewriting(
             }
             it.expression = indexing.index
         }
-        temporary.name = localVariableManager.allocateInlinedName(temporary)
+        temporary.name = localNameAllocator.allocateInlinedName(temporary)
         indexing.index = OxstsFactory.createElementReference(temporary)
         return listOf(temporary)
     }

@@ -39,16 +39,13 @@ import org.eclipse.xtext.EcoreUtil2
 
 sealed interface CallTarget {
 
-    val containerReferenceExpression: Expression
-
     data class DirectInstance(
-        override val containerReferenceExpression: Expression,
         val containerInstance: Instance,
         val targetDeclaration: NamedElement,
     ) : CallTarget
 
     data class VariableDispatch(
-        override val containerReferenceExpression: Expression,
+        val containerReferenceExpression: Expression,
         val variable: VariableDeclaration,
         val branches: List<DispatchBranch>,
         val targetDeclaration: NamedElement,
@@ -56,9 +53,7 @@ sealed interface CallTarget {
         val dropsWhenAbsent: Boolean,
     ) : CallTarget
 
-    data class MissingOptional(
-        override val containerReferenceExpression: Expression,
-    ) : CallTarget
+    data object MissingOptional : CallTarget
 }
 
 data class DispatchBranch(
@@ -94,7 +89,6 @@ class CallTargetResolver @Inject constructor(
                 "Unexpected call primary shape: ${primary::class.simpleName}",
             )
             return CallTarget.DirectInstance(
-                containerReferenceExpression = OxstsFactory.createSelfReference(),
                 containerInstance = instance,
                 targetDeclaration = targetDeclaration,
             )
@@ -117,7 +111,7 @@ class CallTargetResolver @Inject constructor(
 
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
         val containerInstances = evaluator.evaluateInstancesOrNull(holderExpression)
-            ?: return CallTarget.DirectInstance(holderExpression, instance, targetDeclaration)
+            ?: return CallTarget.DirectInstance(instance, targetDeclaration)
 
         if (containerInstances.size > 1) {
             sourceError(primary, "The holder of the call to '${targetDeclaration.name}' evaluates to ${containerInstances.size} instances; a call needs one, so call each in an `inline for`")
@@ -126,13 +120,12 @@ class CallTargetResolver @Inject constructor(
         val containerInstance = containerInstances.singleOrNull()
         if (containerInstance == null) {
             if (primary.isOptional) {
-                return CallTarget.MissingOptional(holderExpression)
+                return CallTarget.MissingOptional
             }
             sourceError(primary, "The holder of the call to '${targetDeclaration.name}' evaluates to nothing; navigate with '?.' where it may be absent")
         }
 
         return CallTarget.DirectInstance(
-            containerReferenceExpression = holderExpression,
             containerInstance = containerInstance,
             targetDeclaration = targetDeclaration,
         )

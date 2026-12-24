@@ -56,16 +56,14 @@ class OperationCallInliner @AssistedInject constructor(
     private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains)
 
     fun process(operation: Operation): OperationInlining {
-        val run = Run()
-
         val mark = markNow()
-        run.inline(operation)
+        val inlining = Run().inline(operation)
         val elapsed = mark.elapsedNow()
 
         logger.debug {
-            "OperationCallInliner.process: $elapsed total, ${run.nestedOptimization.passes.sumOf { it.runs }} nested-optimize call(s), ${run.nestedOptimization.duration} inside"
+            "OperationCallInliner.process: $elapsed total, ${inlining.optimization.passes.sumOf { it.runs }} nested-optimize call(s), ${inlining.optimization.duration} inside"
         }
-        return OperationInlining(run.nestedOptimization, run.tracedCalls)
+        return inlining
     }
 
     private inner class Run : OperationVisitor<Unit>() {
@@ -75,14 +73,14 @@ class OperationCallInliner @AssistedInject constructor(
         // inlined sequences are spliced into their parent, so the enclosing traced call is kept per pending inline operation
         private val enclosingTraces = mutableMapOf<InlineOperation, TransitionCallTrace>()
 
-        val tracedCalls = mutableListOf<TracedCall>()
+        private val tracedCalls = mutableListOf<TracedCall>()
 
-        var nestedOptimization = OptimizationStats()
-            private set
+        private var nestedOptimization = OptimizationStats()
 
-        fun inline(operation: Operation) {
+        fun inline(operation: Operation): OperationInlining {
             visit(operation)
             processAll()
+            return OperationInlining(nestedOptimization, tracedCalls)
         }
 
         private fun processAll() {

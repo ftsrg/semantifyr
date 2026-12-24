@@ -27,6 +27,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.ExpressionModalityEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.modality.Modality
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeCompatibility
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
@@ -63,10 +64,11 @@ class InlineOperationExpander @Inject constructor(
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val transitionCallTraceTransformer: TransitionCallTraceTransformer,
     private val callTargetResolver: CallTargetResolver,
-    private val localVariableManager: LocalVariableManager,
+    private val localNameAllocator: LocalNameAllocator,
     private val instanceCollector: InstanceCollector,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
+    private val typeCompatibility: TypeCompatibility,
     private val inferredTypeWriter: InferredTypeWriter,
 ) {
 
@@ -251,7 +253,7 @@ class InlineOperationExpander @Inject constructor(
         private fun rewriteLocalVariables(operation: Operation, containerInstance: Instance) {
             val localVars = operation.eAllOfType<LocalVarDeclarationOperation>().toList()
             for (localVar in localVars) {
-                localVar.name = localVariableManager.allocateInlinedName(localVar)
+                localVar.name = localNameAllocator.allocateInlinedName(localVar)
                 val domain = localVar.typeSpecification?.domain
                 val instances = instanceDomainOf(domain, containerInstance) ?: continue
                 localInstanceDomains[localVar.name] = instances
@@ -313,7 +315,7 @@ class InlineOperationExpander @Inject constructor(
             expressionRewriter.rewriteReferencesTo(operation.loopVariable, inlinedBody, value)
             for (localVar in inlinedBody.eAllOfType<LocalVarDeclarationOperation>().toList()) {
                 val instanceDomain = localInstanceDomains[localVar.name]
-                localVar.name = localVariableManager.allocateInlinedName(localVar)
+                localVar.name = localNameAllocator.allocateInlinedName(localVar)
                 if (instanceDomain != null) {
                     localInstanceDomains[localVar.name] = instanceDomain
                 }
@@ -373,7 +375,7 @@ class InlineOperationExpander @Inject constructor(
             }
             // an `any` parameter's local takes the argument's own type, so a traced call it is forwarded to records that type
             if (temporary.typeSpecification.domain === builtinSymbolResolver.anyDatatype(parameter)) {
-                classOrDatatypeOf(expressionTypeEvaluatorProvider.evaluate(argument.expression).domain)?.let {
+                typeCompatibility.unwrappedDomain(expressionTypeEvaluatorProvider.evaluate(argument.expression))?.let {
                     temporary.typeSpecification.domain = it
                 }
             }

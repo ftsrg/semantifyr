@@ -10,7 +10,7 @@ import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 
 @CompilationScoped
-class LocalVariableManager {
+class LocalNameAllocator {
 
     private var nextIndex = 0
 
