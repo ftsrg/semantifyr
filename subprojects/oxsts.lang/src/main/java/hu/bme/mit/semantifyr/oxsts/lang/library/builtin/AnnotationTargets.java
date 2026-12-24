@@ -14,10 +14,14 @@ import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AnnotationDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureKind;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import java.util.EnumSet;
+import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.util.Tuples;
 
@@ -29,6 +33,7 @@ public class AnnotationTargets {
     public enum Target {
         CLASS("classes"),
         TRANSITION("transitions"),
+        PROPERTY("properties"),
         CONTAINMENT_FEATURE("containment features"),
         VARIABLE("variables"),
         ANNOTATION("annotations"),
@@ -48,6 +53,7 @@ public class AnnotationTargets {
             return switch (this) {
                 case CLASS -> annotated instanceof ClassDeclaration;
                 case TRANSITION -> annotated instanceof TransitionDeclaration;
+                case PROPERTY -> annotated instanceof PropertyDeclaration;
                 case CONTAINMENT_FEATURE ->
                     annotated instanceof FeatureDeclaration feature && feature.getKind() == FeatureKind.CONTAINMENT;
                 case VARIABLE -> annotated instanceof VariableDeclaration;
@@ -65,18 +71,29 @@ public class AnnotationTargets {
     @Inject
     private ConstantExpressionEvaluatorProvider constantExpressionEvaluatorProvider;
 
-    public Target targetOf(AnnotationDeclaration declaration) {
+    public Set<Target> targetsOf(AnnotationDeclaration declaration) {
         return cache.get(Tuples.create(CACHE_KEY, declaration), declaration.eResource(), () -> {
-            return computeTargetOf(declaration);
+            return computeTargetsOf(declaration);
         });
     }
 
-    private Target computeTargetOf(AnnotationDeclaration declaration) {
-        var target = OxstsUtils.getAnnotation(declaration, builtinSymbolResolver.targetAnnotation(declaration));
-        if (target == null) {
-            return null;
+    private Set<Target> computeTargetsOf(AnnotationDeclaration declaration) {
+        var targets = EnumSet.noneOf(Target.class);
+        var annotations = OxstsUtils.getAnnotations(declaration, builtinSymbolResolver.targetAnnotation(declaration));
+        if (annotations == null) {
+            return targets;
         }
-        var kind = OxstsUtils.getAnnotationValue(target, builtinSymbolResolver.targetAnnotationKind(declaration));
+        var kindParameter = builtinSymbolResolver.targetAnnotationKind(declaration);
+        annotations.forEach(annotation -> {
+            var target = targetOf(OxstsUtils.getAnnotationValue(annotation, kindParameter));
+            if (target != null) {
+                targets.add(target);
+            }
+        });
+        return targets;
+    }
+
+    private Target targetOf(Expression kind) {
         if (kind == null) {
             return null;
         }
@@ -85,6 +102,7 @@ public class AnnotationTargets {
                 return switch (literal.getName()) {
                     case "Class" -> Target.CLASS;
                     case "Transition" -> Target.TRANSITION;
+                    case "Property" -> Target.PROPERTY;
                     case "ContainmentFeature" -> Target.CONTAINMENT_FEATURE;
                     case "Variable" -> Target.VARIABLE;
                     case "Annotation" -> Target.ANNOTATION;

@@ -17,8 +17,10 @@ export const sampleReport = reportOf({
   trace: {
     variables: [],
     initial: { state: 0, calls: [] },
-    states: [{ values: {} }],
+    states: [{ values: {}, properties: [] }],
     steps: [],
+    constants: [],
+    absent: [],
   },
 })
 

@@ -1,0 +1,84 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package inlining::tests::property_observation
+
+class Lamp {
+    var level: int := 0
+
+    @Trace
+    prop lit(): bool {
+        return level > 0
+    }
+
+    @Trace
+    prop wattage(): int {
+        return 60
+    }
+}
+
+@VerificationCase
+class Observed {
+    contains lamp: Lamp
+
+    redefine init {
+        choice {
+            lamp.level := 1
+        } or {
+            lamp.level := 2
+        }
+    }
+
+    redefine tran {
+        choice {
+            lamp.level := 0
+        } or {
+            lamp.level := 3
+        }
+    }
+
+    redefine prop {
+        return EF (lamp.level == 3)
+    }
+}
+
+@VerificationCase
+class ThroughAbsent {
+    contains lamp: Lamp
+    var selected: Lamp[0..1] := nothing
+
+    @Trace
+    prop selectedLit(): bool {
+        return selected.lit()
+    }
+
+    redefine tran {
+        selected := lamp
+    }
+
+    redefine prop {
+        return EF (lamp.level == 0)
+    }
+}
+
+@VerificationCase
+class Dividing {
+    var total: int := 6
+    var count: int := 0
+
+    @Trace
+    prop share(): int {
+        return total / count
+    }
+
+    redefine tran {
+        count := count + 1
+    }
+
+    redefine prop {
+        return EF (count == 2)
+    }
+}

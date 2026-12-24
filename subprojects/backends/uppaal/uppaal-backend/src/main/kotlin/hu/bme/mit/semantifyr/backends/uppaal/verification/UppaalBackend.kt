@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.EncodedModel
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
@@ -108,10 +109,10 @@ class UppaalVerificationContext @AssistedInject constructor(
 
     private val artifactManager = UppaalArtifactManager(request.artifactOutputPath)
 
-    override suspend fun prepare(): UppaalArtifacts {
+    override suspend fun prepare(model: EncodedModel): UppaalArtifacts {
         currentCoroutineContext().ensureActive()
         logger.info { "[$backendId] generating Uppaal XML and query files" }
-        val artifacts = uppaalModelTransformer.transform(request.inlinedOxsts)
+        val artifacts = uppaalModelTransformer.transform(model.inlinedOxsts)
         currentCoroutineContext().ensureActive()
         artifactManager.modelFile.apply {
             parentFile?.mkdirs()
@@ -120,12 +121,12 @@ class UppaalVerificationContext @AssistedInject constructor(
         return artifacts
     }
 
-    override suspend fun run(artifacts: UppaalArtifacts): UppaalVerdict? {
+    override suspend fun run(model: EncodedModel, artifacts: UppaalArtifacts): UppaalVerdict? {
         val workingDir = artifactManager.modelFile.parentFile
         val arguments = config.parameters.takeIf {
             it.isNotBlank()
         }?.split(" ") ?: emptyList()
-        val command = arguments + symbolicTraceFlag() + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
+        val command = arguments + symbolicTraceFlag(model) + listOf(artifactManager.modelFile.name, artifactManager.queryFile.name)
 
         val spec = UppaalExecutionSpecification(
             workingDirectory = workingDir,
@@ -136,7 +137,7 @@ class UppaalVerificationContext @AssistedInject constructor(
 
         val result = executor.execute(spec)
 
-        detectOutOfRangeError()
+        detectOutOfRangeError(model)
 
         val verdict = artifactManager.logFile.takeIf {
             it.exists()
@@ -169,8 +170,8 @@ class UppaalVerificationContext @AssistedInject constructor(
     }
 
     // Uppaal's concrete trace rounds its delays and fails on long runs of small ones
-    private fun symbolicTraceFlag(): List<String> {
-        val hasClocks = request.inlinedOxsts.variables.any {
+    private fun symbolicTraceFlag(model: EncodedModel): List<String> {
+        val hasClocks = model.inlinedOxsts.variables.any {
             uppaalVariableTransformer.kindOf(it) == UppaalVariableKind.Clock
         }
         if (!hasClocks) {
@@ -190,7 +191,7 @@ class UppaalVerificationContext @AssistedInject constructor(
         error("verifyta rejected the model: $rejection")
     }
 
-    private fun detectOutOfRangeError() {
+    private fun detectOutOfRangeError(model: EncodedModel) {
         val assignment = artifactManager.errorFile.takeIf {
             it.exists()
         }?.useLines {
@@ -198,7 +199,7 @@ class UppaalVerificationContext @AssistedInject constructor(
         } ?: return
         val description = "an assignment of ${assignment.value} outside the declared range"
         val construct = uppaalVariableTransformer.variableOf(assignment.variable)?.let {
-            describe(it, description)
+            describe(model.originalOf(it), description)
         } ?: "$description (${assignment.variable})"
         throw BackendUnsupportedException("$backendId does not support $construct")
     }
@@ -211,7 +212,11 @@ class UppaalVerificationContext @AssistedInject constructor(
         }
     }
 
-    override suspend fun buildWitness(rawVerdict: UppaalVerdict?, artifacts: UppaalArtifacts): InlinedWitness? {
+    override suspend fun buildWitness(
+        model: EncodedModel,
+        rawVerdict: UppaalVerdict?,
+        artifacts: UppaalArtifacts,
+    ): InlinedWitness? {
         if (rawVerdict == null) {
             return null
         }
@@ -221,7 +226,7 @@ class UppaalVerificationContext @AssistedInject constructor(
             return null
         }
         logger.info { "[$backendId] parsed Uppaal trace with ${trace.states.size} state(s); building witness" }
-        return uppaalInlinedOxstsWitnessTransformer.transform(request.inlinedOxsts, trace, artifacts.clockEdges)
+        return uppaalInlinedOxstsWitnessTransformer.transform(model.inlinedOxsts, trace, artifacts.clockEdges)
     }
 
     interface Factory {

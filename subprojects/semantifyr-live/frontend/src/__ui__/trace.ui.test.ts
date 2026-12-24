@@ -312,7 +312,7 @@ function call(self: string, transition: string, calls: ReportCall[] = []): Repor
 }
 
 function values(lit: boolean, broken: boolean, on: boolean) {
-  return { values: { 'root.lamp.lit': lit, 'root.lamp.broken': broken, 'root.switch.on': on } }
+  return { values: { 'root.lamp.lit': lit, 'root.lamp.broken': broken, 'root.switch.on': on }, properties: [] }
 }
 
 const RECORDED_CALLS = [
@@ -347,6 +347,8 @@ const RECORDED: ReportTrace = {
   steps: RECORDED_CALLS.map((calls, index) => {
     return { source: index, target: index + 1, elapsed: ELAPSED[index]!, calls }
   }),
+  constants: [],
+  absent: [],
 }
 
 function callsIn(calls: readonly ReportCall[]): number {

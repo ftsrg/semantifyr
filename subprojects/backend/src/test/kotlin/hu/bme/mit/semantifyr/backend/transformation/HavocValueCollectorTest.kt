@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.backend.transformation
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.BackendTestModels
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionTracerNames
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.assertj.core.api.Assertions.assertThat
@@ -40,6 +41,28 @@ class HavocValueCollectorTest {
         )
 
         assertThat(HavocValueCollector().valuesFor(havoced)).contains(2, 3, 4)
+    }
+
+    @Test
+    fun `an observed property adds no candidate and leaves the candidates complete`() {
+        val havoced = variable(
+            """
+                var havoced : int := 9
+                var ${TransitionTracerNames.propertyName(0, "doubled")} : int := 0
+                init {
+                    havoc(havoced)
+                    ${TransitionTracerNames.propertyName(0, "doubled")} := havoced * 70
+                }
+                tran {
+                }
+                prop {
+                    AG havoced < 3
+                }
+            """,
+        )
+
+        assertThat(HavocValueCollector().valuesFor(havoced)).doesNotContain(70)
+        assertThat(HavocValueCollector().isComplete(havoced)).isTrue
     }
 
     @Test

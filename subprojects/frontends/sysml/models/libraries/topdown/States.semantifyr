@@ -3,6 +3,7 @@ package semantifyr::sysml::states
 import semantifyr::sysml::actions
 import semantifyr::sysml::triggers
 import semantifyr::sysml::expressions
+import semantifyr::sysml::traces
 
 abstract class StateNode {
     derived refers incomingTransitions: Transition[0..*] opposite to
@@ -24,6 +25,8 @@ abstract class AbstractState : StateNode {
     contains entryAction: Action[1]
     contains exitAction: Action[1]
 
+    @Trace
+    @ActiveState
     redefine prop isActive(): bool {
         return enclosingState?.isInnerStateActive(self)
     }
@@ -40,6 +43,8 @@ abstract class AbstractState : StateNode {
     abstract tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1])
     abstract tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1])
 
+    @Trace
+    @StateEntry
     abstract tran activate()
 
     abstract tran setActiveState(state: AbstractState[0..1])
@@ -159,7 +164,6 @@ class State : AbstractState {
             inline activate()
         }
     }
-    @Trace
     redefine tran enter(static commonState: StateNode) {
         inline enterRecursive(commonState)
         inline activateRecursive()
@@ -174,7 +178,6 @@ class State : AbstractState {
             }
         }
     }
-    @Trace
     redefine tran exit(static commonState: StateNode) {
         inline deactivateRecursive(false)
         inline exitRecursive(commonState)
@@ -237,6 +240,7 @@ class Transition {
     }
 
     @Trace
+    @TransitionFiring
     tran fire() {
         assume(isEnabled())
         inline acceptAction.consume()
@@ -343,7 +347,6 @@ class ParallelState : AbstractState {
             }
         }
     }
-    @Trace
     redefine tran enter(static commonState: StateNode) {
         inline enterRecursive(commonState)
         inline activateRecursive()
@@ -362,7 +365,6 @@ class ParallelState : AbstractState {
             inline enclosingState?.exitRecursive(commonState, self)
         }
     }
-    @Trace
     redefine tran exit(static commonState: StateNode) {
         inline exitRecursive(commonState)
     }

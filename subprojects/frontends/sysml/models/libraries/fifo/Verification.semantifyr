@@ -3,32 +3,48 @@ package semantifyr::sysml::verification
 import semantifyr::sysml::parts
 import semantifyr::sysml::states
 import semantifyr::sysml::expressions
+import semantifyr::sysml::traces
 
-class Constraint : Expression {
+class Constraint {
     contains requiredConstraints: Expression[0..*]
 
     // the mapper emits at most one required constraint
     refers requiredConstraint: Expression[0..1] = requiredConstraints
 
-    redefine prop evaluate(): bool {
-        return requiredConstraint.evaluate() as bool
+    prop holds(): bool {
+        return requiredConstraint.holds()
     }
 }
 
 class Requirement : Constraint {
     contains verifiedRequirements: Constraint[0..*]
 
-    // a case without verify checks its objective's own constraint
-    refers checkedConstraint: Expression[0..1] = if (verifiedRequirements == nothing) then requiredConstraint else verifiedRequirements
+    refers verifiedRequirement: Constraint[0..1] = verifiedRequirements
 
-    redefine prop evaluate(): bool {
-        return checkedConstraint.evaluate() as bool
+    // a case without verify checks its objective's own constraint
+    redefine prop holds(): bool {
+        return if verifiedRequirement == nothing then requiredConstraint.holds() else verifiedRequirement.holds()
     }
 }
 
 class VerificationCaseDefinition {
     contains subject: Part
     contains objective: Requirement
+
+    // the duration of one unit of the model's times, which the mapper computes from every `after`
+    refers timeUnit: string = "1 [s]"
+
+    @Trace
+    @TimeUnit
+    prop observedTimeUnit(): string {
+        return timeUnit
+    }
+
+    @Trace
+    @StepEnd
+    prop endsStep(): bool {
+        return true
+    }
 
     redefine init {
         inline subject.init()
@@ -41,6 +57,6 @@ class VerificationCaseDefinition {
     }
 
     redefine prop {
-        return objective.evaluate()
+        return objective.holds()
     }
 }

@@ -63,7 +63,7 @@ class ReportValueConverter @Inject constructor(
         return path(instance)
     }
 
-    private fun path(instance: Instance): String {
+    fun path(instance: Instance): String {
         return path(instanceReferenceProvider.getReference(instance))
     }
 

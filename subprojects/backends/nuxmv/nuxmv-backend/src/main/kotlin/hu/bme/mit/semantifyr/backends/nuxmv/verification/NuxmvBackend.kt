@@ -14,6 +14,7 @@ import com.google.inject.assistedinject.FactoryModuleBuilder
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.EncodedModel
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
@@ -105,10 +106,10 @@ class NuxmvVerificationContext @AssistedInject constructor(
 
     private val artifactManager = NuxmvArtifactManager(request.artifactOutputPath)
 
-    override suspend fun prepare(): NuxmvArtifacts {
+    override suspend fun prepare(model: EncodedModel): NuxmvArtifacts {
         currentCoroutineContext().ensureActive()
         logger.info { "[$backendId] generating SMV model and command files" }
-        val artifacts = nuxmvModelTransformer.transform(request.inlinedOxsts)
+        val artifacts = nuxmvModelTransformer.transform(model.inlinedOxsts)
         currentCoroutineContext().ensureActive()
 
         artifactManager.modelFile.apply {
@@ -134,7 +135,7 @@ class NuxmvVerificationContext @AssistedInject constructor(
         return artifacts
     }
 
-    override suspend fun run(artifacts: NuxmvArtifacts): NuxmvVerdict? {
+    override suspend fun run(model: EncodedModel, artifacts: NuxmvArtifacts): NuxmvVerdict? {
         val specification = NuxmvExecutionSpecification(
             workingDirectory = artifactManager.modelFile.parentFile,
             commandFile = artifactManager.commandFile,
@@ -198,13 +199,17 @@ class NuxmvVerificationContext @AssistedInject constructor(
         }
     }
 
-    override suspend fun buildWitness(rawVerdict: NuxmvVerdict?, artifacts: NuxmvArtifacts): InlinedWitness? {
+    override suspend fun buildWitness(
+        model: EncodedModel,
+        rawVerdict: NuxmvVerdict?,
+        artifacts: NuxmvArtifacts,
+    ): InlinedWitness? {
         if (rawVerdict != NuxmvVerdict.False) {
             return null
         }
         val trace = nuxmvTraceParser.parse(artifactManager.logFile) ?: return null
         logger.info { "[$backendId] parsed nuXmv trace with ${trace.states.size} state(s). Building witness" }
-        return nuxmvInlinedOxstsWitnessTransformer.transform(request.inlinedOxsts, trace, artifacts.auxiliaryNames)
+        return nuxmvInlinedOxstsWitnessTransformer.transform(model.inlinedOxsts, trace, artifacts.auxiliaryNames)
     }
 
     interface Factory {

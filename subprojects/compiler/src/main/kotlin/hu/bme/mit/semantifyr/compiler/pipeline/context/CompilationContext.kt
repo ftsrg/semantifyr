@@ -67,7 +67,7 @@ class InstantiatedCompilationContext(
         get() = instanceTree.rootInstance
 
     fun inlined(
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         localInstanceDomains: Map<String, Set<Instance>>,
         optimization: OptimizationStats,
     ): InlinedCompilationContext {
@@ -79,7 +79,7 @@ class InstantiatedCompilationContext(
 class InlinedCompilationContext(
     override val inlinedOxsts: InlinedOxsts,
     val instanceTree: InstanceTree,
-    val transitionCallTraces: TransitionCallTraceMap,
+    val transitionCallTraces: TraceMap,
     val localInstanceDomains: Map<String, Set<Instance>>,
     val optimization: OptimizationStats,
 ) : EvaluableCompilationContext {
@@ -105,7 +105,7 @@ class InlinedCompilationContext(
 class FlattenedCompilationContext(
     override val inlinedOxsts: InlinedOxsts,
     override val rootInstance: Instance,
-    val transitionCallTraces: TransitionCallTraceMap,
+    val transitionCallTraces: TraceMap,
     val flatteningInfo: FlatteningInfo,
     val compilationMetrics: CompilationMetrics = CompilationMetrics(),
     val flattenedModelPath: Path? = null,

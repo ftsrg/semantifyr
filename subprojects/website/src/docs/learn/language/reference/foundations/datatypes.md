@@ -156,7 +156,7 @@ class Plotter {
 
 <Planned>
 
-Some uses of records are not supported yet: features and optional variables of record type, array fields, fields of class or feature type, records in expressions the compiler evaluates, such as an `inline if` condition, and records as arguments of a call to a [`@Trace`](../library-and-output/standard-library.md#trace) transition. Arrays of records work only as variables of a class.
+Some uses of records are not supported yet: features and optional variables of record type, array fields, fields of class or feature type, records in expressions the compiler evaluates, such as an `inline if` condition, records as arguments of a call to a [`@Trace`](../library-and-output/standard-library.md#trace) transition, and records as the value of a `@Trace` property. Arrays of records work only as variables of a class.
 
 </Planned>
 

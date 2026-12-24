@@ -15,7 +15,7 @@ import hu.bme.mit.semantifyr.backend.witness.linearInlinedWitness
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlatteningInfo
 import hu.bme.mit.semantifyr.compiler.pipeline.context.InstanceIdMapping
 import hu.bme.mit.semantifyr.compiler.pipeline.context.RecordField
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ArgumentTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
@@ -86,7 +86,7 @@ class VerificationContextTest {
         private val witness: InlinedWitness? = null,
         private val witnessFailure: WitnessFailedException? = null,
         inlinedOxsts: InlinedOxsts = modelChecking(OxstsFactory.createAG()),
-        transitionCallTraces: TransitionCallTraceMap = TransitionCallTraceMap(emptyMap()),
+        transitionCallTraces: TraceMap = TraceMap(emptyMap()),
         soundness: SoundnessDirection = SoundnessDirection.Exact,
         capabilityChecker: BackendCapabilityChecker = RejectingVariables(),
         flatteningInfo: FlatteningInfo? = null,
@@ -98,7 +98,7 @@ class VerificationContextTest {
     ) {
         val phases = mutableListOf<String>()
 
-        override suspend fun prepare(): String {
+        override suspend fun prepare(model: EncodedModel): String {
             phases += "prepare"
             if (preparationFailure != null) {
                 throw preparationFailure
@@ -106,7 +106,7 @@ class VerificationContextTest {
             return "artifacts"
         }
 
-        override suspend fun run(artifacts: String): String? {
+        override suspend fun run(model: EncodedModel, artifacts: String): String? {
             phases += "run $artifacts"
             return runStep()
         }
@@ -120,7 +120,11 @@ class VerificationContextTest {
             }
         }
 
-        override suspend fun buildWitness(rawVerdict: String?, artifacts: String): InlinedWitness? {
+        override suspend fun buildWitness(
+            model: EncodedModel,
+            rawVerdict: String?,
+            artifacts: String,
+        ): InlinedWitness? {
             phases += "witness $rawVerdict"
             if (witnessFailure != null) {
                 throw witnessFailure
@@ -273,7 +277,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     tracer to transitionCallTrace(emptyList()),
                 ),
@@ -306,7 +310,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     tracer to transitionCallTrace(emptyList()),
                 ),
@@ -340,7 +344,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     OxstsFactory.createVariableDeclaration() to transitionCallTrace(
                         listOf(
@@ -353,7 +357,7 @@ class VerificationContextTest {
         ).execute()
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
-        assertThat(result.message).endsWith("the recorded argument ${argument.name} has no value in state 1")
+        assertThat(result.message).endsWith("the recorded value ${argument.name} has no value in state 1")
     }
 
     @Test

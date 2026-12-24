@@ -112,6 +112,25 @@ You can name arguments, as in `exceeds(limit = 10)`. Named arguments come after 
 
 To read a member of a call's result, put the call in parentheses, as in `(first()).value`. Without the parentheses, `first().value` is a syntax error.
 
+## Observing a Property
+
+Mark a named property without parameters with [`@Trace`](../library-and-output/standard-library.md#trace) to see its value in the trace of a verification: the trace lists it for every instance of its class in every state, or once if the compiler knows the value.
+
+```oxsts
+class Lamp {
+  var level: int := 0
+
+  @Trace
+  prop lit(): bool {
+    return level > 0
+  }
+}
+```
+
+An observed property returns one value that is not a record, reads no clock, and is not temporal. An instance on which it may have no value is an error that names the instance: the property reads through a reference that may hold nothing, divides by a value that may be zero, or indexes an array by a run-time index.
+
+Observing a property does not change the verdict. A value the [backend](../../../backends/index.mdx#observed-values) cannot hold is marked absent in the trace.
+
 ## The Verification Property
 
 A verification case checks its unnamed property, `prop`. Give a case its own with `redefine prop`:

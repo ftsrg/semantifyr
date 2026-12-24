@@ -30,6 +30,7 @@ class InlinedWitness(
     val initializedState: WitnessState,
     val transitionStates: List<WitnessState>,
     val inlinedOxsts: InlinedOxsts,
+    val absentVariables: Set<VariableDeclaration> = emptySet(),
 )
 
 fun linearInlinedWitness(

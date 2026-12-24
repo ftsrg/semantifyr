@@ -16,7 +16,7 @@ import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
@@ -51,7 +51,7 @@ fun fakeRequest(): BackendVerificationRequest {
             }
         },
         artifactOutputPath = Paths.get(System.getProperty("java.io.tmpdir")),
-        transitionCallTraces = TransitionCallTraceMap(emptyMap()),
+        transitionCallTraces = TraceMap(emptyMap()),
     )
 }
 

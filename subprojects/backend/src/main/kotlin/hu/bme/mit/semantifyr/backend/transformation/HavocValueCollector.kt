@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backend.transformation
 
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionTracerNames
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp
@@ -18,6 +19,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
+import org.eclipse.emf.ecore.EObject
 import org.eclipse.xtext.EcoreUtil2
 
 @VerificationScoped
@@ -33,11 +35,31 @@ class HavocValueCollector {
     // the candidates flank every literal the variable is compared with, so they cover all values such comparisons tell apart
     fun isComplete(variable: VariableDeclaration): Boolean {
         val root = EcoreUtil2.getContainerOfType(variable, InlinedOxsts::class.java) ?: return false
-        return root.eAllContents().asSequence().filterIsInstance<ElementReference>().filter {
+        return behaviourOf(root).filterIsInstance<ElementReference>().filter {
             it.element === variable
         }.all {
             isWrite(it) || isLiteralComparison(it)
         }
+    }
+
+    // a recorded observation decides nothing in a run, so its literals and reads must not change which values are tried
+    private fun behaviourOf(root: InlinedOxsts): Sequence<EObject> {
+        return sequence {
+            val contents = root.eAllContents()
+            while (contents.hasNext()) {
+                val element = contents.next()
+                if (element is AssignmentOperation && isRecording(element)) {
+                    contents.prune()
+                } else {
+                    yield(element)
+                }
+            }
+        }
+    }
+
+    private fun isRecording(assignment: AssignmentOperation): Boolean {
+        val variable = (assignment.reference as? ElementReference)?.element ?: return false
+        return variable.eContainer() is InlinedOxsts && TransitionTracerNames.isPropertyName(variable.name)
     }
 
     private fun isWrite(reference: ElementReference): Boolean {
@@ -67,11 +89,11 @@ class HavocValueCollector {
             values += it
         }
 
-        for (comparison in root.eAllContents().asSequence().filterIsInstance<ComparisonOperator>()) {
+        for (comparison in behaviourOf(root).filterIsInstance<ComparisonOperator>()) {
             collectFromComparison(comparison, variable, values)
         }
 
-        for (literal in root.eAllContents().asSequence().filterIsInstance<LiteralInteger>()) {
+        for (literal in behaviourOf(root).filterIsInstance<LiteralInteger>()) {
             values += literal.value
             literal.eContainer().let {
                 if (it is ArithmeticUnaryOperator && it.op == UnaryOp.MINUS) {

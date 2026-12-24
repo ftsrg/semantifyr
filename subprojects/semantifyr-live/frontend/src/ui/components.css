@@ -404,6 +404,7 @@ code, .mono { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
 .step-item > .icon { width: 13px; height: 13px; margin-top: 2.5px; color: var(--text-tertiary); stroke-width: 1.7; }
 .reference { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); text-decoration: underline dotted var(--text-disabled); text-underline-offset: 3px; }
 .step-from { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary); }
+.step-absent { font-size: 11.5px; font-style: italic; color: var(--text-tertiary); }
 .step-arrow { color: var(--text-tertiary); padding: 0 2px; }
 .step-item.is-input { color: var(--text-tertiary); }
 .step-item.is-input .reference { color: var(--text-secondary); }

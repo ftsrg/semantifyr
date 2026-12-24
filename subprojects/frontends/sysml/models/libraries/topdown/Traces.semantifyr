@@ -1,0 +1,41 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::traces
+
+// the trace of a run in SysML v2 reads the calls and the values marked with these annotations, and nothing else
+
+// a boolean of a state: the state is active
+@Target(DeclarationKind::Property)
+annotation ActiveState
+
+// the value of an attribute, `nothing` where the value follows from other attributes
+@Target(DeclarationKind::Property)
+annotation AttributeValue
+
+// a transition fires
+@Target(DeclarationKind::Transition)
+annotation TransitionFiring
+
+// a state is entered, a new occurrence of it even where it was active
+@Target(DeclarationKind::Transition)
+annotation StateEntry
+
+// a send action sends its item
+@Target(DeclarationKind::Transition)
+annotation ItemSend
+
+// a boolean of the case: a step of the source model ends in this state
+@Target(DeclarationKind::Property)
+annotation StepEnd
+
+// the time that passed in the step, in time units; without it, the time the clocks advanced
+@Target(DeclarationKind::Property)
+annotation StepDuration
+
+// the duration the model's times count, as a SysML v2 quantity
+@Target(DeclarationKind::Property)
+annotation TimeUnit

@@ -55,14 +55,14 @@ public class AnnotationTargetsTest {
     }
 
     @Test
-    void aBuiltinAnnotationHasTheTargetItsLibraryDeclaresAndAUserAnnotationWithoutOneHasNone() {
+    void aBuiltinAnnotationHasTheTargetsItsLibraryDeclaresAndAUserAnnotationWithoutOneHasNone() {
         var step = parsedPackage.classByName("Case").namedTransition("step").eObject();
         var trace = EcoreUtil2.eAllOfType(step, Annotation.class).getFirst().getDeclaration();
         var note = (AnnotationDeclaration)
                 parsedPackage.getOxstsPackage().getDeclarations().getFirst();
 
-        assertThat(annotationTargets.targetOf(trace)).isEqualTo(Target.TRANSITION);
-        assertThat(annotationTargets.targetOf(note)).isNull();
+        assertThat(annotationTargets.targetsOf(trace)).containsExactly(Target.TRANSITION, Target.PROPERTY);
+        assertThat(annotationTargets.targetsOf(note)).isEmpty();
     }
 
     @Test
@@ -79,6 +79,8 @@ public class AnnotationTargetsTest {
         assertThat(Target.CLASS.accepts(count)).isFalse();
         assertThat(Target.TRANSITION.accepts(step)).isTrue();
         assertThat(Target.TRANSITION.accepts(positive)).isFalse();
+        assertThat(Target.PROPERTY.accepts(positive)).isTrue();
+        assertThat(Target.PROPERTY.accepts(step)).isFalse();
         assertThat(Target.CONTAINMENT_FEATURE.accepts(item)).isTrue();
         assertThat(Target.CONTAINMENT_FEATURE.accepts(other)).isFalse();
         assertThat(Target.VARIABLE.accepts(count)).isTrue();

@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.validation;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis;
@@ -40,6 +41,9 @@ public class ClockValidator extends ComposedOxstsValidator {
 
     @Inject
     private ClockTestAnalysis clockTestAnalysis;
+
+    @Inject
+    private BuiltinAnnotationHandler builtinAnnotationHandler;
 
     @Inject
     private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
@@ -149,6 +153,8 @@ public class ClockValidator extends ComposedOxstsValidator {
         if (property != null && NamingUtil.isAnonymous(property)) {
             message =
                     "The verified property cannot read a clock; a timing requirement is modelled as a value that a timed branch sets.";
+        } else if (property != null && builtinAnnotationHandler.isPropertyTraced(property)) {
+            message = "An observed property cannot read a clock; the trace reports every clock's value.";
         } else if (container instanceof AssignmentOperation assignment && assignment.getReference() == expression) {
             return;
         } else if (container instanceof ComparisonOperator) {

@@ -107,11 +107,18 @@ describe('renderTrace', () => {
         expect(document.split('\n')[4]).toBe('Validation: Witness valid (backend spin-safe-dfs, portfolio smart, 1.5 s, under-approximating)');
     });
 
+    it('marks an observed value the backend could not hold as absent at the start', () => {
+        const document = renderTrace('Safe', result('failed', { ...counterexample, absent: [{ self: 'root.lamp', property: 'lamp::Lamp::heat' }] }));
+
+        expect(document.split('\n')).toContain('| `root.lamp.heat()` | absent |');
+        expect(document.split('absent')).toHaveLength(2);
+    });
+
     it('leaves out a missing witness and backend', () => {
         const trace: ReportTrace = {
             ...counterexample,
             initial: { state: 0, calls: [] },
-            states: [{ values: { 'root.mode': 'A' } }, { values: { 'root.mode': 'A | B' } }],
+            states: [{ values: { 'root.mode': 'A' }, properties: [] }, { values: { 'root.mode': 'A | B' }, properties: [] }],
             steps: [{ source: 0, target: 1, elapsed: 0, calls: [] }],
         };
         const passed = result('passed', trace);

@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.backend.BackendMetrics
 import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.EncodedModel
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
@@ -571,10 +572,10 @@ class SemantifyrVerifierImplTest {
             }
         }
 
-        override suspend fun prepare() {
+        override suspend fun prepare(model: EncodedModel) {
         }
 
-        override suspend fun run(artifacts: Unit): Unit? {
+        override suspend fun run(model: EncodedModel, artifacts: Unit): Unit? {
             return null
         }
 

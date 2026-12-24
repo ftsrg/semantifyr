@@ -41,9 +41,30 @@ data class ObservedParameter(
 )
 
 @Serializable
+data class ReportAnnotation(
+    val annotation: String,
+    val arguments: Map<String, ReportValue>,
+)
+
+@Serializable
 data class ObservedTransition(
     val transition: String,
     val parameters: List<ObservedParameter>,
+    val annotations: List<ReportAnnotation> = emptyList(),
+)
+
+@Serializable
+data class ObservedProperty(
+    val property: String,
+    val type: ReportType,
+    val annotations: List<ReportAnnotation>,
+)
+
+@Serializable
+data class ReportPropertyValue(
+    val self: String,
+    val property: String,
+    val value: ReportValue,
 )
 
 @Serializable
@@ -75,8 +96,15 @@ data class ReportInitialEntry(
 )
 
 @Serializable
+data class ReportObservation(
+    val self: String,
+    val property: String,
+)
+
+@Serializable
 data class ReportState(
     val values: Map<String, ReportValue>,
+    val properties: List<ReportPropertyValue> = emptyList(),
 )
 
 @Serializable
@@ -95,6 +123,9 @@ data class ReportTrace(
     val initial: ReportInitialEntry,
     val states: List<ReportState>,
     val steps: List<ReportStep>,
+    val properties: List<ObservedProperty> = emptyList(),
+    val constants: List<ReportPropertyValue> = emptyList(),
+    val absent: List<ReportObservation> = emptyList(),
 ) {
     init {
         require(initial.state in states.indices) {
@@ -117,6 +148,34 @@ data class ReportTrace(
                     "a state holds the array $key whole instead of slot by slot"
                 }
             }
+        }
+        checkObservations()
+    }
+
+    private fun checkObservations() {
+        val stateObservations = states.map {
+            observationsOf(it.properties)
+        }.distinct()
+        require(stateObservations.size <= 1) {
+            "the states of the trace report different observed properties"
+        }
+        val observations = observationsOf(constants) + stateObservations.flatten() + absent
+        val declared = properties.map {
+            it.property
+        }.toSet()
+        for (observation in observations) {
+            require(observation.property in declared) {
+                "the trace reports ${observation.property} on ${observation.self}, which it does not list among its properties"
+            }
+        }
+        require(observations.distinct().size == observations.size) {
+            "the trace reports an observed property in more than one of its constants, its states, and its absent properties"
+        }
+    }
+
+    private fun observationsOf(values: List<ReportPropertyValue>): List<ReportObservation> {
+        return values.map {
+            ReportObservation(it.self, it.property)
         }
     }
 }
