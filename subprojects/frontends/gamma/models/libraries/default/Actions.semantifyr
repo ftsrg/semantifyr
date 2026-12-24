@@ -18,8 +18,14 @@ abstract class Action {
 
 class RaiseEventAction : Action {
     refers port: Port[1]
-    refers event: Event[1]
-    contains arguments: Argument[0..*]
+    refers declaration: EventDeclaration[1]
+    contains arguments: Argument[0..*] opposite action
+
+    derived refers event: Event[1] {
+        port(self, port)
+        RaiseEventAction::declaration(self, declaration)
+        outputEvent(port, declaration, event)
+    }
 
     redefine tran {
         inline for (argument in arguments) {
@@ -30,8 +36,18 @@ class RaiseEventAction : Action {
 }
 
 class Argument {
-    refers parameter: Parameter[1]
+    container action: RaiseEventAction[1] opposite arguments
+    refers declaration: ParameterDeclaration[1]
     contains expression: Expression[1]
+
+    derived refers parameter: Parameter[1] {
+        action(self, action)
+        Argument::declaration(self, declaration)
+        RaiseEventAction::port(action, port)
+        Port::outputEvents(port, event)
+        Event::parameters(event, parameter)
+        Parameter::declaration(parameter, declaration)
+    }
 }
 
 class SetTimeoutAction : Action {

@@ -6,10 +6,12 @@
 
 package hu.bme.mit.semantifyr.frontends.gamma.serialization
 
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.AnyPortEventReference
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ArithmeticUnaryOperator
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.AsynchronousAdapterDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Channel
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ClockDeclaration
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ClockTickReference
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComponentDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComponentInstance
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.CompositeComponentDeclaration
@@ -26,6 +28,8 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.InitialState
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.InstanceElementExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.LiteralExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.MessageQueue
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortDeclaration
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortEventReference
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RaiseEventAction
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RecordLiteralExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RecordType
@@ -89,12 +93,9 @@ object UnmappedGammaConstructs {
     }
 
     private fun describeAsynchronousRoot(verificationCase: VerificationCaseDeclaration): UnmappedGammaConstruct? {
-        val component = verificationCase.component
-        if (component == null || !AsynchronousMapping.isAdapter(component)) {
-            return null
-        }
-        val queue = AsynchronousMapping.adapterOf(component).queues.firstOrNull {
-            it.storesClocks && it.portMessages.isNotEmpty()
+        val component = verificationCase.component as? AsynchronousAdapterDeclaration ?: return null
+        val queue = component.messageQueues.firstOrNull {
+            isFunctioning(it) && storesClockTicks(it) && storedPorts(it).isNotEmpty()
         } ?: return null
         return UnmappedGammaConstruct(
             verificationCase,
@@ -218,7 +219,7 @@ object UnmappedGammaConstructs {
 
     private fun describeAsynchronous(instance: ComponentInstance): String? {
         val container = instance.eContainer() as? CompositeComponentDeclaration ?: return null
-        if (!GammaUtils.isAsynchronous(container) || AsynchronousMapping.isAdapter(instance.component)) {
+        if (!GammaUtils.isAsynchronous(container) || instance.component !is CompositeComponentDeclaration) {
             return null
         }
         return "the asynchronous composite '${instance.component.name}' inside the asynchronous composite '${container.name}'"
@@ -228,26 +229,82 @@ object UnmappedGammaConstructs {
         if (component !is CompositeComponentDeclaration || !GammaUtils.isAsynchronous(component)) {
             return emptyList()
         }
-        val constructs = mutableListOf<UnmappedGammaConstruct>()
-        for (instance in AsynchronousMapping.adapterInstances(component)) {
-            for (queue in AsynchronousMapping.adapterOf(instance.component).queues) {
-                val bound = queue.portMessages.count {
-                    AsynchronousMapping.isBound(component, instance, it.port!!)
-                }
-                if (bound > 0 && (bound < queue.portMessages.size || queue.storesClocks)) {
-                    val others = if (queue.storesClocks) {
-                        "clock ticks"
-                    } else {
-                        "messages of other components"
+        return component.components.flatMap { instance ->
+            when (val adapter = instance.component) {
+                is AsynchronousAdapterDeclaration -> {
+                    adapter.messageQueues.filter {
+                        isFunctioning(it)
+                    }.mapNotNull {
+                        describeMixedQueue(component, instance, "queue '${it.name}'", storedPorts(it), storesClockTicks(it))
                     }
-                    constructs += UnmappedGammaConstruct(
-                        instance,
-                        "the queue '${queue.name}' of '${instance.name}' storing messages of the environment and $others",
-                    )
+                }
+                is StatechartDeclaration -> {
+                    val ports = adapter.ports.filter {
+                        GammaUtils.getInputEvents(it).isNotEmpty()
+                    }
+                    listOfNotNull(describeMixedQueue(component, instance, "queue", ports, false))
+                }
+                else -> {
+                    emptyList()
                 }
             }
         }
-        return constructs
+    }
+
+    private fun describeMixedQueue(
+        composite: CompositeComponentDeclaration,
+        instance: ComponentInstance,
+        queue: String,
+        ports: List<PortDeclaration>,
+        storesClockTicks: Boolean,
+    ): UnmappedGammaConstruct? {
+        val environmentPorts = ports.filter { port ->
+            composite.bindings.any {
+                it.boundPort.instance == instance && it.boundPort.port == port
+            }
+        }
+        if (environmentPorts.isEmpty() || (environmentPorts.size == ports.size && !storesClockTicks)) {
+            return null
+        }
+        val others = if (storesClockTicks) {
+            "clock ticks"
+        } else {
+            "messages of other components"
+        }
+        return UnmappedGammaConstruct(
+            instance,
+            "the $queue of '${instance.name}' storing messages of the environment and $others",
+        )
+    }
+
+    private fun isFunctioning(queue: MessageQueue): Boolean {
+        return (GammaUtils.evaluateInteger(queue.capacity) ?: 0) > 0
+    }
+
+    private fun storesClockTicks(queue: MessageQueue): Boolean {
+        return queue.eventPassings.any {
+            it.source is ClockTickReference
+        }
+    }
+
+    private fun storedPorts(queue: MessageQueue): List<PortDeclaration> {
+        return queue.eventPassings.mapNotNull {
+            when (val source = it.source) {
+                is PortEventReference -> {
+                    source.port.takeIf { port ->
+                        GammaUtils.isInputEvent(port, source.event)
+                    }
+                }
+                is AnyPortEventReference -> {
+                    source.port.takeIf { port ->
+                        GammaUtils.getInputEvents(port).isNotEmpty()
+                    }
+                }
+                else -> {
+                    null
+                }
+            }
+        }.distinct()
     }
 
     private fun isInVerificationCase(element: EObject): Boolean {
