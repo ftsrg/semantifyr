@@ -99,15 +99,15 @@ object BackendVersions : ContextSource<Map<String, String?>>("backends", MapSeri
     override fun record(): Map<String, String?> {
         return mapOf(
             "theta" to firstLineOrNull("theta-xsts-cli --version"),
-            "nuxmv" to firstLineOrNull("nuXmv -h"),
+            // nuXmv prints its version only in its help, on the error output and with exit code 2
+            "nuxmv" to firstLineOrNull("nuXmv -h 2>&1"),
             "spin" to firstLineOrNull("spin -V"),
             "uppaal" to firstLineOrNull("verifyta -v"),
         )
     }
 
-    // nuXmv prints its version only in its help, on the error output and with exit code 2
     private fun firstLineOrNull(command: String): String? {
-        return commandOutputOrNull("sh", "-c", "$command 2>&1 | head -n 1")
+        return commandOutputOrNull("sh", "-c", "$command | head -n 1")
     }
 }
 

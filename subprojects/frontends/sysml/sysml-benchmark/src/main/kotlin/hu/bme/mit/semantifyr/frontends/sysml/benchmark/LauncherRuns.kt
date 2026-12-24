@@ -47,8 +47,14 @@ class LauncherRuns(
 ) {
     private val home = environment.nextDirectory()
 
+    fun prepare() {
+        run.record(SettingsSource(settings))
+        run.record(BackendVersions)
+        unpackLibraries()
+    }
+
     // the launcher and the frontend unpack their libraries at first use, which no measured run may pay for
-    fun unpackLibraries() {
+    private fun unpackLibraries() {
         val directory = environment.nextDirectory()
         val file = directory.resolve("parts.sysml")
         file.writeText(ModelFamily.Parts.model(SMALLEST_SIZE))

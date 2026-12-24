@@ -36,10 +36,8 @@ class ModelBenchmark(
     }
 
     override fun measure(environment: BenchmarkEnvironment, run: BenchmarkRun<VerificationResult?>) {
-        run.record(SettingsSource(settings))
-        run.record(BackendVersions)
         val launcherRuns = LauncherRuns(settings, launcher, environment, run)
-        launcherRuns.unpackLibraries()
+        launcherRuns.prepare()
         for (model in models) {
             launcherRuns.measureFrontend(model)
             for (cell in launcherRuns.cellsOf(model)) {

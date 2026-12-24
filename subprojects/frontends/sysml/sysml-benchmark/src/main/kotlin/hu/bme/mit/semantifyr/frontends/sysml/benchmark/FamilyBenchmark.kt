@@ -22,10 +22,8 @@ class FamilyBenchmark(
     }
 
     override fun measure(environment: BenchmarkEnvironment, run: BenchmarkRun<VerificationResult?>) {
-        run.record(SettingsSource(settings))
-        run.record(BackendVersions)
         val launcherRuns = LauncherRuns(settings, launcher, environment, run)
-        launcherRuns.unpackLibraries()
+        launcherRuns.prepare()
         for ((family, largestSize) in settings.largestSizes) {
             grow(family, largestSize, launcherRuns, environment.nextDirectory())
         }

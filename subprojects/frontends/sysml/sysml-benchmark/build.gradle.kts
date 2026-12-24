@@ -39,9 +39,7 @@ tasks.withType<Test>().configureEach {
     withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
 }
 
-val launchers = artifactsOf("application-distribution", ":sysml-cli")
-
-val benchmark = tasks.register<JavaExec>("benchmark") {
+tasks.register<JavaExec>("benchmark") {
     group = "benchmark"
     description = "Runs the benchmark named in --args: ModelBenchmark or FamilyBenchmark."
     classpath = sourceSets.main.get().runtimeClasspath
@@ -49,9 +47,11 @@ val benchmark = tasks.register<JavaExec>("benchmark") {
 
     withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
     withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
+    val launchers = artifactsOf("application-distribution", ":sysml-cli")
     inputs.files(launchers).withPathSensitivity(PathSensitivity.RELATIVE)
 
     val outputDirectory = layout.buildDirectory.dir("benchmark")
+    val runexec = providers.gradleProperty("runexec")
     val settings = providers.gradleProperty("settings").map {
         layout.settingsDirectory.file(it)
     }
@@ -62,7 +62,7 @@ val benchmark = tasks.register<JavaExec>("benchmark") {
             settings.orNull?.let {
                 "-Dbenchmark.settings=$it"
             },
-            providers.gradleProperty("runexec").orNull?.let {
+            runexec.orNull?.let {
                 "-Dbenchmark.runexec=$it"
             },
         )
