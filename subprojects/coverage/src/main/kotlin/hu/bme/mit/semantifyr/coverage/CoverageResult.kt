@@ -51,7 +51,6 @@ data class ElementCases(
     val element: String,
     val file: String,
     val firstLine: Int,
-    val lastLine: Int,
     val time: CoverageTime,
     val cases: List<Int>,
 )
@@ -105,7 +104,9 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
                 Gap(element.id, element.kind, element.name, it, element.file, element.firstLine, element.lastLine)
             }
         },
-        elementCases = merged.library.elements.mapNotNull {
+        elementCases = merged.library.elements.filter {
+            it.kind != ElementKind.FeatureContent
+        }.mapNotNull {
             elementCasesOrNull(merged, it)
         },
         uncoveredFeaturePairs = merged.uncoveredFeaturePairs,
@@ -122,7 +123,7 @@ private fun elementCasesOrNull(merged: MergedCoverage, element: LibraryElement):
     val cases = merged.cases.indices.filter {
         element.id in merged.cases[it].coverage.covered[time].orEmpty()
     }
-    return ElementCases(element.id, element.file, element.firstLine, element.lastLine, time, cases)
+    return ElementCases(element.id, element.file, element.firstLine, time, cases)
 }
 
 private fun featurePairTotal(

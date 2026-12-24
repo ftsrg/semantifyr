@@ -167,7 +167,7 @@ A covered line is not a checked one: a case can run a rule whose result its prop
 
 ## The files
 
-`coverage.json` holds a format `version`, the `library`, and the `case`. The library lists its files with their hashes, a `fingerprint` over them, and its `elements`, each with an identifier, a kind, a name, and its lines. The case lists the identifiers it covers at each recorded time.
+`coverage.json` holds a format `version`, the `library`, and the `case`. The library lists its files with their hashes, a `fingerprint` over them, and its `elements`, each with an identifier, a kind, a name, and its lines, and a class also with its superclasses in the library. The case lists the identifiers it covers at each recorded time.
 
 The report folder also holds `result.json`, for programs, with more than the page shows:
 

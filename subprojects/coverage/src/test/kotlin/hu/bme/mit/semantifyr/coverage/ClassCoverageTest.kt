@@ -9,65 +9,36 @@ package hu.bme.mit.semantifyr.coverage
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-private const val FILE = "Machine.semantifyr"
-
 class ClassCoverageTest {
 
-    private val source = """
-        package machines
-
-        abstract class Node { // class Node : Spring
-            contains spring: Spring[0..1]
-            contains lock: Spring[0..1]
-        }
-        class Start : Node
-        @Label("class End : Start")
-        class End
-            : /* the last */ machines::Node,
-            Marked
-        {
-            contains bell: Spring[0..1]
-            tran ring() {
-                rung := true
-                rung := false
-            }
-        }
-        abstract class Marked
-        class Spring
-        class Wire {
-            refers target: Node
-        }
-    """.trimIndent().lines()
-
-    private val nodeContents = content("Node", "spring", 4) + content("Node", "lock", 5)
+    private val nodeContents = content("Node", "spring") + content("Node", "lock")
     private val targetContents = listOf("none", "one").map {
-        feature("Wire", "target", it, 20, FeatureRelation.ReferredBy)
+        feature("Wire", "target", it, FeatureRelation.ReferredBy)
     }
-    private val bellContents = content("End", "bell", 13)
+    private val bellContents = content("End", "bell")
 
     private val library = libraryOf(
-        listOf(LibraryFile(FILE, "1")),
+        listOf(LibraryFile("Machine.semantifyr", "1")),
         listOf(
-            declaration("Node", 3, 6, notMeasured = "abstract"),
-            declaration("Start", 7, 7, contents = nodeContents + targetContents),
-            declaration("End", 8, 18, contents = nodeContents + bellContents + targetContents),
-            declaration("Marked", 19, 19, notMeasured = "abstract"),
-            declaration("Spring", 20, 20),
-            declaration("Wire", 21, 23),
-            LibraryElement("Node.spring", ElementKind.Feature, "spring", FILE, 4, 4, "machines::Node"),
-            LibraryElement("Node.lock", ElementKind.Feature, "lock", FILE, 5, 5, "machines::Node"),
-            LibraryElement("End.bell", ElementKind.Feature, "bell", FILE, 13, 13, "machines::End"),
-            LibraryElement("Wire.target", ElementKind.Feature, "target", FILE, 22, 22, "machines::Wire"),
-            LibraryElement("End.ring", ElementKind.Transition, "ring", FILE, 14, 17, "machines::End"),
-            LibraryElement("End.ring:1", ElementKind.Operation, "rung := true", FILE, 15, 15, "End.ring"),
-            LibraryElement("End.ring:2", ElementKind.Operation, "rung := false", FILE, 16, 16, "End.ring"),
+            declaration("Node", notMeasured = "abstract"),
+            declaration("Start", listOf("machines::Node"), contents = nodeContents + targetContents),
+            declaration("End", listOf("machines::Node", "machines::Marked"), contents = nodeContents + bellContents + targetContents),
+            declaration("Marked", notMeasured = "abstract"),
+            declaration("Spring"),
+            declaration("Wire"),
+            element("Node.spring", ElementKind.Feature, "spring", "machines::Node"),
+            element("Node.lock", ElementKind.Feature, "lock", "machines::Node"),
+            element("End.bell", ElementKind.Feature, "bell", "machines::End"),
+            element("Wire.target", ElementKind.Feature, "target", "machines::Wire"),
+            element("End.ring", ElementKind.Transition, "ring", "machines::End"),
+            element("End.ring:1", ElementKind.Operation, "rung := true", "End.ring"),
+            element("End.ring:2", ElementKind.Operation, "rung := false", "End.ring"),
         ) + nodeContents + targetContents + bellContents,
     )
 
     private fun declaration(
         name: String,
-        firstLine: Int,
-        lastLine: Int,
+        superclasses: List<String> = emptyList(),
         contents: List<LibraryElement> = emptyList(),
         notMeasured: String? = null,
     ): LibraryElement {
@@ -75,23 +46,32 @@ class ClassCoverageTest {
             "machines::$name",
             ElementKind.Class,
             name,
-            FILE,
-            firstLine,
-            lastLine,
+            "Machine.semantifyr",
+            1,
+            1,
             notMeasured = notMeasured,
+            superclasses = superclasses,
             featureContents = contents.map {
                 it.id
             },
         )
     }
 
+    private fun element(
+        id: String,
+        kind: ElementKind,
+        name: String,
+        owner: String,
+    ): LibraryElement {
+        return LibraryElement(id, kind, name, "Machine.semantifyr", 1, 1, owner)
+    }
+
     private fun content(
         owner: String,
         feature: String,
-        line: Int,
     ): List<LibraryElement> {
         return listOf("nothing", "instance").map {
-            feature(owner, feature, it, line, FeatureRelation.Holds)
+            feature(owner, feature, it, FeatureRelation.Holds)
         }
     }
 
@@ -99,10 +79,9 @@ class ClassCoverageTest {
         owner: String,
         feature: String,
         name: String,
-        line: Int,
         relation: FeatureRelation,
     ): LibraryElement {
-        return LibraryElement("$owner.$feature=$name", ElementKind.FeatureContent, name, FILE, line, line, "$owner.$feature", CoverageTime.CompileTime, relation = relation)
+        return LibraryElement("$owner.$feature=$name", ElementKind.FeatureContent, name, "Machine.semantifyr", 1, 1, "$owner.$feature", CoverageTime.CompileTime, relation = relation)
     }
 
     private fun case(
@@ -128,7 +107,7 @@ class ClassCoverageTest {
     }
 
     private fun coverageOf(vararg cases: RecordedCase): Map<String, ClassCoverage> {
-        return classCoveragesOf(MergedCoverage(library, cases.toList()), mapOf(FILE to source)).associateBy {
+        return classCoveragesOf(MergedCoverage(library, cases.toList())).associateBy {
             it.declaration.name
         }
     }

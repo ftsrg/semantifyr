@@ -15,7 +15,6 @@ class Uncovered<out T>(
 class PairedContents(
     val first: LibraryElement,
     val second: LibraryElement,
-    val kind: FeaturePairKind?,
 )
 
 class ClassCoverage(
@@ -30,13 +29,12 @@ class ClassCoverage(
     val columns = listOf(operations, featureContents, featurePairs)
 }
 
-fun classCoveragesOf(merged: MergedCoverage, sources: Map<String, List<String>>): List<ClassCoverage> {
-    return ClassCoverages(merged, ClassHierarchy(merged.library, sources)).classCoverages()
+fun classCoveragesOf(merged: MergedCoverage): List<ClassCoverage> {
+    return ClassCoverages(merged).classCoverages()
 }
 
 private class ClassCoverages(
     private val merged: MergedCoverage,
-    private val hierarchy: ClassHierarchy,
 ) {
     private val suites = merged.suites.map(merged::ofSuite)
 
@@ -44,8 +42,16 @@ private class ClassCoverages(
         it.kind == ElementKind.Class
     }
 
+    private val classesAndSubclasses = classes.associateWith { declaration ->
+        classes.map {
+            it.id
+        }.filterTo(mutableSetOf()) {
+            declaration.id in lineageOf(it)
+        }
+    }
+
     private val positions = merged.library.elements.withIndex().associate {
-        it.value to it.index
+        it.value.id to it.index
     }
 
     private val classesOfFamilies = merged.library.elements.filter {
@@ -53,15 +59,32 @@ private class ClassCoverages(
     }.groupBy {
         it.family
     }.mapValues { (family, contents) ->
-        classOfFamilyOrNull(family, contents.first())
+        if (family.relation == FeatureRelation.ReferredBy) {
+            commonClassOrNull(merged.classesWith(contents.first().id))
+        } else {
+            enclosingClassOrNull(contents.first())
+        }
     }
 
-    private fun classOfFamilyOrNull(family: FeatureContentFamily, content: LibraryElement): LibraryElement? {
-        if (family.relation != FeatureRelation.ReferredBy) {
-            return enclosingClassOrNull(content)
+    private fun lineageOf(id: String): Set<String> {
+        return setOf(id) + merged.elementOf(id).superclasses.flatMap(::lineageOf)
+    }
+
+    private fun commonClassOrNull(instantiated: Set<String>): LibraryElement? {
+        if (instantiated.isEmpty()) {
+            return null
         }
-        val classesWithIt = merged.classesWith(content.id)
-        return hierarchy.commonClassOrNull(classesWithIt) ?: classesWithIt.firstOrNull()?.let(merged::elementOf)
+        return mostSpecialOf(
+            classes.filter {
+                classesAndSubclasses.getValue(it).containsAll(instantiated)
+            },
+        )
+    }
+
+    private fun mostSpecialOf(candidates: List<LibraryElement>): LibraryElement {
+        return candidates.minBy {
+            classesAndSubclasses.getValue(it).size
+        }
     }
 
     private fun enclosingClassOrNull(element: LibraryElement): LibraryElement? {
@@ -77,11 +100,14 @@ private class ClassCoverages(
         val featureContents = uncoveredElements(ElementKind.FeatureContent).groupBy {
             classesOfFamilies[it.subject.family]
         }
-        val featurePairs = uncoveredPairs()
+        val improbable = merged.uncoveredFeaturePairs.filter {
+            it.kind == FeaturePairKind.Common
+        }.map {
+            FeaturePair(it.first, it.second)
+        }.toSet()
+        val featurePairs = uncoveredPairs(merged.featurePairs - improbable)
+        val improbablePairs = uncoveredPairs(improbable)
         return classes.map { declaration ->
-            val (improbable, probable) = featurePairs[declaration].orEmpty().partition {
-                it.subject.kind == FeaturePairKind.Common
-            }
             ClassCoverage(
                 declaration,
                 instancesOf(declaration, merged),
@@ -90,15 +116,14 @@ private class ClassCoverages(
                 },
                 operations[declaration].orEmpty(),
                 featureContents[declaration].orEmpty(),
-                probable,
-                improbable,
+                featurePairs[declaration].orEmpty(),
+                improbablePairs[declaration].orEmpty(),
             )
         }
     }
 
     private fun instancesOf(declaration: LibraryElement, coverage: MergedCoverage): Count {
-        // an abstract class is instantiated by a model's own subclass, or where a containment is not redefined
-        val instantiated = hierarchy.concreteSubclassesOf(declaration) + declaration.id
+        val instantiated = classesAndSubclasses.getValue(declaration)
         val (compiled, uncompiled) = coverage.cases.partition {
             CoverageTime.CompileTime in it.coverage.covered
         }
@@ -131,37 +156,36 @@ private class ClassCoverages(
         return Uncovered(subject, stateIn(merged), stateInSuites)
     }
 
-    private fun uncoveredPairs(): Map<LibraryElement, List<Uncovered<PairedContents>>> {
-        val kinds = merged.uncoveredFeaturePairs.associate {
-            FeaturePair(it.first, it.second) to it.kind
-        }
-        return merged.featurePairs.mapNotNull { pair ->
+    private fun uncoveredPairs(pairs: Set<FeaturePair>): Map<LibraryElement, List<Uncovered<PairedContents>>> {
+        return pairs.mapNotNull { pair ->
             uncoveredOrNull(pair) {
                 it.stateOf(pair)
             }
         }.groupBy({
             classOfPair(it.subject)
         }, {
-            Uncovered(paired(it.subject, kinds[it.subject]), it.state, it.stateInSuites)
+            Uncovered(paired(it.subject), it.state, it.stateInSuites)
         })
     }
 
     private fun contentsOf(pair: FeaturePair): List<LibraryElement> {
-        return listOf(pair.first, pair.second).map(merged::elementOf).sortedBy(positions::getValue)
+        return listOf(pair.first, pair.second).sortedBy(positions::getValue).map(merged::elementOf)
     }
 
     private fun classOfPair(pair: FeaturePair): LibraryElement {
-        return contentsOf(pair).mapNotNull {
-            classesOfFamilies[it.family]
-        }.maxWith(hierarchy.generalFirst)
+        return mostSpecialOf(
+            contentsOf(pair).mapNotNull {
+                classesOfFamilies[it.family]
+            },
+        )
     }
 
-    private fun paired(pair: FeaturePair, kind: FeaturePairKind?): PairedContents {
+    private fun paired(pair: FeaturePair): PairedContents {
         val declaration = classOfPair(pair)
         val (own, other) = contentsOf(pair).partition {
             classesOfFamilies[it.family] == declaration
         }
         val (first, second) = own + other
-        return PairedContents(first, second, kind)
+        return PairedContents(first, second)
     }
 }

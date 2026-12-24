@@ -63,7 +63,7 @@ private class Page(
     val merged: MergedCoverage,
     val sources: Map<String, List<String>>,
 ) {
-    val classes = classCoveragesOf(merged, sources).sortedWith(
+    val classes = classCoveragesOf(merged).sortedWith(
         compareByDescending<ClassCoverage> { coverage ->
             coverage.columns.sumOf {
                 it.size

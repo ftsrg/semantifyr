@@ -93,6 +93,7 @@ data class LibraryElement(
     val owner: String? = null,
     val decidedAt: CoverageTime? = null,
     val notMeasured: String? = null,
+    val superclasses: List<String> = emptyList(),
     val featureContents: List<String> = emptyList(),
     val relation: FeatureRelation = FeatureRelation.Holds,
 ) {

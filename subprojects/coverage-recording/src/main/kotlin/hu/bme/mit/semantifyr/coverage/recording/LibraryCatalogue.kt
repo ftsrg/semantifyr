@@ -284,9 +284,14 @@ class LibraryCatalogueProvider @Inject constructor(
                     }.orEmpty(),
                 )
             }
-            for ((declaration, contents) in contentsOfClasses) {
+            for (declaration in classes) {
                 val id = ids.getValue(declaration)
-                elements[id] = elements.getValue(id).copy(featureContents = contents.all)
+                elements[id] = elements.getValue(id).copy(
+                    superclasses = declaration.superTypes.mapNotNull {
+                        ids[it]
+                    },
+                    featureContents = contentsOfClasses[declaration]?.all.orEmpty(),
+                )
             }
             return LibraryCatalogue(
                 library = libraryOf(files, elements.values.toList()),
