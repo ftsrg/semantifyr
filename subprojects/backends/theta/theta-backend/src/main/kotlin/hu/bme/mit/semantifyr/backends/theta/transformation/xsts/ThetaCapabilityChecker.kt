@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.backend.transformation.WholeDelayLowering
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ElementReference
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
@@ -43,7 +44,7 @@ open class ThetaCapabilityChecker @Inject constructor(
     override fun describeUnsupported(element: EObject): String? {
         return when (element) {
             is VariableDeclaration -> describeUnsupportedType(element)
-            is ForOperation -> describeUnsupportedRange(element)
+            is ForOperation -> describeUnsupportedLoop(element)
             is LiteralReal -> "real literals"
             is LiteralString -> "string literals"
             is ArrayLiteral -> "array literals"
@@ -51,11 +52,23 @@ open class ThetaCapabilityChecker @Inject constructor(
         }
     }
 
-    private fun describeUnsupportedRange(operation: ForOperation): String? {
-        if (operation.rangeExpression is RangeExpression) {
-            return null
+    // CEGAR unrolls a loop only where the abstract state gives both bounds a value, which an enclosing loop's variable has
+    protected open fun describeUnsupportedLoop(operation: ForOperation): String? {
+        val range = operation.rangeExpression as? RangeExpression ?: return "for-operations over anything but a range"
+        val enclosingLoopVariables = generateSequence(operation.eContainer()) {
+            it.eContainer()
+        }.filterIsInstance<ForOperation>().map {
+            it.loopVariable
+        }.toSet()
+        val readsOtherVariable = sequenceOf(range.left, range.right).flatMap {
+            sequenceOf(it) + it.eAllContents().asSequence()
+        }.filterIsInstance<ElementReference>().any {
+            it.element is VariableDeclaration && it.element !in enclosingLoopVariables
         }
-        return "for-operations over anything but a range"
+        if (readsOtherVariable) {
+            return "for-operations whose bounds read a variable other than an enclosing loop's"
+        }
+        return null
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {

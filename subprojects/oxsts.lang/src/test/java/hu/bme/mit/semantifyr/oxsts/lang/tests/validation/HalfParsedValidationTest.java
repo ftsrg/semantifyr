@@ -104,6 +104,8 @@ public class HalfParsedValidationTest {
                 "inline worker.",
                 "inline worker.missing()",
                 "inline worker.missing.step()",
+                "inline worker.missing(1, value = 2)",
+                "inline missing(value = 2)",
             })
     void aHalfWrittenCallReportsOnlyItsSyntaxOrLinkingError(String statement) throws Exception {
         var oxstsPackage = parseHelper.parse("""

@@ -12,7 +12,6 @@ export type {
   AdminWhoamiResponse,
   FlavorInfo,
   InfoResponse,
-  PortfolioInfo,
   SessionInfo,
 } from './types'
 

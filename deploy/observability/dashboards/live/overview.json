@@ -530,7 +530,7 @@
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 8,
+        "w": 6,
         "h": 4
       }
     },
@@ -612,9 +612,9 @@
       "description": "p95 over 5 minutes, verification commands excluded",
       "id": 6,
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 5,
-        "w": 8,
+        "w": 6,
         "h": 4
       }
     },
@@ -706,9 +706,81 @@
       "description": "Verifications that timed out or errored, sessions refused at the limit, HTTP 5xx and 429",
       "id": 7,
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 5,
         "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Refused verifications, last hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(semantifyr_live_verifications_rejected_total{instance=\"$instance\"}[1h]))",
+          "legendFormat": "refused",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "Verifications refused at a session's pending cap",
+      "id": 15,
+      "gridPos": {
+        "x": 20,
+        "y": 5,
+        "w": 4,
         "h": 4
       }
     },

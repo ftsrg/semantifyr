@@ -279,6 +279,35 @@ class ShellBasedBackendExecutorTest {
         }
     }
 
+    @Test
+    @DisabledOnOs(OS.WINDOWS, disabledReason = "the launchers are shell scripts")
+    suspend fun `a cancelled run leaves neither the tool nor its child running`() {
+        val marker = "${3600 + Random.nextInt(1000)}.${Random.nextInt(1000)}"
+        val executor = launcher("parent.sh", "sleep \"\$1\" &\ntouch started.txt\nwait")
+        val workingDirectory = workingDirectory()
+
+        try {
+            coroutineScope {
+                val run = async {
+                    executor.run(listOf(marker), workingDirectory)
+                }
+                withTimeout(10.seconds) {
+                    while (!workingDirectory.resolve("started.txt").exists()) {
+                        delay(10.milliseconds)
+                    }
+                }
+
+                run.cancelAndJoin()
+            }
+
+            assertThat(liveProcessesWithArgument(marker)).isEmpty()
+        } finally {
+            liveProcessesWithArgument(marker).forEach {
+                it.destroyForcibly()
+            }
+        }
+    }
+
     private fun probeScript(
         name: String,
         posixBody: String,

@@ -75,6 +75,7 @@ class SysMLVerifyCommand @Inject constructor(
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
+        val outputDirectory = artifactOptions.resolvedOutputDirectory
         val (frontend, context) = try {
             val frontend = SysMLv2Frontend.Builder()
                 .source(model.path)
@@ -86,7 +87,7 @@ class SysMLVerifyCommand @Inject constructor(
                 .environment(backendOptions.resolved)
                 .timeout(backendOptions.timeout)
                 .artifacts(artifactOptions.resolved)
-                .outputDirectory(artifactOptions.resolvedOutputDirectory)
+                .outputDirectory(outputDirectory)
                 .optimization(compilationOptions.resolved)
                 .build()
             frontend to frontend.modelContext

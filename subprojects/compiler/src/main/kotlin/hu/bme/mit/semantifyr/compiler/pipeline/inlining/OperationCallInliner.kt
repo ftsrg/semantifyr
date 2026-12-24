@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationStats
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.optimizers.NestedOperationOptimizer
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.checkInterrupted
+import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OperationVisitor
@@ -31,8 +32,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineChoiceFor
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineSeqFor
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInfinity
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import org.eclipse.xtext.EcoreUtil2
 import kotlin.time.TimeSource.Monotonic.markNow
@@ -45,6 +48,7 @@ class OperationInlining(
 class OperationCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     @param:Assisted private val localInstanceDomains: MutableMap<String, Set<Instance>>,
+    @Assisted variableCasts: MutableList<VariableCast>,
     expressionCallInlinerFactory: ExpressionCallInliner.Factory,
     private val nestedOperationOptimizer: NestedOperationOptimizer,
     private val compilationArtifactManager: CompilationArtifactManager,
@@ -53,7 +57,7 @@ class OperationCallInliner @AssistedInject constructor(
 
     private val logger by loggerFactory()
 
-    private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains)
+    private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains, variableCasts)
 
     fun process(operation: Operation): OperationInlining {
         val mark = markNow()
@@ -111,6 +115,10 @@ class OperationCallInliner @AssistedInject constructor(
 
         override fun visit(operation: ForOperation) {
             requirePresence(operation, expressionCallInliner.process(operation.rangeExpression))
+            val range = operation.rangeExpression
+            if (range is RangeExpression && (range.left is LiteralInfinity || range.right is LiteralInfinity)) {
+                sourceError(range, "for requires a bounded range; the range is unbounded")
+            }
             processorQueue.addFirst(operation.body)
         }
 
@@ -204,7 +212,11 @@ class OperationCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance, localInstanceDomains: MutableMap<String, Set<Instance>>): OperationCallInliner
+        fun create(
+            instance: Instance,
+            localInstanceDomains: MutableMap<String, Set<Instance>>,
+            variableCasts: MutableList<VariableCast>,
+        ): OperationCallInliner
     }
 
 }

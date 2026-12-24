@@ -19,14 +19,19 @@ import com.google.gson.JsonParser;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import hu.bme.mit.semantifyr.executor.AvailabilityReport;
 import hu.bme.mit.semantifyr.lang.ide.server.callhierarchy.CallHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
 import hu.bme.mit.semantifyr.lang.ide.server.concurrent.LockingRequestManager;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
+import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
+import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -47,6 +52,7 @@ import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
+import org.eclipse.lsp4j.jsonrpc.services.GenericEndpoint;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.WorkspaceManager;
 import org.eclipse.xtext.ide.server.concurrent.IRequestManager;
@@ -85,6 +91,20 @@ class ExtendedLanguageServerTest {
     private final CallHierarchyService callHierarchyService = mock(CallHierarchyService.class);
 
     private final XtextResource resource = mock(XtextResource.class);
+
+    private final VerificationPortfolio probed = probedPortfolio();
+
+    private final PortfolioProvider portfolioProvider = new PortfolioProvider() {
+        @Override
+        public List<VerificationPortfolio> getPortfolios() {
+            return List.of(probed);
+        }
+
+        @Override
+        public VerificationPortfolio getDefaultPortfolio() {
+            return probed;
+        }
+    };
 
     private final Injector injector = createInjector();
 
@@ -135,6 +155,28 @@ class ExtendedLanguageServerTest {
         server.didChangeConfiguration(new DidChangeConfigurationParams(timeoutSettings()));
 
         assertThat(injector.getInstance(ServerSettings.class).resolveTimeout()).isEqualTo(Duration.ofSeconds(42));
+    }
+
+    @Test
+    void anotherRequestIsAnsweredWhileThePortfoliosRequestProbesTheBackends() throws Exception {
+        var probing = new CountDownLatch(1);
+        var released = new CountDownLatch(1);
+        var environment = injector.getInstance(ServerSettings.class).resolveExecutionEnvironment();
+        when(probed.availability(environment)).thenAnswer(invocation -> {
+            probing.countDown();
+            released.await(10, TimeUnit.SECONDS);
+            return AvailabilityReport.Available.INSTANCE;
+        });
+
+        var portfolios = new GenericEndpoint(server).request("semantifyr/portfolios", null);
+        assertThat(probing.await(10, TimeUnit.SECONDS)).isTrue();
+        var hints = server.inlayHint(new InlayHintParams(TEXT_DOCUMENT, RANGE)).get(10, TimeUnit.SECONDS);
+
+        assertThat(hints).isEmpty();
+        assertThat(portfolios).isNotDone();
+        released.countDown();
+        var response = (PortfoliosResponse) portfolios.get(10, TimeUnit.SECONDS);
+        assertThat(response.getDefaultPortfolio()).isEqualTo(probed.getId());
     }
 
     @Test
@@ -233,10 +275,19 @@ class ExtendedLanguageServerTest {
                 bind(IRequestManager.class).to(LockingRequestManager.class);
                 bind(IResourceServiceProvider.Registry.class).toInstance(registry);
                 bind(WorkspaceManager.class).toProvider(() -> workspaceManager);
+                bind(PortfolioProvider.class).toInstance(portfolioProvider);
                 bind(CompletionTriggerCharacters.class)
                         .toInstance(CompletionTriggerCharacters.NAVIGATION_AND_QUALIFIER);
             }
         });
+    }
+
+    private static VerificationPortfolio probedPortfolio() {
+        var portfolio = mock(VerificationPortfolio.class);
+        when(portfolio.getId()).thenReturn("probed");
+        when(portfolio.getDisplayName()).thenReturn("Probed");
+        when(portfolio.getDescription()).thenReturn("A portfolio whose probe the test holds.");
+        return portfolio;
     }
 
     private static JsonElement timeoutSettings() {

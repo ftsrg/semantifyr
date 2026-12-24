@@ -4,12 +4,11 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { Range } from '@semantifyr/editor-common'
+import type { PortfolioInfo, Range } from '@semantifyr/editor-common'
 
 import { defaultExampleOf, findExample, liveFlavors, type LiveExample, type LiveFlavor } from '../../examples'
 import { readAddress, resolveAddress, type InitialDocument } from './address'
 import { createApi, type LiveServerApi } from '../api/rest'
-import type { PortfolioInfo } from '../api/types'
 import { createLanguageRegistry, type LanguageRegistry } from '../language/registry'
 import type { LanguageRuntime } from '../language/types'
 import type { ModelDocuments } from '../session/modelDocuments'
@@ -200,7 +199,7 @@ export function createLive(options: LiveOptions): Live {
   const portfolioIdOf = (chosen: string | null): string | undefined => {
     const { portfolios, defaultPortfolioId } = catalog.get()
     const available = portfolios.some((portfolio) => {
-      return portfolio.id === chosen && portfolio.available
+      return portfolio.id === chosen && portfolio.unavailable === null
     })
     return (available ? chosen : defaultPortfolioId) ?? undefined
   }

@@ -25,6 +25,7 @@ import hu.bme.mit.semantifyr.executor.ExecutionEnvironment;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ArtifactsLocation;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.ServerSettingsPayload;
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
 import java.io.IOException;
@@ -104,17 +105,15 @@ public class ServerSettings {
         ServerSettingsPayload.Artifacts artifacts = payload.artifacts();
         ServerSettingsPayload.Optimization optimization = payload.optimization();
         return new ServerSettingsPayload(
-                requireNonNullElse(payload.portfolio(), defaults.portfolio()),
+                orDefault(payload.portfolio(), defaults.portfolio()),
                 requireNonNullElse(payload.timeoutSeconds(), defaults.timeoutSeconds()),
                 new ServerSettingsPayload.Theta(
                         requireNonNullElse(
                                 theta != null ? theta.executor() : null,
                                 defaults.theta().executor()),
-                        theta != null
-                                        && theta.dockerImage() != null
-                                        && !theta.dockerImage().isBlank()
-                                ? theta.dockerImage()
-                                : defaults.theta().dockerImage()),
+                        orDefault(
+                                theta != null ? theta.dockerImage() : null,
+                                defaults.theta().dockerImage())),
                 new ServerSettingsPayload.Artifacts(
                         requireNonNullElse(
                                 artifacts != null ? artifacts.location() : null,
@@ -127,24 +126,30 @@ public class ServerSettings {
                         defaults.optimization().level())));
     }
 
-    public VerificationPortfolio resolvePortfolio(String portfolioIdOverride) {
-        if (portfolioIdOverride != null && !portfolioIdOverride.isBlank()) {
-            VerificationPortfolio override = portfolioProvider.byIdOrNull(portfolioIdOverride);
-            if (override != null) {
-                return override;
-            }
-            LOGGER.warn("Unknown per-call portfolio override '{}'; falling back to settings", portfolioIdOverride);
-        }
-        String id = effective.get().portfolio();
+    private static String orDefault(String value, String defaultValue) {
+        return value == null || value.isBlank() ? defaultValue : value;
+    }
+
+    public VerificationSetup resolveVerification(String portfolioIdOverride, ILanguageServerAccess access) {
+        String id = orDefault(portfolioIdOverride, effective.get().portfolio());
         VerificationPortfolio portfolio = portfolioProvider.byIdOrNull(id);
         if (portfolio == null) {
-            LOGGER.warn(
-                    "Unknown portfolio '{}', falling back to '{}'",
-                    id,
-                    portfolioProvider.getDefaultPortfolio().getId());
-            return portfolioProvider.getDefaultPortfolio();
+            return new VerificationSetup.UnknownPortfolio(id);
         }
-        return portfolio;
+        return new VerificationSetup.Ready(
+                portfolio,
+                resolveExecutionEnvironment(),
+                resolveTimeout(),
+                resolveArtifactConfig(),
+                resolveArtifactOutputDirectory(access),
+                resolveOptimizationConfig());
+    }
+
+    public PortfoliosResponse describePortfolios() {
+        return PortfoliosResponse.of(
+                portfolioProvider.getPortfolios(),
+                portfolioProvider.getDefaultPortfolio(),
+                resolveExecutionEnvironment());
     }
 
     public Duration resolveTimeout() {

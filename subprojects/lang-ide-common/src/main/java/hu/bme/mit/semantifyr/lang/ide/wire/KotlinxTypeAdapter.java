@@ -11,13 +11,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
-import hu.bme.mit.semantifyr.verifier.VerificationReport;
 import java.io.IOException;
 import kotlin.Unit;
+import kotlinx.serialization.KSerializer;
 import kotlinx.serialization.json.Json;
 import kotlinx.serialization.json.JsonKt;
 
-public final class VerificationReportAdapter extends TypeAdapter<VerificationReport> {
+public final class KotlinxTypeAdapter<T> extends TypeAdapter<T> {
 
     private static final Json JSON = JsonKt.Json(Json.Default, builder -> {
         builder.setEncodeDefaults(true);
@@ -26,21 +26,27 @@ public final class VerificationReportAdapter extends TypeAdapter<VerificationRep
 
     private static final TypeAdapter<JsonElement> ELEMENT = new Gson().getAdapter(JsonElement.class);
 
-    @Override
-    public void write(JsonWriter out, VerificationReport report) throws IOException {
-        if (report == null) {
-            out.nullValue();
-            return;
-        }
-        out.jsonValue(JSON.encodeToString(VerificationReport.Companion.serializer(), report));
+    private final KSerializer<T> serializer;
+
+    public KotlinxTypeAdapter(KSerializer<T> serializer) {
+        this.serializer = serializer;
     }
 
     @Override
-    public VerificationReport read(JsonReader in) throws IOException {
+    public void write(JsonWriter out, T value) throws IOException {
+        if (value == null) {
+            out.nullValue();
+            return;
+        }
+        out.jsonValue(JSON.encodeToString(serializer, value));
+    }
+
+    @Override
+    public T read(JsonReader in) throws IOException {
         var element = ELEMENT.read(in);
         if (element.isJsonNull()) {
             return null;
         }
-        return JSON.decodeFromString(VerificationReport.Companion.serializer(), element.toString());
+        return JSON.decodeFromString(serializer, element.toString());
     }
 }

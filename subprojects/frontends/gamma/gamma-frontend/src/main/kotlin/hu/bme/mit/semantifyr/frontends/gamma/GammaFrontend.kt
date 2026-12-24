@@ -23,6 +23,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
+import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.ReportTrace
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
@@ -112,7 +113,11 @@ class GammaFrontend @Inject private constructor(
 
         logger.info { "Verifying Gamma case '$qualifiedName'" }
 
-        val compiledCase = compile(gammaVerificationCase)
+        val compiledCase = try {
+            compile(gammaVerificationCase)
+        } catch (exception: Exception) {
+            throw CompilationFailedException(exception)
+        }
         val verificationDirectory = caseDirectory(gammaVerificationCase).resolve("verification")
         val semantifyrVerifier = buildVerifier(verificationDirectory)
 

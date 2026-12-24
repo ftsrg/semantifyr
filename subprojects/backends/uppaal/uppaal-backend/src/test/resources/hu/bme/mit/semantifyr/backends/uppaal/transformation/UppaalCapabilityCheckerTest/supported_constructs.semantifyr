@@ -19,6 +19,10 @@ tran {
         if (flag) {
             color := test::colors::Color::Green
         }
+    } or {
+        for (index in 0..<counter) {
+            assume(index < 3)
+        }
     }
 }
 prop {

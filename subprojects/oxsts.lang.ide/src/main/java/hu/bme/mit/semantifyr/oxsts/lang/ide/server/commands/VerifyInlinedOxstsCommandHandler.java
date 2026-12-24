@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
@@ -75,34 +76,37 @@ public class VerifyInlinedOxstsCommandHandler
         progressContext.begin("Verifying inlined oxsts", "Initializing");
 
         var inlinedOxsts = arguments.inlinedOxsts();
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
-        var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
+        return switch (serverSettings.resolveVerification(arguments.portfolioId(), access)) {
+            case VerificationSetup.UnknownPortfolio unknown ->
+                VerificationCaseResult.errored(unknown.message(), unknown.portfolioId());
+            case VerificationSetup.Ready setup ->
+                performBackgroundWork(() -> {
+                    try {
+                        var verifier = setup.verifier(semantifyrVerifierFactory);
 
-        return performBackgroundWork(() -> {
-            try {
-                var verifier = semantifyrVerifierFactory.create(
-                        portfolio,
-                        serverSettings.resolveExecutionEnvironment(),
-                        serverSettings.resolveTimeout(),
-                        serverSettings.resolveArtifactConfig(),
-                        outputDirectory,
-                        serverSettings.resolveOptimizationConfig());
-
-                progressContext.checkIsCancelled();
-                VerificationOutcome outcome =
-                        runBlocking(continuation -> verifier.verify(inlinedOxsts, progressContext, continuation));
-                LOGGER.info("LSP verify {}", outcome.getReport().getResult().getVerdict());
-                return VerificationCaseResult.fromOutcome(outcome, null);
-            } catch (CancellationException _) {
-                LOGGER.info("Verification cancelled");
-                return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
-            } catch (LocatedDiagnosticException exception) {
-                LOGGER.info("Verification refused: {}", exception.getMessage());
-                return VerificationCaseResult.errored(exception, oxstsQualifiedNameProvider, portfolio.getId());
-            } catch (Exception e) {
-                LOGGER.warn("Verification threw {}", e.getClass().getSimpleName(), e);
-                return VerificationCaseResult.errored(e.toString(), portfolio.getId());
-            }
-        });
+                        progressContext.checkIsCancelled();
+                        VerificationOutcome outcome = runBlocking(
+                                continuation -> verifier.verify(inlinedOxsts, progressContext, continuation));
+                        LOGGER.info(
+                                "LSP verify {}", outcome.getReport().getResult().getVerdict());
+                        return VerificationCaseResult.fromOutcome(outcome, null);
+                    } catch (CancellationException _) {
+                        LOGGER.info("Verification cancelled");
+                        return VerificationCaseResult.cancelled(
+                                VerificationStatus.CANCELLED_MESSAGE,
+                                setup.portfolio().getId());
+                    } catch (LocatedDiagnosticException exception) {
+                        LOGGER.info("Verification refused: {}", exception.getMessage());
+                        return VerificationCaseResult.errored(
+                                exception,
+                                oxstsQualifiedNameProvider,
+                                setup.portfolio().getId());
+                    } catch (Exception e) {
+                        LOGGER.warn("Verification threw {}", e.getClass().getSimpleName(), e);
+                        return VerificationCaseResult.errored(
+                                e.toString(), setup.portfolio().getId());
+                    }
+                });
+        };
     }
 }

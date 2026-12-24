@@ -22,6 +22,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
@@ -194,8 +195,27 @@ class UppaalOperationVisitor @AssistedInject constructor(
         )
     }
 
+    // guarding the empty range first keeps the loop variable and its bound inside their declared range
     override fun visit(operation: ForOperation) {
-        throw BackendUnsupportedException("Uppaal does not support for-operations")
+        val range = operation.rangeExpression as? RangeExpression
+            ?: throw BackendUnsupportedException("Uppaal supports for-operations over ranges only")
+        val loopVariable = uppaalVariableTransformer.nameOf(operation.loopVariable)
+        val bound = uppaalVariableTransformer.boundNameOf(operation.loopVariable)
+        val first = uppaalExpressionTransformer.transform(range.left)
+        val end = uppaalExpressionTransformer.transform(range.right)
+        val loop = context.freshCommitted("loop")
+        val iterated = context.freshCommitted("iterated")
+
+        if (range.isExclusive) {
+            context.edges += UppaalEdge(source, loop.id, guard = "$first < $end", assignment = "$loopVariable = $first, $bound = $end - 1")
+            context.edges += UppaalEdge(source, target, guard = "$first >= $end")
+        } else {
+            context.edges += UppaalEdge(source, loop.id, guard = "$first <= $end", assignment = "$loopVariable = $first, $bound = $end")
+            context.edges += UppaalEdge(source, target, guard = "$first > $end")
+        }
+        uppaalOperationVisitorFactory.create(context, loop.id, iterated.id).transform(operation.body)
+        context.edges += UppaalEdge(iterated.id, loop.id, guard = "$loopVariable < $bound", assignment = "$loopVariable = $loopVariable + 1")
+        context.edges += UppaalEdge(iterated.id, target, guard = "$loopVariable >= $bound")
     }
 
     interface Factory {

@@ -28,6 +28,7 @@ import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -168,6 +169,28 @@ class SemantifyrVerifierImplTest {
     }
 
     @Test
+    suspend fun `a portfolio without a backend that can run is not run, and the case is Inconclusive with each reason and hint`(@TempDir output: Path) {
+        val absent = FakeBackend("absent", absentKey("absent")) {
+            error("a backend that cannot run was run")
+        }
+        val missing = FakeBackend("missing", absentKey("missing")) {
+            error("a backend that cannot run was run")
+        }
+        val portfolio = RacingPortfolio(
+            listOf(
+                PortfolioTask(absent, FakeConfig(), "absent"),
+                PortfolioTask(missing, FakeConfig(), "missing"),
+            ),
+        )
+
+        val result = build(portfolio, output).verify(loadFirstCase()).report.result
+
+        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
+        assertThat(result.message).contains("absent is not on PATH", "missing is not on PATH", "Install absent.", "Install missing.")
+        assertThat(absent.invocations.get() + missing.invocations.get()).isZero()
+    }
+
+    @Test
     suspend fun `BackendUnsupportedException from the portfolio yields NotSupported`(@TempDir output: Path) {
         val portfolio = ScriptedPortfolio { _, _ ->
             throw BackendUnsupportedException("backend cannot represent this model")
@@ -191,6 +214,38 @@ class SemantifyrVerifierImplTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).contains("portfolio blew up")
+    }
+
+    @Test
+    suspend fun `a case that does not compile fails as a compilation failure before any backend runs`(@TempDir output: Path) {
+        val portfolio = ScriptedPortfolio { _, _ ->
+            decisiveResult(VerificationVerdict.Passed)
+        }
+        val case = loadFirstCase(
+            """
+            package simple
+
+            @VerificationCase
+            class Untemporal {
+                var counter: int := 0
+
+                redefine tran {
+                    counter := 1
+                }
+
+                redefine prop {
+                    return counter == 1
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val exception = assertThrows<CompilationFailedException> {
+            build(portfolio, output).verify(case)
+        }
+
+        assertThat(exception).hasMessageContaining("temporal operator")
+        assertThat(portfolio.invocations).isZero()
     }
 
     @Test
@@ -445,9 +500,9 @@ class SemantifyrVerifierImplTest {
             .build()
     }
 
-    private fun loadFirstCase(): VerificationCase {
+    private fun loadFirstCase(model: String = testModel("simple.semantifyr")): VerificationCase {
         val modelPath = modelDirectory.resolve("simple.semantifyr")
-        modelPath.writeText(testModel("simple.semantifyr"))
+        modelPath.writeText(model)
         val context = loader.loadStandaloneModel(modelPath)
         val classDeclaration = context.modelResources.asSequence()
             .flatMap {
@@ -486,6 +541,16 @@ class SemantifyrVerifierImplTest {
             verdict = verdict,
             metrics = BackendMetrics(),
         )
+    }
+
+    private fun absentKey(name: String): ExecutorKey<BackendExecutor> {
+        return ExecutorKey(name, listOf("Install $name.")) {
+            object : BackendExecutor {
+                override fun checkAvailability(): AvailabilityReport {
+                    return AvailabilityReport.Unavailable("$name is not on PATH")
+                }
+            }
+        }
     }
 
     private class RejectingVariables : BackendCapabilityChecker() {
@@ -548,10 +613,6 @@ class SemantifyrVerifierImplTest {
         override val description: String = "test-only"
         override val legs = tasks.map {
             it.leg
-        }
-
-        override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-            return AvailabilityReport.Available
         }
 
         override suspend fun verify(

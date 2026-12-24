@@ -56,8 +56,8 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
                 init {
                 }
                 tran {
-                    for (index in 0..2) {
-                        counter := counter + index
+                    for (worker in [0, 1]) {
+                        counter := counter + worker
                     }
                 }
                 prop {
@@ -72,7 +72,8 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
             "real literals",
             "variables of type string",
             "string literals",
-            "for-operations",
+            "for-operations over anything but a range",
+            "array literals",
             "non-boolean if-then-else inside a property",
             "unbounded integer variables",
         )

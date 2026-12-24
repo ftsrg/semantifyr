@@ -11,7 +11,7 @@ import { describe, expect } from 'vitest'
 import { editorKeysOf } from '../__browser__/testBrowser'
 import { problemsLabel } from '../texts'
 import { COUNT_GROUPS, type CountFilter } from '../shells/shellState'
-import { CAN_LIGHT, LAMP_CASES, NEVER_LIT } from './fake/defaults'
+import { CAN_LIGHT, LAMP_CASES, NEVER_LIT, PORTFOLIOS } from './fake/defaults'
 import { CaseGates } from './gate'
 import { casesListed, editor, results, statesOf, test, type Ui } from './harness'
 
@@ -93,6 +93,26 @@ describe('the rows', () => {
       return rowStates(page)
     }).toEqual(['error', 'error'])
     expect(await results(page).row(CAN_LIGHT).innerText()).toContain('The backend crashed')
+  })
+
+  test('show each line of a message of several lines, as the install hints under the reason no backend can run', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
+    const lines = [
+      'No backend can run: theta-xsts-cli is not on PATH and spin is not on PATH',
+      'Put theta-xsts-cli on PATH.',
+      'Install Spin.',
+    ]
+    ui.backend.answer('verify', (_request, stated) => {
+      return { ...stated(), status: 'inconclusive', message: lines.join('\n'), portfolioId: PORTFOLIOS.defaultPortfolio, report: null, witnessUri: null }
+    })
+    const page = await opened(ui)
+
+    await results(page).verifyAll.click()
+
+    await expect.poll(async () => {
+      return rowStates(page)
+    }).toEqual(['inconclusive', 'inconclusive'])
+    expect((await results(page).row(CAN_LIGHT).innerText()).split('\n')).toEqual(expect.arrayContaining(lines))
   })
 })
 

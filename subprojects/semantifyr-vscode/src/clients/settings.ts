@@ -33,10 +33,9 @@ interface VerificationSettings {
 
 export function readVerificationSettings(): VerificationSettings {
     const config = workspace.getConfiguration("semantifyr");
-    const validationPortfolio = config.get<string>("verification.validationPortfolio");
     return {
         autoValidate: config.get<boolean>("verification.autoValidate"),
-        validationPortfolio: validationPortfolio === "" ? undefined : validationPortfolio,
+        validationPortfolio: config.get<string>("verification.validationPortfolio"),
     };
 }
 

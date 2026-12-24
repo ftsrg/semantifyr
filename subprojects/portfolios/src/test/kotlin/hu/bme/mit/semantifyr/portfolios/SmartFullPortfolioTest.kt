@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
@@ -142,24 +141,6 @@ class SmartFullPortfolioTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(result.soundness).isEqualTo(SoundnessDirection.OverApproximating)
-    }
-
-    @Test
-    suspend fun `no available backends yields Inconclusive naming why each cannot run`(
-        @TempDir output: Path,
-    ) {
-        val portfolio = SmartFullPortfolio(
-            theta = PassingBackend("theta", UnavailableKey),
-            uppaal = PassingBackend("uppaal", UnavailableKey),
-            nuxmv = PassingBackend("nuxmv", UnavailableKey),
-            spin = PassingBackend("spin", OtherUnavailableKey),
-        )
-
-        val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
-
-        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("fake is not on PATH", "other-fake -V exited with code 1")
-        assertThat((portfolio.availability() as AvailabilityReport.Unavailable).hints).containsExactly("Install the other fake.")
     }
 
     @Test

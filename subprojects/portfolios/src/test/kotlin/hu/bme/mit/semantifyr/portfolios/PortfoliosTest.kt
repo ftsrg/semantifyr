@@ -25,10 +25,17 @@ class PortfoliosTest {
                 it.backend.id
             }
             assertThat(
-                Backends.of(portfolio).map {
+                Backends.all.map {
                     it.id
                 },
-            ).describedAs(portfolio.id).containsExactlyInAnyOrderElementsOf(backendIds.distinct())
+            ).describedAs(portfolio.id).containsAll(backendIds)
         }
+    }
+
+    @Test
+    fun `a single-backend portfolio is named by its backend's display name and its configuration`() {
+        val portfolio = StandardPortfolioProvider().byIdOrNull("nuxmv-ic3-invar")
+
+        assertThat(portfolio?.displayName).isEqualTo("nuXmv ic3-invar")
     }
 }

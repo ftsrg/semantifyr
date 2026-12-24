@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.frontends.sysml.testing
 
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
@@ -25,6 +26,7 @@ import kotlin.io.path.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.walk
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -82,13 +84,14 @@ class SysMLv2FrontendTestHelper {
         assertVerdict(case.qualifiedName, entry.case.expectedVerdict, result)
     }
 
-    // the trace command writes a trace only after SysIDE validates it against the model, so its file is the check
+    // the trace command writes a trace only after SysIDE validates it against the model, so the check is that it is this run's
     suspend fun checkSysMLTrace(
         frontend: SysMLv2Frontend,
         entry: CorpusEntry,
     ): Path? {
         val case = verificationCase(frontend, entry)
         val result = frontend.verify(case)
+        val verdict = result.outcome.report.result.verdict
         assertVerdict(case.qualifiedName, entry.case.expectedVerdict, result.outcome.report.result)
         if (result.outcome.report.trace == null) {
             assertThat(result.tracePath).describedAs("SysML trace of $entry, which has no witness").isNull()
@@ -96,6 +99,15 @@ class SysMLv2FrontendTestHelper {
         }
         val tracePath = result.tracePath
         assertThat(tracePath).describedAs("SysML trace of $entry").isNotNull().isRegularFile()
+        val traceVerdict = when (verdict) {
+            VerificationVerdict.Passed -> "pass"
+            VerificationVerdict.Failed -> "fail"
+            else -> error("A $verdict run has no trace")
+        }
+        assertThat(checkNotNull(tracePath).readText()).describedAs("SysML trace of $entry").contains(
+            "package ${entry.case.name}Trace {",
+            "return :>> verdict = VerdictKind::$traceVerdict;",
+        )
         return tracePath
     }
 

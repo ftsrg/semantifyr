@@ -39,7 +39,8 @@ val sysmlExamplesDirectory = isolated.rootProject.projectDirectory.dir("subproje
 val sysmlExamples = fileTree(sysmlExamplesDirectory) {
     include("*.sysml")
 }
-val oxstsExamples = fileTree(isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")) {
+val oxstsExamplesDirectory = isolated.rootProject.projectDirectory.dir("subprojects/website/models/examples")
+val oxstsExamples = fileTree(oxstsExamplesDirectory) {
     include("*.semantifyr")
     include("manifest.json")
 }
@@ -190,6 +191,17 @@ configurations.consumable("webDistributionElements") {
     attributes(semantifyrArtifact("web-distribution"))
     outgoing.artifact(layout.projectDirectory.dir("dist")) {
         builtBy(pnpmAssemble)
+    }
+}
+
+configurations.consumable("servedExampleManifestsElements") {
+    attributes(semantifyrArtifact("served-example-manifests"))
+    listOf(
+        gammaExamplesDirectory,
+        sysmlExamplesDirectory,
+        oxstsExamplesDirectory,
+    ).forEach {
+        outgoing.artifact(it.file("manifest.json"))
     }
 }
 

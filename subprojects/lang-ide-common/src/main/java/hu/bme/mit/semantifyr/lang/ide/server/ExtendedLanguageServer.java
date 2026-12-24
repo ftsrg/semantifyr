@@ -13,8 +13,10 @@ import hu.bme.mit.semantifyr.lang.ide.server.concurrent.WorkManager;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.HierarchyItemData;
 import hu.bme.mit.semantifyr.lang.ide.server.hierarchy.TypeHierarchyService;
 import hu.bme.mit.semantifyr.lang.ide.server.inlayhints.InlayHintService;
+import hu.bme.mit.semantifyr.portfolios.PortfoliosResponse;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.lsp4j.CallHierarchyIncomingCall;
 import org.eclipse.lsp4j.CallHierarchyIncomingCallsParams;
@@ -35,6 +37,7 @@ import org.eclipse.lsp4j.TypeHierarchyPrepareParams;
 import org.eclipse.lsp4j.TypeHierarchySubtypesParams;
 import org.eclipse.lsp4j.TypeHierarchySupertypesParams;
 import org.eclipse.lsp4j.WorkDoneProgressCancelParams;
+import org.eclipse.lsp4j.jsonrpc.services.JsonRequest;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.ide.server.Document;
 import org.eclipse.xtext.ide.server.LanguageServerImpl;
@@ -54,6 +57,9 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
 
     @Inject
     protected ServerSettings serverSettings;
+
+    @Inject
+    protected ExecutorService executorService;
 
     @Inject
     protected CompletionTriggerCharacters completionTriggerCharacters;
@@ -214,6 +220,12 @@ public class ExtendedLanguageServer extends LanguageServerImpl {
                     raw.getClass().getName());
         }
         super.didChangeConfiguration(params);
+    }
+
+    // the availability probes run the backends' binaries, which must not hold the message reader
+    @JsonRequest("semantifyr/portfolios")
+    public CompletableFuture<PortfoliosResponse> portfolios() {
+        return CompletableFuture.supplyAsync(serverSettings::describePortfolios, executorService);
     }
 
     private void applyInitializationOptions(InitializeParams params) {

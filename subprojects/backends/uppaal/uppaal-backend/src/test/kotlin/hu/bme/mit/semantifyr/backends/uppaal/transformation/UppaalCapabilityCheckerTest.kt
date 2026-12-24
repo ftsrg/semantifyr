@@ -139,8 +139,8 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
                 }
                 tran {
                     elapsed := 0
-                    for (index in 0..2) {
-                        counter := counter + index
+                    for (worker in [0, 1]) {
+                        counter := counter + worker
                     }
                 }
                 prop {
@@ -152,7 +152,8 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
         assertThat(unsupported).containsExactlyInAnyOrder(
             "variables of type real",
             "variables of type any",
-            "for-operations",
+            "for-operations over anything but a range",
+            "array literals",
         )
     }
 

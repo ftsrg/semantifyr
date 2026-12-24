@@ -193,6 +193,37 @@ export interface CompiledOxstsResult {
     message: string | null;
 }
 
+export interface BackendInfo {
+    id: string;
+    displayName: string;
+}
+
+export interface LegInfo {
+    backend: BackendInfo;
+    configuration: string;
+    soundness: SoundnessDirection;
+}
+
+export interface PortfolioUnavailability {
+    reason: string;
+    hints: string[];
+}
+
+export interface PortfolioInfo {
+    id: string;
+    displayName: string;
+    description: string;
+    combined: boolean;
+    backends: BackendInfo[];
+    legs: LegInfo[];
+    unavailable: PortfolioUnavailability | null;
+}
+
+export interface PortfoliosResponse {
+    portfolios: PortfolioInfo[];
+    defaultPortfolio: string;
+}
+
 export type ThetaExecutor = "auto" | "shell" | "docker";
 
 export type ArtifactsLocation = "temporary" | "workspace";

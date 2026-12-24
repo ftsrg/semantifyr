@@ -295,6 +295,7 @@ describe('dispatchAutoValidation', () => {
     const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
       return {
         status: 'valid',
+        message: 'proven by theta',
         portfolioId: 'smart',
         report: sampleValidationReport,
       };
@@ -324,6 +325,7 @@ describe('dispatchAutoValidation', () => {
       const last = states.at(-1)!;
       expect(last.cases[0]!.witnessValidation).toBe('valid');
       expect(last.cases[0]!.validating).toBe(false);
+      expect(last.cases[0]!.validationMessage).toBe('proven by theta');
       expect(last.cases[0]!.validationReport).toEqual(sampleValidationReport);
       expect(last.cases[0]!.validationPortfolioIdUsed).toBe('smart');
     });

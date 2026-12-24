@@ -13,6 +13,7 @@ plugins {
 dependencies {
     implementation(project(":logging"))
 
+    api(libs.kotlinx.serialization.core)
     api(project(":verifier"))
     api(project(":theta-backend"))
     api(project(":uppaal-backend"))

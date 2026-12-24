@@ -7,12 +7,12 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationResult;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
@@ -56,13 +56,14 @@ class ValidateWitnessClassCommandHandlerTest {
     @Test
     void aLibraryErrorIsAnsweredErroredWithItsMessage() {
         var inlinedOxsts = mock(InlinedOxsts.class);
+        var setup = mock(VerificationSetup.Ready.class);
         var portfolio = mock(VerificationPortfolio.class);
         var verifier = mock(SemantifyrVerifier.class);
         var exception = new LocatedDiagnosticException(List.of(), "behavior exhibits two states");
-        when(serverSettings.resolvePortfolio(PORTFOLIO_ID)).thenReturn(portfolio);
+        when(serverSettings.resolveVerification(PORTFOLIO_ID, access)).thenReturn(setup);
+        when(setup.portfolio()).thenReturn(portfolio);
         when(portfolio.getId()).thenReturn(PORTFOLIO_ID);
-        when(semantifyrVerifierFactory.create(any(), any(), any(), any(), any(), any()))
-                .thenReturn(verifier);
+        when(setup.verifier(semantifyrVerifierFactory)).thenReturn(verifier);
         when(verifier.verify(inlinedOxsts, progressContext, null)).thenThrow(exception);
 
         var result = handler.execute(

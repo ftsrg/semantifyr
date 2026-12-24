@@ -48,8 +48,6 @@ class ConcurrentSessionTest {
 
     @Test
     suspend fun `concurrent sessions all initialize, open, and discover`(@TempDir tmp: Path) {
-        StagedTestSupport.assumeStaged()
-
         val startNanos = System.nanoTime()
         withRealServer(StagedTestSupport.config(tmp, maxSessionsGlobal = sessionCount)) { httpClient, port ->
             val failures = coroutineScope {

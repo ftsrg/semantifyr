@@ -38,8 +38,10 @@ import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import java.io.IOException
-import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.isWritable
 import kotlin.io.path.listDirectoryEntries
@@ -92,9 +94,12 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         .multiple()
         .help("An artifact to skip, repeatable.")
 
-    val resolvedOutputDirectory by lazy {
-        artifactDirectory ?: Files.createTempDirectory("semantifyr-")
+    private val temporaryDirectory = lazy {
+        createTemporaryDirectory()
     }
+
+    val resolvedOutputDirectory: Path
+        get() = artifactDirectory ?: temporaryDirectory.value
 
     val resolved by lazy {
         val resolved = artifactPreset.config.enabled + enableArtifacts.toSet() - disableArtifacts.toSet()
@@ -106,17 +111,28 @@ class ArtifactOptionGroup : OptionGroup("Artifact options") {
         ArtifactConfig(enabled = resolved, enabledCompilationSteps = compilationSteps)
     }
 
+    private fun createTemporaryDirectory(): Path {
+        val root = Path(System.getProperty("java.io.tmpdir"))
+        try {
+            return createTempDirectory(root, "semantifyr-")
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "A temporary artifact directory cannot be created in '$root': ${exception.message}")
+        }
+    }
+
     fun removeTemporaryDirectoryIfEmpty() {
-        if (artifactDirectory != null) {
+        if (!temporaryDirectory.isInitialized()) {
             return
         }
-        if (resolvedOutputDirectory.listDirectoryEntries().isEmpty()) {
-            resolvedOutputDirectory.deleteExisting()
+        val directory = temporaryDirectory.value
+        if (directory.listDirectoryEntries().isEmpty()) {
+            directory.deleteExisting()
         }
     }
 
     fun checkOutputDirectory() {
-        val directory = resolvedOutputDirectory
+        // the temporary directory is created at first use, so a command that stops before leaves none
+        val directory = artifactDirectory ?: return
         try {
             directory.createDirectories()
         } catch (exception: IOException) {

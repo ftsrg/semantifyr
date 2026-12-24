@@ -22,12 +22,13 @@ enum class ExitCode(
     Undecided(6, "Inconclusive or not supported."),
     Timeout(7, "Timeout."),
     Errored(8, "Errored: a backend failed or is unavailable."),
-    Output(10, "Output error: the artifact directory is not writable."),
+    Output(10, "Output error: the artifact directory, the temporary directory, or the output cannot be written."),
     ;
 
     companion object {
-        private val precedence = listOf(
+        val precedence = listOf(
             Failed,
+            Internal,
             Errored,
             Compilation,
             Timeout,

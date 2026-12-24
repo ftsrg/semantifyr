@@ -37,30 +37,30 @@ class UppaalModelTransformer @Inject constructor(
     }
 
     fun buildNta(inlinedOxsts: InlinedOxsts, context: UppaalEmissionContext): UppaalNta {
-        val locals = collectLocalVariables(inlinedOxsts)
-        val allVariables = inlinedOxsts.variables + locals
+        val transitionVariables = collectTransitionVariables(inlinedOxsts)
+        val allVariables = inlinedOxsts.variables + transitionVariables
         val enums = OxstsUtils.getEnumsUsedIn(inlinedOxsts)
         val declarations = uppaalDeclarationsBuilder.build(inlinedOxsts, allVariables, enums)
         val template = uppaalTemplateBuilder.build(inlinedOxsts, context)
         return UppaalNta(declarations, listOf(template))
     }
 
-    private fun collectLocalVariables(inlinedOxsts: InlinedOxsts): List<LocalVarDeclarationOperation> {
-        val result = mutableListOf<LocalVarDeclarationOperation>()
-        collectLocalVariablesFrom(inlinedOxsts.initTransition, result)
-        collectLocalVariablesFrom(inlinedOxsts.mainTransition, result)
+    private fun collectTransitionVariables(inlinedOxsts: InlinedOxsts): List<VariableDeclaration> {
+        val result = mutableListOf<VariableDeclaration>()
+        collectTransitionVariablesFrom(inlinedOxsts.initTransition, result)
+        collectTransitionVariablesFrom(inlinedOxsts.mainTransition, result)
         return result
     }
 
-    private fun collectLocalVariablesFrom(
+    private fun collectTransitionVariablesFrom(
         root: EObject,
-        sink: MutableList<LocalVarDeclarationOperation>,
+        sink: MutableList<VariableDeclaration>,
     ) {
         val iterator = root.eAllContents()
         while (iterator.hasNext()) {
             val next = iterator.next()
-            if (next is LocalVarDeclarationOperation) {
-                sink += next
+            if (next is LocalVarDeclarationOperation || OxstsUtils.isLoopVariable(next)) {
+                sink += next as VariableDeclaration
             }
         }
     }

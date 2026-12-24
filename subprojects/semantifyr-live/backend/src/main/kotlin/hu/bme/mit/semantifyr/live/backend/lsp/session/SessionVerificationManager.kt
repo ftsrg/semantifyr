@@ -114,10 +114,7 @@ class SessionVerificationManager @Inject constructor(
         val entry = register(request.toLocation(), kind, portfolioId)
         if (entry == null) {
             val limit = backendConfig.verification.maxPendingPerSession
-            Counter.builder("semantifyr.live.verifications.rejected")
-                .tag("kind", kind.name.lowercase())
-                .register(registry)
-                .increment()
+            verificationManager.countRejected(kind)
             logger.warn { "Verification refused, the session has $limit pending verifications" }
             val message = "The session already has $limit pending verifications, wait for some to finish or cancel them"
             return CompletableFuture.completedFuture(erroredResult(kind, portfolioId, message))

@@ -8,19 +8,17 @@ package hu.bme.mit.semantifyr.live.backend.server
 
 import com.google.inject.Inject
 import com.google.inject.Singleton
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
 import hu.bme.mit.semantifyr.live.backend.BuildInfo
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.FlavorRegistry
-import hu.bme.mit.semantifyr.live.backend.PortfolioRegistry
 import hu.bme.mit.semantifyr.live.backend.ServerStatus
 import hu.bme.mit.semantifyr.live.backend.data.FlavorResponse
 import hu.bme.mit.semantifyr.live.backend.data.FlavorsResponse
 import hu.bme.mit.semantifyr.live.backend.data.HealthResponse
 import hu.bme.mit.semantifyr.live.backend.data.InfoResponse
-import hu.bme.mit.semantifyr.live.backend.data.PortfoliosResponse
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServiceRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionManager
-import hu.bme.mit.semantifyr.portfolios.Portfolios
 import io.ktor.server.application.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.response.*
@@ -32,6 +30,7 @@ class ApiRoutesHandler @Inject constructor(
     private val sessionManager: SessionManager,
     private val serverStatus: ServerStatus,
     private val languageServiceRegistry: LanguageServiceRegistry,
+    private val serverSettings: ServerSettings,
 ) {
 
     fun Application.configure() {
@@ -60,12 +59,7 @@ class ApiRoutesHandler @Inject constructor(
                 )
             }
             crossOriginGet("/api/portfolios") {
-                call.respond(
-                    PortfoliosResponse(
-                        portfolios = PortfolioRegistry.snapshot(),
-                        defaultPortfolio = Portfolios.Default.id,
-                    ),
-                )
+                call.respond(serverSettings.describePortfolios())
             }
         }
     }

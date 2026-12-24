@@ -13,10 +13,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
-import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
-import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.FakeExecutorKey
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -51,13 +48,14 @@ private class Answer(
 private class RecordingBackend(
     private val now: () -> Duration,
     private val answers: Map<String, Answer>,
-    override val executorKey: ExecutorKey<BackendExecutor>,
 ) : VerificationBackend<FakeConfig>() {
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
     }
     override val id = "fake"
+    override val displayName = id
+    override val executorKey = FakeExecutorKey
 
     val starts = mutableListOf<String>()
     val directories = mutableListOf<String>()
@@ -96,17 +94,6 @@ private class StagedPortfolio(
         it.leg
     }
 
-    override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-        val anyAvailable = stages.tasks.any {
-            environment.availability(it.leg.backend.executorKey).isUsable
-        }
-        return if (anyAvailable) {
-            AvailabilityReport.Available
-        } else {
-            AvailabilityReport.Unavailable("Nothing to run.")
-        }
-    }
-
     override suspend fun verify(
         parentInjector: Injector,
         request: BackendVerificationRequest,
@@ -124,14 +111,6 @@ private class StagedPortfolio(
         progress: ProgressContext = ProgressContext.Silent,
     ): PortfolioOutcome {
         return staged(startCase(mock(), fakeRequest().copy(timeout = timeout), gate, ExecutionEnvironment.Empty, progress, noReadBack), stages)
-    }
-}
-
-private val UnavailableExecutorKey = ExecutorKey<BackendExecutor>(name = "unavailable") {
-    object : BackendExecutor {
-        override fun checkAvailability(): AvailabilityReport {
-            return AvailabilityReport.Unavailable("unavailable is absent")
-        }
     }
 }
 
@@ -415,25 +394,6 @@ class VerificationPortfolioStagedTest {
         }
     }
 
-    @Test
-    fun `with no task available the outcome names why and nothing runs`() = runTest {
-        val backend = recording(executorKey = UnavailableExecutorKey)
-        val (alpha, beta) = tasks(backend, "alpha", "beta")
-        val portfolio = portfolio {
-            stage("first", within(10.seconds)) {
-                legs(alpha)
-            }
-            stage("last") {
-                legs(beta)
-            }
-        }
-
-        val outcome = portfolio.run(LimitedConcurrencyGate(1), 60.seconds)
-
-        assertThat(outcome).isEqualTo(PortfolioOutcome.NoDecision("Nothing to run.", emptyList()))
-        assertThat(backend.starts).isEmpty()
-    }
-
     private fun TestScope.conditionalPortfolio(
         alpha: PortfolioTask<*>,
         beta: PortfolioTask<*>,
@@ -456,14 +416,12 @@ class VerificationPortfolioStagedTest {
 
     private fun TestScope.recording(
         vararg answers: Pair<String, Answer>,
-        executorKey: ExecutorKey<BackendExecutor> = FakeExecutorKey,
     ): RecordingBackend {
         return RecordingBackend(
             {
                 testScheduler.currentTime.milliseconds
             },
             answers.toMap(),
-            executorKey,
         )
     }
 

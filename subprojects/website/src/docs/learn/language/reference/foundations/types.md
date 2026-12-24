@@ -64,7 +64,7 @@ class Example {
 // hide-end
 ```
 
-Casting to a more general type, or to an unrelated type, is an error. The compiler checks that the value has that type.
+Casting to a more general type, or to an unrelated type, is an error. The compiler checks that the value has that type: a value known at compile time, the expression a call expands to, and, for a variable of type `any`, every value written to it anywhere in the model.
 
 ## Comparison
 

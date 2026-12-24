@@ -262,7 +262,7 @@ describe('Live', () => {
           refusals--
           throw new Error('the server is not answering')
         }
-        return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', available: true, combined: true, backends: [] }], defaultPortfolio: 'smart' }
+        return { portfolios: [{ id: 'smart', displayName: 'Smart full', description: '', unavailable: null, combined: true, backends: [], legs: [] }], defaultPortfolio: 'smart' }
       },
     }, { catalogRetryMs: 0 })
     open.live.start('')
@@ -365,8 +365,8 @@ describe('Live', () => {
       fetchPortfolios: async () => {
         return {
           portfolios: [
-            { id: 'smart', displayName: 'Smart', description: '', available: true, combined: true, backends: [] },
-            { id: 'theta', displayName: 'Theta', description: '', available: true, combined: false, backends: [] },
+            { id: 'smart', displayName: 'Smart', description: '', unavailable: null, combined: true, backends: [], legs: [] },
+            { id: 'theta', displayName: 'Theta', description: '', unavailable: null, combined: false, backends: [], legs: [] },
           ],
           defaultPortfolio: 'smart',
         }

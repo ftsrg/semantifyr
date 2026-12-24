@@ -9,8 +9,10 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 import com.google.inject.Inject
 import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
+import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.FunctionCounter
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
@@ -35,6 +37,12 @@ class VerificationManager @Inject constructor(
     private var waiting = 0
 
     private val sessionQueues = LinkedHashMap<String, ArrayDeque<PermitRequest>>()
+
+    private val rejected = VerificationKind.entries.associateWith {
+        Counter.builder("semantifyr.live.verifications.rejected")
+            .tag("kind", it.name.lowercase())
+            .register(registry)
+    }
 
     private var saturatedBefore = Duration.ZERO
 
@@ -97,6 +105,10 @@ class VerificationManager @Inject constructor(
         }
         saturatedSince = null
         freePermits++
+    }
+
+    fun countRejected(kind: VerificationKind) {
+        rejected.getValue(kind).increment()
     }
 
     fun enqueue(sessionId: String): PermitRequest {

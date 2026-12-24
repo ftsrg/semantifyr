@@ -15,11 +15,13 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -137,9 +139,12 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
                 }
             }
         } catch (exception: Exception) {
-            // an interrupt can also surface as an I/O failure, from a file the compilation was writing
-            if (exception !is TimeoutCancellationException && (exception is CancellationException || !deadline.hasPassedNow())) {
+            if (exception is CancellationException && exception !is TimeoutCancellationException) {
                 throw exception
+            }
+            // an interrupt can also surface as an I/O failure, from a file the compilation was writing
+            if (exception !is TimeoutCancellationException && !deadline.hasPassedNow()) {
+                throw exception as? LocatedDiagnosticException ?: CompilationFailedException(exception)
             }
             logger.info {
                 "Compilation of '${case.qualifiedName}' timed out after ${semantifyrVerifierConfiguration.timeout}"
@@ -308,6 +313,18 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         if (trivialVerifier.isTriviallyVerifiable(inlinedOxsts)) {
             return BackendOutcomeWithDuration(
                 trivialVerifier.verifyTrivially(inlinedOxsts, startedAt),
+                Duration.ZERO,
+            )
+        }
+
+        val availability = semantifyrVerifierConfiguration.portfolio.availability(semantifyrVerifierConfiguration.environment)
+        if (availability is AvailabilityReport.Unavailable) {
+            return BackendOutcomeWithDuration(
+                BackendVerificationResult(
+                    metadata = VerificationMetadata(backendId = null, startedAt = startedAt),
+                    verdict = VerificationVerdict.Inconclusive,
+                    message = (listOf(availability.reason) + availability.hints).joinToString("\n"),
+                ),
                 Duration.ZERO,
             )
         }

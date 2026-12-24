@@ -106,6 +106,8 @@ class Pair {
 }
 ```
 
+A property is read only by a call: naming it without parentheses, as in `atLimit`, is an error.
+
 You can name arguments, as in `exceeds(limit = 10)`. Named arguments come after the positional ones. Every required parameter needs an argument. A parameter takes at most one argument, by position or by name. Each argument must be assignable to its parameter ([Assignability](../foundations/types.md#assignability)).
 
 To read a member of a call's result, put the call in parentheses, as in `(first()).value`. Without the parentheses, `first().value` is a syntax error.

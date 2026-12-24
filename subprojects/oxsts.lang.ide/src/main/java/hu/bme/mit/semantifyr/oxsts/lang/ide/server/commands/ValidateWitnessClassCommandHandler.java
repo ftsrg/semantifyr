@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
@@ -71,36 +72,33 @@ public class ValidateWitnessClassCommandHandler
         progressContext.begin("Validating witness", "Initializing");
 
         var inlinedOxsts = arguments.inlinedOxsts();
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
-        var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
+        return switch (serverSettings.resolveVerification(arguments.portfolioId(), access)) {
+            case VerificationSetup.UnknownPortfolio unknown ->
+                WitnessValidationResult.errored(unknown.message(), unknown.portfolioId());
+            case VerificationSetup.Ready setup ->
+                performBackgroundWork(() -> {
+                    var portfolioId = setup.portfolio().getId();
+                    try {
+                        var verifier = setup.verifier(semantifyrVerifierFactory);
 
-        return performBackgroundWork(() -> {
-            try {
-                var verifier = semantifyrVerifierFactory.create(
-                        portfolio,
-                        serverSettings.resolveExecutionEnvironment(),
-                        serverSettings.resolveTimeout(),
-                        serverSettings.resolveArtifactConfig(),
-                        outputDirectory,
-                        serverSettings.resolveOptimizationConfig());
-
-                progressContext.checkIsCancelled();
-                VerificationOutcome outcome =
-                        runBlocking(continuation -> verifier.verify(inlinedOxsts, progressContext, continuation));
-                LOGGER.info(
-                        "LSP validateWitness {}",
-                        outcome.getReport().getResult().getVerdict());
-                return WitnessValidationResult.fromOutcome(outcome, portfolio.getId());
-            } catch (CancellationException _) {
-                LOGGER.info("Witness validation cancelled");
-                return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
-            } catch (LocatedDiagnosticException exception) {
-                LOGGER.info("Witness validation refused: {}", exception.getMessage());
-                return WitnessValidationResult.errored(exception.getMessage(), portfolio.getId());
-            } catch (Exception e) {
-                LOGGER.warn("Witness validation threw {}", e.getClass().getSimpleName(), e);
-                return WitnessValidationResult.errored(e.toString(), portfolio.getId());
-            }
-        });
+                        progressContext.checkIsCancelled();
+                        VerificationOutcome outcome = runBlocking(
+                                continuation -> verifier.verify(inlinedOxsts, progressContext, continuation));
+                        LOGGER.info(
+                                "LSP validateWitness {}",
+                                outcome.getReport().getResult().getVerdict());
+                        return WitnessValidationResult.fromOutcome(outcome, portfolioId);
+                    } catch (CancellationException _) {
+                        LOGGER.info("Witness validation cancelled");
+                        return WitnessValidationResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolioId);
+                    } catch (LocatedDiagnosticException exception) {
+                        LOGGER.info("Witness validation refused: {}", exception.getMessage());
+                        return WitnessValidationResult.errored(exception.getMessage(), portfolioId);
+                    } catch (Exception e) {
+                        LOGGER.warn("Witness validation threw {}", e.getClass().getSimpleName(), e);
+                        return WitnessValidationResult.errored(e.toString(), portfolioId);
+                    }
+                });
+        };
     }
 }

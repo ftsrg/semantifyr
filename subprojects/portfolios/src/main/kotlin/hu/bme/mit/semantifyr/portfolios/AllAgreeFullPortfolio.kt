@@ -14,12 +14,10 @@ import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
-import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
-import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioOutcome
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioTask
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlin.time.Clock
@@ -54,11 +52,6 @@ class AllAgreeFullPortfolio(
         readBack: suspend (BackendVerificationResult) -> BackendVerificationResult,
     ): BackendVerificationResult {
         val startedAt = Clock.System.now()
-        val availability = availability(environment)
-        if (availability is AvailabilityReport.Unavailable) {
-            logger.info { "$id: no available backends on this host" }
-            return PortfolioOutcome.NoDecision(availability.reason, emptyList()).toBackendVerificationResult(startedAt)
-        }
         val available = availableTasks(tasks, environment)
         logger.info {
             val subPaths = available.joinToString {

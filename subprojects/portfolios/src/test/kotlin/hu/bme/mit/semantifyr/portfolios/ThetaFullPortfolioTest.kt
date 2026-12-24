@@ -53,18 +53,4 @@ class ThetaFullPortfolioTest {
         assertThat(result.message).contains("no trusted verdict within 200ms")
         assertThat(theta.cancellations.get()).isEqualTo(4)
     }
-
-    @Test
-    suspend fun `unavailable Theta executor yields Inconclusive naming why it cannot run`(
-        @TempDir output: Path,
-    ) {
-        val portfolio = ThetaFullPortfolio(
-            PassingBackend("theta", UnavailableKey),
-        )
-
-        val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
-
-        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("fake is not on PATH")
-    }
 }

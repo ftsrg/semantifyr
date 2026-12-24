@@ -76,11 +76,11 @@ describe('settings reaching the server', () => {
         });
 
         const subscription = registerSemantifyrSettingsSync(client as never);
-        await expect.poll(() => received).toEqual(['smart']);
+        await expect.poll(() => received).toEqual(['']);
 
         state.configuration.set('semantifyr.portfolio', 'theta');
         state.configurationChanged.fire({ affectsConfiguration: (section) => section === 'semantifyr' });
-        await expect.poll(() => received).toEqual(['smart', 'theta']);
+        await expect.poll(() => received).toEqual(['', 'theta']);
 
         state.configurationChanged.fire({ affectsConfiguration: (section) => section === 'editor' });
         subscription.dispose();
@@ -92,6 +92,6 @@ describe('settings reaching the server', () => {
         });
         await client.sendNotification('test/marker');
         await marked;
-        expect(received).toEqual(['smart', 'theta']);
+        expect(received).toEqual(['', 'theta']);
     });
 });

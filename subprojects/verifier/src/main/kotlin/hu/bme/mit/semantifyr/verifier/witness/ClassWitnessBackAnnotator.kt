@@ -244,9 +244,7 @@ class ClassWitnessBackAnnotator @Inject constructor(
             return when (value) {
                 is ReportValue.Bool -> OxstsFactory.createLiteralBoolean(value.value)
                 is ReportValue.Integer -> OxstsFactory.createLiteralInteger(value.value)
-                is ReportValue.Real -> OxstsFactory.createLiteralReal().also {
-                    it.value = value.value
-                }
+                is ReportValue.Real -> OxstsFactory.createLiteralReal(value.value)
                 is ReportValue.Null -> OxstsFactory.createLiteralNothing()
                 is ReportValue.Text -> when (domain) {
                     is EnumDeclaration -> enumLiteral(domain, value.value)

@@ -33,6 +33,7 @@ class OxstsInliner @Inject constructor(
     private val propertyExpressionNormalizationPass: PropertyExpressionNormalizationPass,
     private val clockBoundChecker: ClockBoundChecker,
     private val witnessTimeScaler: WitnessTimeScaler,
+    private val castValueChecker: CastValueChecker,
 ) {
 
     private val logger by loggerFactory()
@@ -43,18 +44,20 @@ class OxstsInliner @Inject constructor(
         val witnessComparisons = witnessTimeScaler.ownComparisons(inlinedOxsts)
         // keyed by the inlined name, which copies of an inlined body share
         val localInstanceDomains = mutableMapOf<String, Set<Instance>>()
+        val variableCasts = mutableListOf<VariableCast>()
 
         logger.debug { "Inlining init transition" }
-        val initInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition, localInstanceDomains)
+        val initInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.initTransition, localInstanceDomains, variableCasts)
 
         logger.debug { "Inlining main transition" }
-        val mainInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition, localInstanceDomains)
+        val mainInlining = inlineOperationCalls(instanceTree.rootInstance, inlinedOxsts.mainTransition, localInstanceDomains, variableCasts)
         val tracedCalls = initInlining.tracedCalls + mainInlining.tracedCalls
 
         logger.debug { "Inlining property expression" }
-        inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property, localInstanceDomains)
+        inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property, localInstanceDomains, variableCasts)
 
         clockBoundChecker.check(inlinedOxsts)
+        castValueChecker.checkVariableCasts(variableCasts, inlinedOxsts, instanceTree.rootInstance)
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
 
         logger.debug { "Resetting transition call tracer state" }
@@ -102,8 +105,9 @@ class OxstsInliner @Inject constructor(
         rootInstance: Instance,
         transition: TransitionDeclaration,
         localInstanceDomains: MutableMap<String, Set<Instance>>,
+        variableCasts: MutableList<VariableCast>,
     ): OperationInlining {
-        val processor = operationCallInlinerProvider.create(rootInstance, localInstanceDomains)
+        val processor = operationCallInlinerProvider.create(rootInstance, localInstanceDomains, variableCasts)
 
         val inlinings = transition.branches.map {
             processor.process(it)
@@ -122,8 +126,9 @@ class OxstsInliner @Inject constructor(
         rootInstance: Instance,
         propertyDeclaration: PropertyDeclaration,
         localInstanceDomains: Map<String, Set<Instance>>,
+        variableCasts: MutableList<VariableCast>,
     ) {
-        val processor = expressionCallInlinerProvider.create(rootInstance, localInstanceDomains)
+        val processor = expressionCallInlinerProvider.create(rootInstance, localInstanceDomains, variableCasts)
         processor.process(propertyDeclaration.expression)
     }
 

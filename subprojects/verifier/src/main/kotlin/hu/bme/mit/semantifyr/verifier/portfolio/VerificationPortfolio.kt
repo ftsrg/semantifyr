@@ -296,7 +296,7 @@ abstract class VerificationPortfolio(
             it.backend.executorKey
         }.toSet()
 
-    open fun availability(environment: ExecutionEnvironment = ExecutionEnvironment.Empty): AvailabilityReport {
+    open fun availability(environment: ExecutionEnvironment): AvailabilityReport {
         val reports = executorKeys.map {
             environment.availability(it)
         }
@@ -493,11 +493,6 @@ abstract class VerificationPortfolio(
     }
 
     protected suspend fun staged(case: PortfolioCase, stages: PortfolioStages): PortfolioOutcome {
-        val availability = availability(case.environment)
-        if (availability is AvailabilityReport.Unavailable) {
-            logger.info { "$id: no available backends on this host" }
-            return PortfolioOutcome.NoDecision(availability.reason, emptyList())
-        }
         val available = availableTasks(stages.tasks, case.environment)
         if (available.size <= case.slots) {
             logger.info { "$id: racing ${available.size} configurations on ${case.slots} slots (timeout ${case.time})" }

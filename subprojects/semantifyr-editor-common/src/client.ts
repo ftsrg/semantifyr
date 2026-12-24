@@ -5,6 +5,7 @@
  */
 
 import type {
+    PortfoliosResponse,
     Range,
     VerificationCaseResult,
     VerificationCaseSpecification,
@@ -32,6 +33,10 @@ export async function discoverVerificationCases(
         arguments: [fileUri],
     }) as VerificationCaseSpecification[] | null | undefined;
     return result ?? [];
+}
+
+export async function requestPortfolios(client: LspClient): Promise<PortfoliosResponse> {
+    return await client.sendRequest("semantifyr/portfolios") as PortfoliosResponse;
 }
 
 export interface VerificationCaseLocation {

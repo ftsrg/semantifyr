@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { PortfolioInfo } from '../api/types'
+import type { PortfolioInfo } from '@semantifyr/editor-common'
 
 export interface PortfolioChoice {
   id: string
@@ -25,7 +25,7 @@ function choiceOf(portfolio: PortfolioInfo): PortfolioChoice {
 // a portfolio whose backend the server does not have is not offered
 export function portfolioChoices(portfolios: readonly PortfolioInfo[]): PortfolioChoices {
   const available = portfolios.filter((portfolio) => {
-    return portfolio.available
+    return portfolio.unavailable === null
   })
   return {
     combined: available

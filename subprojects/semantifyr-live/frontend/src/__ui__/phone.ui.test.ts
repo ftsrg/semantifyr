@@ -307,7 +307,7 @@ describe('the phone\'s layout', () => {
       await expectPhoneFits(page, theme)
       await menu.getByRole('button', { name: /^Verification/ }).click()
       await shown(page.getByRole('menuitemradio'), PORTFOLIOS.portfolios.filter((portfolio) => {
-        return portfolio.available
+        return portfolio.unavailable === null
       }).length)
       await expectPhoneFits(page, theme)
       await page.keyboard.press('Escape')

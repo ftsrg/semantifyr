@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.MetaConstantExpressionEvaluator
-import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticBinaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticOp
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
@@ -194,7 +193,7 @@ class VariableBoundsComputation(
         private fun executeLoop(operation: ForOperation, state: MutableMap<VariableDeclaration, IntegerRange>): MutableMap<VariableDeclaration, IntegerRange>? {
             val loopVariable = operation.loopVariable
             val rangeExpression = operation.rangeExpression
-            val iterations = if (rangeExpression is RangeExpression) {
+            if (rangeExpression is RangeExpression) {
                 val first = evaluate(rangeExpression.left, state)
                 val end = evaluate(rangeExpression.right, state)
                 val last = if (rangeExpression.isExclusive) {
@@ -202,28 +201,28 @@ class VariableBoundsComputation(
                 } else {
                     end
                 }
-                IntegerRange(first.lower, last.upper) to constantIterations(first, last)
+                if (!isSatisfiable(first, ComparisonOp.LESS_EQ, last)) {
+                    return state
+                }
+                // a backend's bound variable holds the last value from the start, also when the body blocks earlier
+                write(state, loopVariable, IntegerRange(first.lower, last.upper))
+                val constant = constantIterations(first, last)
+                if (constant != null) {
+                    var current = state
+                    for (value in constant) {
+                        write(current, loopVariable, IntegerRange.of(value))
+                        current = execute(operation.body, current) ?: return null
+                    }
+                    return current
+                }
             } else {
                 evaluate(rangeExpression, state)
-                IntegerRange.UNBOUNDED to null
-            }
-            val (loopRange, constant) = iterations
-
-            if (constant != null) {
-                var current = state
-                for (value in constant) {
-                    write(current, loopVariable, IntegerRange.of(value))
-                    current = execute(operation.body, current) ?: return null
-                }
-                return current
             }
 
             var head: MutableMap<VariableDeclaration, IntegerRange> = state
             var round = 0
             while (true) {
-                val bodyState = HashMap(head)
-                write(bodyState, loopVariable, loopRange)
-                val next = join(head, execute(operation.body, bodyState))!!
+                val next = join(head, execute(operation.body, HashMap(head)))!!
                 next.keys.retainAll(head.keys)
                 if (isWithin(next, head)) {
                     return head
@@ -535,9 +534,10 @@ class VariableBoundsComputation(
     private fun isIntegerVariable(variable: VariableDeclaration): Boolean {
         return integerVariables.getOrPut(variable) {
             val domain = variable.typeSpecification?.domain
+            val container = variable.eContainer()
             when {
                 domain != null -> domain === intDatatype
-                OxstsUtils.isLoopVariable(variable) -> true
+                container is ForOperation -> container.rangeExpression is RangeExpression
                 else -> variable.expression?.let {
                     isIntegerExpression(it)
                 } ?: false

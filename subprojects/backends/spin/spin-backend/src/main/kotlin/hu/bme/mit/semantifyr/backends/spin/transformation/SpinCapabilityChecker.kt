@@ -22,6 +22,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.eclipse.emf.ecore.EObject
@@ -55,7 +56,7 @@ class SpinCapabilityChecker @Inject constructor(
     override fun describeUnsupported(element: EObject): String? {
         return when (element) {
             is VariableDeclaration -> describeUnsupportedType(element)
-            is ForOperation -> "for-operations"
+            is ForOperation -> describeUnsupportedRange(element)
             is LiteralReal -> "real literals"
             is LiteralString -> "string literals"
             is ArrayLiteral -> "array literals"
@@ -63,6 +64,13 @@ class SpinCapabilityChecker @Inject constructor(
             is IfThenElse -> describeUnsupportedConditional(element)
             else -> null
         }
+    }
+
+    private fun describeUnsupportedRange(operation: ForOperation): String? {
+        if (operation.rangeExpression is RangeExpression) {
+            return null
+        }
+        return "for-operations over anything but a range"
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {

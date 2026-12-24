@@ -44,6 +44,7 @@ import java.io.File
 
 class SpinBackend : VerificationBackend<SpinConfig>() {
     override val id = "spin"
+    override val displayName = "Spin"
     override val executorKey = SpinExecutorKey
 
     override suspend fun verify(

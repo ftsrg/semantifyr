@@ -112,13 +112,14 @@ data class FakeConfig(
 
 class FakeBackend(
     override val id: String,
-    private val behavior: suspend () -> BackendVerificationResult,
+    override val executorKey: ExecutorKey<BackendExecutor> = FakeExecutorKey,
+    private val behavior: suspend (BackendVerificationRequest) -> BackendVerificationResult,
 ) : VerificationBackend<FakeConfig>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: FakeConfig): BackendCapabilityChecker {
         return UnlimitedCapabilityChecker
     }
-    override val executorKey = FakeExecutorKey
 
     val invocations = AtomicInteger(0)
     val cancellations = AtomicInteger(0)
@@ -131,7 +132,7 @@ class FakeBackend(
     ): BackendVerificationResult {
         invocations.incrementAndGet()
         try {
-            return behavior()
+            return behavior(request)
         } catch (cancellation: CancellationException) {
             cancellations.incrementAndGet()
             throw cancellation

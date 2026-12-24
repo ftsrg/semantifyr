@@ -58,28 +58,6 @@ data class FlavorResponse(
 }
 
 @Serializable
-data class BackendResponse(
-    val id: String,
-    val displayName: String,
-)
-
-@Serializable
-data class PortfolioResponse(
-    val id: String,
-    val displayName: String,
-    val description: String,
-    val available: Boolean,
-    val combined: Boolean,
-    val backends: List<BackendResponse>,
-)
-
-@Serializable
-data class PortfoliosResponse(
-    val portfolios: List<PortfolioResponse>,
-    val defaultPortfolio: String,
-)
-
-@Serializable
 data class FlavorsResponse(
     val flavors: List<FlavorResponse>,
 )

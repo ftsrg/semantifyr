@@ -299,6 +299,54 @@ class SpinModelTransformerTest : SpinTransformationTestBase() {
     }
 
     @Test
+    suspend fun `the state vector holds a for's loop variable and bound`() {
+        val withoutLoop = transform(
+            """
+                var counter : int := 0
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+        val withLoop = transform(
+            """
+                var counter : int := 0
+                init {
+                }
+                tran {
+                    for (index in 0..2) {
+                        counter := index
+                    }
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        val withTwoMoreIntegers = transform(
+            """
+                var counter : int := 0
+                var first : int := 0
+                var second : int := 0
+                init {
+                }
+                tran {
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(withLoop.vectorSize - withoutLoop.vectorSize).isEqualTo(withTwoMoreIntegers.vectorSize - withoutLoop.vectorSize)
+    }
+
+    @Test
     suspend fun `an enum variable declares its mtype`() {
         val lines = promelaLines(
             """
@@ -507,6 +555,66 @@ class SpinModelTransformerTest : SpinTransformationTestBase() {
         val local = Regex("int (delta_l\\d+) = 2;").find(promela)
         assertThat(local).isNotNull()
         assertThat(promela).contains("counter = (counter + ${local!!.groupValues[1]});")
+    }
+
+    @Test
+    suspend fun `a for reads its bounds once and steps the loop variable up to the last value of the range`() {
+        val lines = promelaLines(
+            """
+                var counter : int := 0
+                var last : int := 2
+                init {
+                }
+                tran {
+                    for (index in 1..last) {
+                        counter := index
+                    }
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(lines).containsSequence(
+            "int index_l0 = 1;",
+            "int index_l0_b = last;",
+            "do",
+            ":: (index_l0 <= index_l0_b) ->",
+            "counter = index_l0;",
+            "if",
+            ":: (index_l0 == index_l0_b) -> break",
+            ":: else -> index_l0 = index_l0 + 1",
+            "fi;",
+            ":: else -> break",
+            "od;",
+        )
+    }
+
+    @Test
+    suspend fun `a for over an exclusive range stops one before its end`() {
+        val lines = promelaLines(
+            """
+                var counter : int := 0
+                var end : int := 2
+                init {
+                }
+                tran {
+                    for (index in 0..<end) {
+                        counter := index
+                    }
+                }
+                prop {
+                    AG true
+                }
+            """,
+        )
+
+        assertThat(lines).contains(
+            "int index_l0_b = end;",
+            ":: (index_l0 < index_l0_b) ->",
+            ":: ((index_l0 + 1) == index_l0_b) -> break",
+        )
     }
 
     @Test
@@ -737,27 +845,6 @@ class SpinModelTransformerTest : SpinTransformationTestBase() {
         }
 
         assertThat(exception.message).isEqualTo("Spin does not support variables of type real (ratio)")
-    }
-
-    @Test
-    suspend fun `a for operation is not supported`() {
-        assertThrows<BackendUnsupportedException> {
-            transform(
-                """
-                    var counter : int := 0
-                    init {
-                    }
-                    tran {
-                        for (index in 0..2) {
-                            counter := counter + index
-                        }
-                    }
-                    prop {
-                        AG true
-                    }
-                """,
-            )
-        }
     }
 
     @Test

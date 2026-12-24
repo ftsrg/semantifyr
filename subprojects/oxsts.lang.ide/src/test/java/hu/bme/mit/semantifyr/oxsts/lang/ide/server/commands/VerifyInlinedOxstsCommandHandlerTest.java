@@ -7,13 +7,13 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic;
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
@@ -63,15 +63,16 @@ class VerifyInlinedOxstsCommandHandlerTest {
     @Test
     void aLibraryErrorIsAnsweredErroredWithItsLocatedErrors() {
         var inlinedOxsts = mock(InlinedOxsts.class);
+        var setup = mock(VerificationSetup.Ready.class);
         var portfolio = mock(VerificationPortfolio.class);
         var verifier = mock(SemantifyrVerifier.class);
         var diagnostic = mock(LocatedDiagnostic.class);
         when(diagnostic.getLocation()).thenReturn(OxstsFactory.eINSTANCE.createFeatureDeclaration());
         var exception = new LocatedDiagnosticException(List.of(diagnostic), "behavior exhibits two states");
-        when(serverSettings.resolvePortfolio(PORTFOLIO_ID)).thenReturn(portfolio);
+        when(serverSettings.resolveVerification(PORTFOLIO_ID, access)).thenReturn(setup);
+        when(setup.portfolio()).thenReturn(portfolio);
         when(portfolio.getId()).thenReturn(PORTFOLIO_ID);
-        when(semantifyrVerifierFactory.create(any(), any(), any(), any(), any(), any()))
-                .thenReturn(verifier);
+        when(setup.verifier(semantifyrVerifierFactory)).thenReturn(verifier);
         when(verifier.verify(inlinedOxsts, progressContext, null)).thenThrow(exception);
 
         var result = (VerificationCaseResult) handler.execute(

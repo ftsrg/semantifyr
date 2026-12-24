@@ -11,6 +11,7 @@ import type { NavigateToParams } from "@semantifyr/editor-common";
 import { createRemoteLspClient, createLspClient, registerSemantifyrSettingsSync } from "./client-utils.js";
 import { executablePostfix } from "../runner-utils.js";
 import { VerificationTestController } from "./verification-test-controller.js";
+import { registerChoosePortfolioCommand } from "./choose-portfolio.js";
 import type { WitnessView } from "../witness.js";
 
 let client: LanguageClient;
@@ -33,6 +34,7 @@ export async function startOxstsClient(context: ExtensionContext, witnesses: Wit
 
     const settingsSubscription = registerSemantifyrSettingsSync(client);
     context.subscriptions.push(settingsSubscription);
+    context.subscriptions.push(registerChoosePortfolioCommand(client));
 
     const oxstsTestController = new VerificationTestController(client, {
         languageId: 'oxsts',

@@ -10,6 +10,7 @@ updates:
       interval: "weekly"
     ignore:
       # the natives must match the Z3 bindings bundled in the pinned Theta release
+      - dependency-name: "com.microsoft:z3"
       - dependency-name: "org.sosy-lab:javasmt-solver-*"
     groups:
       minor-and-patch:

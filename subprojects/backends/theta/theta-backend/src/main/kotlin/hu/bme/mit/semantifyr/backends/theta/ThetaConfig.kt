@@ -56,4 +56,8 @@ enum class ThetaConfig(
         soundness = SoundnessDirection.OverApproximating,
         parameters = "CHC --solver Z3:new --flatten-depth 0 --stacktrace",
     ),
+    ;
+
+    val unrollsLoops: Boolean
+        get() = parameters.startsWith("CEGAR ")
 }

@@ -773,6 +773,34 @@ public class PatternValidationTest {
     }
 
     @Test
+    void aClassErrorPredicateReachedThroughANavigationIsRejected() {
+        var parsedPackage = validate("""
+                class Hub : Graph {
+                    error pred crowded() {
+                        count { nodes(self, _) } > 3
+                    }
+                }
+
+                class Host {
+                    contains hub: Hub
+                    var flagged: bool := false
+
+                    redefine tran {
+                        flagged := hub.crowded
+                        inline if (hub.crowded()) {
+                            flagged := true
+                        }
+                    }
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                OxstsIssueCodes.INCORRECT_CALLED_ELEMENT + "@" + line(12),
+                OxstsIssueCodes.INCORRECT_CALLED_ELEMENT + "@" + line(13));
+    }
+
+    @Test
     void aPatternNamedWithoutItsArgumentsIsRejected() {
         var parsedPackage = validate("""
                 pred heavy(node: Node) {

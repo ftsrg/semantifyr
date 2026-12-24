@@ -5,13 +5,15 @@
  */
 
 import type {
+  BackendInfo,
+  PortfoliosResponse,
   ReportTrace,
   VerificationCaseResult,
   VerificationReport,
   WitnessValidationResult,
 } from '@semantifyr/editor-common'
 
-import type { BackendInfo, FlavorInfo, FlavorsResponse, InfoResponse, PortfoliosResponse } from '../../lib/api/types'
+import type { FlavorInfo, FlavorsResponse, InfoResponse } from '../../lib/api/types'
 import { reportOf, type ReportSeed } from '../../__tests__/fixtures/reports'
 
 export const INFO: InfoResponse = {
@@ -71,43 +73,47 @@ export const PORTFOLIOS: PortfoliosResponse = {
       id: 'smart',
       displayName: 'Smart',
       description: 'Runs the installed backends in stages and takes the first trusted answer.',
-      available: true,
+      unavailable: null,
       combined: true,
       backends: [
         THETA,
         SPIN,
       ],
+      legs: [],
     },
     {
       id: 'all-agree',
       displayName: 'All agree',
       description: 'Runs every installed backend and requires their trusted answers to agree.',
-      available: true,
+      unavailable: null,
       combined: true,
       backends: [
         THETA,
         SPIN,
       ],
+      legs: [],
     },
     {
       id: 'theta',
       displayName: 'Theta',
       description: 'Runs Theta\'s configurations side by side and takes the first answer.',
-      available: true,
+      unavailable: null,
       combined: false,
       backends: [
         THETA,
       ],
+      legs: [],
     },
     {
       id: 'spin-safe-dfs',
-      displayName: 'Spin',
+      displayName: 'Spin safe-dfs',
       description: 'Runs the safe-dfs configuration of spin alone.',
-      available: true,
+      unavailable: null,
       combined: false,
       backends: [
         SPIN,
       ],
+      legs: [],
     },
   ],
   defaultPortfolio: 'smart',

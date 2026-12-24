@@ -26,8 +26,8 @@ class SingleBackendPortfolio<T : BackendConfig>(
     private val leg = PortfolioLeg(backend, configuration)
 
     override val id: String = "${backend.id}-${configuration.id}"
-    override val displayName: String = "${backend.id} ${configuration.id}"
-    override val description: String = "Runs the ${configuration.id} configuration of ${backend.id} alone."
+    override val displayName: String = "${backend.displayName} ${configuration.id}"
+    override val description: String = "Runs the ${configuration.id} configuration of ${backend.displayName} alone."
     override val legs = listOf(leg)
 
     override suspend fun verify(

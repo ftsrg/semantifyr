@@ -354,7 +354,7 @@ code, .mono { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
 }
 .case-outcome { display: inline-flex; align-items: center; gap: var(--space-3); white-space: nowrap; }
 .case-time { color: var(--text-tertiary); font-size: var(--text-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.case-message { grid-column: 2 / -1; color: var(--text-secondary); font-size: var(--text-small); }
+.case-message { grid-column: 2 / -1; color: var(--text-secondary); font-size: var(--text-small); white-space: pre-line; }
 .case-actions { display: flex; justify-content: flex-end; gap: 2px; width: 50px; opacity: 0; }
 .case-row:hover .case-actions, .case-row[aria-selected="true"] .case-actions, .case-row:focus-within .case-actions { opacity: 1; }
 .case-action {

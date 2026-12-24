@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.lang.ide.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.mock;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -20,15 +21,24 @@ import hu.bme.mit.semantifyr.portfolios.StandardPortfolioProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.junit.jupiter.api.Test;
 
 class ServerSettingsTest {
+
+    private static final ILanguageServerAccess ACCESS = mock(ILanguageServerAccess.class);
+
+    private static String portfolioIn(ServerSettings settings) {
+        return ((VerificationSetup.Ready) settings.resolveVerification(null, ACCESS))
+                .portfolio()
+                .getId();
+    }
 
     @Test
     void defaultsAreApplied() {
         ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
-        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
+        assertThat(portfolioIn(settings)).isEqualTo("smart");
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.ALL);
         assertThat(settings.resolveOptimizationConfig()).isSameAs(OptimizationConfig.Companion.getALL());
     }
@@ -46,7 +56,7 @@ class ServerSettingsTest {
                 }
                 """));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(42));
-        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("theta");
+        assertThat(portfolioIn(settings)).isEqualTo("theta");
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.DEBUG);
         assertThat(settings.resolveOptimizationConfig()).isSameAs(OptimizationConfig.Companion.getNONE());
     }
@@ -56,7 +66,26 @@ class ServerSettingsTest {
         ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(JsonParser.parseString("{\"timeoutSeconds\": 7}"));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(7));
-        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
+        assertThat(portfolioIn(settings)).isEqualTo("smart");
+    }
+
+    @Test
+    void aBlankPortfolioIsTheDefaultPortfolio() {
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
+        settings.apply(new ServerSettingsPayload("", null, null, null, null));
+
+        assertThat(portfolioIn(settings)).isEqualTo("smart");
+    }
+
+    @Test
+    void anUnknownPortfolioSetOrAskedForIsResolvedAsUnknownNamingIt() {
+        ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
+        settings.apply(new ServerSettingsPayload("bogus", null, null, null, null));
+
+        assertThat(settings.resolveVerification(null, ACCESS))
+                .isEqualTo(new VerificationSetup.UnknownPortfolio("bogus"));
+        assertThat(settings.resolveVerification("asked", ACCESS))
+                .isEqualTo(new VerificationSetup.UnknownPortfolio("asked"));
     }
 
     @Test
@@ -96,7 +125,7 @@ class ServerSettingsTest {
         ServerSettings settings = new ServerSettings(new StandardPortfolioProvider());
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(99));
-        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("theta");
+        assertThat(portfolioIn(settings)).isEqualTo("theta");
         assertThat(settings.resolveArtifactConfig()).isEqualTo(ArtifactConfig.ALL);
     }
 
@@ -106,7 +135,7 @@ class ServerSettingsTest {
         settings.apply(new ServerSettingsPayload("theta", 99L, null, null, null));
         settings.apply(new ServerSettingsPayload(
                 null, null, null, new ServerSettingsPayload.Artifacts(ArtifactsLocation.WORKSPACE, null), null));
-        assertThat(settings.resolvePortfolio(null).getId()).isEqualTo("smart");
+        assertThat(portfolioIn(settings)).isEqualTo("smart");
         assertThat(settings.resolveTimeout()).isEqualTo(Duration.ofSeconds(300));
     }
 

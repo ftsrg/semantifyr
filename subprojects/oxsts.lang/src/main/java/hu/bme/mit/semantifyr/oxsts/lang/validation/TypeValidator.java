@@ -26,9 +26,11 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineIfOperation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInfinity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression;
 import org.eclipse.xtext.validation.Check;
 
 @SuppressWarnings("unused") // check functions are used by reflection
@@ -251,6 +253,14 @@ public class TypeValidator extends ComposedOxstsValidator {
                     "`for` range must be a collection or an integer range (got " + formatType(type) + ").",
                     forOperation,
                     OxstsIssueCodes.TYPE_MISMATCH);
+        }
+    }
+
+    @Check
+    public void checkForRangeBounded(AbstractForOperation forOperation) {
+        if (forOperation.getRangeExpression() instanceof RangeExpression range
+                && (range.getLeft() instanceof LiteralInfinity || range.getRight() instanceof LiteralInfinity)) {
+            acceptError("`for` range must be bounded.", range, OxstsIssueCodes.TYPE_MISMATCH);
         }
     }
 

@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader;
 import hu.bme.mit.semantifyr.lang.ide.server.OpenDocumentTexts;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.WitnessOwners;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
@@ -97,48 +98,50 @@ public class VerifyClassCommandHandler
                 classDeclaration.eResource().getResourceSet(),
                 openDocumentTexts.of(classDeclaration.eResource().getResourceSet()));
 
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
-        var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
+        return switch (serverSettings.resolveVerification(arguments.portfolioId(), access)) {
+            case VerificationSetup.UnknownPortfolio unknown ->
+                VerificationCaseResult.errored(unknown.message(), unknown.portfolioId());
+            case VerificationSetup.Ready setup ->
+                performBackgroundWork(() -> {
+                    try {
+                        var verifier = setup.verifier(semantifyrVerifierFactory);
 
-        return performBackgroundWork(() -> {
-            try {
-                var verifier = semantifyrVerifierFactory.create(
-                        portfolio,
-                        serverSettings.resolveExecutionEnvironment(),
-                        serverSettings.resolveTimeout(),
-                        serverSettings.resolveArtifactConfig(),
-                        outputDirectory,
-                        serverSettings.resolveOptimizationConfig());
+                        progressContext.checkIsCancelled();
 
-                progressContext.checkIsCancelled();
+                        var match = verificationCaseDiscoverer.findByQualifiedName(context, targetQualifiedName);
 
-                var match = verificationCaseDiscoverer.findByQualifiedName(context, targetQualifiedName);
-
-                VerificationOutcome outcome =
-                        runBlocking(continuation -> verifier.verify(match, progressContext, continuation));
-                LOGGER.info(
-                        "LSP verify '{}' -> {}",
-                        targetQualifiedName,
-                        outcome.getReport().getResult().getVerdict());
-                var result = VerificationCaseResult.fromOutcome(outcome, null);
-                if (serverSettings.keepsTemporaryArtifacts() && result.witnessUri() != null) {
-                    witnessOwners.record(URI.createURI(result.witnessUri()), caseResource);
-                }
-                return result;
-            } catch (CancellationException _) {
-                LOGGER.info("LSP verify '{}' cancelled", targetQualifiedName);
-                return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
-            } catch (LocatedDiagnosticException exception) {
-                LOGGER.info("LSP verify '{}' refused: {}", targetQualifiedName, exception.getMessage());
-                return VerificationCaseResult.errored(exception, oxstsQualifiedNameProvider, portfolio.getId());
-            } catch (Exception e) {
-                LOGGER.error(
-                        "LSP verify '{}' threw {}",
-                        targetQualifiedName,
-                        e.getClass().getSimpleName(),
-                        e);
-                return VerificationCaseResult.errored(e.toString(), portfolio.getId());
-            }
-        });
+                        VerificationOutcome outcome =
+                                runBlocking(continuation -> verifier.verify(match, progressContext, continuation));
+                        LOGGER.info(
+                                "LSP verify '{}' -> {}",
+                                targetQualifiedName,
+                                outcome.getReport().getResult().getVerdict());
+                        var result = VerificationCaseResult.fromOutcome(outcome, null);
+                        if (serverSettings.keepsTemporaryArtifacts() && result.witnessUri() != null) {
+                            witnessOwners.record(URI.createURI(result.witnessUri()), caseResource);
+                        }
+                        return result;
+                    } catch (CancellationException _) {
+                        LOGGER.info("LSP verify '{}' cancelled", targetQualifiedName);
+                        return VerificationCaseResult.cancelled(
+                                VerificationStatus.CANCELLED_MESSAGE,
+                                setup.portfolio().getId());
+                    } catch (LocatedDiagnosticException exception) {
+                        LOGGER.info("LSP verify '{}' refused: {}", targetQualifiedName, exception.getMessage());
+                        return VerificationCaseResult.errored(
+                                exception,
+                                oxstsQualifiedNameProvider,
+                                setup.portfolio().getId());
+                    } catch (Exception e) {
+                        LOGGER.error(
+                                "LSP verify '{}' threw {}",
+                                targetQualifiedName,
+                                e.getClass().getSimpleName(),
+                                e);
+                        return VerificationCaseResult.errored(
+                                e.toString(), setup.portfolio().getId());
+                    }
+                });
+        };
     }
 }

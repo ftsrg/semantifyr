@@ -70,6 +70,7 @@ import org.eclipse.xtext.EcoreUtil2
 class ExpressionCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     @param:Assisted private val localInstanceDomains: Map<String, Set<Instance>>,
+    @param:Assisted private val variableCasts: MutableList<VariableCast>,
     private val compilationArtifactManager: CompilationArtifactManager,
     private val expressionCallExpander: ExpressionCallExpander,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
@@ -78,7 +79,13 @@ class ExpressionCallInliner @AssistedInject constructor(
     private val staticEvaluationTransformer: CompileTimeExpressionEvaluationTransformer,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
+    private val castValueChecker: CastValueChecker,
 ) {
+
+    private class ErasedCast(
+        val cast: CastExpression,
+        val castType: TypeEvaluation,
+    )
 
     fun process(expression: Expression): Expression? {
         return Run().inline(expression)
@@ -96,6 +103,9 @@ class ExpressionCallInliner @AssistedInject constructor(
         private val processorQueue = ArrayDeque<Expression>()
         private val dispatches = mutableMapOf<EObject, MutableList<Dispatch>>()
 
+        // keyed by the expression the cast's body has expanded to so far
+        private val erasedCasts = mutableMapOf<Expression, MutableList<ErasedCast>>()
+
         fun inline(expression: Expression): Expression? {
             val container = expression.eContainer()
             val containingFeature = expression.eContainingFeature()
@@ -104,6 +114,7 @@ class ExpressionCallInliner @AssistedInject constructor(
             }
             visit(expression)
             processAll()
+            checkErasedCasts()
             return presenceConditionOf(container.eGet(containingFeature) as EObject)
         }
 
@@ -175,6 +186,11 @@ class ExpressionCallInliner @AssistedInject constructor(
 
         private fun replace(expression: Expression, replacement: Expression) {
             EcoreUtil2.replace(expression, replacement)
+            erasedCasts.remove(expression)?.let {
+                erasedCasts.getOrPut(replacement) {
+                    mutableListOf()
+                }.addAll(it)
+            }
             val replacedDispatches = dispatches.remove(expression) ?: return
             dispatches.getOrPut(replacement) {
                 mutableListOf()
@@ -330,8 +346,21 @@ class ExpressionCallInliner @AssistedInject constructor(
             checkCastIsNarrowing(expression, bodyType, castType)
             checkCompileTimeValueFits(expression, castType)
 
+            erasedCasts.getOrPut(expression.body) {
+                mutableListOf()
+            } += ErasedCast(expression, castType)
             processorQueue.addFirst(expression.body)
             replace(expression, expression.body)
+        }
+
+        private fun checkErasedCasts() {
+            for ((body, casts) in erasedCasts) {
+                for (erasedCast in casts) {
+                    castValueChecker.checkExpandedBody(body, erasedCast.castType, erasedCast.cast, instance)?.let {
+                        variableCasts += it
+                    }
+                }
+            }
         }
 
         private fun checkCastIsNarrowing(
@@ -444,7 +473,11 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance, localInstanceDomains: Map<String, Set<Instance>>): ExpressionCallInliner
+        fun create(
+            instance: Instance,
+            localInstanceDomains: Map<String, Set<Instance>>,
+            variableCasts: MutableList<VariableCast>,
+        ): ExpressionCallInliner
     }
 
 }

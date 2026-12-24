@@ -12,6 +12,8 @@ import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @InjectWithOxsts
 public class TypeValidationTest {
@@ -176,6 +178,23 @@ public class TypeValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 7);
+    }
+
+    @Test
+    void comparingAnIntWithAStringIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var number: int := 0
+                var result: bool := false
+                redefine tran {
+                    result := number == "hi"
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 6);
     }
 
     @Test
@@ -476,6 +495,31 @@ public class TypeValidationTest {
                 }
             }
             """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "for (index in 0..*)",
+                "for (index in *..3)",
+                "inline for (index in 0..<*)",
+                "inline for choice (index in 0..*)"
+            })
+    void aLoopOverAnUnboundedRangeIsRejectedAtTheRange(String loop) {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Holder {
+                var total: int := 0
+                redefine tran {
+                    %s {
+                        total := total + index
+                    }
+                }
+            }
+            """.formatted(loop), CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.TYPE_MISMATCH, 5);

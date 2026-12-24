@@ -11,7 +11,7 @@ The compiler [expands](../../compilation/index.mdx#inlining) inline operations b
 
 ## Inline Call
 
-Call a transition with `inline`; a transition has no value, so `inline` is the only way to call it. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
+Call a transition with `inline`; a transition has no value, so `inline` is the only way to call it, and naming it anywhere else, as in `flag := a.increment`, is an error. The call runs the body of the transition in its place. A step of `Pair` increments `a` and then `b`:
 
 ```oxsts
 class Counter {
@@ -145,7 +145,7 @@ class Counters {
 }
 ```
 
-The instances come in the order their features are declared. A feature bound to an array of instances, as in `refers picked: Counter[0..*] = [second, first]`, gives the instances in the array's order, each once. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`.
+The instances come in the order their features are declared. A feature bound to an array of instances, as in `refers picked: Counter[0..*] = [second, first]`, gives the instances in the array's order, each once. The loop variable is replaced by each instance in turn, so the body can assign the instance's variables, as in `counter.value := 0`. A range must be bounded: `inline for (index in 0..*)` is an error, and so is a loop over a feature bound to `0..*`.
 
 ## `inline for choice`
 

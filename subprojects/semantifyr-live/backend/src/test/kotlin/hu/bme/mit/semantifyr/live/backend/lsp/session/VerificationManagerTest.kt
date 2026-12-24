@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.VerificationConfig
+import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CompletableDeferred
@@ -30,6 +31,16 @@ class VerificationManagerTest {
 
     private suspend fun <T> VerificationManager.withPermit(sessionId: String, block: suspend () -> T): T {
         return withPermit(enqueue(sessionId), block)
+    }
+
+    @Test
+    fun `a new manager counts no refusal of either kind`() {
+        val registry = SimpleMeterRegistry()
+        manager(concurrency = 1, registry)
+
+        for (kind in VerificationKind.entries) {
+            assertThat(registry.get("semantifyr.live.verifications.rejected").tag("kind", kind.name.lowercase()).counter().count()).isZero()
+        }
     }
 
     @Test

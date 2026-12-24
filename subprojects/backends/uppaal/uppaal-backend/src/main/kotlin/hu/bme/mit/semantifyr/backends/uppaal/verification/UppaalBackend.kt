@@ -47,6 +47,7 @@ private const val SYMBOLIC_TRACE_FLAG = "-y"
 
 class UppaalBackend : VerificationBackend<UppaalConfig>() {
     override val id = "uppaal"
+    override val displayName = "Uppaal"
     override val executorKey = UppaalExecutorKey
 
     override suspend fun verify(
