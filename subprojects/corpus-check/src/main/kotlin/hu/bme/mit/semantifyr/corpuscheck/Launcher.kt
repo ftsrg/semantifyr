@@ -25,6 +25,7 @@ fun interface Launcher {
 
 class ProcessLauncher(
     private val executable: Path,
+    private val command: String,
     private val artifactRoot: Path,
     private val timeoutSeconds: Long?,
     private val options: List<String>,
@@ -42,7 +43,7 @@ class ProcessLauncher(
         }
         artifactDirectory.deleteRecursively()
         artifactDirectory.createDirectories()
-        val process = ProcessBuilder(command(model, artifactDirectory))
+        val process = ProcessBuilder(commandLine(model, artifactDirectory))
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
         val stdout = process.inputStream.bufferedReader().use {
@@ -59,16 +60,16 @@ class ProcessLauncher(
         return realPathOf(absolute.parent).resolve(absolute.name)
     }
 
-    fun command(
+    fun commandLine(
         model: Path,
         artifactDirectory: Path,
     ): List<String> {
-        val command = mutableListOf(executable.toString(), "verify", "--json", "-d", artifactDirectory.toString())
+        val commandLine = mutableListOf(executable.toString(), command, "--json", "-d", artifactDirectory.toString())
         if (timeoutSeconds != null) {
-            command += listOf("--timeout-seconds", timeoutSeconds.toString())
+            commandLine += listOf("--timeout-seconds", timeoutSeconds.toString())
         }
-        command += options
-        command += model.toString()
-        return command
+        commandLine += options
+        commandLine += model.toString()
+        return commandLine
     }
 }

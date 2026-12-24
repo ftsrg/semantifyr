@@ -21,21 +21,20 @@ class ProcessLauncherTest {
     private val artifactDirectory = Path("artifacts", "Model-1")
 
     @Test
-    fun `the launcher verifies the model as json lines into the artifact directory within the timeout, with the options given`() {
-        val launcher = ProcessLauncher(Path("semantifyr-gamma"), Path("artifacts"), timeoutSeconds = 30, options = listOf("--coverage", "static"))
+    fun `the launcher runs its command on the model as json lines into the artifact directory within the timeout, with the options given`() {
+        val launcher = ProcessLauncher(Path("semantifyr-gamma"), "mutate", Path("artifacts"), timeoutSeconds = 30, options = listOf("--keep-noticed"))
 
-        val command = launcher.command(Path("Model.gamma"), artifactDirectory)
+        val command = launcher.commandLine(Path("Model.gamma"), artifactDirectory)
 
         assertThat(command).containsExactly(
             "semantifyr-gamma",
-            "verify",
+            "mutate",
             "--json",
             "-d",
             artifactDirectory.toString(),
             "--timeout-seconds",
             "30",
-            "--coverage",
-            "static",
+            "--keep-noticed",
             "Model.gamma",
         )
     }
@@ -49,7 +48,7 @@ class ProcessLauncherTest {
         }.createFile()
         val java = Path(System.getProperty("java.home"), "bin", "java")
 
-        ProcessLauncher(java, directory.resolve("artifacts"), timeoutSeconds = null, options = emptyList()).verify(corpus, "Model.gamma")
+        ProcessLauncher(java, "verify", directory.resolve("artifacts"), timeoutSeconds = null, options = emptyList()).verify(corpus, "Model.gamma")
 
         assertThat(earlier).doesNotExist()
         assertThat(earlier.parent).isEmptyDirectory()
@@ -68,7 +67,7 @@ class ProcessLauncherTest {
         for (artifactRoot in listOf(directory, corpus, corpus.resolve("artifacts"))) {
             for (model in listOf("Model.gamma", "unit")) {
                 assertThatThrownBy {
-                    ProcessLauncher(java, artifactRoot, timeoutSeconds = null, options = emptyList()).verify(corpus, model)
+                    ProcessLauncher(java, "verify", artifactRoot, timeoutSeconds = null, options = emptyList()).verify(corpus, model)
                 }.isInstanceOf(UsageError::class.java)
             }
         }
@@ -82,9 +81,9 @@ class ProcessLauncherTest {
 
     @Test
     fun `without a timeout the launcher verifies the model within its default timeout`() {
-        val launcher = ProcessLauncher(Path("semantifyr-gamma"), Path("artifacts"), timeoutSeconds = null, options = emptyList())
+        val launcher = ProcessLauncher(Path("semantifyr-gamma"), "verify", Path("artifacts"), timeoutSeconds = null, options = emptyList())
 
-        val command = launcher.command(Path("Model.gamma"), artifactDirectory)
+        val command = launcher.commandLine(Path("Model.gamma"), artifactDirectory)
 
         assertThat(command).containsExactly(
             "semantifyr-gamma",
