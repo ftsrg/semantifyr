@@ -67,7 +67,7 @@ class CoverageReportTest {
 
     @Test
     suspend fun `a line has the state its elements reach`() {
-        val report = reportOf("BurningCase")
+        val report = reportOf("BurningCase", "TwoLampsCase")
 
         assertThat(report.line("tran neverCalled").state).isEqualTo(ElementState.NotReachable)
         assertThat(report.line("hours := hours + 1").state).isEqualTo(ElementState.NotRun)
@@ -75,7 +75,7 @@ class CoverageReportTest {
         assertThat(report.line("inline press()").state).isEqualTo(ElementState.Run)
         assertThat(report.line("abstract class").state).isNull()
         assertThat(report.line("SPDX").state).isNull()
-        assertThat(report.line("class Lamp").reachedBy?.cases).hasSize(1)
+        assertThat(report.line("class Lamp").reachedBy?.cases).hasSize(2)
         assertThat(report.line("tran neverCalled").reachedBy).isNull()
     }
 

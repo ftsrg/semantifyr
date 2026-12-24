@@ -51,7 +51,7 @@ import kotlin.io.path.Path
 
 const val THEN = "then"
 const val ELSE = "else"
-const val AN_ELEMENT = "an element"
+private const val AN_ELEMENT = "an element"
 const val FIRST_ELEMENT = "first element"
 const val LATER_ELEMENT = "later element"
 
@@ -71,7 +71,7 @@ fun countShape(count: Int): String {
 // a failed assumption discards the whole step, so its operations run together or not at all
 class Block(
     val transition: String,
-    val branch: String?,
+    branch: String?,
     val statements: List<String>,
 ) {
     val elements = listOfNotNull(transition, branch) + statements
