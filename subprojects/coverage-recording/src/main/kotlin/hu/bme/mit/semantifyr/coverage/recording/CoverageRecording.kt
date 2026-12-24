@@ -10,6 +10,7 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPass
 import hu.bme.mit.semantifyr.coverage.CaseCoverage
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementKind
@@ -36,7 +37,8 @@ class FlagRuns(
     private val timeout: Duration,
     optimization: OptimizationConfig,
 ) {
-    private val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, optimization)
+    // it keeps what the case's own property depends on, and the rounds ask for more
+    private val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, OptimizationConfig(optimization.enabled - OptimizationPass.DeadCodeRemoval))
 
     class Answer<K>(
         val goals: Set<K>,

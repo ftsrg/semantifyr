@@ -1,0 +1,29 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package counting::library
+
+class Counter {
+    var count: int := 0
+    var full: bool := false
+    var ready: bool := false
+    var seen: bool := false
+
+    redefine tran {
+        if (ready) {
+            seen := true
+        }
+        choice {
+            ready := true
+        } or {
+            ready := false
+        }
+        count := count + 1
+        if (count > 0) {
+            full := true
+        }
+    }
+}

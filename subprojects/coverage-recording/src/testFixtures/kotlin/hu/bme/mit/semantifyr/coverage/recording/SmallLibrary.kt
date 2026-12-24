@@ -33,8 +33,9 @@ class RecordedVerification(
     val coverage: CoverageFile,
 )
 
-class Lamps(
+class SmallLibrary(
     private val directory: Path,
+    private val name: String = "lamps",
 ) {
     val injector: Injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
 
@@ -53,7 +54,7 @@ class Lamps(
     }
 
     private fun copy(name: String, target: Path) {
-        val content = checkNotNull(javaClass.getResource("/lamps/$name")).readText()
+        val content = checkNotNull(javaClass.getResource("/${this.name}/$name")).readText()
         target.resolve(name).writeText(content)
     }
 

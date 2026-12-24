@@ -20,6 +20,7 @@ import java.nio.file.Path
 private const val LAMP = "lamps::library::Lamp"
 private const val BULB = "lamps::library::Bulb"
 private const val FUSE = "lamps::library::Fuse"
+private const val COUNTER = "counting::library::Counter"
 private const val METER = "lamps::library::Meter"
 
 class VerificationTimeCoverageTest {
@@ -27,9 +28,9 @@ class VerificationTimeCoverageTest {
     @TempDir
     lateinit var directory: Path
 
-    private suspend fun record(case: String): RecordedVerification {
+    private suspend fun record(case: String, library: String = "lamps"): RecordedVerification {
         assumePortfolioAvailable(Portfolios.SmartFull)
-        return Lamps(directory).record(case, Portfolios.SmartFull, CoverageConfiguration(CoverageTime.VerificationTime, recordsSteps = true))
+        return SmallLibrary(directory, library).record(case, Portfolios.SmartFull, CoverageConfiguration(CoverageTime.VerificationTime, recordsSteps = true))
     }
 
     @Test
@@ -64,6 +65,16 @@ class VerificationTimeCoverageTest {
         assertThat(run).contains("$METER.read:1=an element", "$METER.read:3", "$METER.read:4=else")
         assertThat(run).doesNotContain("$METER.read:4=then", "$METER.read:5", "$METER.read:6=an element", "$METER.read:7")
         assertThat(refinementViolations(recorded.coverage)).isEmpty()
+    }
+
+    @Test
+    suspend fun `what the property does not depend on still runs`() {
+        val case = record("UnobservedCase", "counting").coverage.case
+        val run = case.covered.getValue(CoverageTime.VerificationTime)
+
+        assertThat(run).contains("$COUNTER.main:2", "$COUNTER.main:7=then", "$COUNTER.main:8")
+        assertThat(run).doesNotContain("$COUNTER.main:7=else")
+        assertThat(case.steps?.covered).contains(Step("$COUNTER.main:4", "$COUNTER.main:2"))
     }
 
     @Test

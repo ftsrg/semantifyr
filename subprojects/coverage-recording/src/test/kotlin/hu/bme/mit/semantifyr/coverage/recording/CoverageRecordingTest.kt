@@ -55,7 +55,7 @@ class CoverageRecordingTest {
     }
 
     private suspend fun recordCompiled(case: String): RecordedVerification {
-        return Lamps(directory).record(case, portfolio(VerificationVerdict.Passed, VerificationVerdict.Failed), compileTime)
+        return SmallLibrary(directory).record(case, portfolio(VerificationVerdict.Passed, VerificationVerdict.Failed), compileTime)
     }
 
     @Test
@@ -119,7 +119,7 @@ class CoverageRecordingTest {
 
     @Test
     suspend fun `a round that decides nothing leaves its elements unknown and the verdict as it is`() {
-        val recorded = Lamps(directory).record("BurningCase", portfolio(VerificationVerdict.Passed, VerificationVerdict.Inconclusive), verificationTime)
+        val recorded = SmallLibrary(directory).record("BurningCase", portfolio(VerificationVerdict.Passed, VerificationVerdict.Inconclusive), verificationTime)
 
         assertThat(recorded.outcome.report.result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(recorded.coverage.case.covered.getValue(CoverageTime.VerificationTime)).isEmpty()
@@ -135,7 +135,7 @@ class CoverageRecordingTest {
             result(VerificationVerdict.Failed)
         }
 
-        val recorded = Lamps(directory).record("BurningCase", portfolio, verificationTime, timeout = 10.seconds)
+        val recorded = SmallLibrary(directory).record("BurningCase", portfolio, verificationTime, timeout = 10.seconds)
 
         assertThat(recorded.outcome.report.result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(recorded.coverage.case.unknown).contains("$LAMP.press")
@@ -148,7 +148,7 @@ class CoverageRecordingTest {
             result(VerificationVerdict.Passed)
         }
 
-        val outcome = Lamps(directory).verifier(portfolio, verificationTime).verify(Lamps(directory).case("BurningCase"))
+        val outcome = SmallLibrary(directory).verifier(portfolio, verificationTime).verify(SmallLibrary(directory).case("BurningCase"))
 
         assertThat(outcome.report.result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(outcome.reportPath).exists()
@@ -156,7 +156,7 @@ class CoverageRecordingTest {
 
     @Test
     suspend fun `recording does not change the model the verdict is asked of`() {
-        val lamps = Lamps(directory)
+        val lamps = SmallLibrary(directory)
         val serializer = lamps.injector.getInstance(ISerializer::class.java)
         val models = mutableListOf<String>()
         val portfolio = ScriptedPortfolio { _, request ->
@@ -181,7 +181,7 @@ class CoverageRecordingTest {
             List(8) { index ->
                 async(Dispatchers.Default) {
                     val name = alone.keys.elementAt(index % 2)
-                    name to Lamps(directory.resolve("run-$index")).record(name, portfolio(VerificationVerdict.Passed, VerificationVerdict.Failed), compileTime).coverage
+                    name to SmallLibrary(directory.resolve("run-$index")).record(name, portfolio(VerificationVerdict.Passed, VerificationVerdict.Failed), compileTime).coverage
                 }
             }.awaitAll()
         }
@@ -194,7 +194,7 @@ class CoverageRecordingTest {
 
     @Test
     suspend fun `without recording no coverage file is written`() {
-        val lamps = Lamps(directory)
+        val lamps = SmallLibrary(directory)
 
         val outcome = lamps.verifier(portfolio(VerificationVerdict.Passed, VerificationVerdict.Failed), null).verify(lamps.case("BurningCase"))
 
