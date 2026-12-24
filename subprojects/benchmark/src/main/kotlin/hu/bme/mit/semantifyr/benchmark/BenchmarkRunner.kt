@@ -27,7 +27,7 @@ import kotlin.system.exitProcess
 private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.BenchmarkRunner")
 
 class RunOutput(
-    val file: Path,
+    private val file: Path,
     private val serializer: KSerializer<out BenchmarkRun<*>>,
 ) {
     @Suppress("UNCHECKED_CAST")

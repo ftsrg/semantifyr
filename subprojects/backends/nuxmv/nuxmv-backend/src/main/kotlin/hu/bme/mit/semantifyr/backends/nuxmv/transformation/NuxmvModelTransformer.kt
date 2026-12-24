@@ -96,24 +96,26 @@ class NuxmvModelTransformer @Inject constructor(
         return inlinedOxsts.initTransition.branches.mapIndexed { branchIndex, branch ->
             val branchTag = "b$branchIndex"
             val seed = nuxmvBranchSeeder.seedInitBranch(variables, initializedVariables, branchTag)
-            transformBranch(NuxmvEmissionContext(NuxmvTransitionKind.Init, branchTag, seed), seed, branch)
+            transformBranch(NuxmvTransitionKind.Init, branchTag, seed, branch)
         }
     }
 
     private fun transformTranBranches(inlinedOxsts: InlinedOxsts, clocks: List<VariableDeclaration>): List<NuxmvBranchResult> {
         val seed = waitSeed(clocks)
         return inlinedOxsts.mainTransition.branches.mapIndexed { branchIndex, branch ->
-            transformBranch(NuxmvEmissionContext(NuxmvTransitionKind.Tran, "b$branchIndex", seed), seed, branch)
+            transformBranch(NuxmvTransitionKind.Tran, "b$branchIndex", seed, branch)
         }
     }
 
     private fun transformBranch(
-        context: NuxmvEmissionContext,
+        transitionKind: NuxmvTransitionKind,
+        branchTag: String,
         seed: NuxmvBranch,
         branch: SequenceOperation,
     ): NuxmvBranchResult {
+        val context = NuxmvEmissionContext(transitionKind, branchTag, seed)
         val transformed = nuxmvOperationVisitorFactory.create(context, seed).transform(branch)
-        return NuxmvBranchResult(transformed, context.inputVariables.toList(), context.frozenVariables.toList())
+        return NuxmvBranchResult(transformed, context.inputVariables, context.frozenVariables)
     }
 
     private fun waitSeed(clocks: List<VariableDeclaration>): NuxmvBranch {

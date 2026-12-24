@@ -89,7 +89,7 @@ class NuxmvOperationVisitor @AssistedInject constructor(
             visit(it)
         }
         val keyExpressions = allocateChoiceKeys(branches.size)
-        return commonize(accumulated, childBranches, keyExpressions)
+        return commonize(childBranches, keyExpressions)
     }
 
     override fun visit(operation: IfOperation): NuxmvBranch {
@@ -99,7 +99,7 @@ class NuxmvOperationVisitor @AssistedInject constructor(
             visit(it)
         } ?: accumulated
         val keyExpressions = listOf(guardString, "TRUE")
-        return commonize(accumulated, listOf(thenBranch, elseBranch), keyExpressions)
+        return commonize(listOf(thenBranch, elseBranch), keyExpressions)
     }
 
     override fun visit(operation: ForOperation): NuxmvBranch {
@@ -116,7 +116,6 @@ class NuxmvOperationVisitor @AssistedInject constructor(
     }
 
     private fun commonize(
-        base: NuxmvBranch,
         childBranches: List<NuxmvBranch>,
         keyExpressions: List<String>,
     ): NuxmvBranch {
@@ -124,31 +123,28 @@ class NuxmvOperationVisitor @AssistedInject constructor(
             "commonize: branches (${childBranches.size}) and keys (${keyExpressions.size}) must match"
         }
 
-        val mergedConstraints = base.constraints.toMutableList()
-        val mergedPrimes = base.newPrimes.toMutableList()
-        val mergedCurrent = base.currentPrime.toMutableMap()
+        val mergedConstraints = accumulated.constraints.toMutableList()
+        val mergedPrimes = accumulated.newPrimes.toMutableList()
+        val mergedCurrent = accumulated.currentPrime.toMutableMap()
 
-        appendBranchExtras(mergedConstraints, base, childBranches, keyExpressions)
-        appendChildPrimes(mergedPrimes, base, childBranches)
+        appendBranchExtras(mergedConstraints, childBranches, keyExpressions)
+        appendChildPrimes(mergedPrimes, childBranches)
 
-        for (variable in collectTouchedVariables(base, childBranches)) {
+        for (variable in collectTouchedVariables(childBranches)) {
             val merged = freshPrime(variable)
             mergedPrimes += merged
-            mergedConstraints += renderMergeConstraint(merged, variable, base, childBranches, keyExpressions)
+            mergedConstraints += renderMergeConstraint(merged, variable, childBranches, keyExpressions)
             mergedCurrent[variable] = merged.name
         }
 
         return NuxmvBranch(mergedConstraints, mergedCurrent, mergedPrimes)
     }
 
-    private fun collectTouchedVariables(
-        base: NuxmvBranch,
-        childBranches: List<NuxmvBranch>,
-    ): Set<VariableDeclaration> {
+    private fun collectTouchedVariables(childBranches: List<NuxmvBranch>): Set<VariableDeclaration> {
         return childBranches.flatMap {
             it.currentPrime.entries
         }.filter { (variable, name) ->
-            base.currentPrime[variable] != name
+            accumulated.currentPrime[variable] != name
         }.map {
             it.key
         }.toSet()
@@ -156,15 +152,14 @@ class NuxmvOperationVisitor @AssistedInject constructor(
 
     private fun appendBranchExtras(
         mergedConstraints: MutableList<String>,
-        base: NuxmvBranch,
         childBranches: List<NuxmvBranch>,
         keyExpressions: List<String>,
     ) {
         val branchExtras = childBranches.map {
-            check(it.constraints.size >= base.constraints.size) {
-                "child branch shrank constraints (was ${base.constraints.size}, became ${it.constraints.size})"
+            check(it.constraints.size >= accumulated.constraints.size) {
+                "child branch shrank constraints (was ${accumulated.constraints.size}, became ${it.constraints.size})"
             }
-            it.constraints.subList(base.constraints.size, it.constraints.size)
+            it.constraints.subList(accumulated.constraints.size, it.constraints.size)
         }
         if (branchExtras.all { it.isEmpty() }) {
             return
@@ -182,25 +177,23 @@ class NuxmvOperationVisitor @AssistedInject constructor(
 
     private fun appendChildPrimes(
         mergedPrimes: MutableList<NuxmvPrimedDeclaration>,
-        base: NuxmvBranch,
         childBranches: List<NuxmvBranch>,
     ) {
         for (child in childBranches) {
-            check(child.newPrimes.size >= base.newPrimes.size) {
-                "child branch shrank newPrimes (was ${base.newPrimes.size}, became ${child.newPrimes.size})"
+            check(child.newPrimes.size >= accumulated.newPrimes.size) {
+                "child branch shrank newPrimes (was ${accumulated.newPrimes.size}, became ${child.newPrimes.size})"
             }
-            mergedPrimes += child.newPrimes.subList(base.newPrimes.size, child.newPrimes.size)
+            mergedPrimes += child.newPrimes.subList(accumulated.newPrimes.size, child.newPrimes.size)
         }
     }
 
     private fun renderMergeConstraint(
         merged: NuxmvPrimedDeclaration,
         variable: VariableDeclaration,
-        base: NuxmvBranch,
         childBranches: List<NuxmvBranch>,
         keyExpressions: List<String>,
     ): String {
-        val baselineName = base.currentPrime[variable] ?: nuxmvVariableTransformer.nameOf(variable)
+        val baselineName = accumulated.currentPrime[variable] ?: nuxmvVariableTransformer.nameOf(variable)
         val perChild = childBranches.map {
             it.currentPrime[variable] ?: baselineName
         }

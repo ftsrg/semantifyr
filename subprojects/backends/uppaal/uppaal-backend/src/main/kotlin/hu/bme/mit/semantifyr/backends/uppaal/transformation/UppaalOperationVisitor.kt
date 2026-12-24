@@ -95,21 +95,20 @@ class UppaalOperationVisitor @AssistedInject constructor(
     }
 
     override fun visit(operation: AssumptionOperation) {
-        renderGuarded(source, target, uppaalGuardTransformer.disjunctsOf(operation.expression))
+        renderGuarded(target, uppaalGuardTransformer.disjunctsOf(operation.expression))
     }
 
     private fun renderGuarded(
-        from: String,
         to: String,
         guards: List<UppaalGuard>,
     ) {
         for (guard in guards) {
             val rendered = uppaalGuardTransformer.render(guard)
             if (guard.clockAtoms.isEmpty()) {
-                context.edges += UppaalEdge(from, to, guard = rendered)
+                context.edges += UppaalEdge(source, to, guard = rendered)
             } else {
                 val location = context.freshClockLocation(UppaalClockEdge.Test(guard.clockAtoms))
-                context.edges += UppaalEdge(from, location.id, guard = rendered)
+                context.edges += UppaalEdge(source, location.id, guard = rendered)
                 context.edges += UppaalEdge(location.id, to)
             }
         }
@@ -127,7 +126,7 @@ class UppaalOperationVisitor @AssistedInject constructor(
         body: Operation,
     ) {
         val thenEntry = context.freshCommitted("then")
-        renderGuarded(source, thenEntry.id, guards)
+        renderGuarded(thenEntry.id, guards)
         uppaalOperationVisitorFactory.create(context, thenEntry.id, target).transform(body)
     }
 
@@ -136,7 +135,7 @@ class UppaalOperationVisitor @AssistedInject constructor(
         elseBranch: Operation?,
     ) {
         val elseEntry = context.freshCommitted("else")
-        renderGuarded(source, elseEntry.id, negatedGuards)
+        renderGuarded(elseEntry.id, negatedGuards)
         if (elseBranch == null) {
             context.edges += UppaalEdge(elseEntry.id, target)
             return
