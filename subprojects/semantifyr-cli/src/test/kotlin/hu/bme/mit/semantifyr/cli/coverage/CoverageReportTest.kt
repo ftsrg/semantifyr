@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.cli.coverage
 
 import hu.bme.mit.semantifyr.coverage.CoverageFile
+import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementState
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.SuiteFile
@@ -84,6 +85,25 @@ class CoverageReportTest {
         assertThat(gap("Classes no test uses")).containsExactly("`ClosedGuard`")
         assertThat(gap("Never compiled")).containsExactly("`Counter`, with 2 statements")
         assertThat(gap("Never run")).containsExactly("`Timer.consume`")
+    }
+
+    @Test
+    fun `an inner gap of another kind is told apart from the outer one`() {
+        val case = unitCases.first().case
+        val outerNotRun = case.covered + mapOf(
+            CoverageTime.CompileTime to case.covered.getValue(CoverageTime.CompileTime) - "Transition.fire:4",
+            CoverageTime.VerificationTime to case.covered.getValue(CoverageTime.VerificationTime) - setOf("Transition.fire:3", "Transition.fire:4"),
+        )
+        val file = unitCases.first().copy(case = case.copy(covered = outerNotRun))
+
+        val gaps = reportOf(mapOf("unit" to listOf(file))).gaps.associate { group ->
+            group.title to group.items.map {
+                it.source
+            }
+        }
+
+        assertThat(gaps.getValue("Never run")).contains("if (from != to)")
+        assertThat(gaps.getValue("Never compiled")).contains("machine.active := to")
     }
 
     @Test
