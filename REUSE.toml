@@ -19,6 +19,7 @@ path = [
     "subprojects/backends/theta/*/src/main/java/**/*.java",
     "subprojects/backends/*/*-backend/src/test/resources/captured/**",
     "subprojects/benchmark/src/test/resources/runexec/**",
+    "subprojects/benchmark/src/testFixtures/resources/runexec/**",
     "subprojects/semantifyr-vscode-server/**",
 ]
 SPDX-FileCopyrightText = "2023-2026 The Semantifyr Authors"
