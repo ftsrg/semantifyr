@@ -52,9 +52,7 @@ tasks.register<JavaExec>("benchmark") {
 
     val outputDirectory = layout.buildDirectory.dir("benchmark")
     val runexec = providers.gradleProperty("runexec")
-    val settings = providers.gradleProperty("settings").map {
-        layout.settingsDirectory.file(it)
-    }
+    val settings = layout.settingsDirectory.file(providers.gradleProperty("settings"))
     jvmArgumentProviders += CommandLineArgumentProvider {
         listOfNotNull(
             "-Dbenchmark.output=${outputDirectory.get()}",
