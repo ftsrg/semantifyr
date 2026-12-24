@@ -16,6 +16,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 class SemantifyrSysMLCommand @Inject constructor(
     verifyCommand: SysMLVerifyCommand,
     compileCommand: SysMLCompileCommand,
+    mutateCommand: SysMLMutateCommand,
     portfoliosCommand: PortfoliosCommand,
 ) : RootCommand(
     "semantifyr-sysml",
@@ -23,6 +24,7 @@ class SemantifyrSysMLCommand @Inject constructor(
     listOf(
         verifyCommand,
         compileCommand,
+        mutateCommand,
         portfoliosCommand,
     ),
 )

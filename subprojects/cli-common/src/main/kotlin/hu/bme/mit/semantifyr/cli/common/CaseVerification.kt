@@ -39,6 +39,7 @@ fun SuspendingCliktCommand.verifyOutputOption() = mutuallyExclusiveOptions(
 suspend fun SuspendingCliktCommand.verifyCase(
     output: VerifyOutput,
     caseName: String,
+    remarkOn: (VerificationOutcome) -> String? = { null },
     verify: suspend () -> VerificationOutcome,
 ): ExitCode {
     if (output == VerifyOutput.Text) {
@@ -70,6 +71,9 @@ suspend fun SuspendingCliktCommand.verifyCase(
                 " - $it"
             } ?: ""
             echo("  ${verdictTag(result.verdict)} (${result.metrics.verifier.compilationDuration + result.metrics.totalDuration})$message")
+            remarkOn(outcome)?.let {
+                echo("  $it")
+            }
             echo("  report: $report")
         }
         VerifyOutput.Quiet -> {

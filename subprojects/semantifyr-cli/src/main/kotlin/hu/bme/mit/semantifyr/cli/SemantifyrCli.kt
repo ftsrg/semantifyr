@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.cli.commands.CompileCommand
 import hu.bme.mit.semantifyr.cli.commands.CoverageCommand
 import hu.bme.mit.semantifyr.cli.commands.ListCommand
 import hu.bme.mit.semantifyr.cli.commands.MetricsCommand
+import hu.bme.mit.semantifyr.cli.commands.MutateCommand
 import hu.bme.mit.semantifyr.cli.commands.VerifyCommand
 import hu.bme.mit.semantifyr.cli.common.PortfoliosCommand
 import hu.bme.mit.semantifyr.cli.common.RootCommand
@@ -24,6 +25,7 @@ class SemantifyrCommand @Inject constructor(
     listCommand: ListCommand,
     metricsCommand: MetricsCommand,
     coverageCommand: CoverageCommand,
+    mutateCommand: MutateCommand,
     portfoliosCommand: PortfoliosCommand,
 ) : RootCommand(
     "semantifyr",
@@ -34,6 +36,7 @@ class SemantifyrCommand @Inject constructor(
         listCommand,
         metricsCommand,
         coverageCommand,
+        mutateCommand,
         portfoliosCommand,
     ),
 )

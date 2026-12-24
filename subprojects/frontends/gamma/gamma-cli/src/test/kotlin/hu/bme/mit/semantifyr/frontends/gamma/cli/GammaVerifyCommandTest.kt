@@ -12,7 +12,9 @@ import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.MUTATION_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.readCoverageFile
+import hu.bme.mit.semantifyr.coverage.readMutationFile
 import hu.bme.mit.semantifyr.verifier.VerificationReport
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
@@ -89,6 +91,16 @@ class GammaVerifyCommandTest {
         val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).single().report)
         val coverage = readCoverageFile(report.resolveSibling(COVERAGE_FILE_NAME))
         assertThat(coverage.case.covered.getValue(CoverageTime.CompileTime)).isNotEmpty()
+    }
+
+    @Test
+    suspend fun `mutants of the bundled library are written beside the report`(@TempDir artifacts: Path) {
+        val result = runGammaCli("mutate", "--json", "-d", artifacts.toString(), "--case-name", SMOKE_CASE, smokeModel.toString(), portfolio = fakePortfolio("fixed", VerificationVerdict.Passed))
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).single().report)
+        val mutation = readMutationFile(report.resolveSibling(MUTATION_FILE_NAME))
+        assertThat(mutation.case.contained).isNotEmpty()
     }
 
     @Test

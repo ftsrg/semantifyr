@@ -17,7 +17,9 @@ import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.MUTATION_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.readCoverageFile
+import hu.bme.mit.semantifyr.coverage.readMutationFile
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
@@ -117,6 +119,36 @@ class SysMLVerifyCommandTest {
         val coverage = readCoverageFile(report.resolveSibling(COVERAGE_FILE_NAME))
         assertThat(coverage.library.files).isNotEmpty()
         assertThat(coverage.case.covered.keys).contains(CoverageTime.CompileTime)
+    }
+
+    @Test
+    suspend fun `mutants of the bundled library are written beside the report`(@TempDir directory: Path) {
+        val model = directory.resolve("room.sysml").createFile()
+        whenever(compiler.compile(any(), any())).thenAnswer {
+            it.getArgument<Path>(1).createParentDirectories().apply {
+                writeText(transformed)
+            }
+        }
+        val command = SysMLMutateCommand(
+            oxstsInjector.getInstance(VerificationCaseDiscoverer::class.java),
+            oxstsInjector,
+            oxstsInjector.getInstance(FileExtensionProvider::class.java),
+            compiler,
+            oxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
+            FakePortfolioProvider(fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Failed)),
+        )
+
+        val result = command.test(listOf("--json", "-d", directory.resolve("artifacts").toString(), model.toString())) {
+            command.execute(it)
+        }
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        val reports = jsonLines<VerifyOutcomeLine>(result.stdout).map {
+            Path(it.report)
+        }
+        assertThat(reports).hasSize(2).allSatisfy {
+            assertThat(readMutationFile(it.resolveSibling(MUTATION_FILE_NAME)).mutants).isNotEmpty()
+        }
     }
 
     @Test

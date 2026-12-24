@@ -24,7 +24,7 @@ class CaseVerificationTest {
         var exitCode: ExitCode? = null
 
         override suspend fun run() {
-            exitCode = verifyCase(output, "model::Case", verify)
+            exitCode = verifyCase(output, "model::Case", verify = verify)
         }
     }
 

@@ -19,6 +19,7 @@ dependencies {
 
     implementation(project(":coverage-recording"))
     implementation(project(":logging"))
+    implementation(project(":mutation-testing"))
     implementation(libs.log4j.api)
     implementation(libs.log4j.core)
 

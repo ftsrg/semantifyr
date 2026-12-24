@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.cli.common.options
 
-import com.github.ajalt.clikt.parameters.groups.OptionGroup
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
@@ -19,7 +18,7 @@ import hu.bme.mit.semantifyr.coverage.recording.CoverageConfiguration
 import hu.bme.mit.semantifyr.coverage.recording.CoverageRecordingVerifierFactory
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 
-class CoverageOptionGroup : OptionGroup("Coverage options") {
+class CoverageOptionGroup : CaseRunOptionGroup("Coverage options") {
     private val upTo by option("--coverage")
         .choice(
             CoverageTime.entries.associateBy {
@@ -32,13 +31,13 @@ class CoverageOptionGroup : OptionGroup("Coverage options") {
         .flag()
         .help("With --coverage verification-time, also record which blocks run in one step after another, for at most the timeout once more.")
 
-    fun check() {
+    override fun check() {
         if (steps && upTo != CoverageTime.VerificationTime) {
             throw CommandExit(ExitCode.Usage, "--coverage-steps needs --coverage verification-time.")
         }
     }
 
-    fun recordingWith(injector: Injector, verifierFactory: SemantifyrVerifierFactory): SemantifyrVerifierFactory {
+    override fun verifierFactoryOver(injector: Injector, verifierFactory: SemantifyrVerifierFactory): SemantifyrVerifierFactory {
         val time = upTo ?: return verifierFactory
         return CoverageRecordingVerifierFactory(injector, CoverageConfiguration(time, steps), verifierFactory)
     }

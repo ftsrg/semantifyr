@@ -28,6 +28,7 @@ class SemantifyrGammaCommand(
     listOf(
         GammaVerifyCommand(gammaInjector, oxstsInjector, verifierFactory, portfolioProvider),
         GammaCompileCommand(gammaInjector, oxstsInjector),
+        GammaMutateCommand(gammaInjector, oxstsInjector, verifierFactory, portfolioProvider),
         PortfoliosCommand(portfolioProvider),
     ),
 )
