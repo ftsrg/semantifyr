@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.verifier.assumeBackendAvailable
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -75,5 +76,24 @@ class ModelFamilyVerdictTest {
 
         assertThat(model).isNotEqualTo(family.model(SIZE))
         assertThat(verdictsOf(model)).isEqualTo(mapOf("Passing" to "Failed", "Failing" to "Passed"))
+    }
+
+    @Test
+    suspend fun `a region can be done while another waits`() {
+        val someDone = """
+verification def SomeDone {
+    subject system : Regions;
+
+    objective {
+        verify requirement {
+            require constraint {
+                eventually(isStateActive(system.Behaviour.region1.Done) and isStateActive(system.Behaviour.region$SIZE.Waiting))
+            }
+        }
+    }
+}
+"""
+
+        assertThat(verdictsOf(ModelFamily.Regions.model(SIZE) + someDone)).containsEntry("SomeDone", "Passed")
     }
 }

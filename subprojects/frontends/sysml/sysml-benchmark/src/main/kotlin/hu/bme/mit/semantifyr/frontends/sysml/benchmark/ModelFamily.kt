@@ -22,7 +22,9 @@ enum class ModelFamily(
     ;
 
     fun model(size: Int): String {
-        return "${source(size).trim()}\n"
+        return source(size).trim().lines().joinToString("\n", postfix = "\n") {
+            it.trimEnd()
+        }
     }
 
     companion object {
@@ -35,12 +37,7 @@ enum class ModelFamily(
 
 private fun chainOfParts(size: Int): String {
     val parts = (1..size).joinToString("\n") {
-        val definition = when (it) {
-            1 -> "First"
-            size -> "Last"
-            else -> "Middle"
-        }
-        "    part part$it : $definition;"
+        "    part part$it : Relay;"
     }
     val connections = (1..<size).joinToString("\n") {
         "    ${connection("part$it.next", "part${it + 1}.previous")}"
@@ -48,29 +45,21 @@ private fun chainOfParts(size: Int): String {
     val everyPartEmpty = (1..size).joinToString(" and ") {
         "isStateActive(system.part$it.Behaviour.Empty)"
     }
+    // a part needs a step to become empty, so the fullest chain holds an item in every second part
+    val fullestChain = (size downTo 1 step 2).joinToString(" and ") {
+        "isStateActive(system.part$it.Behaviour.Holding)"
+    }
     return """
+private import ScalarValues::Boolean;
+
 item def Token;
 
 port def Handover {
     out item token : Token;
 }
 
-part def First {
-    port next : Handover;
-
-    exhibit state Behaviour {
-        transition first start then Ready;
-
-        state Ready;
-        state Holding;
-        state Empty;
-
-        transition first Ready do action { send new Token() via next; } then Holding;
-        transition first Holding then Empty;
-    }
-}
-
-part def Middle {
+part def Relay {
+    attribute reached : Boolean := false;
     port previous : ~Handover;
     port next : Handover;
 
@@ -80,30 +69,20 @@ part def Middle {
         state Empty;
         state Holding;
 
-        transition first Empty accept : Token via previous do action { send new Token() via next; } then Holding;
+        transition first Empty accept : Token via previous do action { assign reached := true; send new Token() via next; } then Holding;
         transition first Holding then Empty;
-    }
-}
-
-part def Last {
-    port previous : ~Handover;
-
-    exhibit state Behaviour {
-        transition first start then Empty;
-
-        state Empty;
-        state Holding;
-
-        transition first Empty accept : Token via previous then Holding;
     }
 }
 
 part def Chain {
+    port entrance : ~Handover;
+
 $parts
 
+    bind entrance = part1.previous;
 $connections
 }
-${verificationCases("Chain", passing = "not ($everyPartEmpty)", failing = "not isStateActive(system.part$size.Behaviour.Holding)")}
+${verificationCases("Chain", passing = "not ($everyPartEmpty) or system.part1.reached == system.part$size.reached", failing = "not ($fullestChain)")}
 """
 }
 
@@ -112,15 +91,21 @@ private fun connection(source: String, target: String): String {
 }
 
 private fun parallelRegions(size: Int): String {
+    val items = (1..size).joinToString("\n") {
+        "item def Item$it;"
+    }
+    val inputs = (1..size).joinToString("\n") {
+        "    in item item$it : Item$it;"
+    }
     val regions = (1..size).joinToString("\n") {
         """
 state region$it {
-    transition first start then Working;
+    transition first start then Waiting;
 
-    state Working;
+    state Waiting;
     state Done;
 
-    transition first Working do action { assign even := not even; } then Done;
+    transition first Waiting accept : Item$it via input do action { assign even := not even; } then Done;
 }
 """.trim()
     }
@@ -130,8 +115,15 @@ state region$it {
     return """
 private import ScalarValues::Boolean;
 
+$items
+
+port def Inputs {
+$inputs
+}
+
 part def Regions {
     attribute even : Boolean := true;
+    port input : Inputs;
 
     exhibit state Behaviour parallel {
 ${regions.prependIndent("        ")}
