@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package lamps::library
+
+abstract class Contact {
+    abstract prop isClosed(): bool
+}
+
+class OpenContact : Contact {
+    redefine prop isClosed(): bool {
+        return false
+    }
+}
+
+class ClosedContact : Contact {
+    redefine prop isClosed(): bool {
+        return true
+    }
+}
+
+class Fuse {
+    var blown: bool := false
+
+    tran blow() {
+        blown := true
+    }
+}
+
+class Bulb {
+    var hours: int := 0
+
+    tran burn() {
+        choice {
+            assume(hours < 2)
+            hours := hours + 1
+        } or {
+            assume(hours == 2)
+        }
+    }
+}
+
+class Lamp {
+    contains contact: Contact[0..1]
+    contains bulbs: Bulb[0..*]
+    contains fuse: Fuse[1]
+
+    redefine tran {
+        inline if (contact != nothing) {
+            inline press()
+        } else {
+            inline fuse.blow()
+        }
+    }
+
+    tran press() {
+        inline for (bulb in bulbs) {
+            inline bulb.burn()
+            if (bulb.hours > 5) {
+                inline fuse.blow()
+            }
+        }
+    }
+
+    tran neverCalled() {
+        inline fuse.blow()
+    }
+}

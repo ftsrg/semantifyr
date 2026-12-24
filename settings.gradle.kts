@@ -93,6 +93,7 @@ include(
     "logging",
     "benchmark",
     "coverage",
+    "coverage-recording",
     "utils",
     "guice-common",
     "xtext-common",
