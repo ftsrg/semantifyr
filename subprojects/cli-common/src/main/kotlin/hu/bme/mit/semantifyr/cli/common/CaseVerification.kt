@@ -15,7 +15,6 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.switch
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
 import org.slf4j.LoggerFactory
