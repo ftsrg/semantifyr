@@ -47,19 +47,13 @@ class OpenCombinations(
         return byKind[kind].orEmpty()
     }
 
-    // the class that declares the more special of the two shapes
+    // the class that declares the more special of the two shapes, or the class of the instances when both are told from outside
     fun classOf(combination: Combination): String {
-        val special = shapesOf(combination).minWith(
-            compareBy(
-                {
-                    // its owner declares the reference, not the instance
-                    it.aspect == ShapeAspect.Referrers
-                },
-                {
-                    classCounts.getValue(it.id)
-                },
-            ),
-        )
+        val special = shapesOf(combination).filter {
+            it.aspect != ShapeAspect.Referrers
+        }.minByOrNull {
+            classCounts.getValue(it.id)
+        } ?: return classOfInstances(combination)
         return generateSequence(special) { inner ->
             inner.owner?.let {
                 byId[it]
@@ -67,6 +61,17 @@ class OpenCombinations(
         }.first {
             it.kind == ElementKind.Class
         }.id
+    }
+
+    private fun classOfInstances(combination: Combination): String {
+        val instance = merged.library.elements.first {
+            combination.first in it.shapes && combination.second in it.shapes
+        }
+        return instance.shapes.mapNotNull {
+            byId.getValue(it).owner
+        }.firstOrNull {
+            byId.getValue(it).kind == ElementKind.Class
+        } ?: instance.id
     }
 
     private fun kindOf(combination: Combination): CombinationKind {

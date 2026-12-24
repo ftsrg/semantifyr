@@ -140,18 +140,22 @@ class CoverageReportTest {
     fun `a shape seen from outside the instance is told in words, at what declares it`() {
         val state = machineElements.single { it.id == "State" }
         val target = machineElements.single { it.id == "Transition.to" }
-        val shapes = listOf("none", "several").map {
-            LibraryElement("Transition.to/referrers=$it", ElementKind.Shape, it, target.file, target.firstLine, target.lastLine, target.id, CoverageTime.CompileTime, aspect = ShapeAspect.Referrers)
-        } + listOf("Machine.states", "Machine.initial").map {
+        val source = machineElements.single { it.id == "Transition.from" }
+
+        fun referrers(name: String, feature: LibraryElement): LibraryElement {
+            return LibraryElement("${feature.id}/referrers=$name", ElementKind.Shape, name, feature.file, feature.firstLine, feature.lastLine, feature.id, CoverageTime.CompileTime, aspect = ShapeAspect.Referrers)
+        }
+        val shapes = listOf(referrers("none", target), referrers("several", target)) + listOf("Machine.states", "Machine.initial").map {
             LibraryElement("State/holder=$it", ElementKind.Shape, it, state.file, state.firstLine, state.lastLine, state.id, CoverageTime.CompileTime, aspect = ShapeAspect.Holder)
         }
+        val seenTwice = referrers("one", source)
         val elements = machineElements.map { element ->
             if (element == state) {
-                element.copy(shapes = shapes.map { it.id })
+                element.copy(shapes = (shapes + seenTwice).map { it.id })
             } else {
                 element
             }
-        } + shapes
+        } + shapes + seenTwice
         val file = unitCases.first()
 
         fun gaps(vararg seen: LibraryElement): Map<String, List<GapItem>> {
@@ -169,6 +173,8 @@ class CoverageReportTest {
         val open = gaps(shapes[1], shapes[2]).values.flatten().single { it.text.startsWith("`State`, ") }
         assertThat(open.text).isEqualTo("`State`, 1 open")
         assertThat(open.details).containsExactly("the holder `Machine.states`, never with the `to` of several `Transition`")
+        val openFromOutside = gaps(shapes[1], seenTwice).values.flatten().single { it.text.startsWith("`State`, ") }
+        assertThat(openFromOutside.details).containsExactly("the `from` of one `Transition`, never with the `to` of several `Transition`")
     }
 
     @Test
