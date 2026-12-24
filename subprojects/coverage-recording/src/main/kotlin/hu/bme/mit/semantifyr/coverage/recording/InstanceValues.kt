@@ -42,6 +42,11 @@ class InstanceValues(
         }
     }
 
+    // empty also for a feature the instance does not have
+    fun heldBy(instance: Instance, feature: FeatureDeclaration): Set<Instance> {
+        return of(instance)[resolve(instance, feature)].orEmpty()
+    }
+
     fun resolve(instance: Instance, feature: FeatureDeclaration): FeatureDeclaration? {
         return domainMemberCollectionProvider.getMemberCollection(instance.domain).resolveElementOrNull(feature) as? FeatureDeclaration
     }

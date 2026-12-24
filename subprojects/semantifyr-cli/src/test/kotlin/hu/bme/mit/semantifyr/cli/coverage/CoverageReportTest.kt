@@ -8,8 +8,11 @@ package hu.bme.mit.semantifyr.cli.coverage
 
 import hu.bme.mit.semantifyr.coverage.CoverageFile
 import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.ElementState
+import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
+import hu.bme.mit.semantifyr.coverage.ShapeAspect
 import hu.bme.mit.semantifyr.coverage.SuiteFile
 import hu.bme.mit.semantifyr.coverage.coverageResultOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
@@ -131,6 +134,41 @@ class CoverageReportTest {
             "`Signal` as `trigger`, never with a written `guard`",
             "`Timer` as `trigger`, never with a written `guard`",
         )
+    }
+
+    @Test
+    fun `a shape seen from outside the instance is told in words, at what declares it`() {
+        val state = machineElements.single { it.id == "State" }
+        val target = machineElements.single { it.id == "Transition.to" }
+        val shapes = listOf("none", "several").map {
+            LibraryElement("Transition.to/referrers=$it", ElementKind.Shape, it, target.file, target.firstLine, target.lastLine, target.id, CoverageTime.CompileTime, aspect = ShapeAspect.Referrers)
+        } + listOf("Machine.states", "Machine.initial").map {
+            LibraryElement("State/holder=$it", ElementKind.Shape, it, state.file, state.firstLine, state.lastLine, state.id, CoverageTime.CompileTime, aspect = ShapeAspect.Holder)
+        }
+        val elements = machineElements.map { element ->
+            if (element == state) {
+                element.copy(shapes = shapes.map { it.id })
+            } else {
+                element
+            }
+        } + shapes
+        val file = unitCases.first()
+
+        fun gaps(vararg seen: LibraryElement): Map<String, List<GapItem>> {
+            val compiled = file.case.covered.getValue(CoverageTime.CompileTime) + seen.map { it.id }
+            val case = file.case.copy(covered = file.case.covered + (CoverageTime.CompileTime to compiled))
+            return reportOf(mapOf("unit" to listOf(CoverageFile(file.library.copy(elements = elements), case)))).gaps.associate {
+                it.title to it.items
+            }
+        }
+
+        assertThat(gaps().getValue("Shapes never seen").map { it.text }).contains(
+            "the `to` of no or several `Transition`",
+            "the holder `Machine.states` or `Machine.initial`, for a `State`",
+        )
+        val open = gaps(shapes[1], shapes[2]).values.flatten().single { it.text.startsWith("`State`, ") }
+        assertThat(open.text).isEqualTo("`State`, 1 open")
+        assertThat(open.details).containsExactly("the holder `Machine.states`, never with the `to` of several `Transition`")
     }
 
     @Test

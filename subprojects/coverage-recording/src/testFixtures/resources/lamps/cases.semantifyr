@@ -15,6 +15,13 @@ class BurningCase {
         contains left: Bulb[1] subsets bulbs
         contains right: Bulb[1] subsets bulbs
     }
+    contains panel: Panel[1]
+    contains first: Sensor[1] {
+        redefine refers fuse: Fuse[1] = lamp.fuse
+    }
+    contains second: Sensor[1] {
+        redefine refers fuse: Fuse[1] = lamp.fuse
+    }
 
     redefine tran {
         inline lamp.main()
@@ -35,5 +42,18 @@ class UnpluggedCase {
 
     redefine prop {
         return AG(!lamp.fuse.blown)
+    }
+}
+
+@VerificationCase
+class MeteringCase {
+    contains meter: Meter[1]
+
+    redefine tran {
+        inline meter.read()
+    }
+
+    redefine prop {
+        return AG(meter.reading < 2)
     }
 }

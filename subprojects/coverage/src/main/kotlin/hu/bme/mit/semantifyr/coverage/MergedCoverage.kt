@@ -33,8 +33,8 @@ class MergedCoverage(
     val library: Library,
     val cases: List<RecordedCase>,
 ) {
-    private val owners = library.elements.associate {
-        it.id to it.owner
+    private val families = library.elements.associate {
+        it.id to it.family
     }
 
     private val covered = CoverageTime.entries.associateWith { time ->
@@ -61,14 +61,14 @@ class MergedCoverage(
         it.coverage.combinations.orEmpty()
     }
 
-    // two shapes of one owner exclude each other, and a shape no case has is reported alone
+    // two shapes of one family exclude each other, and a shape no case has is reported alone
     val openCombinations = library.elements.flatMap { element ->
         val seen = element.shapes.filter {
             isCovered(it, CoverageTime.CompileTime)
         }
         seen.flatMapIndexed { index, shape ->
             seen.drop(index + 1).filter {
-                owners[it] != owners[shape]
+                families[it] != families[shape]
             }.map {
                 Combination.of(shape, it)
             }

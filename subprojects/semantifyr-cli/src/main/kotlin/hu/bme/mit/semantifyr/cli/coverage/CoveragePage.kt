@@ -395,7 +395,7 @@ private fun plural(kind: ElementKind): String {
         ElementKind.Transition -> "Transitions"
         ElementKind.Property -> "Properties"
         ElementKind.Statement -> "Statements"
-        ElementKind.Shape -> "Shapes of features"
+        ElementKind.Shape -> "Shapes of instances"
         ElementKind.Branch -> "Branches"
     }
 }

@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.coverage.recording
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
@@ -25,6 +26,10 @@ class ScriptedPortfolio(
     override val legs = emptyList<PortfolioLeg<*>>()
 
     private var runs = 0
+
+    override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
+        return AvailabilityReport.Available
+    }
 
     override suspend fun verify(
         parentInjector: Injector,

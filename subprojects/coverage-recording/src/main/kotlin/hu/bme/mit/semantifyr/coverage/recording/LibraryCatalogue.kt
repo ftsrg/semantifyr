@@ -14,10 +14,12 @@ import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.Library
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.LibraryFile
+import hu.bme.mit.semantifyr.coverage.ShapeAspect
 import hu.bme.mit.semantifyr.coverage.libraryFileOf
 import hu.bme.mit.semantifyr.coverage.libraryOf
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.OppositeHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
@@ -57,7 +59,7 @@ const val AN_ELEMENT = "an element"
 const val FIRST_ELEMENT = "first element"
 const val LATER_ELEMENT = "later element"
 
-// a feature that more classes than this can fill is only written or not, or its shapes would repeat the class coverage
+// with more classes or holders than this, the shapes would repeat the coverage of classes and features
 private const val MOST_CLASS_SHAPES = 8
 
 private const val MOST_NAME_LENGTH = 90
@@ -84,13 +86,25 @@ class ShapedFeature(
     val shapes: Map<String, String>,
 )
 
+// what an instance of a concrete class can look like, each shape by its identifier
+class ClassShapes(
+    val ownClass: String?,
+    val features: List<ShapedFeature>,
+    val referringFeatures: List<ShapedFeature>,
+    val holders: Map<FeatureDeclaration, String>,
+) {
+    val all = listOfNotNull(ownClass) + (features + referringFeatures).flatMap {
+        it.shapes.values
+    } + holders.values
+}
+
 class LibraryCatalogue(
     val resourceSet: ResourceSet,
     val library: Library,
     private val ids: Map<EObject, String>,
     private val blocks: Map<SequenceOperation, Block>,
-    private val shapedFeatures: Map<ClassDeclaration, List<ShapedFeature>>,
-    private val classShapes: Map<ClassDeclaration, String>,
+    private val shapesOfClasses: Map<ClassDeclaration, ClassShapes>,
+    val referringFeatures: List<ShapedFeature>,
 ) {
     private val statements = library.elements.filter {
         it.kind == ElementKind.Statement
@@ -112,12 +126,8 @@ class LibraryCatalogue(
         return blocks[sequence]
     }
 
-    fun shapedFeaturesOf(declaration: ClassDeclaration): List<ShapedFeature> {
-        return shapedFeatures[declaration].orEmpty()
-    }
-
-    fun classShapeOf(declaration: ClassDeclaration): String? {
-        return classShapes[declaration]
+    fun shapesOf(declaration: ClassDeclaration): ClassShapes? {
+        return shapesOfClasses[declaration]
     }
 
     fun libraryClassOf(domain: DomainDeclaration?): ClassDeclaration? {
@@ -161,6 +171,7 @@ fun branchId(statement: String, branch: String): String {
 class LibraryCatalogueBuilder @Inject constructor(
     private val redefinitionHandler: RedefinitionHandler,
     private val inheritanceHandler: InheritanceHandler,
+    private val oppositeHandler: OppositeHandler,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
 ) {
 
@@ -226,32 +237,50 @@ class LibraryCatalogueBuilder @Inject constructor(
                     addDeclaration(root, element, file)
                 }
             }
-            val shapedFeatures = packages.flatMap { (root, _) ->
+            // a redefinition is a shape of the library feature it redefines
+            val features = packages.flatMap { (root, _) ->
                 root.eAllOfType<FeatureDeclaration>()
-            }.mapNotNull {
+            }.filter {
+                val type = it.typeSpecification?.domain
+                type is ClassDeclaration && type in ids && redefinitionHandler.getRedefinedDeclaration(it) !in ids
+            }
+            val shapedFeatures = features.mapNotNull {
                 shapedFeatureOrNull(it)
             }
-            val classShapes = addClassShapes()
-            val featuresOfClass = concreteClasses(classes).associateWith { declaration ->
-                shapedFeatures.filter {
-                    val owner = it.feature.eContainer()
-                    owner is ClassDeclaration && inheritanceHandler.isSubDomainOf(declaration, owner)
-                }
+            val referringFeatures = features.filter {
+                it.kind == FeatureKind.REFERENCE && oppositeHandler.getOppositeFeature(it) == null
+            }.map {
+                shaped(it, listOf(NONE, ONE, SEVERAL), ShapeAspect.Referrers)
             }
-            for ((declaration, features) in featuresOfClass) {
+            val classShapes = addClassShapes()
+            val holderShapes = addHolderShapes(features)
+            val shapesOfClasses = concreteClasses(classes).associateWith { declaration ->
+                ClassShapes(
+                    ownClass = classShapes[declaration],
+                    features = shapedFeatures.filter {
+                        isOfClass(declaration, it.feature.eContainer())
+                    },
+                    referringFeatures = referringFeatures.filter {
+                        isOfClass(declaration, it.feature.typeSpecification.domain)
+                    },
+                    holders = holderShapes.filterKeys {
+                        isOfClass(declaration, it)
+                    }.values.maxByOrNull {
+                        it.size
+                    }.orEmpty(),
+                )
+            }
+            for ((declaration, shapes) in shapesOfClasses) {
                 val id = ids.getValue(declaration)
-                val shapes = listOfNotNull(classShapes[declaration]) + features.flatMap {
-                    it.shapes.values
-                }
-                elements[id] = elements.getValue(id).copy(shapes = shapes)
+                elements[id] = elements.getValue(id).copy(shapes = shapes.all)
             }
             return LibraryCatalogue(
                 resourceSet = resourceSet,
                 library = libraryOf(files, elements.values.toList()),
                 ids = ids,
                 blocks = blocks,
-                shapedFeatures = featuresOfClass,
-                classShapes = classShapes,
+                shapesOfClasses = shapesOfClasses,
+                referringFeatures = referringFeatures,
             )
         }
 
@@ -412,22 +441,44 @@ class LibraryCatalogueBuilder @Inject constructor(
         }
 
         private fun shapedFeatureOrNull(feature: FeatureDeclaration): ShapedFeature? {
-            val type = feature.typeSpecification?.domain as? ClassDeclaration
-            if (type == null || type !in ids || redefinitionHandler.getRedefinedDeclaration(feature) != null) {
-                return null
-            }
-            val names = shapeNamesOf(feature, type)
+            val names = shapeNamesOf(feature, feature.typeSpecification.domain as ClassDeclaration)
             // a feature with one shape has it in every instance
             if (names.size < 2) {
                 return null
             }
+            return shaped(feature, names, ShapeAspect.Content)
+        }
+
+        private fun shaped(
+            feature: FeatureDeclaration,
+            names: List<String>,
+            aspect: ShapeAspect,
+        ): ShapedFeature {
             val element = elements.getValue(ids.getValue(feature))
             return ShapedFeature(
                 feature,
                 names.associateWith {
-                    addPart(element, it, ElementKind.Shape, CoverageTime.CompileTime)
+                    addShape(element, it, aspect)
                 },
             )
+        }
+
+        private fun addShape(
+            of: LibraryElement,
+            name: String,
+            aspect: ShapeAspect,
+        ): String {
+            val id = when (aspect) {
+                ShapeAspect.Content -> branchId(of.id, name)
+                ShapeAspect.Referrers -> "${of.id}/referrers=$name"
+                ShapeAspect.Holder -> "${of.id}/holder=$name"
+            }
+            elements[id] = LibraryElement(id, ElementKind.Shape, name, of.file, of.firstLine, of.lastLine, of.id, CoverageTime.CompileTime, aspect = aspect)
+            return id
+        }
+
+        private fun isOfClass(declaration: ClassDeclaration, type: EObject?): Boolean {
+            return type is ClassDeclaration && inheritanceHandler.isSubDomainOf(declaration, type)
         }
 
         private fun shapeNamesOf(feature: FeatureDeclaration, type: ClassDeclaration): List<String> {
@@ -474,9 +525,31 @@ class LibraryCatalogueBuilder @Inject constructor(
             }.flatMap { (declaration, concrete) ->
                 val element = elements.getValue(ids.getValue(declaration))
                 concrete.map {
-                    it to addPart(element, it.name, ElementKind.Shape, CoverageTime.CompileTime)
+                    it to addShape(element, it.name, ShapeAspect.Content)
                 }
             }.toMap()
+        }
+
+        // which feature holds an instance, where more than one can hold its type
+        private fun addHolderShapes(features: List<FeatureDeclaration>): Map<ClassDeclaration, Map<FeatureDeclaration, String>> {
+            val containments = features.filter {
+                it.kind == FeatureKind.CONTAINMENT
+            }
+            val types = containments.map {
+                it.typeSpecification.domain as ClassDeclaration
+            }.distinct()
+            return types.associateWith { type ->
+                containments.filter {
+                    isOfClass(type, it.typeSpecification.domain)
+                }
+            }.filterValues {
+                it.size in 2..MOST_CLASS_SHAPES
+            }.mapValues { (type, holders) ->
+                val element = elements.getValue(ids.getValue(type))
+                holders.associateWith {
+                    addShape(element, "${NamingUtil.getName(it.eContainer())}.${it.name}", ShapeAspect.Holder)
+                }
+            }
         }
     }
 }

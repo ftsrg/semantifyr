@@ -13,6 +13,8 @@ import hu.bme.mit.semantifyr.coverage.ElementState
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.RecordedCase
+import hu.bme.mit.semantifyr.coverage.ShapeAspect
+import hu.bme.mit.semantifyr.coverage.ShapeFamily
 import hu.bme.mit.semantifyr.coverage.stateOf
 
 private val shapeNames = mapOf(
@@ -89,7 +91,7 @@ class CoverageReport(
 
     // a class that is no instance's class is a gap of its own
     private val openShapes = elements.filter {
-        it.kind == ElementKind.Shape && byId[it.owner]?.kind != ElementKind.Class && isOpen(it)
+        it.kind == ElementKind.Shape && !isOwnClass(it) && isOpen(it)
     }
 
     private val combinations = OpenCombinations(merged)
@@ -137,14 +139,20 @@ class CoverageReport(
             "Shapes never seen",
             "No test has an instance like this. Its combinations are not counted before one does.",
             openShapes.groupBy {
-                byId.getValue(checkNotNull(it.owner))
-            }.map { (feature, shapes) ->
-                GapItem(feature.file, feature.firstLine, "${shapesWords(shapes)}, in `${enclosingName(feature)}`")
+                it.family
+            }.map { (family, shapes) ->
+                val owner = ownerOf(family)
+                val instance = when (family.aspect) {
+                    ShapeAspect.Content -> ", in `${enclosingName(owner)}`"
+                    ShapeAspect.Referrers -> ""
+                    ShapeAspect.Holder -> ", for a `${owner.name}`"
+                }
+                GapItem(owner.file, owner.firstLine, "${shapesWords(shapes)}$instance")
             },
             openShapes.size,
         ),
         combinationGroup("Combinations never seen", "Each of the two occurs in some test, and no instance has both.", CombinationKind.Present),
-        combinationGroup("Combinations with nothing", "No instance has both, and one of the two is a feature left empty or at its default.", CombinationKind.Empty),
+        combinationGroup("Combinations with nothing", "No instance has both, and one of the two is a feature left empty or at its default, or a reference that nothing makes.", CombinationKind.Empty),
         combinationGroup("Combinations that may be impossible", "Both occur in most cases, and still never in one instance.", CombinationKind.Common),
         GapGroup(
             "Steps never taken",
@@ -368,46 +376,60 @@ class CoverageReport(
         }
     }
 
-    // "one or several `states`, `Signal` or `Timer` as `trigger`"
+    // "one or several `states`, `Signal` or `Timer` as `trigger`, the `target` of several `Flow`, the holder `Part.parts`"
     private fun shapesWords(shapes: List<LibraryElement>): String {
         val (counted, classes) = shapes.partition {
             it.name in shapeNames
         }
-        return (wordsByOwner(counted, ::countWords) + wordsByOwner(classes, ::classWords)).joinToString(", ")
+        return (wordsByFamily(counted, ::countWords) + wordsByFamily(classes, ::classWords)).joinToString(", ")
     }
 
-    private fun wordsByOwner(
+    private fun wordsByFamily(
         shapes: List<LibraryElement>,
-        words: (LibraryElement, List<LibraryElement>) -> String,
+        words: (ShapeFamily, List<LibraryElement>) -> String,
     ): List<String> {
         return shapes.groupBy {
-            byId.getValue(checkNotNull(it.owner))
-        }.map { (owner, ofOwner) ->
-            words(owner, ofOwner)
+            it.family
+        }.map { (family, ofFamily) ->
+            words(family, ofFamily)
         }
     }
 
+    private fun ownerOf(family: ShapeFamily): LibraryElement {
+        return byId.getValue(checkNotNull(family.owner))
+    }
+
+    private fun isOwnClass(shape: LibraryElement): Boolean {
+        return shape.aspect == ShapeAspect.Content && ownerOf(shape.family).kind == ElementKind.Class
+    }
+
     private fun countWords(
-        owner: LibraryElement,
+        family: ShapeFamily,
         shapes: List<LibraryElement>,
     ): String {
         val words = shapes.joinToString(" or ") {
             shapeNames.getValue(it.name)
         }
-        return "$words `${owner.name}`"
+        val owner = ownerOf(family)
+        return if (family.aspect == ShapeAspect.Referrers) {
+            "the `${owner.name}` of $words `${enclosingName(owner)}`"
+        } else {
+            "$words `${owner.name}`"
+        }
     }
 
     private fun classWords(
-        owner: LibraryElement,
+        family: ShapeFamily,
         shapes: List<LibraryElement>,
     ): String {
         val names = shapes.joinToString(" or ") {
             "`${it.name}`"
         }
-        return if (owner.kind == ElementKind.Class) {
-            "the class $names"
-        } else {
-            "$names as `${owner.name}`"
+        val owner = ownerOf(family)
+        return when {
+            family.aspect == ShapeAspect.Holder -> "the holder $names"
+            owner.kind == ElementKind.Class -> "the class $names"
+            else -> "$names as `${owner.name}`"
         }
     }
 

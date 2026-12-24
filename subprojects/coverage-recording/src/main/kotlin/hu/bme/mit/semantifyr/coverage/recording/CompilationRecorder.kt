@@ -44,6 +44,7 @@ class CompilationRecorder(
 
     override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
         val values = InstanceValues(evaluatorProvider, domainMemberCollectionProvider)
+        val referrers = referrersIn(context.rootInstance, values)
         for (instance in context.rootInstance.treeSequence()) {
             val filled = values.of(instance).filterValues {
                 it.isNotEmpty()
@@ -53,7 +54,7 @@ class CompilationRecorder(
             }
             val libraryClass = catalogue.libraryClassOf(instance.domain) ?: continue
             cover(catalogue.idOf(libraryClass))
-            coverShapes(instance, libraryClass, values)
+            coverShapes(instance, libraryClass, values, referrers)
         }
     }
 
@@ -75,16 +76,46 @@ class CompilationRecorder(
         instance: Instance,
         libraryClass: ClassDeclaration,
         values: InstanceValues,
+        referrers: Map<FeatureDeclaration, Map<Instance, Int>>,
     ) {
-        val shapes = listOfNotNull(catalogue.classShapeOf(libraryClass)) + catalogue.shapedFeaturesOf(libraryClass).mapNotNull {
-            shapeOf(instance, it, values)
-        }
+        val classShapes = catalogue.shapesOf(libraryClass) ?: return
+        val shapes = buildList {
+            add(classShapes.ownClass)
+            for (shaped in classShapes.features) {
+                add(shapeOf(instance, shaped, values))
+            }
+            for (shaped in classShapes.referringFeatures) {
+                add(shaped.shapes[countShape(referrers.getValue(shaped.feature)[instance] ?: 0)])
+            }
+            add(holderShapeOf(instance, classShapes.holders, values))
+        }.filterNotNull()
         covered += shapes
         for ((index, shape) in shapes.withIndex()) {
             for (other in shapes.drop(index + 1)) {
                 combinations += Combination.of(shape, other)
             }
         }
+    }
+
+    private fun referrersIn(root: Instance, values: InstanceValues): Map<FeatureDeclaration, Map<Instance, Int>> {
+        return catalogue.referringFeatures.associate { shaped ->
+            shaped.feature to root.treeSequence().flatMap {
+                values.heldBy(it, shaped.feature)
+            }.groupingBy {
+                it
+            }.eachCount()
+        }
+    }
+
+    private fun holderShapeOf(
+        instance: Instance,
+        holders: Map<FeatureDeclaration, String>,
+        values: InstanceValues,
+    ): String? {
+        val parent = instance.parent ?: return null
+        return holders.entries.firstOrNull { (feature, _) ->
+            instance in values.heldBy(parent, feature)
+        }?.value
     }
 
     private fun shapeOf(

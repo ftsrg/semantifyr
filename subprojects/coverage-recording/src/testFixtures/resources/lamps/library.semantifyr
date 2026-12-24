@@ -30,6 +30,32 @@ class Fuse {
     }
 }
 
+class Panel {
+    contains fuse: Fuse[1]
+}
+
+class Sensor {
+    refers fuse: Fuse[1]
+}
+
+class Meter {
+    var reading: int := 0
+
+    tran read() {
+        for (step in 0..1) {
+            if (step == 1) {
+                reading := 1
+            }
+            if (step > 1) {
+                reading := 2
+            }
+        }
+        for (step in 1..0) {
+            reading := 3
+        }
+    }
+}
+
 class Bulb {
     var hours: int := 0
 

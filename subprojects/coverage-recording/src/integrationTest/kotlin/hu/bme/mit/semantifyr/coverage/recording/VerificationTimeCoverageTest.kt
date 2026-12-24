@@ -20,6 +20,7 @@ import java.nio.file.Path
 private const val LAMP = "lamps::library::Lamp"
 private const val BULB = "lamps::library::Bulb"
 private const val FUSE = "lamps::library::Fuse"
+private const val METER = "lamps::library::Meter"
 
 class VerificationTimeCoverageTest {
 
@@ -50,6 +51,18 @@ class VerificationTimeCoverageTest {
         )
         assertThat(run).doesNotContain("$LAMP.press:3=then", "$LAMP.press:4", "$FUSE.blow")
         assertThat(case.covered.getValue(CoverageTime.CompileTime)).contains("$LAMP.press:4", "$FUSE.blow")
+        assertThat(refinementViolations(recorded.coverage)).isEmpty()
+    }
+
+    @Test
+    suspend fun `a run-time loop holds what its body ran, and an empty one does not`() {
+        val recorded = record("MeteringCase")
+        val run = recorded.coverage.case.covered.getValue(CoverageTime.VerificationTime)
+
+        assertThat(recorded.outcome.report.result.verdict).isEqualTo(VerificationVerdict.Passed)
+        assertThat(recorded.coverage.case.unknown).isEmpty()
+        assertThat(run).contains("$METER.read:1=an element", "$METER.read:3", "$METER.read:4=else")
+        assertThat(run).doesNotContain("$METER.read:4=then", "$METER.read:5", "$METER.read:6=an element", "$METER.read:7")
         assertThat(refinementViolations(recorded.coverage)).isEmpty()
     }
 

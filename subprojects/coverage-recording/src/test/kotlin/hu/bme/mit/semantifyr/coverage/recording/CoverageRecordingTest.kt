@@ -29,6 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val LAMP = "lamps::library::Lamp"
 private const val FUSE = "lamps::library::Fuse"
+private const val SENSOR = "lamps::library::Sensor"
 private const val BULB = "lamps::library::Bulb"
 
 class CoverageRecordingTest {
@@ -89,7 +90,19 @@ class CoverageRecordingTest {
         val case = recordCompiled("BurningCase").coverage.case
 
         assertThat(case.covered.getValue(CoverageTime.CompileTime)).contains("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several")
-        assertThat(case.combinations).containsExactly(Combination.of("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several"))
+        assertThat(case.combinations).contains(Combination.of("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several"))
+    }
+
+    @Test
+    suspend fun `an instance has a shape for each reference to its class and for what holds it`() {
+        val case = recordCompiled("BurningCase").coverage.case
+
+        assertThat(case.combinations).filteredOn {
+            it.first.startsWith(FUSE)
+        }.containsExactlyInAnyOrder(
+            Combination.of("$FUSE/holder=Lamp.fuse", "$SENSOR.fuse/referrers=several"),
+            Combination.of("$FUSE/holder=Panel.fuse", "$SENSOR.fuse/referrers=none"),
+        )
     }
 
     @Test

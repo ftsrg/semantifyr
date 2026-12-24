@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
+import hu.bme.mit.semantifyr.coverage.ShapeAspect
 
 // from the most to the least likely to be a missing test
 enum class CombinationKind {
@@ -48,9 +49,17 @@ class OpenCombinations(
 
     // the class that declares the more special of the two shapes
     fun classOf(combination: Combination): String {
-        val special = shapesOf(combination).minBy {
-            classCounts.getValue(it.id)
-        }
+        val special = shapesOf(combination).minWith(
+            compareBy(
+                {
+                    // its owner declares the reference, not the instance
+                    it.aspect == ShapeAspect.Referrers
+                },
+                {
+                    classCounts.getValue(it.id)
+                },
+            ),
+        )
         return generateSequence(special) { inner ->
             inner.owner?.let {
                 byId[it]
