@@ -48,7 +48,9 @@
                 { "name": "AQueuedMessageIsSeenAtTheClockRun", "verdict": "Passed" },
                 { "name": "AClockTheQueueDoesNotStoreRunsTheComponentUnreachable", "verdict": "Failed" },
                 { "name": "AStepAtATicksInstantMayComeBeforeIt", "verdict": "Passed" },
-                { "name": "AStepPastATicksInstantBeforeItUnreachable", "verdict": "Failed" }
+                { "name": "AStepPastATicksInstantBeforeItUnreachable", "verdict": "Failed" },
+                { "name": "ATickIsAMessageAnyNames", "verdict": "Passed" },
+                { "name": "ATickNoControlNamesRunningTheComponentUnreachable", "verdict": "Failed" }
             ]
         },
         {
