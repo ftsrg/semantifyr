@@ -321,7 +321,11 @@ private fun FlowContent.gapGroups(groups: List<GapGroup>) {
                                 +"${item.file.removeSuffix(".semantifyr")}:${item.line}"
                             }
                             span {
-                                marked(item.text)
+                                if (item.details.isEmpty()) {
+                                    marked(item.text)
+                                } else {
+                                    lineNote(LineNote(item.text, item.details))
+                                }
                                 if (item.source != null) {
                                     code("source") {
                                         +item.source
