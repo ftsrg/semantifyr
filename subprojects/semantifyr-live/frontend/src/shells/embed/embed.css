@@ -57,16 +57,19 @@
 .embed-case .case-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .embed-case.has-trace { cursor: pointer; }
 .embed-case.has-trace:hover { background: var(--surface-hover); }
-.embed-case.is-open { background: var(--surface-selected); }
-.embed-case.is-open::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--status); }
+.embed-case[aria-expanded="true"] { background: var(--surface-selected); }
+.embed-case[aria-expanded="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--status); }
 .embed-case-verdict { display: inline-flex; align-items: center; gap: var(--space-3); }
 .embed-case .case-message { grid-column: 2 / -1; padding-bottom: var(--space-3); margin-top: -4px; }
 .embed-case-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); color: var(--text-tertiary); }
 .embed-trace-hint { font-size: var(--text-small); }
 .embed-case .icon-chevron-down { transition: transform var(--duration-fast); }
-.embed-case.is-open .icon-chevron-down { transform: rotate(180deg); }
+.embed-case[aria-expanded="true"] .icon-chevron-down { transform: rotate(180deg); }
 .embed-case.is-outdated .verdict-mark { opacity: 0.75; }
 .embed-initializing { padding: var(--space-5) var(--space-6); border-top: 1px solid var(--border-faint); color: var(--text-tertiary); font-size: var(--text-small); }
+.back-to-model { flex: none; display: flex; align-items: center; gap: var(--space-4); height: 30px; padding: 0 var(--space-6); border-bottom: 1px solid var(--border-faint); color: var(--text-tertiary); font-size: var(--text-small); }
+.back-to-model .icon { width: 12px; height: 12px; }
+.back-to-model .button-link { margin-left: auto; color: var(--text-secondary); }
 
 .embed-trace { border-top: 1px solid var(--border-faint); }
 .embed .trace-head, .embed .step-item { font-size: 12.5px; }
@@ -91,7 +94,7 @@
       "editor results";
   }
   .embed.is-fixed > .embed-address-error { grid-area: error; }
-  .embed.is-fixed > .readonly-banner { grid-area: back; }
+  .embed.is-fixed > .back-to-model { grid-area: back; }
   .embed.is-fixed:not(.is-edit-only) > .embed-editor { grid-area: editor; min-height: 0; }
   .embed.is-fixed > .splitter { grid-area: results; }
   .embed.is-fixed > .embed-strip { grid-area: results; display: flex; flex-direction: column; overflow: hidden; border-top: 0; border-left: 1px solid var(--border); }

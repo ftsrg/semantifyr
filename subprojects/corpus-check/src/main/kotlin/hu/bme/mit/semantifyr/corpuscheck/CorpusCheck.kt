@@ -34,9 +34,6 @@ class CorpusCheckCommand(
         .multiple(required = true)
         .help("A directory holding a manifest.json and the models it lists, repeatable.")
 
-    private val caseNamespace by option("--case-namespace")
-        .help("The prefix the launcher qualifies a case name with; given, each run names the cases it verifies.")
-
     private val timeoutSeconds by option("-t", "--timeout-seconds")
         .long()
         .restrictTo(min = 1L)
@@ -53,17 +50,15 @@ class CorpusCheckCommand(
     override fun run() {
         val artifactRoot = artifactDirectory?.createDirectories() ?: Files.createTempDirectory("corpus-check-")
         echo("artifacts: $artifactRoot")
-        val checker = CorpusChecker(launcherOf(launcher, artifactRoot, timeoutSeconds), caseNamespace)
+        val checker = CorpusChecker(launcherOf(launcher, artifactRoot, timeoutSeconds))
         var failed = 0
         var total = 0
         for (corpus in corpora) {
-            for (selection in checker.select(corpus)) {
-                for (check in checker.check(selection)) {
-                    echo(check)
-                    total++
-                    if (!check.passing) {
-                        failed++
-                    }
+            for (check in checker.check(corpus)) {
+                echo(check)
+                total++
+                if (!check.passing) {
+                    failed++
                 }
             }
         }

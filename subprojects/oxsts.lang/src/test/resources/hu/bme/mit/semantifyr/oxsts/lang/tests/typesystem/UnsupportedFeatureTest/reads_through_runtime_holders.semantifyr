@@ -16,6 +16,9 @@ class Team {
             seen := worker.done
         }
     }
+    prop isFinished(worker: Worker): bool {
+        return worker.done && worker.part.done
+    }
     redefine prop {
         return EF current.done
     }

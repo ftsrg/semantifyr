@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.live.backend.lsp.service.ReadDocumentResult
 import hu.bme.mit.semantifyr.live.backend.lsp.service.SemantifyrLiveMethods
 import hu.bme.mit.semantifyr.live.backend.testing.LspWire
 import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport
-import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport.compiledModel
 import hu.bme.mit.semantifyr.live.backend.testing.StagedTestSupport.config
 import hu.bme.mit.semantifyr.live.backend.testing.awaitPublishDiagnostics
 import hu.bme.mit.semantifyr.live.backend.testing.awaitResponseFor
@@ -29,7 +28,7 @@ import hu.bme.mit.semantifyr.live.backend.testing.pickByLabelSuffix
 import hu.bme.mit.semantifyr.live.backend.testing.resultAs
 import hu.bme.mit.semantifyr.live.backend.testing.verifyEndToEnd
 import hu.bme.mit.semantifyr.live.backend.testing.withRealServer
-import hu.bme.mit.semantifyr.verifier.CaseManifest
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
 import org.assertj.core.api.Assertions.assertThat
@@ -45,8 +44,7 @@ import kotlin.time.Duration.Companion.minutes
 class LiveVerificationTest {
 
     @Test
-    suspend fun `an oxsts witness validates twice as valid, leaves the witness as it was and keeps its report beside the case's artifacts`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
+    suspend fun `an oxsts witness validates twice as valid, leaves the witness as it was and keeps its report beside the case's artifacts, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
         val documentUri = "file:///workspace/snippet.semantifyr"
         val modelSource = StagedTestSupport.oxstsSmokeModel.readText()
         withRealServer(config(temporaryDirectory)) { client, port ->
@@ -119,13 +117,13 @@ class LiveVerificationTest {
                     "witness.semantifyr",
                     "validation/report.json",
                 )
+                assertThat(filesNamed(temporaryDirectory, "snippet.semantifyr")).isEmpty()
             }
         }
     }
 
     @Test
-    suspend fun `a gamma verification returns its gamma trace, which opens without errors, and a witness that re-verifies`(@TempDir temporaryDirectory: Path) {
-        StagedTestSupport.assumeStaged()
+    suspend fun `a gamma verification returns its gamma trace, which opens without errors, and a witness that re-verifies, and no copy of the model lands on disk`(@TempDir temporaryDirectory: Path) {
         val documentUri = "file:///workspace/snippet.gamma"
         val modelSource = StagedTestSupport.gammaSmokeDirectory.resolve("smoke.gamma").readText()
         withRealServer(config(temporaryDirectory)) { client, port ->
@@ -172,6 +170,7 @@ class LiveVerificationTest {
                     "trace.get",
                     "validation/report.json",
                 )
+                assertThat(filesNamed(temporaryDirectory, "snippet.gamma")).isEmpty()
             }
         }
     }
@@ -181,7 +180,7 @@ class LiveVerificationTest {
         verifyCompiledCase(
             temporaryDirectory = temporaryDirectory,
             flavor = "oxsts-with-gamma-library",
-            modelSource = compiledModel(StagedTestSupport.gammaCompiledModel, "semantifyr.live.gammaCompiledModel"),
+            modelSource = StagedTestSupport.gammaCompiledModel.readText(),
             caseName = "OnReachable",
             expectedStatus = expectedStatus(StagedTestSupport.gammaSmokeDirectory, "smoke.gamma", "OnReachable"),
         )
@@ -192,13 +191,12 @@ class LiveVerificationTest {
         verifyCompiledCase(
             temporaryDirectory = temporaryDirectory,
             flavor = "oxsts-with-sysml-library",
-            modelSource = compiledModel(StagedTestSupport.sysmlCompiledModel, "semantifyr.live.sysmlCompiledModel"),
+            modelSource = StagedTestSupport.sysmlCompiledModel.readText(),
             caseName = "SwitchOnReachable",
             expectedStatus = expectedStatus(StagedTestSupport.sysmlSmokeDirectory, "smoke.sysml", "SwitchOnReachable"),
         )
     }
 
-    // the wire's status of a case's expected verdict, which the smoke model's manifest states
     private fun expectedStatus(
         directory: Path,
         file: String,
@@ -209,6 +207,14 @@ class LiveVerificationTest {
 
     private fun caseDirectoryName(modelStem: String, case: VerificationCaseSpecification): String {
         return "$modelStem.${case.id().replace("::", ".")}"
+    }
+
+    private fun filesNamed(root: Path, name: String): List<Path> {
+        return Files.walk(root).use {
+            it.filter {
+                it.fileName.toString() == name
+            }.toList()
+        }
     }
 
     private fun artifactsOnDisk(root: Path, caseDirectoryName: String): List<String> {

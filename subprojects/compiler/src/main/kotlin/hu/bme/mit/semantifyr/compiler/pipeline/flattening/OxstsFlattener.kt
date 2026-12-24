@@ -18,11 +18,11 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.InstanceIdMapping
 import hu.bme.mit.semantifyr.compiler.pipeline.context.RecordField
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.ConstantExpressionEvaluationTransformer
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeWriter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ExpressionRewriter
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.LocalVariableManager
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceCollector
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceNames
@@ -34,7 +34,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.logging.debug
-import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
@@ -56,20 +55,21 @@ import org.eclipse.xtext.EcoreUtil2
 
 private class FlatExpressionEvaluationTransformer : ConstantExpressionEvaluationTransformer() {
 
-    private var nextInstanceId = 0
     private val instanceToId = mutableMapOf<Instance, Int>()
-    private val idToInstance = mutableMapOf<Int, Instance>()
 
     override fun visit(evaluation: InstanceEvaluation): Expression {
         val instance = evaluation.instances.single()
         val id = instanceToId.getOrPut(instance) {
-            nextInstanceId++.also { idToInstance[it] = instance }
+            instanceToId.size
         }
         return OxstsFactory.createLiteralInteger(id)
     }
 
     fun buildMapping(): InstanceIdMapping {
-        return InstanceIdMapping(instanceToId.toMap(), idToInstance.toMap())
+        val idToInstance = instanceToId.entries.associate { (instance, id) ->
+            id to instance
+        }
+        return InstanceIdMapping(instanceToId.toMap(), idToInstance)
     }
 
 }
@@ -88,7 +88,7 @@ class OxstsFlattener @Inject constructor(
     private val instanceCollector: InstanceCollector,
     private val arrayFlatteningPass: ArrayFlatteningPass,
     private val recordFlatteningPass: RecordFlatteningPass,
-    private val localVariableManager: LocalVariableManager,
+    private val inferredTypeWriter: InferredTypeWriter,
 ) {
 
     private val logger by loggerFactory()
@@ -114,7 +114,7 @@ class OxstsFlattener @Inject constructor(
             compilationArtifactManager.commitStep(CompilationPass.VariableReferenceRewriting)
         }
 
-        if (registerLocalInstanceDomains(inlinedOxsts, variableInstanceDomain)) {
+        if (registerLocalInstanceDomains(inlinedOxsts, inlinedCompilationContext.localInstanceDomains, variableInstanceDomain)) {
             compilationArtifactManager.commitStep(CompilationPass.LocalInstanceDomainRegistration)
         }
 
@@ -148,7 +148,7 @@ class OxstsFlattener @Inject constructor(
         rewriteStaticExpressions(inlinedOxsts, instanceTree, variableInstanceDomain, flattenedEvaluationTransformer)
         compilationArtifactManager.commitStep(CompilationPass.StaticExpressionRewriting)
 
-        logger.info { "Running post-flattening optimizers" }
+        logger.debug { "Running post-flattening optimizers" }
         val optimization = flattenedPhaseOptimizer.optimize(inlinedCompilationContext)
 
         val instanceIdMapping = flattenedEvaluationTransformer.buildMapping()
@@ -268,6 +268,7 @@ class OxstsFlattener @Inject constructor(
 
     private fun registerLocalInstanceDomains(
         inlinedOxsts: InlinedOxsts,
+        localInstanceDomains: Map<String, Set<Instance>>,
         variableInstanceDomain: MutableMap<VariableDeclaration, Set<Instance>>,
     ): Boolean {
         val builtinAnything = builtinSymbolResolver.anythingClass(inlinedOxsts)
@@ -276,7 +277,7 @@ class OxstsFlattener @Inject constructor(
             it.typeSpecification?.domain is ClassDeclaration
         }.toList()
         for (local in instanceLocals) {
-            variableInstanceDomain[local] = localVariableManager.instanceDomainOf(local)
+            variableInstanceDomain[local] = localInstanceDomains[local.name]
                 ?: sourceError(local, "No instance domain registered for local variable '${local.name}'.")
             local.typeSpecification.domain = builtinAnything
         }
@@ -291,6 +292,7 @@ class OxstsFlattener @Inject constructor(
         variableInstanceDomain: MutableMap<VariableDeclaration, Set<Instance>>,
     ): VariableDeclaration {
         val actualVariable = domainVariable.copy()
+        inferredTypeWriter.writeInferredType(actualVariable, domainVariable)
         val declaredDomain = actualVariable.typeSpecification.domain
 
         when (declaredDomain) {

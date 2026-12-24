@@ -4,9 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { formatReportValue, lastNameSegment } from "./trace.ts";
 import {
-    type ReportCall,
     type ReportVerdict,
     type SoundnessDirection,
     type VerificationCaseResult,
@@ -24,13 +22,7 @@ export const STATUS_OF_VERDICT: Readonly<Record<ReportVerdict, VerificationStatu
     NotSupported: VerificationStatus.NotSupported,
 };
 
-export interface CaseOutcome {
-    status: VerificationStatus;
-    message: string | null;
-    portfolioId: string | null;
-}
-
-export function caseOutcomeOf(result: VerificationCaseResult): CaseOutcome {
+export function caseOutcomeOf(result: VerificationCaseResult) {
     if (result.report !== null) {
         return {
             status: STATUS_OF_VERDICT[result.report.result.verdict],
@@ -45,20 +37,6 @@ export function caseOutcomeOf(result: VerificationCaseResult): CaseOutcome {
     };
 }
 
-export function traceStepLabel(index: number): string {
-    if (index === 0) {
-        return "Init";
-    }
-    return `Step ${String(index)}`;
-}
-
-export function formatTraceCall(call: ReportCall): string {
-    const argumentList = Object.entries(call.arguments).map(([parameter, value]) => {
-        return `${parameter}=${formatReportValue(value)}`;
-    }).join(", ");
-    return `${call.self}.${lastNameSegment(call.transition)}(${argumentList})`;
-}
-
 export function soundnessLabel(soundness: SoundnessDirection): string {
     switch (soundness) {
         case "Exact":
@@ -68,14 +46,6 @@ export function soundnessLabel(soundness: SoundnessDirection): string {
         case "UnderApproximating":
             return "under-approximating";
     }
-}
-
-export function noWitnessMessage(caseLabel: string): string {
-    return `No witness for ${caseLabel}.`;
-}
-
-export function witnessOpenFailureMessage(witnessUri: string, error: unknown): string {
-    return `Cannot open the witness ${witnessUri}: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 export function witnessValidationStatusOf(result: WitnessValidationResult | null): WitnessValidationStatus {
@@ -88,22 +58,5 @@ export function witnessValidationStatusOf(result: WitnessValidationResult | null
             return result.status;
         default:
             return WitnessValidationStatus.Errored;
-    }
-}
-
-export function witnessValidationLabel(status: WitnessValidationStatus): string {
-    switch (status) {
-        case WitnessValidationStatus.Valid:
-            return "Witness valid";
-        case WitnessValidationStatus.Invalid:
-            return "Witness invalid";
-        case WitnessValidationStatus.Inconclusive:
-            return "Validation inconclusive";
-        case WitnessValidationStatus.Timeout:
-            return "Validation timed out";
-        case WitnessValidationStatus.Cancelled:
-            return "Validation cancelled";
-        case WitnessValidationStatus.Errored:
-            return "Validation errored";
     }
 }

@@ -7,20 +7,17 @@
 import { type CancellationToken, commands, EventEmitter, type ExtensionContext, ProgressLocation, type TestItem, type TextDocumentContentProvider, Uri, ViewColumn, window, workspace } from "vscode";
 import {
     caseOutcomeOf,
+    formatReportValue,
     formatSeconds,
-    formatTraceCall,
     isoDurationToMs,
-    noWitnessMessage,
+    lastNameSegment,
     type ReportCall,
     soundnessLabel,
     traceStates,
-    traceStepLabel,
     type TraceValue,
     type VerificationCaseResult,
-    witnessOpenFailureMessage,
     type WitnessValidationResult,
     WitnessValidationStatus,
-    witnessValidationLabel,
     witnessValidationStatusOf,
 } from "@semantifyr/editor-common";
 import { writeErrorMessage, writeToOutputChannel } from "./outputChannel.js";
@@ -92,7 +89,7 @@ export class WitnessView implements TextDocumentContentProvider {
     async show(testItem: TestItem | undefined) {
         const witness = testItem === undefined ? undefined : this.witnesses.get(testItem);
         if (testItem === undefined || witness === undefined) {
-            void window.showInformationMessage(noWitnessMessage(testItem?.label ?? "this test"));
+            void window.showInformationMessage(`No witness for ${testItem?.label ?? "this test"}.`);
             return;
         }
         let column = ViewColumn.Beside;
@@ -103,7 +100,7 @@ export class WitnessView implements TextDocumentContentProvider {
                 await commands.executeCommand("workbench.action.files.setActiveEditorReadonlyInSession");
                 column = editor.viewColumn ?? column;
             } catch (error: unknown) {
-                void writeErrorMessage(`${witnessOpenFailureMessage(openedUri, error)}\n`);
+                void writeErrorMessage(`Cannot open the witness ${openedUri}: ${error instanceof Error ? error.message : String(error)}\n`);
             }
         }
         const traceDocument = await workspace.openTextDocument(witness.traceUri);
@@ -114,7 +111,7 @@ export class WitnessView implements TextDocumentContentProvider {
         const witness = testItem === undefined ? undefined : this.witnesses.get(testItem);
         const validator = witness?.validator;
         if (testItem === undefined || witness === undefined || validator === undefined) {
-            void window.showInformationMessage(noWitnessMessage(testItem?.label ?? "this test"));
+            void window.showInformationMessage(`No witness for ${testItem?.label ?? "this test"}.`);
             return;
         }
         const validation = await window.withProgress({
@@ -297,4 +294,35 @@ function renderTable(values: readonly TraceValue[]): string[] {
 
 function escapeCell(text: string): string {
     return text.replaceAll("|", "\\|");
+}
+
+function traceStepLabel(index: number): string {
+    if (index === 0) {
+        return "Init";
+    }
+    return `Step ${String(index)}`;
+}
+
+function formatTraceCall(call: ReportCall): string {
+    const argumentList = Object.entries(call.arguments).map(([parameter, value]) => {
+        return `${parameter}=${formatReportValue(value)}`;
+    }).join(", ");
+    return `${call.self}.${lastNameSegment(call.transition)}(${argumentList})`;
+}
+
+function witnessValidationLabel(status: WitnessValidationStatus): string {
+    switch (status) {
+        case WitnessValidationStatus.Valid:
+            return "Witness valid";
+        case WitnessValidationStatus.Invalid:
+            return "Witness invalid";
+        case WitnessValidationStatus.Inconclusive:
+            return "Validation inconclusive";
+        case WitnessValidationStatus.Timeout:
+            return "Validation timed out";
+        case WitnessValidationStatus.Cancelled:
+            return "Validation cancelled";
+        case WitnessValidationStatus.Errored:
+            return "Validation errored";
+    }
 }

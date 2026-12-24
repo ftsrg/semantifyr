@@ -7,12 +7,12 @@ description: Move the rule of how the parts of a system step into the statechart
 import LiveLink from '@site/src/components/LiveLink';
 import CaseVerdict from '@site/src/components/CaseVerdict';
 import { CompositionRules, TraceTimeline } from '@site/src/components/LessonFigures';
-import libraries from '@lesson-stages/semantic-libraries';
-import step1 from '@lesson-stages/semantic-variants-step1';
-import step2 from '@lesson-stages/semantic-variants-step2';
-import step3 from '@lesson-stages/semantic-variants-step3';
-import step4 from '@lesson-stages/semantic-variants-step4';
-import final from '@lesson-stages/semantic-variants';
+import libraries from '@oxsts-examples/semantic-libraries';
+import step1 from '@oxsts-lesson-stages/semantic-variants-step1';
+import step2 from '@oxsts-lesson-stages/semantic-variants-step2';
+import step3 from '@oxsts-lesson-stages/semantic-variants-step3';
+import step4 from '@oxsts-lesson-stages/semantic-variants-step4';
+import final from '@oxsts-examples/semantic-variants';
 
 # Semantic Variants
 
@@ -54,7 +54,7 @@ Second, let a statechart choose before it moves. It remembers its choice in a [v
 
 Third, switch the system: after the sensors, every part chooses, and then every part moves. Before you verify, decide the verdict of each case.
 
-This time three of them fail: <CaseVerdict example={final} name="NeverBothGreen" />, <CaseVerdict example={final} name="NorthGreenOnlyWhileEastRed" /> and <CaseVerdict example={final} name="WalkOnlyWhileEastRed" />. The other two still pass, <CaseVerdict example={final} name="NorthCanTurnGreen" /> and <CaseVerdict example={final} name="PedestriansCanWalk" />. In the trace of `NeverBothGreen`, both lights turn green in the same step:
+This time three of them fail: <CaseVerdict model={final} name="NeverBothGreen" />, <CaseVerdict model={final} name="NorthGreenOnlyWhileEastRed" /> and <CaseVerdict model={final} name="WalkOnlyWhileEastRed" />. The other two still pass, <CaseVerdict model={final} name="NorthCanTurnGreen" /> and <CaseVerdict model={final} name="PedestriansCanWalk" />. In the trace of `NeverBothGreen`, both lights turn green in the same step:
 
 <TraceTimeline rows={[{ name: 'north', lamps: ['Red', 'Green'] }, { name: 'east', lamps: ['Red', 'Green'] }, { name: 'north car', flags: [false, true] }, { name: 'east car', flags: [false, true] }]} broken="NeverBothGreen" />
 

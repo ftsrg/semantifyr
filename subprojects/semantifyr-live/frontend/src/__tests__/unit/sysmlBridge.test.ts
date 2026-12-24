@@ -7,13 +7,17 @@
 import { describe, expect, it } from 'vitest'
 import { caseOutcomeOf, VerificationStatus, type VerificationCaseResult, type VerificationReport } from '@semantifyr/editor-common'
 import { createSysmlBridge, mapperProblems, SYSML_OXSTS_URI } from '../../lib/session/sysmlBridge'
-import type { LspClient } from '../../lib/verification/runs'
+import { clientOf, type FakeClient } from '../helpers/client'
 
 const fileUri = 'file:///workspace/snippet.sysml'
 const sysmlRange = { start: { line: 4, character: 0 }, end: { line: 9, character: 1 } }
 const oxstsRange = { start: { line: 40, character: 0 }, end: { line: 60, character: 1 } }
-const report = { kind: 'run', verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, trace: { steps: [] } } as unknown as VerificationReport
+const report = { verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, trace: { steps: [] } } as unknown as VerificationReport
 const nameMap = { modelHash: 'abc' }
+const sysmlElements: Record<string, { path: string; document?: string }> = {
+  'semantifyr::sysml::model::Lamp::behavior': { path: 'Lamp::behavior' },
+  'semantifyr::sysml::parts::Switch::state': { path: 'Switch::state', document: 'parts/switch.sysml' },
+}
 const witnessUri = 'file:///workspace/.artifacts/case/witness.semantifyr'
 
 interface Command {
@@ -29,10 +33,11 @@ function failedResult(): VerificationCaseResult {
     report,
     witnessUri,
     traceUri: null,
+    errors: null,
   }
 }
 
-function stubWorker(oxsts: string | null = 'mapped'): LspClient & { requests: Command[] } {
+function stubWorker(oxsts: string | null = 'mapped'): FakeClient & { requests: Command[] } {
   const requests: Command[] = []
   return {
     requests,
@@ -47,6 +52,10 @@ function stubWorker(oxsts: string | null = 'mapped'): LspClient & { requests: Co
           return Promise.resolve([{ name: 'LampNeverLit', range: sysmlRange }])
         case 'syside.semantifyr.sysml.trace':
           return Promise.resolve('part def LampNeverLitTrace;')
+        case 'syside.semantifyr.sysml.elements':
+          return Promise.resolve((request.arguments[0] as { names: string[] }).names.map((name) => {
+            return sysmlElements[name] ?? null
+          }))
         default:
           return Promise.reject(new Error(`unexpected ${request.command}`))
       }
@@ -57,7 +66,7 @@ function stubWorker(oxsts: string | null = 'mapped'): LspClient & { requests: Co
 function stubOxsts(result = failedResult()) {
   const commands: Command[] = []
   const notifications: { method: string; params: unknown }[] = []
-  const client: LspClient = {
+  const client: FakeClient = {
     sendNotification: (method, params) => {
       notifications.push({ method, params })
     },
@@ -85,17 +94,17 @@ function stubOxsts(result = failedResult()) {
   return { client, commands, notifications }
 }
 
-function verifyRequest(worker: LspClient, oxsts: LspClient) {
+function verifyRequest(worker: FakeClient, oxsts: FakeClient) {
   const bridge = createSysmlBridge({ fileUri, getWorkerClient: () => {
-    return worker
+    return clientOf(worker)
   }, getOxstsClient: () => {
-    return oxsts
+    return clientOf(oxsts)
   } })
   const verifyArguments = { uri: fileUri, range: sysmlRange, portfolio: 'smart' }
   return {
     bridge,
     run: () => {
-      return bridge.client.sendRequest('workspace/executeCommand', { command: 'sysml.case.verify', arguments: [verifyArguments] }) as Promise<VerificationCaseResult>
+      return bridge.client.sendRequest<VerificationCaseResult>('workspace/executeCommand', { command: 'sysml.case.verify', arguments: [verifyArguments] })
     },
   }
 }
@@ -103,7 +112,7 @@ function verifyRequest(worker: LspClient, oxsts: LspClient) {
 describe('sysml bridge', () => {
   it('discovers the verification case elements in the edited document', async () => {
     const bridge = createSysmlBridge({ fileUri, getWorkerClient: () => {
-      return stubWorker()
+      return clientOf(stubWorker())
     }, getOxstsClient: () => {
       return undefined
     } })
@@ -140,6 +149,39 @@ describe('sysml bridge', () => {
     await expect(bridge.client.sendRequest('semantifyr/live/session/document/read', { uri: traceUri })).resolves.toEqual({ text: 'part def LampNeverLitTrace;' })
   })
 
+  it('shows each error on its SysML element, or at its OXSTS location without one', async () => {
+    const libraryError: VerificationCaseResult = {
+      status: VerificationStatus.Errored,
+      message: 'snippet.semantifyr:12: exhibits two states\nsnippet.semantifyr:16: is stuck\nsnippet.semantifyr:20: has no initial state\nsnippet.semantifyr:24: is unnamed',
+      portfolioId: 'smart',
+      report: null,
+      witnessUri: null,
+      traceUri: null,
+      errors: [
+        { description: 'exhibits two states', location: 'snippet.semantifyr:12', qualifiedName: 'semantifyr::sysml::model::Lamp::behavior' },
+        { description: 'is stuck', location: 'snippet.semantifyr:16', qualifiedName: 'semantifyr::sysml::parts::Switch::state' },
+        { description: 'has no initial state', location: 'snippet.semantifyr:20', qualifiedName: 'semantifyr::sysml::model::Lamp::spare' },
+        { description: 'is unnamed', location: 'snippet.semantifyr:24', qualifiedName: null },
+      ],
+    }
+    const worker = stubWorker()
+    const { run } = verifyRequest(worker, stubOxsts(libraryError).client)
+
+    const result = await run()
+
+    expect(worker.requests.at(-1)?.arguments).toEqual([
+      {
+        nameMap,
+        names: [
+          'semantifyr::sysml::model::Lamp::behavior',
+          'semantifyr::sysml::parts::Switch::state',
+          'semantifyr::sysml::model::Lamp::spare',
+        ],
+      },
+    ])
+    expect(result.message).toBe('snippet.sysml: Lamp::behavior: exhibits two states\nparts/switch.sysml: Switch::state: is stuck\nsnippet.semantifyr:20: has no initial state\nsnippet.semantifyr:24: is unnamed')
+  })
+
   it('sends the name map of the mapping that was verified, not the current one', async () => {
     const worker = stubWorker()
     const stubbed = worker.sendRequest
@@ -151,9 +193,9 @@ describe('sysml bridge', () => {
     }
     const oxsts = stubOxsts()
     const bridge = createSysmlBridge({ fileUri, getWorkerClient: () => {
-      return worker
+      return clientOf(worker)
     }, getOxstsClient: () => {
-      return oxsts.client
+      return clientOf(oxsts.client)
     } })
     const verifying = oxsts.client.sendRequest
     oxsts.client.sendRequest = async (method, params) => {
@@ -184,9 +226,9 @@ describe('sysml bridge', () => {
     let session = stubOxsts()
     const firstSession = session
     const bridge = createSysmlBridge({ fileUri, getWorkerClient: () => {
-      return worker
+      return clientOf(worker)
     }, getOxstsClient: () => {
-      return session.client
+      return clientOf(session.client)
     } })
     const verify = () => {
       return bridge.client.sendRequest('workspace/executeCommand', { command: 'sysml.case.verify', arguments: [{ uri: fileUri, range: sysmlRange }] })
@@ -216,13 +258,13 @@ describe('sysml bridge', () => {
   it('errors without reaching the backend when no case is at the requested range', async () => {
     const oxsts = stubOxsts()
     const bridge = createSysmlBridge({ fileUri, getWorkerClient: () => {
-      return stubWorker()
+      return clientOf(stubWorker())
     }, getOxstsClient: () => {
-      return oxsts.client
+      return clientOf(oxsts.client)
     } })
     const otherRange = { start: { line: 12, character: 0 }, end: { line: 14, character: 1 } }
 
-    const result = (await bridge.client.sendRequest('workspace/executeCommand', { command: 'sysml.case.verify', arguments: [{ uri: fileUri, range: otherRange }] })) as VerificationCaseResult
+    const result = await bridge.client.sendRequest<VerificationCaseResult>('workspace/executeCommand', { command: 'sysml.case.verify', arguments: [{ uri: fileUri, range: otherRange }] })
 
     expect(result.status).toBe(VerificationStatus.Errored)
     expect(oxsts.commands).toEqual([])

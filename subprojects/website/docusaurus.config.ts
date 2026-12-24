@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Options as DocsOptions } from '@docusaurus/plugin-content-docs';
 import type { Options as PagesOptions } from '@docusaurus/plugin-content-pages';
@@ -12,9 +12,10 @@ import type { Options as ClassicThemeOptions } from '@docusaurus/theme-classic';
 import type { UserThemeConfig } from '@docusaurus/theme-common';
 import type { Config, Plugin } from '@docusaurus/types';
 import { encodeCompressedBase64Url } from '@semantifyr/editor-common';
-import { servedExamples, type CaseManifest, type ExampleLanguage } from '@semantifyr/editor-common/examples';
 import type { PrismTheme } from 'prism-react-renderer';
+import { PAGE_MODEL_ALIASES, pageModelSources, type PageModelSource } from './src/plugins/pageModels';
 import remarkFences from './src/plugins/remarkFences';
+import servedOxstsExamples from './models/examples/manifest.json';
 import sourceAliases from './source-aliases.json';
 import { addressOf, learnParts, sections, SOURCE_CODE, type LearnPart } from './src/map';
 
@@ -31,36 +32,17 @@ const liveBackendUrl = process.env.SEMANTIFYR_LIVE_URL ?? 'https://live.semantif
 
 const REPOSITORY = path.resolve(__dirname, '../..');
 
-// no registry serves the lessons' stages, so live opens them by their text
-const LESSON_STAGES = path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases['@oxsts-lesson-stages']));
+const DOCS = path.resolve(__dirname, 'src/docs');
 
-interface PageModelSource {
-  language: ExampleLanguage;
-  file: string;
-  id?: string;
-}
-
-function manifestOf(directory: string): CaseManifest {
-  return JSON.parse(readFileSync(path.join(REPOSITORY, directory, 'manifest.json'), 'utf8')) as CaseManifest;
-}
-
-function expectedVerdicts(file: string): Record<string, string> {
-  const model = manifestOf(path.dirname(file)).models.find((candidate) => {
-    return candidate.file === path.basename(file);
+function pageModelsOfDocs(): Record<string, PageModelSource> {
+  const pages = readdirSync(DOCS, { recursive: true, encoding: 'utf8' }).filter((page) => {
+    return /\.mdx?$/.test(page);
+  }).map((page) => {
+    return readFileSync(path.join(DOCS, page), 'utf8');
   });
-  return Object.fromEntries((model?.cases ?? []).map((declaredCase) => {
-    return [declaredCase.name, declaredCase.verdict];
-  }));
-}
-
-function pageModelSources(): Record<string, PageModelSource> {
-  const served = servedExamples.map((example): [string, PageModelSource] => {
-    return [`served-examples/${example.language}/${example.id}`, { language: example.language, file: example.file, id: example.id }];
+  return pageModelSources(pages, servedOxstsExamples, (alias) => {
+    return path.relative(REPOSITORY, path.resolve(__dirname, sourceAliases[alias]));
   });
-  const stages = manifestOf(LESSON_STAGES).models.map((model): [string, PageModelSource] => {
-    return [`lesson-stages/${path.basename(model.file, '.semantifyr')}`, { language: 'oxsts', file: `${LESSON_STAGES}/${model.file}` }];
-  });
-  return Object.fromEntries([...served, ...stages]);
 }
 
 function pageModelsPlugin(): Plugin {
@@ -68,9 +50,9 @@ function pageModelsPlugin(): Plugin {
   return {
     name: 'page-models',
     async contentLoaded({ actions }) {
-      for (const [address, source] of Object.entries(pageModelSources())) {
+      for (const [address, source] of Object.entries(pageModelsOfDocs())) {
         const file = path.join(REPOSITORY, source.file);
-        const model = { ...source, verdicts: expectedVerdicts(source.file), compressedModel: await encodeCompressedBase64Url(readFileSync(file, 'utf8')) };
+        const model = { ...source, compressedModel: await encodeCompressedBase64Url(readFileSync(file, 'utf8')) };
         const written = await actions.createData(`${address}.js`, [
           `import text from ${JSON.stringify(file)};`,
           `export default { ...${JSON.stringify(model)}, text };`,
@@ -80,7 +62,13 @@ function pageModelsPlugin(): Plugin {
       }
     },
     configureWebpack() {
-      return { resolve: { alias: { '@served-examples': `${directory}served-examples`, '@lesson-stages': `${directory}lesson-stages` } } };
+      return {
+        resolve: {
+          alias: Object.fromEntries(PAGE_MODEL_ALIASES.map((alias) => {
+            return [alias, `${directory}${alias.slice(1)}`];
+          })),
+        },
+      };
     },
   };
 }
@@ -176,7 +164,9 @@ export default {
               alias: {
                 // extractFences and the Gradle build read source-aliases.json too
                 ...Object.fromEntries(
-                  Object.entries(sourceAliases).map(([alias, directory]) => {
+                  Object.entries(sourceAliases).filter(([alias]) => {
+                    return !(PAGE_MODEL_ALIASES as readonly string[]).includes(alias);
+                  }).map(([alias, directory]) => {
                     return [alias, path.resolve(__dirname, directory)];
                   }),
                 ),

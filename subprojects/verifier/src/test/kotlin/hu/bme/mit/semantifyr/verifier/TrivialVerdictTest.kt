@@ -196,7 +196,7 @@ class TrivialVerdictTest {
     }
 
     private fun buildVerifier(portfolio: ErroringPortfolio): SemantifyrVerifier {
-        return SemantifyrVerifier.builder()
+        return SemantifyrVerifier.Builder()
             .injector(injector)
             .portfolio(portfolio)
             .artifacts(ArtifactConfig.NONE)

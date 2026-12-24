@@ -12,7 +12,8 @@ sealed class WorkspaceLayout {
     data object SingleFile : WorkspaceLayout()
     data class WithLibrary(
         val libraryRelativePath: Path,
-        val workspaceTargetName: String,
+        val libraryName: String? = null,
+        val workspaceTargetName: String = "Library",
     ) : WorkspaceLayout()
 }
 
@@ -33,7 +34,7 @@ data class Flavor(
     val discoveryCommand: String,
     val compiledOxstsCommand: String? = null,
     val navigationCommands: List<String> = emptyList(),
-    // the editor languages a session of this flavor serves; the SysML v2 library flavor serves the OXSTS a SysML model maps to
+    // the SysML library flavor's editor also opens SysML
     val editorLanguageIds: List<String> = listOf(language.id),
 ) {
     fun sessionLanguageOf(requested: String?): String {
@@ -41,6 +42,16 @@ data class Flavor(
             it == requested
         } ?: language.id
     }
+
+    val library: String?
+        get() {
+            return (workspaceLayout as? WorkspaceLayout.WithLibrary)?.libraryRelativePath?.toString()
+        }
+
+    val libraryName: String?
+        get() {
+            return (workspaceLayout as? WorkspaceLayout.WithLibrary)?.libraryName
+        }
 
     val commands: List<String>
         get() {
@@ -78,7 +89,7 @@ object FlavorRegistry {
             language = Language.Oxsts,
             workspaceLayout = WorkspaceLayout.WithLibrary(
                 libraryRelativePath = Path.of("gamma"),
-                workspaceTargetName = "Library",
+                libraryName = "Gamma",
             ),
             verificationCommand = "oxsts.case.verify",
             validateWitnessCommand = "oxsts.case.validateWitness",
@@ -92,7 +103,7 @@ object FlavorRegistry {
             language = Language.Oxsts,
             workspaceLayout = WorkspaceLayout.WithLibrary(
                 libraryRelativePath = Path.of("sysml"),
-                workspaceTargetName = "Library",
+                libraryName = "SysML v2",
             ),
             verificationCommand = "oxsts.case.verify",
             validateWitnessCommand = "oxsts.case.validateWitness",
@@ -110,7 +121,6 @@ object FlavorRegistry {
             language = Language.Gamma,
             workspaceLayout = WorkspaceLayout.WithLibrary(
                 libraryRelativePath = Path.of("gamma"),
-                workspaceTargetName = "Library",
             ),
             verificationCommand = "gamma.case.verify",
             validateWitnessCommand = "gamma.witness.validate",

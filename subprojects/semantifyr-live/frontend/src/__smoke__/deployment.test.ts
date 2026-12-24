@@ -6,8 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createMessageConnection } from 'vscode-jsonrpc/node';
-import { ConsoleLogger, toSocket, WebSocketMessageReader, WebSocketMessageWriter } from 'vscode-ws-jsonrpc';
+// installs the Node runtime, without which a connection never dispatches a response
+import 'vscode-jsonrpc/node';
+import { ConsoleLogger, createWebSocketConnection, toSocket } from 'vscode-ws-jsonrpc';
 import { caseOutcomeOf, discoverVerificationCases, verifyCase } from '@semantifyr/editor-common';
 import { normalizeBaseUrl } from '@semantifyr/editor-common';
 import { createApi } from '../lib/api';
@@ -26,9 +27,7 @@ async function connect(flavorId: string) {
     webSocket.onopen = resolve;
     webSocket.onerror = reject;
   });
-  const socket = toSocket(webSocket);
-  // vscode-ws-jsonrpc's createWebSocketConnection uses a vscode-jsonrpc copy with no Node runtime installed, so it never dispatches a response
-  const connection = createMessageConnection(new WebSocketMessageReader(socket), new WebSocketMessageWriter(socket), new ConsoleLogger());
+  const connection = createWebSocketConnection(toSocket(webSocket), new ConsoleLogger());
   // the server blocks on its own requests, such as window/workDoneProgress/create, until answered
   connection.onRequest(() => {
     return null;
@@ -68,10 +67,9 @@ describe(`live deployment at ${url}`, () => {
     expect((await fetch(`${api.httpBase}/sysml-worker/library/Verification.sysml`)).ok).toBe(true);
   });
 
-  // the backend answers 403 without a signed-in user, the proxy in front of a deployment 401
   it('refuses the admin API to a caller who is not signed in', async () => {
     const response = await fetch(`${api.httpBase}/api/admin/status`);
-    expect([401, 403]).toContain(response.status);
+    expect(response.status).toBe(403);
   });
 
   async function verifySmokeModel(portfolio: string) {

@@ -14,7 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
 
 class SpinProctypeRenderer @Inject constructor(
-    private val spinOperationTransformer: SpinOperationTransformer,
+    private val spinOperationVisitorFactory: SpinOperationVisitor.Factory,
     private val spinVariableTransformer: SpinVariableTransformer,
 ) {
 
@@ -83,7 +83,7 @@ class SpinProctypeRenderer @Inject constructor(
         if (branch.steps.isEmpty()) {
             builder.appendLine("skip;")
         } else {
-            spinOperationTransformer.transform(branch, builder)
+            spinOperationVisitorFactory.create(builder).transform(branch)
         }
         builder.appendLine("$SPIN_STABLE_FLAG = true;")
     }

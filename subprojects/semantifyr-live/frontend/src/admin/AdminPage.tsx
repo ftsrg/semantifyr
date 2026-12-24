@@ -14,7 +14,6 @@ import type { ResolvedColorMode } from '../lib/util/colorMode'
 import { Icon } from '../ui/icons'
 import { AdminHeader } from './AdminHeader'
 import type { AdminError, AdminStore } from './adminStore'
-import type { DeploymentLinks } from './adminView'
 import { Deployed } from './Deployed'
 import { LoadStrip } from './LoadStrip'
 import { Sessions } from './Sessions'
@@ -27,21 +26,28 @@ import './admin.css'
 
 function refusal(error: AdminError): { title: string, detail: string } {
   if (error.status === 403) {
-    return { title: 'Not signed in', detail: 'The admin API answers only to a user the proxy in front of the server signed in. Reload the page to sign in.' }
-  }
-  if (error.status === 401) {
-    return { title: 'Signed out', detail: 'The sign-in has expired. Reload the page to sign in again.' }
+    return { title: 'Not signed in', detail: 'The admin API answers only to a signed-in user.' }
   }
   return { title: 'The server did not answer', detail: error.message }
 }
 
 function Refused({ error, store }: { error: AdminError, store: AdminStore }): React.JSX.Element {
   const { title, detail } = refusal(error)
+  const signIn = useStore(store.state, (state) => {
+    return state.whoami?.signInUrl ?? null
+  })
   return (
-    <div className="admin-refused" role="alert" data-testid="admin-refused">
+    <div className="admin-refused" role="alert">
       <Icon name="lock" />
       <h2 className="popover-title">{title}</h2>
       <p>{detail}</p>
+      {error.status === 403 && signIn !== null
+        ? (
+          <a className="button button-primary" href={signIn}>
+            Sign in
+          </a>
+        )
+        : null}
       <button
         type="button"
         className="button button-outline"
@@ -60,10 +66,9 @@ interface AdminPageProps {
   store: AdminStore
   settings: Store<Settings>
   colorMode: ResolvedColorMode
-  links: DeploymentLinks
 }
 
-export function AdminPage({ store, settings, colorMode, links }: AdminPageProps): React.JSX.Element {
+export function AdminPage({ store, settings, colorMode }: AdminPageProps): React.JSX.Element {
   useEffect(() => {
     document.documentElement.dataset.theme = colorMode
     document.title = 'Admin - Semantifyr Live'
@@ -85,7 +90,7 @@ export function AdminPage({ store, settings, colorMode, links }: AdminPageProps)
   })
   return (
     <div className="admin">
-      <AdminHeader store={store} settings={settings} links={links} />
+      <AdminHeader store={store} settings={settings} />
       {data === null
         ? error === null
           ? <div className="progress-indeterminate" role="progressbar" aria-label="Loading" />
@@ -95,7 +100,7 @@ export function AdminPage({ store, settings, colorMode, links }: AdminPageProps)
             {error === null
               ? null
               : (
-                <div className="admin-stale" role="alert" data-testid="admin-stale">
+                <div className="admin-stale" role="alert">
                   <Icon name="alert" size="small" />
                   {`Could not refresh: ${error.message}. Showing the state of ${refreshedAt === null ? 'the last refresh' : new Date(refreshedAt).toLocaleTimeString()}.`}
                 </div>

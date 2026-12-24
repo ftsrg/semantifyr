@@ -59,10 +59,8 @@ class StartCommand : CliktCommand("start") {
         }
         logger.info { "Sweeping ${orphans.size} orphan session directory(s) under $sessionsDir" }
         for (orphan in orphans) {
-            try {
-                orphan.deleteRecursively()
-            } catch (e: Throwable) {
-                logger.warn(e) { "Failed to delete orphan session directory $orphan" }
+            if (!orphan.deleteRecursively()) {
+                logger.warn { "Failed to delete orphan session directory $orphan" }
             }
         }
     }

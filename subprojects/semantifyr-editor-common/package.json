@@ -7,11 +7,9 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./examples": "./src/examples/examples.ts",
     "./marks": "./src/look/marks.tsx",
     "./marks.css": "./src/look/marks.css",
     "./syntax": "./src/look/syntax.ts",
-    "./terms": "./src/terms/terms.ts",
     "./tokens.css": "./src/look/tokens.css"
   },
   "files": [
@@ -26,8 +24,8 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {

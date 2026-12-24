@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.flattening.FlatteningTestBase
-import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionTracerNames
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.TestModels.testModel
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
@@ -26,7 +25,7 @@ class ObservedCallConeTest : FlatteningTestBase() {
         val compilation = flatten("GuardedCall", MODEL, OptimizationConfig.ALL)
 
         val armed = compilation.variableEndingWith("armed")
-        val tracerSet = compilation.writesOf(compilation.variableStartingWith(TransitionTracerNames.TRACER_PREFIX)).filter {
+        val tracerSet = compilation.writesOf(compilation.transitionCallTraces.tracerVariables.single()).filter {
             (it.expression as? LiteralBoolean)?.isValue == true
         }
 
@@ -38,7 +37,7 @@ class ObservedCallConeTest : FlatteningTestBase() {
     fun `a value an observed argument reads is not folded to its initial value`() {
         val compilation = flatten("RunTimeArgument", MODEL, OptimizationConfig.ALL)
 
-        val records = compilation.writesOf(compilation.variableStartingWith(TransitionTracerNames.ARGUMENT_PREFIX)).filterNot {
+        val records = compilation.writesOf(compilation.transitionCallTraces.argumentVariables.single()).filterNot {
             (it.expression as? LiteralInteger)?.value == 0
         }
 
@@ -51,7 +50,7 @@ class ObservedCallConeTest : FlatteningTestBase() {
     fun `a constant an observed argument reads still folds`() {
         val compilation = flatten("ConstantArgument", MODEL, OptimizationConfig.ALL)
 
-        val records = compilation.writesOf(compilation.variableStartingWith(TransitionTracerNames.ARGUMENT_PREFIX)).map {
+        val records = compilation.writesOf(compilation.transitionCallTraces.argumentVariables.single()).map {
             (it.expression as LiteralInteger).value
         }
 
@@ -61,12 +60,6 @@ class ObservedCallConeTest : FlatteningTestBase() {
     private fun FlattenedCompilationContext.variableEndingWith(suffix: String): VariableDeclaration {
         return inlinedOxsts.variables.single {
             it.name.endsWith(suffix)
-        }
-    }
-
-    private fun FlattenedCompilationContext.variableStartingWith(prefix: String): VariableDeclaration {
-        return inlinedOxsts.variables.single {
-            it.name.startsWith(prefix)
         }
     }
 

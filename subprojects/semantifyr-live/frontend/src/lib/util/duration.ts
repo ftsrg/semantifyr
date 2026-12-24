@@ -20,12 +20,3 @@ export function formatIsoDuration(iso: string): string {
   return formatDuration(Math.floor(isoDurationToMs(iso) / 1000));
 }
 
-export function formatIsoDurationDetailed(iso: string): string {
-  const totalMs = isoDurationToMs(iso);
-  if (totalMs < 1000) return `${Math.round(totalMs)} ms`;
-  const totalSeconds = totalMs / 1000;
-  if (totalSeconds < 60) {
-    return `${totalSeconds.toFixed(totalSeconds < 10 ? 2 : 1)} s`;
-  }
-  return formatIsoDuration(iso);
-}

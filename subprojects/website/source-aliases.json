@@ -1,5 +1,8 @@
 {
   "@oxsts-phases-models": "models/phases",
+  "@oxsts-examples": "models/examples",
   "@oxsts-lesson-stages": "models/tutorial",
-  "@oxsts-library": "../oxsts.lang/src/main/resources/hu/bme/mit/semantifyr/oxsts/lang/library"
+  "@oxsts-library": "../oxsts.lang/src/main/resources/hu/bme/mit/semantifyr/oxsts/lang/library",
+  "@sysml-examples": "../frontends/sysml/models/examples",
+  "@gamma-examples": "../frontends/gamma/models/examples"
 }

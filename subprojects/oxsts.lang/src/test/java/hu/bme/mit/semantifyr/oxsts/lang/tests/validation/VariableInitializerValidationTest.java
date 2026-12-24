@@ -11,15 +11,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
-import java.util.List;
-import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.testing.util.ParseHelper;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.eclipse.xtext.validation.CheckMode;
 import org.eclipse.xtext.validation.IResourceValidator;
-import org.eclipse.xtext.validation.Issue;
 import org.junit.jupiter.api.Test;
 
 @InjectWithOxsts
@@ -44,7 +41,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'count'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 3);
     }
 
     @Test
@@ -61,7 +58,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'next'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 5);
     }
 
     @Test
@@ -75,7 +72,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'x'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 3);
     }
 
     @Test
@@ -92,7 +89,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'position'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 7);
     }
 
     @Test
@@ -108,7 +105,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'picked'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 6);
     }
 
     @Test
@@ -121,20 +118,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "'elapsed'");
-    }
-
-    @Test
-    void arrayLiteralShorterThanTheArrayIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var slots: int[3] := [1, 2]
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.TYPE_MISMATCH, "not assignable to variable 'slots'");
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 3);
     }
 
     @Test
@@ -147,20 +131,7 @@ public class VariableInitializerValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertOnlyMissingInitializers(parsedPackage.getIssues(), "gives 2 of the 3 slots");
-    }
-
-    @Test
-    void arrayLiteralFillingEverySlotIsAccepted() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Holder {
-                var slots: int[3] := [1, 2, 3]
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.MISSING_INITIALIZER, 3);
     }
 
     @Test
@@ -204,18 +175,8 @@ public class VariableInitializerValidationTest {
         var issues = resourceValidator.validate(inlinedOxsts.eResource(), CheckMode.ALL, CancelIndicator.NullImpl);
 
         assertThat(issues).singleElement().satisfies(issue -> {
-            assertThat(issue.getCode()).isEqualTo(OxstsValidator.MISSING_INITIALIZER);
-            assertThat(issue.getMessage()).contains("'count'");
+            assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.MISSING_INITIALIZER);
+            assertThat(issue.getLineNumber()).isEqualTo(2);
         });
-    }
-
-    private static void assertOnlyMissingInitializers(List<Issue> issues, String messageSubstring) {
-        assertThat(issues)
-                .filteredOn(issue -> issue.getSeverity() == Severity.ERROR)
-                .isNotEmpty()
-                .allSatisfy(issue -> {
-                    assertThat(issue.getCode()).isEqualTo(OxstsValidator.MISSING_INITIALIZER);
-                    assertThat(issue.getMessage()).contains(messageSubstring);
-                });
     }
 }

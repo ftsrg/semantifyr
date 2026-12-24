@@ -45,10 +45,6 @@ class IndentingStringBuilder(
         appendLine(closeChar)
     }
 
-    fun appendRaw(text: String) {
-        sb.append(text)
-    }
-
     override fun toString(): String {
         return sb.toString()
     }

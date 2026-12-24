@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.logging.error
 import hu.bme.mit.semantifyr.logging.info
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -19,7 +18,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import kotlin.io.path.Path
-import kotlin.io.path.createDirectories
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
@@ -28,48 +26,13 @@ import kotlin.system.exitProcess
 
 private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.benchmark.BenchmarkRunner")
 
-internal class RunOutput(
-    val benchmark: String,
-    val startedAt: String,
-    val file: Path,
-    private val context: Map<String, JsonElement>,
+class RunOutput(
+    private val file: Path,
     private val serializer: KSerializer<out BenchmarkRun<*>>,
 ) {
     @Suppress("UNCHECKED_CAST")
     fun write(run: BenchmarkRun<*>) {
-        run.describe(benchmark, startedAt, context)
         writeAtomically(file, benchmarkJson.encodeToString(serializer as KSerializer<BenchmarkRun<*>>, run))
-    }
-}
-
-internal object BenchmarkEnvironment {
-    lateinit var runexec: Runexec
-        private set
-
-    private lateinit var directory: Path
-
-    private var output: RunOutput? = null
-
-    private var repetitions = 0
-
-    fun start(
-        runexec: Runexec,
-        directory: Path,
-        output: RunOutput?,
-    ) {
-        this.runexec = runexec
-        this.directory = directory
-        this.output = output
-        repetitions = 0
-    }
-
-    fun nextDirectory(): Path {
-        repetitions += 1
-        return directory.resolve("repetition-$repetitions").createDirectories()
-    }
-
-    fun written(run: BenchmarkRun<*>) {
-        output?.write(run)
     }
 }
 
@@ -104,7 +67,7 @@ private fun <R> measureAndAnalyze(benchmark: Benchmark<R>) {
     benchmark.analyze(measureAndWrite(benchmark, runexec, outputDirectory))
 }
 
-internal fun <R> measureAndWrite(
+fun <R> measureAndWrite(
     benchmark: Benchmark<R>,
     runexecExecutable: String,
     outputDirectory: Path,
@@ -119,14 +82,15 @@ internal fun <R> measureAndWrite(
             return runexec.version
         }
     }
-    val context = listOf(CodeRevision, Host, Jvm, runexecSource).associate {
+    val context = listOf(CodeRevision, Host, Jvm, runexecSource).associateTo(mutableMapOf()) {
         it.name to it.recordAsJson()
     }
-    BenchmarkEnvironment.start(runexec, runDirectory, RunOutput(name, startedAt, file, context, BenchmarkRun.serializer(resultSerializer(benchmark))))
+    val run = BenchmarkRun<R>(name, startedAt, context)
+    val environment = BenchmarkEnvironment(runexec, runDirectory, RunOutput(file, BenchmarkRun.serializer(resultSerializer(benchmark))))
     logger.info { "Writing $file" }
     benchmark.setUp()
-    val run = benchmark.measure()
-    BenchmarkEnvironment.written(run)
+    benchmark.measure(environment, run)
+    environment.written(run)
     val loads = run.repetitions.map {
         it.hostState.loadBefore.oneMinute
     }

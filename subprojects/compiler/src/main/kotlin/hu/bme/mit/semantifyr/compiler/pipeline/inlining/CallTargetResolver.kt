@@ -8,7 +8,6 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceReferenceProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
@@ -18,7 +17,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.copy
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.parentSequence
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.VariableTypeEvaluator
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
@@ -39,16 +39,13 @@ import org.eclipse.xtext.EcoreUtil2
 
 sealed interface CallTarget {
 
-    val containerReferenceExpression: Expression
-
     data class DirectInstance(
-        override val containerReferenceExpression: Expression,
         val containerInstance: Instance,
         val targetDeclaration: NamedElement,
     ) : CallTarget
 
     data class VariableDispatch(
-        override val containerReferenceExpression: Expression,
+        val containerReferenceExpression: Expression,
         val variable: VariableDeclaration,
         val branches: List<DispatchBranch>,
         val targetDeclaration: NamedElement,
@@ -56,9 +53,7 @@ sealed interface CallTarget {
         val dropsWhenAbsent: Boolean,
     ) : CallTarget
 
-    data class MissingOptional(
-        override val containerReferenceExpression: Expression,
-    ) : CallTarget
+    data object MissingOptional : CallTarget
 }
 
 data class DispatchBranch(
@@ -77,12 +72,15 @@ class CallTargetResolver @Inject constructor(
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
     private val instanceCollector: InstanceCollector,
-    private val localVariableManager: LocalVariableManager,
     private val instanceReferenceProvider: InstanceReferenceProvider,
-    private val multiplicityRangeEvaluator: MultiplicityRangeEvaluator,
+    private val variableTypeEvaluator: VariableTypeEvaluator,
 ) {
 
-    fun resolve(callExpression: CallSuffixExpression, instance: Instance): CallTarget {
+    fun resolve(
+        callExpression: CallSuffixExpression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): CallTarget {
         val primary = callExpression.primary
 
         if (primary !is NavigationSuffixExpression) {
@@ -91,7 +89,6 @@ class CallTargetResolver @Inject constructor(
                 "Unexpected call primary shape: ${primary::class.simpleName}",
             )
             return CallTarget.DirectInstance(
-                containerReferenceExpression = OxstsFactory.createSelfReference(),
                 containerInstance = instance,
                 targetDeclaration = targetDeclaration,
             )
@@ -99,7 +96,7 @@ class CallTargetResolver @Inject constructor(
 
         val holderExpression = primary.primary
         val targetDeclaration = primary.member
-        val runtimeHolder = runtimeHolderOf(primary, instance)
+        val runtimeHolder = runtimeHolderOf(primary, instance, localInstanceDomains)
 
         if (runtimeHolder != null) {
             return CallTarget.VariableDispatch(
@@ -114,7 +111,7 @@ class CallTargetResolver @Inject constructor(
 
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
         val containerInstances = evaluator.evaluateInstancesOrNull(holderExpression)
-            ?: return CallTarget.DirectInstance(holderExpression, instance, targetDeclaration)
+            ?: return CallTarget.DirectInstance(instance, targetDeclaration)
 
         if (containerInstances.size > 1) {
             sourceError(primary, "The holder of the call to '${targetDeclaration.name}' evaluates to ${containerInstances.size} instances; a call needs one, so call each in an `inline for`")
@@ -123,20 +120,23 @@ class CallTargetResolver @Inject constructor(
         val containerInstance = containerInstances.singleOrNull()
         if (containerInstance == null) {
             if (primary.isOptional) {
-                return CallTarget.MissingOptional(holderExpression)
+                return CallTarget.MissingOptional
             }
             sourceError(primary, "The holder of the call to '${targetDeclaration.name}' evaluates to nothing; navigate with '?.' where it may be absent")
         }
 
         return CallTarget.DirectInstance(
-            containerReferenceExpression = holderExpression,
             containerInstance = containerInstance,
             targetDeclaration = targetDeclaration,
         )
     }
 
     // the innermost holder, so that a chain through two runtime holders dispatches on the first and then on each candidate
-    fun runtimeHolderOf(expression: Expression, instance: Instance): RuntimeHolder? {
+    fun runtimeHolderOf(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): RuntimeHolder? {
         val navigations = generateSequence(expression) {
             (it as? PostfixUnaryExpression)?.primary
         }.filterIsInstance<NavigationSuffixExpression>().filter {
@@ -151,7 +151,7 @@ class CallTargetResolver @Inject constructor(
             return RuntimeHolder(
                 holderExpression = holderExpression,
                 variable = variable,
-                candidateInstances = candidateInstancesOf(variable, variableAccessExpression, instance),
+                candidateInstances = candidateInstancesOf(variable, variableAccessExpression, instance, localInstanceDomains),
                 mayBeAbsent = mayBeAbsent(variable),
             )
         }
@@ -162,8 +162,8 @@ class CallTargetResolver @Inject constructor(
         if (OxstsUtils.isLoopVariable(variable)) {
             return false
         }
-        val typeSpecification = variable.typeSpecification ?: return false
-        return multiplicityRangeEvaluator.evaluate(typeSpecification).lowerBound <= 0
+        val type = variableTypeEvaluator.evaluate(variable) as? ImmutableTypeEvaluation ?: return false
+        return type.range.lowerBound <= 0
     }
 
     fun replaceHolder(
@@ -213,16 +213,17 @@ class CallTargetResolver @Inject constructor(
         variable: VariableDeclaration,
         variableAccessExpression: Expression,
         instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
     ): Set<Instance> {
         if (OxstsUtils.isLoopVariable(variable)) {
             return candidateInstanceOfLoopVariable(variable, instance)
         }
 
         if (variable is LocalVarDeclarationOperation) {
-            return localVariableManager.instanceDomainOf(variable).orEmpty()
+            return localInstanceDomains[variable.name].orEmpty()
         }
 
-        val domain = variable.typeSpecification?.domain ?: return emptySet()
+        val domain = variableTypeEvaluator.evaluate(variable).domain ?: return emptySet()
 
         return candidateInstancesOf(domain, variableAccessExpression, instance)
     }
@@ -237,16 +238,10 @@ class CallTargetResolver @Inject constructor(
         val instances = mutableSetOf<Instance>()
         if (rangeExpr is ArrayLiteral) {
             for (value in rangeExpr.values) {
-                val element = evaluator.evaluate(value)
-                if (element is InstanceEvaluation) {
-                    instances.addAll(element.instances)
-                }
+                instances.addAll(evaluator.evaluateInstancesOrNull(value).orEmpty())
             }
         } else {
-            val evaluation = evaluator.evaluate(rangeExpr)
-            if (evaluation is InstanceEvaluation) {
-                instances.addAll(evaluation.instances)
-            }
+            instances.addAll(evaluator.evaluateInstancesOrNull(rangeExpr).orEmpty())
         }
         return instances
     }
@@ -270,8 +265,7 @@ class CallTargetResolver @Inject constructor(
                 it.member = domain
             }
             val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
-            val evaluation = evaluator.evaluate(navigation)
-            (evaluation as? InstanceEvaluation)?.instances ?: emptySet()
+            evaluator.evaluateInstancesOrNull(navigation).orEmpty()
         }
         is ClassDeclaration -> {
             val rootInstance = instance.parentSequence().last()

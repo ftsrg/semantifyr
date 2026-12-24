@@ -9,7 +9,8 @@ package hu.bme.mit.semantifyr.backends.spin.transformation
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.transformation.WholeDelay
 import hu.bme.mit.semantifyr.backend.transformation.WholeDelayLowering
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
@@ -36,7 +37,7 @@ class SpinModelTransformer @Inject constructor(
     fun transform(inlinedOxsts: InlinedOxsts): SpinArtifacts {
         val wholeDelay = wholeDelayLowering.lower(inlinedOxsts)
         val globals = inlinedOxsts.variables
-        val enums = collectEnumDeclarations(inlinedOxsts)
+        val enums = OxstsUtils.getEnumsUsedIn(inlinedOxsts)
         val property = spinPropertyTransformer.transform(inlinedOxsts.property)
 
         val builder = IndentingStringBuilder()
@@ -56,14 +57,12 @@ class SpinModelTransformer @Inject constructor(
         return SpinArtifacts(builder.toString(), property, vectorSizeOf(inlinedOxsts), wholeDelay, addedNames)
     }
 
+    // every loop holds its bound in a Promela variable of its own
     private fun vectorSizeOf(inlinedOxsts: InlinedOxsts): Int {
-        val variables = inlinedOxsts.eAllContents().asSequence().filterIsInstance<VariableDeclaration>().count() + 1
+        val contents = inlinedOxsts.eAllContents().asSequence()
+        val variables = contents.count {
+            it is VariableDeclaration || it is ForOperation
+        } + 1
         return DEFAULT_VECTOR_SIZE + VARIABLE_SIZE_BOUND * variables
-    }
-
-    private fun collectEnumDeclarations(inlinedOxsts: InlinedOxsts): List<EnumDeclaration> {
-        return inlinedOxsts.eAllContents().asSequence().filterIsInstance<VariableDeclaration>().mapNotNull {
-            it.typeSpecification?.domain as? EnumDeclaration
-        }.distinct().toList()
     }
 }

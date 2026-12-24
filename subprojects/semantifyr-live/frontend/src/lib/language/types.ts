@@ -14,7 +14,7 @@ import type { ReadableStore, Store } from '../stores/store'
 import type { ResolvedColorMode } from '../util/colorMode'
 import type { LspClient } from '../verification/runs'
 
-export interface RuntimeContext {
+interface RuntimeContext {
   backendUrl: string
   // the model's document; a runtime never follows what the editor shows
   documentUri: string
@@ -34,9 +34,12 @@ export interface DerivedDocument {
   message?: string | null
 }
 
+export type LibrarySource =
+  | 'session'
+  | 'standard'
+
 export interface LibraryDocument {
   kind: LibraryKind
-  // the file URI the language reads it by
   uri: string
   languageId: string
 }
@@ -56,6 +59,7 @@ export interface LanguageRuntime {
   readonly modelOxsts: ReadableStore<DerivedDocument | null>
   // every file of every library the session has
   readonly libraryDocuments: ReadableStore<readonly LibraryDocument[]>
+  readonly failedLibrarySources: ReadableStore<readonly LibrarySource[]>
   readonly api: SemantifyrLiveApi
   // reads a library file by its file URI
   readLibrary: (uri: string) => Promise<string | null>
@@ -63,6 +67,7 @@ export interface LanguageRuntime {
   metrics: () => LspMetrics | null
   addProgressListener: (listener: (params: unknown) => void) => () => void
   reconnect: () => void
+  reportFailed: (reason: string) => void
   disconnect: () => Promise<void>
   dispose: () => Promise<void>
 }

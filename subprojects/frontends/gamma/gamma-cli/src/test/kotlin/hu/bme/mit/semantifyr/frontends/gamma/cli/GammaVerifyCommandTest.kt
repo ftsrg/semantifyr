@@ -23,10 +23,10 @@ import kotlin.io.path.writeText
 class GammaVerifyCommandTest {
 
     @Test
-    suspend fun `every case of the model is verified and the highest exit code wins`(@TempDir artifacts: Path) {
-        val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed, VerificationVerdict.Failed)
+    suspend fun `every case of the model is verified and the most serious exit code wins`(@TempDir artifacts: Path) {
+        val portfolio = fakePortfolio("fixed", VerificationVerdict.Timeout, VerificationVerdict.Failed)
 
-        val result = runGammaCli("verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runGammaCli("verify", "--json", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).describedAs(result.output).isEqualTo(5)
         val lines = jsonLines<VerifyOutcomeLine>(result.stdout)
@@ -42,7 +42,7 @@ class GammaVerifyCommandTest {
             lines.map {
                 it.exitCode
             },
-        ).containsOnly(0, 5)
+        ).containsOnly(7, 5)
     }
 
     @Test
@@ -50,10 +50,14 @@ class GammaVerifyCommandTest {
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
 
         val result = runGammaCli(
-            "verify", "--json", "--portfolio", portfolio.id, "-d", artifacts.toString(),
-            "--case-name", SMOKE_CASE,
+            "verify",
+            "--json",
+            "-d",
+            artifacts.toString(),
+            "--case-name",
+            SMOKE_CASE,
             smokeModel.toString(),
-            portfolios = listOf(portfolio),
+            portfolio = portfolio,
         )
 
         assertThat(result.statusCode).describedAs(result.output).isZero()
@@ -68,7 +72,7 @@ class GammaVerifyCommandTest {
     suspend fun `quiet mode prints only the verdict`(@TempDir artifacts: Path) {
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Failed)
 
-        val result = runGammaCli("verify", "-q", "--case-name", SMOKE_CASE, "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val result = runGammaCli("verify", "-q", "--case-name", SMOKE_CASE, "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isEqualTo(5)
         assertThat(result.stdout).isEqualTo("FAILED\n")
@@ -99,7 +103,7 @@ class GammaVerifyCommandTest {
         model.writeText("package Broken\n\nstatechart {\n")
         val portfolio = fakePortfolio("fixed")
 
-        val result = runGammaCli("verify", "--portfolio", portfolio.id, model.toString(), portfolios = listOf(portfolio))
+        val result = runGammaCli("verify", model.toString(), portfolio = portfolio)
 
         assertThat(result.statusCode).isEqualTo(4)
         assertThat(result.stderr).contains("Broken.gamma")
@@ -111,12 +115,15 @@ class GammaVerifyCommandTest {
         val workspace = Path("src/test/resources/hu/bme/mit/semantifyr/frontends/gamma/cli/GammaVerifyCommandTest/workspace")
         val model = workspace.resolve("models/Panel.gamma")
 
-        val withoutWorkspace = runGammaCli("verify", "--portfolio", portfolio.id, "-d", artifacts.toString(), model.toString(), portfolios = listOf(portfolio))
+        val withoutWorkspace = runGammaCli("verify", "-d", artifacts.toString(), model.toString(), portfolio = portfolio)
         val withWorkspace = runGammaCli(
-            "verify", "--portfolio", portfolio.id, "-d", artifacts.toString(),
-            "--workspace", workspace.toString(),
+            "verify",
+            "-d",
+            artifacts.toString(),
+            "--workspace",
+            workspace.toString(),
             model.toString(),
-            portfolios = listOf(portfolio),
+            portfolio = portfolio,
         )
 
         assertThat(withoutWorkspace.statusCode).describedAs(withoutWorkspace.output).isEqualTo(4)

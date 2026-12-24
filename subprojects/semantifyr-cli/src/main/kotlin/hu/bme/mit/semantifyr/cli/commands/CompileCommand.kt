@@ -30,6 +30,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.eclipse.xtext.resource.FileExtensionProvider
 import org.eclipse.xtext.resource.SaveOptions
 import org.eclipse.xtext.serializer.ISerializer
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.bufferedWriter
@@ -46,6 +47,7 @@ class CompileCommand @Inject constructor(
     private val logger by loggerFactory()
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
 
@@ -63,7 +65,7 @@ class CompileCommand @Inject constructor(
         checkInputs()
         artifactOptions.checkOutputDirectory()
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val targets = if (cases.size == 1) {
             listOf(validateSingleCaseOutput())
@@ -74,8 +76,12 @@ class CompileCommand @Inject constructor(
             }
         }
         val compiler = SemantifyrCompiler(injector, artifactOptions.resolved, compilationOptions.resolved)
-        for ((case, target) in cases.zip(targets)) {
-            writeCase(compiler, case, target)
+        try {
+            for ((case, target) in cases.zip(targets)) {
+                writeCase(compiler, case, target)
+            }
+        } finally {
+            artifactOptions.removeTemporaryDirectoryIfEmpty()
         }
     }
 
@@ -92,7 +98,11 @@ class CompileCommand @Inject constructor(
         if (Files.exists(directory) && !Files.isDirectory(directory)) {
             throw CommandExit(ExitCode.Usage, "--output '$directory' is a file, but $caseCount cases are selected. Provide a directory or omit the flag.")
         }
-        Files.createDirectories(directory)
+        try {
+            Files.createDirectories(directory)
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "Output '$directory' cannot be written: ${exception.message}")
+        }
         return directory
     }
 
@@ -114,9 +124,13 @@ class CompileCommand @Inject constructor(
         inlinedOxsts: InlinedOxsts,
         target: Path,
     ) {
-        Files.createDirectories(target.toAbsolutePath().parent)
-        target.bufferedWriter().use {
-            serializer.serialize(inlinedOxsts, it, SaveOptions.defaultOptions())
+        try {
+            Files.createDirectories(target.toAbsolutePath().parent)
+            target.bufferedWriter().use {
+                serializer.serialize(inlinedOxsts, it, SaveOptions.defaultOptions())
+            }
+        } catch (exception: IOException) {
+            throw CommandExit(ExitCode.Output, "Output '$target' cannot be written: ${exception.message}")
         }
     }
 }

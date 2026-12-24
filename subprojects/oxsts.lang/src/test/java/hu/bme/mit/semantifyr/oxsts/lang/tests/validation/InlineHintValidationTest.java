@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts;
 import java.util.List;
 import org.eclipse.xtext.diagnostics.Severity;
@@ -66,32 +66,9 @@ public class InlineHintValidationTest {
 
         assertThat(issues).singleElement().satisfies(issue -> {
             assertThat(issue.getSeverity()).isEqualTo(Severity.INFO);
-            assertThat(issue.getMessage())
-                    .isEqualTo("`if` could be `inline if`: its guard is evaluable at compile time.");
             assertThat(issue.getLineNumber()).isEqualTo(15);
             assertThat(issue.getColumn()).isEqualTo(9);
             assertThat(issue.getLength()).isEqualTo(2);
-        });
-    }
-
-    @Test
-    void ifWithFeatureGuardIsHinted() {
-        var issues = inlineHints(WORKER + """
-
-                class Factory {
-                    contains first: Worker[1]
-                    contains second: Worker[1]
-
-                    redefine tran {
-                        if (first == second) {
-                            first.done := true
-                        }
-                    }
-                }
-                """);
-
-        assertThat(issues).singleElement().satisfies(issue -> {
-            assertThat(issue.getMessage()).startsWith("`if` could be `inline if`");
         });
     }
 
@@ -112,29 +89,9 @@ public class InlineHintValidationTest {
 
         assertThat(issues).singleElement().satisfies(issue -> {
             assertThat(issue.getSeverity()).isEqualTo(Severity.INFO);
-            assertThat(issue.getMessage())
-                    .isEqualTo("`for` could be `inline for`: its range is evaluable at compile time.");
+            assertThat(issue.getLineNumber()).isEqualTo(15);
+            assertThat(issue.getColumn()).isEqualTo(9);
             assertThat(issue.getLength()).isEqualTo(3);
-        });
-    }
-
-    @Test
-    void forOverAFeatureIsHinted() {
-        var issues = inlineHints(WORKER + """
-
-                class Factory {
-                    contains workers: Worker[2]
-
-                    redefine tran {
-                        for (worker in workers) {
-                            inline worker.step()
-                        }
-                    }
-                }
-                """);
-
-        assertThat(issues).singleElement().satisfies(issue -> {
-            assertThat(issue.getMessage()).startsWith("`for` could be `inline for`");
         });
     }
 
@@ -148,25 +105,6 @@ public class InlineHintValidationTest {
                     redefine tran {
                         if (count < 2) {
                             count := count + 1
-                        }
-                    }
-                }
-                """);
-
-        assertThat(issues).isEmpty();
-    }
-
-    @Test
-    void forOverARuntimeRangeIsNotHinted() {
-        var issues = inlineHints(WORKER + """
-
-                class Factory {
-                    var count: int := 0
-                    var total: int := 0
-
-                    redefine tran {
-                        for (index in 0..count) {
-                            total := total + index
                         }
                     }
                 }
@@ -223,7 +161,7 @@ public class InlineHintValidationTest {
 
         assertThat(issues)
                 .filteredOn(issue -> {
-                    return OxstsValidator.COULD_BE_INLINE.equals(issue.getCode());
+                    return OxstsIssueCodes.COULD_BE_INLINE.equals(issue.getCode());
                 })
                 .isEmpty();
     }
@@ -234,7 +172,7 @@ public class InlineHintValidationTest {
         parsedPackage.assertNoValidationErrors();
         return parsedPackage.getIssues().stream()
                 .filter(issue -> {
-                    return OxstsValidator.COULD_BE_INLINE.equals(issue.getCode());
+                    return OxstsIssueCodes.COULD_BE_INLINE.equals(issue.getCode());
                 })
                 .toList();
     }

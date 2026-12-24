@@ -15,7 +15,6 @@ import hu.bme.mit.semantifyr.backend.transformation.WholeDelayLowering
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ImmutableTypeEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfThenElse
@@ -23,6 +22,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.eclipse.emf.ecore.EObject
@@ -56,7 +56,7 @@ class SpinCapabilityChecker @Inject constructor(
     override fun describeUnsupported(element: EObject): String? {
         return when (element) {
             is VariableDeclaration -> describeUnsupportedType(element)
-            is ForOperation -> "for-operations"
+            is ForOperation -> describeUnsupportedRange(element)
             is LiteralReal -> "real literals"
             is LiteralString -> "string literals"
             is ArrayLiteral -> "array literals"
@@ -64,6 +64,13 @@ class SpinCapabilityChecker @Inject constructor(
             is IfThenElse -> describeUnsupportedConditional(element)
             else -> null
         }
+    }
+
+    private fun describeUnsupportedRange(operation: ForOperation): String? {
+        if (operation.rangeExpression is RangeExpression) {
+            return null
+        }
+        return "for-operations over anything but a range"
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {
@@ -78,8 +85,7 @@ class SpinCapabilityChecker @Inject constructor(
         if (EcoreUtil2.getContainerOfType(expression, TemporalOperator::class.java) == null) {
             return null
         }
-        val evaluation = expressionTypeEvaluatorProvider.evaluate(expression) as? ImmutableTypeEvaluation
-        if (evaluation?.domainDeclaration === builtinSymbolResolver.boolDatatype(expression)) {
+        if (expressionTypeEvaluatorProvider.evaluate(expression).domain === builtinSymbolResolver.boolDatatype(expression)) {
             return null
         }
         return "non-boolean if-then-else inside a property"

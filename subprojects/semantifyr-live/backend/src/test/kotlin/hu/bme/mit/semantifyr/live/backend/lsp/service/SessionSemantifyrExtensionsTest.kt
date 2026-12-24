@@ -6,103 +6,89 @@
 
 package hu.bme.mit.semantifyr.live.backend.lsp.service
 
-import hu.bme.mit.semantifyr.live.backend.data.SessionInfo
-import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
-import hu.bme.mit.semantifyr.live.backend.data.VerificationState
+import hu.bme.mit.semantifyr.live.backend.BackendConfig
+import hu.bme.mit.semantifyr.live.backend.FlavorRegistry
 import hu.bme.mit.semantifyr.live.backend.lsp.document.SessionDocumentManager
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionInfoBuilder
-import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionVerificationManager
+import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
+import hu.bme.mit.semantifyr.live.backend.lsp.language.LiveOxstsLanguageSetup
+import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionContext
+import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionKind
+import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
+import hu.bme.mit.semantifyr.live.backend.lsp.session.withSessionScope
+import hu.bme.mit.semantifyr.live.backend.testing.emptyGlobalsModule
+import io.ktor.websocket.WebSocketSession
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
-import org.eclipse.lsp4j.Location
-import org.eclipse.lsp4j.Position
-import org.eclipse.lsp4j.Range
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.doReturn
+import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
-import kotlin.time.Duration
+import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration.Companion.seconds
 
 class SessionSemantifyrExtensionsTest {
 
-    private fun sessionInfo() = SessionInfo(
-        sessionId = "session-1",
-        remoteIp = "127.0.0.1",
-        flavorId = "oxsts",
-        kind = "full",
-        languageId = "oxsts",
-        uptime = Duration.ZERO,
-        runningCount = 0,
-        queuedCount = 0,
-        workingDirectory = "/tmp/session-1",
-        activeVerifications = emptyList(),
-    )
+    private companion object {
+        const val MODEL_URI = "file:///workspace/snippet.semantifyr"
 
-    @Test
-    fun `sessionInfo returns the session's current info`() {
-        val info = sessionInfo()
-        val sessionInfoBuilder = mock<SessionInfoBuilder> {
-            on { build() } doReturn info
+        val languageServices by lazy {
+            LiveOxstsLanguageSetup(emptyGlobalsModule())
+                .createInjectorAndDoEMFRegistration()
+                .getInstance(LanguageServices::class.java)
         }
-        val extensions = SessionSemantifyrExtensions(
-            sessionInfoBuilder,
-            mock<SessionDocumentManager>(),
-            mock<SessionVerificationManager>(),
-        )
+    }
 
-        assertThat(extensions.sessionInfo().get()).isSameAs(info)
+    private val sessionRunContext = SessionRunContext()
+
+    private val openMayStart = CountDownLatch(1)
+
+    @AfterEach
+    fun releaseWork() {
+        openMayStart.countDown()
+        sessionRunContext.coroutineScope.cancel()
     }
 
     @Test
-    fun `listVerifications returns this session's active verifications`() {
-        val active = listOf(
-            RunningVerification(
-                verificationId = "r-1",
-                location = Location("file:///x.semantifyr", Range(Position(0, 0), Position(0, 0))),
-                portfolioId = "smart",
-                kind = VerificationKind.Verify,
-                state = VerificationState.Running,
-                elapsed = Duration.ZERO,
+    suspend fun `a library listing asked while the model opens is answered after the open`(@TempDir temporaryDirectory: Path) {
+        val documentManager = SessionDocumentManager(
+            languageServices,
+            SessionContext(
+                sessionId = "test-session",
+                remoteIp = "127.0.0.1",
+                flavor = FlavorRegistry.flavors.first(),
+                kind = SessionKind.Full,
+                languageId = "oxsts",
+                workingDirectoryPath = temporaryDirectory,
+                webSocketSession = mock<WebSocketSession>(),
             ),
         )
-        val sessionVerificationManager = mock<SessionVerificationManager> {
-            on { active() } doReturn active
-        }
-        val extensions = SessionSemantifyrExtensions(
-            mock<SessionInfoBuilder>(),
-            mock<SessionDocumentManager>(),
-            sessionVerificationManager,
+        val requestManager = SessionRequestManager(
+            sessionRunContext,
+            WorkDispatcherHolder(BackendConfig()),
+            languageServices,
+            mock<SessionLanguageServerAccessFactory>(),
         )
+        val extensions = SessionSemantifyrExtensions(mock(), documentManager, requestManager)
 
-        assertThat(extensions.listVerifications().get().active).isEqualTo(active)
-    }
-
-    @Test
-    fun `cancelVerification delegates to the session manager and returns the result`() {
-        val sessionVerificationManager = mock<SessionVerificationManager> {
-            on { cancel("r-1") } doReturn true
+        withTimeout(10.seconds) {
+            withSessionScope {
+                val opening = requestManager.runWrite(
+                    mutation = {
+                        openMayStart.await()
+                        documentManager.openByClient(MODEL_URI, "package snippet")
+                    },
+                    validation = { _, _ ->
+                    },
+                )
+                val listing = extensions.libraryDocuments()
+                assertThat(listing).isNotDone()
+                openMayStart.countDown()
+                opening.await()
+                listing.await()
+            }
         }
-        val extensions = SessionSemantifyrExtensions(
-            mock<SessionInfoBuilder>(),
-            mock<SessionDocumentManager>(),
-            sessionVerificationManager,
-        )
-
-        assertThat(extensions.cancelVerification(CancelVerificationParams(verificationId = "r-1")).get()).isTrue()
-        verify(sessionVerificationManager).cancel("r-1")
-    }
-
-    @Test
-    fun `cancelAllVerifications cancels everything for this session`() {
-        val sessionVerificationManager = mock<SessionVerificationManager> {
-            on { cancelAll() } doReturn 3
-        }
-        val extensions = SessionSemantifyrExtensions(
-            mock<SessionInfoBuilder>(),
-            mock<SessionDocumentManager>(),
-            sessionVerificationManager,
-        )
-
-        assertThat(extensions.cancelAllVerifications().get()).isEqualTo(3)
-        verify(sessionVerificationManager).cancelAll()
     }
 }

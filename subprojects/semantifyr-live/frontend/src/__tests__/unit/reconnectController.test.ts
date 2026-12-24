@@ -43,8 +43,12 @@ function createHarness(overrides?: Partial<ReconnectControllerOptions>): Harness
       }
       throw new Error('connect failed')
     },
-    isCancelled: () => cancelled.value,
-    lastClose: () => close.value,
+    isCancelled: () => {
+      return cancelled.value
+    },
+    lastClose: () => {
+      return close.value
+    },
     onStatus: (status, info) => {
       statuses.push(info !== undefined ? { status, info } : { status })
     },
@@ -111,7 +115,9 @@ describe('reconnectController', () => {
     harness.cancelled.value = true
     await vi.advanceTimersByTimeAsync(BACKOFF[0])
     // The fail callback observed cancelled=true and did not schedule attempt 2.
-    expect(harness.statuses.filter((entry) => entry.status === 'reconnecting')).toHaveLength(1)
+    expect(harness.statuses.filter((entry) => {
+      return entry.status === 'reconnecting'
+    })).toHaveLength(1)
   })
 
   it('cancel clears a pending timer without firing the connect', async () => {
@@ -203,6 +209,18 @@ describe('reconnectController', () => {
 
     await vi.advanceTimersByTimeAsync(BACKOFF[0])
     expect(harness.statuses.at(-1)?.status).toBe('connected')
+  })
+
+  it('retries a server restart under a reason of its own, not as a lost connection', () => {
+    const reasonAfter = (code: number): string | undefined => {
+      const harness = createHarness()
+      harness.close.value = { code, reason: '' }
+      harness.controller.schedule()
+      expect(harness.statuses[0]).toMatchObject({ status: 'reconnecting', info: { refused: false } })
+      return harness.statuses[0]?.info?.reason
+    }
+
+    expect(reasonAfter(CloseCode.ServerRestarting)).not.toBe(reasonAfter(1006))
   })
 })
 

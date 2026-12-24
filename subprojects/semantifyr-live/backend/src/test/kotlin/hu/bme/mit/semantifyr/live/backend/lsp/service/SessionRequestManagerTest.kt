@@ -6,32 +6,61 @@
 
 package hu.bme.mit.semantifyr.live.backend.lsp.service
 
+import hu.bme.mit.semantifyr.live.backend.BackendConfig
+import hu.bme.mit.semantifyr.live.backend.VerificationConfig
 import hu.bme.mit.semantifyr.live.backend.lsp.language.LanguageServices
 import hu.bme.mit.semantifyr.live.backend.lsp.session.SessionRunContext
 import hu.bme.mit.semantifyr.live.backend.lsp.session.withSessionScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
+import org.eclipse.lsp4j.ExecuteCommandParams
+import org.eclipse.xtext.ide.server.commands.IExecutableCommandService
 import org.eclipse.xtext.service.OperationCanceledManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
 class SessionRequestManagerTest {
 
-    private val sharedExecutorProvider = SharedExecutorProvider()
+    private val sessionRunContext = SessionRunContext()
+
+    private val languageBound = Runtime.getRuntime().availableProcessors()
+
+    private val verificationsMayFinish = CountDownLatch(1)
+
+    private val runningVerifications = CountDownLatch(VERIFICATION_PARALLELISM)
+
+    private val blockingCommandService = mock<IExecutableCommandService> {
+        on { execute(any(), any(), any()) } doAnswer {
+            runningVerifications.countDown()
+            verificationsMayFinish.await()
+            null
+        }
+    }
+
+    private val access = mock<SessionLanguageServerAccess>()
 
     private val requestManager = SessionRequestManager(
-        SessionRunContext(sharedExecutorProvider),
+        sessionRunContext,
+        WorkDispatcherHolder(BackendConfig(verification = VerificationConfig(concurrency = VERIFICATION_PARALLELISM))),
         mock<LanguageServices> {
             on { operationCanceledManager } doReturn OperationCanceledManager()
+            on { commandService } doReturn blockingCommandService
         },
-        mock<SessionLanguageServerAccessFactory>(),
+        mock<SessionLanguageServerAccessFactory> {
+            on { create(any()) } doReturn access
+        },
     )
 
     private val events = Collections.synchronizedList(mutableListOf<String>())
@@ -39,9 +68,10 @@ class SessionRequestManagerTest {
     private val firstWriteMayFinish = CountDownLatch(1)
 
     @AfterEach
-    fun closeExecutor() {
+    fun releaseWork() {
         firstWriteMayFinish.countDown()
-        sharedExecutorProvider.close()
+        verificationsMayFinish.countDown()
+        sessionRunContext.coroutineScope.cancel()
     }
 
     private fun blockedWrite(name: String): CompletableFuture<Unit> {
@@ -101,5 +131,64 @@ class SessionRequestManagerTest {
             "newer mutation",
             "newer validation",
         )
+    }
+
+    @Test
+    suspend fun `a burst of reads and writes runs no more language work at once than the language bound`() {
+        val running = AtomicInteger()
+        val mostRunning = AtomicInteger()
+        val work = {
+            mostRunning.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+            Thread.sleep(20)
+            running.decrementAndGet()
+        }
+        withTimeout(10.seconds) {
+            withSessionScope {
+                val requests = (0..<4 * (languageBound + 2)).map {
+                    if (it % (languageBound + 2) == 0) {
+                        requestManager.runWrite(
+                            mutation = work,
+                            validation = { _, _ ->
+                            },
+                        )
+                    } else {
+                        requestManager.runRead {
+                            work()
+                        }
+                    }
+                }
+                for (request in requests) {
+                    request.await()
+                }
+            }
+        }
+
+        assertThat(mostRunning.get()).isEqualTo(languageBound)
+    }
+
+    @Test
+    suspend fun `a read is answered while every verification slot is taken`() {
+        withTimeout(10.seconds) {
+            withSessionScope {
+                val verifications = (0..<VERIFICATION_PARALLELISM).map {
+                    requestManager.executeVerification(ExecuteCommandParams("oxsts.case.verify", emptyList()))
+                }
+                runInterruptible {
+                    runningVerifications.await()
+                }
+                requestManager.runRead {
+                    events += "read"
+                }.await()
+                assertThat(verifications).noneMatch {
+                    it.isDone
+                }
+            }
+        }
+
+        assertThat(events).containsExactly("read")
+    }
+
+    private companion object {
+        const val VERIFICATION_PARALLELISM = 2
     }
 }

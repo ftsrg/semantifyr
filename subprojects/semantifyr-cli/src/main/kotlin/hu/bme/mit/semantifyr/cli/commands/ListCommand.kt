@@ -24,6 +24,7 @@ class ListCommand @Inject constructor(
     private val logger by loggerFactory()
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
 
     override fun help(context: Context): String {
         return "List the cases of a Semantifyr model."
@@ -34,7 +35,7 @@ class ListCommand @Inject constructor(
 
         checkInputs()
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         echo("Found ${cases.size} verification case(s):")
         for (case in cases) {

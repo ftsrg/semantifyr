@@ -12,7 +12,7 @@ export type ShellKind =
   | 'phone'
 
 // below this width one pane shows at a time; a tablet in portrait, even a small one at 744, keeps the desktop shell
-export const PHONE_WIDTH = 700
+const PHONE_WIDTH = 700
 
 export const PHONE_QUERY = `(max-width: ${PHONE_WIDTH - 0.02}px)`
 

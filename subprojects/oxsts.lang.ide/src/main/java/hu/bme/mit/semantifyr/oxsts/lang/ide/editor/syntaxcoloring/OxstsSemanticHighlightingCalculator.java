@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.oxsts.lang.ide.editor.syntaxcoloring;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinLibrary;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -151,19 +152,21 @@ public class OxstsSemanticHighlightingCalculator extends DefaultSemanticHighligh
 
     protected String getTokenType(EObject element) {
         return switch (element) {
-            case InlinedOxsts ignored -> SemanticTokenTypes.Namespace;
-            case OxstsModelPackage ignored -> SemanticTokenTypes.Namespace;
-            case DataTypeDeclaration ignored -> SemanticTokenTypes.Type;
-            case EnumDeclaration ignored -> SemanticTokenTypes.Enum;
-            case EnumLiteral ignored -> SemanticTokenTypes.EnumMember;
-            case RecordDeclaration ignored -> SemanticTokenTypes.Struct;
-            case ClassDeclaration ignored -> SemanticTokenTypes.Class;
-            case AnnotationDeclaration ignored -> SemanticTokenTypes.Decorator;
-            case VariableDeclaration ignored -> SemanticTokenTypes.Variable;
-            case PropertyDeclaration ignored -> SemanticTokenTypes.Function;
-            case TransitionDeclaration ignored -> SemanticTokenTypes.Method;
-            case FeatureDeclaration ignored -> SemanticTokenTypes.Property;
-            case ParameterDeclaration ignored -> SemanticTokenTypes.Parameter;
+            case InlinedOxsts _ -> SemanticTokenTypes.Namespace;
+            case OxstsModelPackage _ -> SemanticTokenTypes.Namespace;
+            case DataTypeDeclaration _ -> SemanticTokenTypes.Type;
+            case EnumDeclaration _ -> SemanticTokenTypes.Enum;
+            case EnumLiteral _ -> SemanticTokenTypes.EnumMember;
+            case RecordDeclaration _ -> SemanticTokenTypes.Struct;
+            case ClassDeclaration _ -> SemanticTokenTypes.Class;
+            case AnnotationDeclaration _ -> SemanticTokenTypes.Decorator;
+            case VariableDeclaration _ -> SemanticTokenTypes.Variable;
+            case PropertyDeclaration _ -> SemanticTokenTypes.Function;
+            case PatternDeclaration _ -> SemanticTokenTypes.Function;
+            case TransitionDeclaration _ -> SemanticTokenTypes.Method;
+            case FeatureDeclaration _ -> SemanticTokenTypes.Property;
+            case ParameterDeclaration _ -> SemanticTokenTypes.Parameter;
+            case PatternVariable variable when !OxstsUtils.isSelfVariable(variable) -> SemanticTokenTypes.Variable;
             default -> null;
         };
     }

@@ -6,10 +6,12 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.tests.typesystem;
 
+import static hu.bme.mit.semantifyr.oxsts.lang.tests.IssueAssertions.assertErrorAt;
+
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
 
@@ -50,8 +52,8 @@ public class RedefinitionSignatureTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertHasValidationIssue(OxstsValidator.REDEFINITION_SIGNATURE_MISMATCH, "1 parameter");
-        parsedPackage.assertOnlyValidationErrorsAre(OxstsValidator.REDEFINITION_SIGNATURE_MISMATCH, 7);
+        assertErrorAt(parsedPackage, OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 7);
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 7);
     }
 
     @Test
@@ -66,6 +68,58 @@ public class RedefinitionSignatureTest {
             }
             """, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.REDEFINITION_SIGNATURE_MISMATCH, "0 parameters");
+        assertErrorAt(parsedPackage, OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 6);
+    }
+
+    @Test
+    void redefinitionKeepingEachParameterStaticOrNotPasses() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node { }
+            abstract class Base {
+                abstract tran enter(static from: Node, to: Node)
+            }
+            class Child : Base {
+                redefine tran enter(static from: Node, to: Node) { }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void transitionRedefinitionDroppingStaticIsFlagged() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node { }
+            abstract class Base {
+                abstract tran enter(static from: Node, to: Node)
+            }
+            class Child : Base {
+                redefine tran enter(from: Node, to: Node) { }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 7);
+    }
+
+    @Test
+    void propertyRedefinitionAddingStaticIsFlagged() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            abstract class Base {
+                abstract prop check(limit: int): bool
+            }
+            class Child : Base {
+                redefine prop check(static limit: int): bool {
+                    return limit > 0
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertOnlyValidationErrorsAre(OxstsIssueCodes.REDEFINITION_SIGNATURE_MISMATCH, 6);
     }
 }

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
     addressNameOf,
     decodeCompressedBase64Url,
@@ -42,9 +42,20 @@ describe("encodeCompressedBase64Url and decodeCompressedBase64Url", () => {
         expect(await encodeCompressedBase64Url("?>&%/+ test ".repeat(20))).not.toMatch(/[+/=]/);
     });
 
+    it("round-trip without CompressionStream, as a text the decoder tells from gzip", async () => {
+        vi.stubGlobal("CompressionStream", undefined);
+        let encoded: string;
+        try {
+            encoded = await encodeCompressedBase64Url("package demo");
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        expect(await decodeCompressedBase64Url(encoded)).toBe("package demo");
+    });
+
     it.each([
         ["malformed base64url", "!!!not-valid!!!"],
-        ["base64url that is not gzip", "cGFja2FnZSBkZW1v"],
+        ["a gzip header with no stream behind it", "H4sAAAAA"],
     ])("decode %s to null", async (_name, encoded) => {
         expect(await decodeCompressedBase64Url(encoded)).toBeNull();
     });

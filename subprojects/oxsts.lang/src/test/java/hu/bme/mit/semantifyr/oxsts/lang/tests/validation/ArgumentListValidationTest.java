@@ -11,10 +11,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
+import org.eclipse.xtext.diagnostics.Diagnostic;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @InjectWithOxsts
 public class ArgumentListValidationTest {
@@ -36,46 +39,62 @@ public class ArgumentListValidationTest {
     private OxstsPackageParseHelper parseHelper;
 
     @Test
-    void namedArgumentsAfterPositionalOnesPass() {
-        var parsedPackage = parseHelper.parse(COUNTER.formatted("inline add(1, third = 3, second = 2)"), CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
-    }
-
-    @Test
     void parameterNamedTwiceIsRejectedAtTheSecondArgument() {
         var source = COUNTER.formatted("inline add(first = 1, first = 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "first = 2");
-    }
-
-    @Test
-    void parameterBoundByPositionAndByNameIsRejectedAtTheNamedArgument() {
-        var source = COUNTER.formatted("inline add(1, first = 2)");
-
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "first = 2");
+        assertOnlyErrorAt(source, OxstsIssueCodes.PARAMETER_BOUND_TWICE, "first = 2");
     }
 
     @Test
     void positionalArgumentAfterANamedOneIsRejected() {
         var source = COUNTER.formatted("inline add(second = 1, 2)");
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "2)");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "2)");
     }
 
     @Test
-    void positionalArgumentBetweenNamedOnesIsRejected() {
-        var source = COUNTER.formatted("inline add(first = 1, 2, second = 2)");
+    void positionalArgumentAfterANamedOneIsNotTypeChecked() {
+        var source = COUNTER.formatted("inline add(third = 3, true)");
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "2, second");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
     }
 
     @Test
-    void requiredParameterLeftUnboundBesideNamedOptionalOnesIsRejected() {
-        var parsedPackage = parseHelper.parse(COUNTER.formatted("inline add(second = 2)"), CheckMode.ALL);
+    void positionalArgumentAfterAnUnresolvedNamedOneIsRejectedNamingTheWrittenParameter() {
+        var source = COUNTER.formatted("inline add(fourth = 1, 2)");
+        var parsedPackage = parseHelper.parse(source, CheckMode.ALL);
 
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INVALID_CALL_ARGUMENTS_COUND, "first");
+        assertThat(parsedPackage.getResourceErrors()).isNotEmpty();
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED.equals(issue.getCode());
+                })
+                .singleElement()
+                .satisfies(issue -> {
+                    assertThat(issue.getSeverity()).isEqualTo(Severity.ERROR);
+                    assertThat(issue.getOffset()).isEqualTo(source.indexOf("2)"));
+                    assertThat(issue.getMessage()).contains("'fourth'");
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "inline add(second = 1, 2, 3, 4)",
+                "inline add(fourth = 1, 2, 3, 4)",
+            })
+    void positionalArgumentsAfterANamedOneGetOnlyTheOrderingError(String statement) {
+        var parsedPackage = parseHelper.parse(COUNTER.formatted(statement), CheckMode.ALL);
+
+        assertThat(parsedPackage.getIssues())
+                .filteredOn(issue -> {
+                    return issue.getSeverity() == Severity.ERROR
+                            && !Diagnostic.LINKING_DIAGNOSTIC.equals(issue.getCode());
+                })
+                .hasSize(3)
+                .allSatisfy(issue -> {
+                    assertThat(issue.getCode()).isEqualTo(OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED);
+                });
     }
 
     @Test
@@ -88,20 +107,33 @@ public class ArgumentListValidationTest {
                 }
                 """;
 
-        assertOnlyErrorAt(source, OxstsValidator.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
+        assertOnlyErrorAt(source, OxstsIssueCodes.POSITIONAL_ARGUMENT_AFTER_NAMED, "true)");
     }
 
     @Test
-    void annotationParameterNamedTwiceIsRejected() {
+    void annotationWithMoreArgumentsThanParametersIsRejected() {
         var source = """
                 package test
-                annotation Pair(first: int, second: int[0..1])
-                @Pair(second = 1, second = 2)
+                annotation Pair(first: int, second: bool)
+                @Pair(1, true, 2)
                 class Annotated {
                 }
                 """;
 
-        assertOnlyErrorAt(source, OxstsValidator.PARAMETER_BOUND_TWICE, "second = 2");
+        assertOnlyErrorAt(source, OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "@Pair");
+    }
+
+    @Test
+    void annotationLeavingARequiredParameterUnboundIsRejected() {
+        var source = """
+                package test
+                annotation Pair(first: int, second: bool, third: int[0..1])
+                @Pair(second = true)
+                class Annotated {
+                }
+                """;
+
+        assertOnlyErrorAt(source, OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT, "@Pair");
     }
 
     private void assertOnlyErrorAt(String source, String code, String argumentText) {

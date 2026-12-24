@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import hu.bme.mit.semantifyr.gradle.artifactsOf
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
+
 plugins {
     id("hu.bme.mit.semantifyr.theta")
     id("hu.bme.mit.semantifyr.suites")
@@ -17,6 +20,9 @@ dependencies {
 
     implementation(project(":logging"))
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(project(":portfolios"))
 
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(testFixtures(project(":verifier")))
@@ -31,7 +37,6 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
-    listOf("examples", "semantics", "tests").forEach {
-        inputs.dir(layout.projectDirectory.dir("../models/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
+    withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
+    inputs.dir(layout.projectDirectory.dir("../models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

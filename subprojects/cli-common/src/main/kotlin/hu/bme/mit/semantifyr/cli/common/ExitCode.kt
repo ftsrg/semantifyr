@@ -22,10 +22,30 @@ enum class ExitCode(
     Undecided(6, "Inconclusive or not supported."),
     Timeout(7, "Timeout."),
     Errored(8, "Errored: a backend failed or is unavailable."),
-    Output(10, "Output error: the artifact directory is not writable."),
+    Output(10, "Output error: the artifact directory, the temporary directory, or the output cannot be written."),
     ;
 
     companion object {
+        val precedence = listOf(
+            Failed,
+            Internal,
+            Errored,
+            Compilation,
+            Timeout,
+            Undecided,
+            Success,
+        )
+
+        fun worst(exitCodes: Iterable<ExitCode>): ExitCode {
+            return exitCodes.minBy {
+                val rank = precedence.indexOf(it)
+                require(rank >= 0) {
+                    "$it has no precedence among verdict exit codes."
+                }
+                rank
+            }
+        }
+
         fun of(verdict: VerificationVerdict): ExitCode {
             return when (verdict) {
                 VerificationVerdict.Passed -> Success

@@ -1,0 +1,39 @@
+pan: reached -DMEMLIM bound
+	663368 bytes used
+	1.34218e+08 bytes more needed
+	1.04858e+06 bytes limit
+hint: to reduce memory, recompile with
+  -DCOLLAPSE # good, fast compression, or
+  -DMA=0   # better/slower compression, or
+  -DHC # hash-compaction, approximation
+  -DBITSTATE # supertrace, approximation
+
+(Spin Version 6.5.2 -- 6 December 2019)
+Warning: Search not completed
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (:init:)
+	assertion violations	+ (if within scope of claim)
+	cycle checks       	- (disabled by -DSAFETY)
+	invalid end states	- (disabled by never claim)
+
+State-vector 0 byte, depth reached 0, errors: 0
+        0 states, stored
+        0 states, matched
+        0 transitions (= stored+matched)
+        0 atomic steps
+hash conflicts:         0 (resolved)
+
+Stats on memory usage (in Megabytes):
+    0.000	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.000	actual memory usage for states (less than 1k)
+  128.000	memory used for hash table (-w24)
+    0.534	memory used for DFS stack (-m10000)
+    0.633	total actual memory usage
+
+
+
+pan: elapsed time 4.3e+06 seconds
+pan: rate         0 states/second
+ltl p: [] (! ((__semantifyr_stable) && ((counter==5))))

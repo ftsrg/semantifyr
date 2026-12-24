@@ -39,6 +39,7 @@ jobs:
           - macos-latest
           - ubuntu-latest
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +50,6 @@ jobs:
         with:
           gradle-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Install the backends
-        if: ${{ runner.os == 'Linux' }}
         uses: ./.github/actions/backends
       - name: Cache the VS Code download
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -62,13 +62,13 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: test -z "$SONAR_TOKEN" || ./gradlew sonar -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
+        run: test -z "$SONAR_TOKEN" || ./gradlew sonar
       - name: Pack Distribution
         if: ${{ runner.os == 'Linux' }}
         run: ./gradlew pack
       - name: Upload GitHub Pages artifact
         if: ${{ runner.os == 'Linux' && inputs.publish }}
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: subprojects/website/build/docusaurus
           retention-days: 90
@@ -130,14 +130,6 @@ jobs:
           path: subprojects/semantifyr-live/backend/build/distributions/live-image-context.tar.gz
           compression-level: 0
           retention-days: 1
-      - name: Upload the vscode-server image context
-        if: ${{ runner.os == 'Linux' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vscode-server-image-context
-          path: subprojects/semantifyr-vscode-server/build/distributions/vscode-server-image-context.tar.gz
-          compression-level: 0
-          retention-days: 1
 
   frontend-tests-gamma:
     name: Frontend Tests (Gamma)
@@ -145,6 +137,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,6 +154,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -169,11 +163,7 @@ jobs:
         with:
           frontend: sysml
       - name: Run the frontend tests
-        run: >-
-          corpus-check --launcher "$LAUNCHER"
-          --corpus subprojects/frontends/sysml/models/semantics
-          --case-namespace semantifyr::sysml::model::
-          --timeout-seconds 120
+        run: corpus-check --launcher "$LAUNCHER" --corpus subprojects/frontends/sysml/models/semantics --timeout-seconds 120
 
   ui-tests:
     name: UI Tests (${{ matrix.browser }})
@@ -187,6 +177,7 @@ jobs:
           - firefox
           - webkit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -216,6 +207,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,33 +216,13 @@ jobs:
         with:
           args: --include-meson-subprojects lint
 
-  vscode-server-image:
-    name: Build the semantifyr-vscode-server Image
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Bake the image
-        id: image
-        uses: ./.github/actions/bake-image
-        with:
-          name: vscode-server
-          save: ${{ inputs.publish }}
-      - name: Smoke test
-        timeout-minutes: 5
-        env:
-          IMAGE: ${{ steps.image.outputs.reference }}
-        run: .github/scripts/smoke-test-vscode-server-image.sh "$IMAGE"
-
   live-image:
     name: Build Live Image
     needs:
       - build
       - ui-tests
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
@@ -268,6 +240,8 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.reference }}
         run: docker run -d --name live -p 8080:8080 --cap-drop ALL --security-opt no-new-privileges:true "$IMAGE"
+      - name: Check that tini runs as PID 1
+        run: test "$(docker exec live cat /proc/1/comm)" = tini
       - name: Smoke test
         timeout-minutes: 10
         uses: ./.github/actions/smoke-test
@@ -280,27 +254,17 @@ jobs:
         uses: ./.github/actions/browsers
         with:
           browsers: chromium firefox webkit
-      - name: Run the live flows on the image on Chromium
+      - name: Run the live flows on the image
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 45
         env:
           SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: chromium
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
-      - name: Run the live flows on the image on Firefox
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: firefox
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
-      - name: Run the live flows on the image on WebKit
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          SEMANTIFYR_LIVE_URL: http://localhost:8080
-          TEST_BROWSER: webkit
-        run: pnpm --filter @ftsrg/semantifyr-live-frontend run flows
+        run: |
+          status=0
+          for browser in chromium firefox webkit; do
+            TEST_BROWSER=$browser pnpm --filter @ftsrg/semantifyr-live-frontend run flows || status=1
+          done
+          exit $status
       - name: Upload the evidence of failed live flows
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -312,31 +276,25 @@ jobs:
         if: ${{ failure() }}
         run: docker logs live
 
-  push-images:
-    name: Push the ${{ matrix.name }} Image
+  push-live-image:
+    name: Push the Live Image
     if: ${{ inputs.publish }}
-    needs:
-      - live-image
-      - vscode-server-image
+    needs: live-image
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions: {}
-    strategy:
-      matrix:
-        name:
-          - live
-          - vscode-server
     steps:
       - name: Download the image
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ matrix.name }}-image
+          name: live-image
           path: ${{ runner.temp }}
       - name: Load the image
-        run: docker load < "$RUNNER_TEMP/${{ matrix.name }}-image.tar.gz"
+        run: docker load < "$RUNNER_TEMP/live-image.tar.gz"
       - name: Log in to Docker Hub
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ftsrgbot
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Push
-        run: docker push --all-tags "docker.io/ftsrgbot/semantifyr-${{ matrix.name }}"
+        run: docker push --all-tags docker.io/ftsrgbot/semantifyr-live

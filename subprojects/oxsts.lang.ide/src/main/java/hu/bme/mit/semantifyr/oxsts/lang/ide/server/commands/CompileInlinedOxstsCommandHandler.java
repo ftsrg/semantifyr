@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer;
 import java.util.List;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.lsp4j.Location;
+import org.eclipse.lsp4j.ShowDocumentParams;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.slf4j.Logger;
@@ -93,7 +94,9 @@ public class CompileInlinedOxstsCommandHandler extends AbstractCommandHandler<Lo
             var compilation = compiler.compile(inlinedOxsts, compilationDirectory);
             var compiledModel = compilation.getFlattenedModelPath();
             LOGGER.info("LSP compile-inlined -> {}", compiledModel);
-            return compiledModel.toUri().toString();
+            access.getLanguageClient()
+                    .showDocument(new ShowDocumentParams(compiledModel.toUri().toString()));
+            return null;
         });
     }
 }

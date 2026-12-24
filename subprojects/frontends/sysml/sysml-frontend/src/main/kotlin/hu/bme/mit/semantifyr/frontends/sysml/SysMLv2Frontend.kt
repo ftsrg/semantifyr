@@ -7,19 +7,23 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 import com.google.inject.Injector
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrModelContext
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.nameMapPath
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifier
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
@@ -28,9 +32,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.eclipse.xtext.resource.FileExtensionProvider
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
 import kotlin.time.Duration
 import kotlin.time.measureTimedValue
+import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
 private val sharedSysMLv2Compiler = SysMLv2Compiler()
@@ -50,9 +56,9 @@ class SysMLv2FrontendConfig(
     val oxstsInjector: Injector,
     val portfolio: VerificationPortfolio,
     val environment: ExecutionEnvironment,
-    val timeout: Duration?,
-    val maxConcurrency: Int?,
-    val optimization: OptimizationConfig?,
+    val verifierFactory: SemantifyrVerifierFactory,
+    val timeout: Duration,
+    val optimization: OptimizationConfig,
     val artifacts: ArtifactConfig,
     val outputDirectory: Path,
 )
@@ -77,7 +83,7 @@ class SysMLv2Frontend private constructor(
     val outputDirectory: Path
         get() = sysmlConfiguration.outputDirectory
 
-    val timeout: Duration?
+    val timeout: Duration
         get() = sysmlConfiguration.timeout
 
     val modelContext: SemantifyrModelContext by lazy {
@@ -98,7 +104,11 @@ class SysMLv2Frontend private constructor(
     ): SysMLv2VerificationResult {
         val verifier = buildVerifier(sysmlConfiguration.outputDirectory)
         logger.info { "Verifying SysMLv2 case '${case.qualifiedName}' (variant=${variant.name})" }
-        val outcome = verifier.verify(case, progress)
+        val outcome = try {
+            verifier.verify(case, progress)
+        } catch (exception: LocatedDiagnosticException) {
+            throw relocator().relocate(exception)
+        }
         logger.info { "SysMLv2 case '${case.qualifiedName}' -> ${outcome.report.result.verdict}" }
         if (outcome.report.trace == null) {
             return SysMLv2VerificationResult(outcome, null)
@@ -109,7 +119,20 @@ class SysMLv2Frontend private constructor(
         return SysMLv2VerificationResult(outcome, tracePath)
     }
 
-    // a witness the generator cannot express keeps its verdict, as an artifact the verifier fails to write does
+    private fun relocator(): SysMLDiagnosticRelocator {
+        val nameMapPath = nameMapPath(compiledOxstsPath)
+        val qualifiedNameProvider = sysmlConfiguration.oxstsInjector.getInstance(OxstsQualifiedNameProvider::class.java)
+        return SysMLDiagnosticRelocator(sysmlConfiguration.sourcePath, qualifiedNameProvider) { names ->
+            if (nameMapPath.exists()) {
+                compiler.elements(nameMapPath, names)
+            } else {
+                names.map {
+                    null
+                }
+            }
+        }
+    }
+
     private fun writeSysMLTrace(case: VerificationCase, reportPath: Path): Path? {
         val tracePath = reportPath.resolveSibling(SYSML_TRACE_FILE_NAME)
         try {
@@ -129,27 +152,17 @@ class SysMLv2Frontend private constructor(
     }
 
     private fun buildVerifier(outputPath: Path): SemantifyrVerifier {
-        val verifierBuilder = SemantifyrVerifier.builder()
-            .injector(sysmlConfiguration.oxstsInjector)
-            .portfolio(sysmlConfiguration.portfolio)
-            .artifacts(sysmlConfiguration.artifacts)
-            .outputDirectory(outputPath)
-            .environment(sysmlConfiguration.environment)
-
-        sysmlConfiguration.timeout?.let {
-            verifierBuilder.timeout(it)
-        }
-        sysmlConfiguration.maxConcurrency?.let {
-            verifierBuilder.maxConcurrency(it)
-        }
-        sysmlConfiguration.optimization?.let {
-            verifierBuilder.optimization(it)
-        }
-
-        return verifierBuilder.build()
+        return sysmlConfiguration.verifierFactory.create(
+            sysmlConfiguration.portfolio,
+            sysmlConfiguration.environment,
+            sysmlConfiguration.timeout.toJavaDuration(),
+            sysmlConfiguration.artifacts,
+            outputPath,
+            sysmlConfiguration.optimization,
+        )
     }
 
-    class Builder internal constructor() {
+    class Builder {
         private val logger by loggerFactory()
 
         private var sourcePath: Path? = null
@@ -160,9 +173,9 @@ class SysMLv2Frontend private constructor(
         private var loader: SemantifyrLoader? = null
         private var portfolio: VerificationPortfolio? = null
         private var environment = ExecutionEnvironment.Empty
-        private var timeout: Duration? = null
-        private var maxConcurrency: Int? = null
-        private var optimization: OptimizationConfig? = null
+        private var verifierFactory: SemantifyrVerifierFactory? = null
+        private var timeout = SemantifyrVerifier.DEFAULT_TIMEOUT
+        private var optimization = SemantifyrVerifier.DEFAULT_OPTIMIZATION
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
         private var compiledOxstsOverride: Path? = null
@@ -217,8 +230,8 @@ class SysMLv2Frontend private constructor(
             return timeout(timeout.toKotlinDuration())
         }
 
-        fun maxConcurrency(limit: Int): Builder {
-            this.maxConcurrency = limit
+        fun verifierFactory(factory: SemantifyrVerifierFactory): Builder {
+            this.verifierFactory = factory
             return this
         }
 
@@ -268,7 +281,7 @@ class SysMLv2Frontend private constructor(
             val discoverer = effectiveOxstsInjector.getInstance(VerificationCaseDiscoverer::class.java)
 
             val fileExtensionProvider = effectiveOxstsInjector.getInstance(FileExtensionProvider::class.java)
-            val resolvedLibraryPaths = extractVariantLibrary(fileExtensionProvider) + additionalLibraryPaths
+            val resolvedLibraryPaths = extractVariantLibrary(effectiveOxstsInjector) + additionalLibraryPaths
 
             val (compiledOxsts, transformationDuration) = measureTimedValue {
                 compiledOxstsOverride ?: run {
@@ -296,8 +309,8 @@ class SysMLv2Frontend private constructor(
                 oxstsInjector = effectiveOxstsInjector,
                 portfolio = resolvedPortfolio,
                 environment = environment,
+                verifierFactory = verifierFactory ?: effectiveOxstsInjector.getInstance(SemantifyrVerifierFactory::class.java),
                 timeout = timeout,
-                maxConcurrency = maxConcurrency,
                 optimization = optimization,
                 artifacts = resolvedArtifacts,
                 outputDirectory = resolvedOutputDirectory,
@@ -313,7 +326,7 @@ class SysMLv2Frontend private constructor(
             )
         }
 
-        private fun extractVariantLibrary(fileExtensionProvider: FileExtensionProvider): List<Path> {
+        private fun extractVariantLibrary(injector: Injector): List<Path> {
             val libraryPath = Path.of(
                 System.getProperty("user.home"),
                 ".semantifyr",
@@ -321,19 +334,13 @@ class SysMLv2Frontend private constructor(
                 variant.name.lowercase(),
             )
             val library = ClasspathBasedOxstsLibrary(
-                fileExtensionProvider,
+                injector.getInstance(FileExtensionProvider::class.java),
+                injector.getInstance(ResourceUriProvider::class.java),
                 javaClass.classLoader,
                 variant.resourcePrefix,
                 libraryPath,
             )
             return listOf(library.extractedLibraryPath)
-        }
-    }
-
-    companion object {
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
         }
     }
 }

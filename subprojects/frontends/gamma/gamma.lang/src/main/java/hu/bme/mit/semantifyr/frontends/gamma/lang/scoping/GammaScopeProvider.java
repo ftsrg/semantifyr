@@ -13,12 +13,8 @@ import org.eclipse.emf.ecore.EReference;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class GammaScopeProvider extends AbstractGammaScopeProvider {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(GammaScopeProvider.class);
 
     @Override
     public IScope getScope(EObject context, EReference reference) {
@@ -26,12 +22,7 @@ public class GammaScopeProvider extends AbstractGammaScopeProvider {
             return IScope.NULLSCOPE;
         }
 
-        try {
-            return calculateScope(context, reference);
-        } catch (RuntimeException e) {
-            LOGGER.error("Scoping {} failed", reference.getName(), e);
-            return IScope.NULLSCOPE;
-        }
+        return calculateScope(context, reference);
     }
 
     protected IScope calculateScope(EObject context, EReference reference) {

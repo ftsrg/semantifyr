@@ -7,6 +7,7 @@
 plugins {
     id("hu.bme.mit.semantifyr.cli")
     kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
 dependencies {

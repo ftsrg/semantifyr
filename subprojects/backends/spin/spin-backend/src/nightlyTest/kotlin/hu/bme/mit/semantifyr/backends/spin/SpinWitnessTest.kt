@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.spin
 
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -26,6 +27,7 @@ class SpinWitnessTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -44,8 +46,7 @@ class SpinWitnessTest {
         fun `Witnesses Re-verify Through All Backends`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                SpinBackend(),
-                SpinConfig.SafeDfs,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(SpinWitnessTest::class.java).resolve("capability-check"),
                 helper.casesExpectingWitness,
             )
@@ -58,7 +59,7 @@ class SpinWitnessTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(SpinWitnessTest::class.java),
             validationPortfolio = Portfolios.AllAgree,
         )

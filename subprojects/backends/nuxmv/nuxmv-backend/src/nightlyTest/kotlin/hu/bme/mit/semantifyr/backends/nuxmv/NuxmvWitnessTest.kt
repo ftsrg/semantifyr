@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.nuxmv
 
+import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -26,6 +27,7 @@ class NuxmvWitnessTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = SingleBackendPortfolio(NuxmvBackend(), NuxmvConfig.Ic3Invar)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -44,8 +46,7 @@ class NuxmvWitnessTest {
         fun `Witnesses Re-verify Through All Backends`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                NuxmvBackend(),
-                NuxmvConfig.Ic3Invar,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(NuxmvWitnessTest::class.java).resolve("capability-check"),
                 helper.casesExpectingWitness,
             )
@@ -58,7 +59,7 @@ class NuxmvWitnessTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(NuxmvBackend(), NuxmvConfig.Ic3Invar),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(NuxmvWitnessTest::class.java),
             validationPortfolio = Portfolios.AllAgree,
         )

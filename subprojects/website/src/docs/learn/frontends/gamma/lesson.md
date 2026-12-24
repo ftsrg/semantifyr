@@ -5,7 +5,7 @@ description: Read the Gamma level crossing, verify its two cases, and read the t
 ---
 
 import LiveEmbed from '@site/src/components/LiveEmbed';
-import levelCrossing from '@served-examples/gamma/level-crossing';
+import levelCrossing from '@gamma-examples/LevelCrossing.gamma';
 
 # Lesson: A Level Crossing
 
@@ -15,19 +15,19 @@ This lesson reads the level crossing that Live serves, verifies its two cases, a
 
 Two tracks cross a road at one barrier. Each track reports its trains to a controller, and the controller tells the barrier to go down and up. The events they exchange are declared by three interfaces:
 
-<LiveEmbed example={levelCrossing} show={['Sensors', 'TrackReports', 'BarrierCommands']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['Sensors', 'TrackReports', 'BarrierCommands']} />
 
 A track follows a train from `Free` through `Approaching` and `Near` to `InCrossing` on its sensors' events. It reports `trainApproaching` when a train approaches and `trainLeft` when it leaves:
 
-<LiveEmbed example={levelCrossing} show={['Track']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['Track']} />
 
 The controller lowers the barrier on the first report of an approach, from either track, and lifts it on the first report that a train left:
 
-<LiveEmbed example={levelCrossing} show={['Controller', 'Barrier']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['Controller', 'Barrier']} />
 
 The synchronous composite `LevelCrossing` holds a statechart of each kind, two tracks among them, binds the tracks' sensors to its own ports and connects the reports and the commands by channels:
 
-<LiveEmbed example={levelCrossing} show={['LevelCrossing']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['LevelCrossing']} />
 
 The model runs in steps. In each step the environment may raise the sensors' events, every statechart runs once, and the events sent over channels arrive in the next step. [Semantic Decisions](semantic-decisions.mdx) states the full semantics.
 
@@ -35,11 +35,11 @@ The model runs in steps. In each step the environment may raise the sensors' eve
 
 A verification case names its component and holds its property, as [Writing a Verification Case](verifying.mdx#writing-a-verification-case) says. The first case claims that no train is ever in the crossing while the barrier is up:
 
-<LiveEmbed example={levelCrossing} show={['BarrierDownWhileTrainInCrossing']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['BarrierDownWhileTrainInCrossing']} />
 
 The second asks whether trains on both tracks can be in the crossing at once:
 
-<LiveEmbed example={levelCrossing} show={['TwoTrainsCanBeInTheCrossing']} />
+<LiveEmbed model={levelCrossing} language="gamma" example="level-crossing" show={['TwoTrainsCanBeInTheCrossing']} />
 
 Before you run the first, think about whether it holds.
 

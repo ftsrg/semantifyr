@@ -6,7 +6,7 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization
 
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -27,7 +27,7 @@ class AnalysisManagerTest {
         var computeCount = 0
             private set
 
-        override fun compute(input: EvaluableCompilationContext): ResultA {
+        override fun compute(input: InlinedCompilationContext): ResultA {
             computeCount++
             return result
         }
@@ -39,13 +39,13 @@ class AnalysisManagerTest {
         var computeCount = 0
             private set
 
-        override fun compute(input: EvaluableCompilationContext): ResultB {
+        override fun compute(input: InlinedCompilationContext): ResultB {
             computeCount++
             return result
         }
     }
 
-    private val context: EvaluableCompilationContext = mock()
+    private val context: InlinedCompilationContext = mock()
 
     @Test
     fun `get computes and returns the analysis result`() {

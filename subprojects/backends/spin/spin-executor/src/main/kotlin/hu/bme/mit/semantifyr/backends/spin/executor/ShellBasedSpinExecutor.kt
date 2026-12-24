@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package hu.bme.mit.semantifyr.backends.spin.executor
+
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ShellBasedBackendExecutor
+
+class ShellBasedSpinExecutor(
+    override val binaryName: String = SPIN_BINARY,
+    private val compilerName: String = "gcc",
+) : ShellBasedBackendExecutor(),
+    SpinExecutor {
+
+    // spin needs gcc to compile its verifier, so both must be available
+    override fun checkAvailability(): AvailabilityReport {
+        val spin = probeAvailability(listOf("-V"))
+        if (spin is AvailabilityReport.Unavailable) {
+            return spin
+        }
+        return probeAvailability(listOf("--version"), binary = compilerName)
+    }
+
+    override suspend fun execute(specification: SpinExecutionSpecification): SpinExecutionResult {
+        val arguments = searchArguments(specification)
+        val exitCode = runProcess(
+            arguments = arguments,
+            workingDirectory = specification.workingDirectory,
+            logFile = specification.logFile,
+            errorFile = specification.errorFile,
+        )
+        return SpinExecutionResult(exitCode)
+    }
+
+    // a Spin option such as -o3 goes before -search, which hands the options after it to the compiler and pan
+    fun searchArguments(specification: SpinExecutionSpecification): List<String> {
+        val mergingArguments = if (specification.statementMerging) {
+            emptyList()
+        } else {
+            listOf("-o3")
+        }
+        val vectorArguments = specification.vectorSize?.let {
+            listOf("-DVECTORSZ=$it")
+        } ?: emptyList()
+        return mergingArguments + listOf("-search") + vectorArguments + specification.extraArguments + listOf(specification.modelFileName)
+    }
+
+    override suspend fun replayTrail(specification: SpinReplaySpecification): SpinExecutionResult {
+        val arguments = listOf("-t", "-p", "-g", specification.modelFileName)
+        val exitCode = runProcess(
+            arguments = arguments,
+            workingDirectory = specification.workingDirectory,
+            logFile = specification.logFile,
+            errorFile = specification.errorFile,
+        )
+        return SpinExecutionResult(exitCode)
+    }
+}

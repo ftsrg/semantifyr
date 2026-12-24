@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.backend.BackendUnsupportedException
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.transformation.BackendNameMangler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
@@ -56,6 +57,7 @@ class UppaalVariableTransformer @Inject constructor(
     fun kindOf(variableDeclaration: VariableDeclaration): UppaalVariableKind? {
         val domain = variableDeclaration.typeSpecification?.domain
         return when {
+            OxstsUtils.isLoopVariable(variableDeclaration) -> UppaalVariableKind.Integer
             domain === builtinSymbolResolver.clockDatatype(variableDeclaration) -> UppaalVariableKind.Clock
             domain is EnumDeclaration -> UppaalVariableKind.Enum
             domain === builtinSymbolResolver.intDatatype(variableDeclaration) -> UppaalVariableKind.Integer
@@ -65,9 +67,16 @@ class UppaalVariableTransformer @Inject constructor(
     }
 
     private fun resolveKind(variableDeclaration: VariableDeclaration): UppaalVariableKind {
+        kindOf(variableDeclaration)?.let {
+            return it
+        }
         val domain = variableDeclaration.typeSpecification?.domain
             ?: error("Variable ${variableDeclaration.name} has no type specification")
-        return kindOf(variableDeclaration) ?: throw BackendUnsupportedException("Uppaal does not support variables of type ${domain.name} (${variableDeclaration.name})")
+        throw BackendUnsupportedException("Uppaal does not support variables of type ${domain.name} (${variableDeclaration.name})")
+    }
+
+    fun boundNameOf(loopVariable: VariableDeclaration): String {
+        return mangler.boundNameOf(loopVariable)
     }
 
     fun nameOf(enumDeclaration: EnumDeclaration): String {

@@ -15,7 +15,6 @@ export const sampleReport = reportOf({
   soundness: 'UnderApproximating',
   message: 'property fails',
   trace: {
-    transitions: [],
     variables: [],
     initial: { state: 0, calls: [] },
     states: [{ values: {} }],
@@ -23,7 +22,7 @@ export const sampleReport = reportOf({
   },
 })
 
-export const sampleValidationReport: VerificationReport = { ...sampleReport, kind: 're-check', trace: null };
+export const sampleValidationReport: VerificationReport = { ...sampleReport, trace: null };
 
 export const passedResult: VerificationCaseResult = {
   status: null,
@@ -32,6 +31,7 @@ export const passedResult: VerificationCaseResult = {
   report: reportOf({ verdict: 'Passed', backendId: 'theta-cegar', seconds: 1 }),
   witnessUri: null,
   traceUri: null,
+  errors: null,
 };
 
 export const failedResult: VerificationCaseResult = {
@@ -41,4 +41,5 @@ export const failedResult: VerificationCaseResult = {
   report: sampleReport,
   witnessUri: 'inmemory:///workspace/snippet.witness.semantifyr',
   traceUri: null,
+  errors: null,
 };

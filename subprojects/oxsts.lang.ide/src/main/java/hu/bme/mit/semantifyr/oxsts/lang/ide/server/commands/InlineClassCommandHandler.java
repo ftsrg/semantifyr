@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.verifier.CaseDirectoryNameKt;
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer;
 import java.util.List;
+import org.eclipse.lsp4j.ShowDocumentParams;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.slf4j.Logger;
@@ -106,7 +107,9 @@ public class InlineClassCommandHandler
                     CaseDirectoryNameKt.caseDirectory(outputDirectory, verificationCase));
             var compiledModel = compilation.getFlattenedModelPath();
             LOGGER.info("LSP inline '{}' -> {}", targetQualifiedName, compiledModel);
-            return compiledModel.toUri().toString();
+            access.getLanguageClient()
+                    .showDocument(new ShowDocumentParams(compiledModel.toUri().toString()));
+            return null;
         });
     }
 }

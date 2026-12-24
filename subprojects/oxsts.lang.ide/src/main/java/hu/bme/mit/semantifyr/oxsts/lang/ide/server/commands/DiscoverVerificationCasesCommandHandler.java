@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.commands;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseSpecification;
@@ -31,6 +32,9 @@ public class DiscoverVerificationCasesCommandHandler extends AbstractCommandHand
 
     @Inject
     private OxstsQualifiedNameProvider oxstsQualifiedNameProvider;
+
+    @Inject
+    private ServerSettings serverSettings;
 
     @Override
     public String getId() {
@@ -59,7 +63,8 @@ public class DiscoverVerificationCasesCommandHandler extends AbstractCommandHand
 
     @Override
     protected Object execute(Resource arguments, ILanguageServerAccess access, CommandProgressContext progressContext) {
-        if (arguments.getContents().isEmpty()) {
+        if (arguments.getContents().isEmpty()
+                || serverSettings.isArtifact(access, arguments.getURI().toString())) {
             return List.of();
         }
 

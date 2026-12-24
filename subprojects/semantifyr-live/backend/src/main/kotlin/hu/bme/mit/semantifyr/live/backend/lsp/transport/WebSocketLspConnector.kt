@@ -125,10 +125,10 @@ class WebSocketLspConnector(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ClosedReceiveChannelException) {
-            logger.info(e) { "Client closed the WebSocket" }
+        } catch (_: ClosedReceiveChannelException) {
+            logger.info { "Client closed the WebSocket" }
         } catch (e: IOException) {
-            logger.info(e) { "Client -> server reader stopped" }
+            logger.info { "Client -> server reader stopped: ${e.message}" }
         } catch (e: Throwable) {
             logger.error(e) { "Client -> server reader failed" }
             throw e
@@ -142,7 +142,7 @@ class WebSocketLspConnector(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                logger.info(e) { "Server -> client writer stopped" }
+                logger.info { "Server -> client writer stopped: ${e.message}" }
                 return
             } catch (e: Throwable) {
                 logger.warn(e) { "Server -> client send failed" }

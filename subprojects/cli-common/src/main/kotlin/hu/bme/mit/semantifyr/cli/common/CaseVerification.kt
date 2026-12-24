@@ -14,8 +14,14 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.switch
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
+import hu.bme.mit.semantifyr.logging.debug
+import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
+import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException
+
+private val logger = LoggerFactory.getLogger("hu.bme.mit.semantifyr.cli.common.CaseVerification")
 
 enum class VerifyOutput {
     Text,
@@ -44,19 +50,16 @@ suspend fun SuspendingCliktCommand.verifyCase(
         throw exception
     } catch (exception: Exception) {
         val message = exception.message ?: exception::class.simpleName
-        when (output) {
-            VerifyOutput.Text -> {
-                echo("  COMPILATION_ERROR")
-            }
-            VerifyOutput.Quiet -> {
-                echo("COMPILATION_ERROR")
-            }
-            VerifyOutput.Json -> {
-                echo(jsonLineFormat.encodeToString(CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, message)))
-            }
+        if (exception is CompilationFailedException || exception is LocatedDiagnosticException) {
+            echoCaseFailure(output, "COMPILATION_ERROR", CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, message))
+            echo("error: Compiling $caseName failed: $message", err = true)
+            logger.debug(exception) { "Compiling $caseName failed" }
+            return ExitCode.Compilation
         }
-        echo("error: Compiling $caseName failed: $message", err = true)
-        return ExitCode.Compilation
+        echoCaseFailure(output, "INTERNAL_ERROR", CaseFailureLine(caseName, ExitCode.Internal.code, CasePhase.Verification, message))
+        echo("error: Verifying $caseName failed: $message", err = true)
+        logger.debug(exception) { "Verifying $caseName failed" }
+        return ExitCode.Internal
     }
     val report = outcome.reportPath.toAbsolutePath().normalize()
     val result = outcome.report.result
@@ -77,6 +80,24 @@ suspend fun SuspendingCliktCommand.verifyCase(
         }
     }
     return exitCode
+}
+
+private fun SuspendingCliktCommand.echoCaseFailure(
+    output: VerifyOutput,
+    tag: String,
+    line: CaseFailureLine,
+) {
+    when (output) {
+        VerifyOutput.Text -> {
+            echo("  $tag")
+        }
+        VerifyOutput.Quiet -> {
+            echo(tag)
+        }
+        VerifyOutput.Json -> {
+            echo(jsonLineFormat.encodeToString(line))
+        }
+    }
 }
 
 fun verdictTag(verdict: VerificationVerdict): String {

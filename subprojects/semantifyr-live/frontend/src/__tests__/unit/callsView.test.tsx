@@ -16,7 +16,6 @@ function entry(self: string, transition: string, calls: ReportCall[] = [], argum
 
 function traceOf(...calls: ReportCall[]): ReportTrace {
   return {
-    transitions: [],
     variables: [],
     initial: { state: 0, calls: [] },
     states: [{ values: {} }, { values: {} }],

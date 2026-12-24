@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.PatternTypeResolver;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.PropertyTypeHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ArrayEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.BooleanEvaluation;
@@ -27,7 +28,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.NothingEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RealEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.StringEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Annotation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Argument;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation;
@@ -42,6 +43,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternAtom;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariableReference;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration;
@@ -49,6 +52,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -85,16 +89,18 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
     private static final String LINKING_ISSUE = org.eclipse.xtext.diagnostics.Diagnostic.LINKING_DIAGNOSTIC;
 
     private static final Set<String> HANDLED_ISSUES = Set.of(
-            OxstsValidator.DATA_TYPE_NOT_IN_BUILTIN_ISSUE,
-            OxstsValidator.ELEMENT_SHADOWED,
-            OxstsValidator.REDEFINED_NOT_FOUND_ISSUE,
+            OxstsIssueCodes.DATA_TYPE_NOT_IN_BUILTIN_ISSUE,
+            OxstsIssueCodes.ELEMENT_SHADOWED,
+            OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE,
             LINKING_ISSUE,
-            OxstsValidator.TYPE_MISMATCH,
-            OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED,
-            OxstsValidator.MISSING_INITIALIZER,
-            OxstsValidator.INVALID_CALL_ARGUMENTS_COUND,
-            OxstsValidator.COULD_BE_INLINE,
-            OxstsValidator.CONSTANT_EXPRESSION);
+            OxstsIssueCodes.TYPE_MISMATCH,
+            OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED,
+            OxstsIssueCodes.MISSING_INITIALIZER,
+            OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT,
+            OxstsIssueCodes.COULD_BE_INLINE,
+            OxstsIssueCodes.CONSTANT_EXPRESSION,
+            OxstsIssueCodes.PATTERN_ARITY_MISMATCH,
+            OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE);
 
     private static final int MAXIMUM_NEAR_MATCHES = 3;
 
@@ -131,6 +137,9 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
     @Inject
     private ILocationInFileProvider locationInFileProvider;
 
+    @Inject
+    private PatternTypeResolver patternTypeResolver;
+
     @Override
     public boolean handlesDiagnostic(Diagnostic diagnostic) {
         return diagnostic.getCode() != null
@@ -144,16 +153,18 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
         if (handlesDiagnostic(diagnostic) && options.getResource() instanceof XtextResource resource) {
             var site = new IssueSite(resource, options.getDocument(), diagnostic, acceptor, eObjectAtOffsetHelper);
             switch (diagnostic.getCode().getLeft()) {
-                case OxstsValidator.DATA_TYPE_NOT_IN_BUILTIN_ISSUE -> removeDeclaration(site);
-                case OxstsValidator.ELEMENT_SHADOWED -> addRedefine(site);
-                case OxstsValidator.REDEFINED_NOT_FOUND_ISSUE -> fixRedefinedNotFound(site);
+                case OxstsIssueCodes.DATA_TYPE_NOT_IN_BUILTIN_ISSUE -> removeDeclaration(site);
+                case OxstsIssueCodes.ELEMENT_SHADOWED -> addRedefine(site);
+                case OxstsIssueCodes.REDEFINED_NOT_FOUND_ISSUE -> fixRedefinedNotFound(site);
                 case LINKING_ISSUE -> changeReferenceToNearMatch(site);
-                case OxstsValidator.TYPE_MISMATCH -> insertNarrowingCast(site);
-                case OxstsValidator.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED -> realizeAbstractMembers(site);
-                case OxstsValidator.MISSING_INITIALIZER -> addDefaultInitializer(site);
-                case OxstsValidator.INVALID_CALL_ARGUMENTS_COUND -> addMissingArguments(site);
-                case OxstsValidator.COULD_BE_INLINE -> makeInline(site);
-                case OxstsValidator.CONSTANT_EXPRESSION -> inlineAsConstant(site);
+                case OxstsIssueCodes.TYPE_MISMATCH -> insertNarrowingCast(site);
+                case OxstsIssueCodes.ABSTRACT_CLASS_INHERITED_MEMBERS_NOT_REDEFINED -> realizeAbstractMembers(site);
+                case OxstsIssueCodes.MISSING_INITIALIZER -> addDefaultInitializer(site);
+                case OxstsIssueCodes.INVALID_CALL_ARGUMENTS_COUNT -> addMissingArguments(site);
+                case OxstsIssueCodes.COULD_BE_INLINE -> makeInline(site);
+                case OxstsIssueCodes.CONSTANT_EXPRESSION -> inlineAsConstant(site);
+                case OxstsIssueCodes.PATTERN_ARITY_MISMATCH -> addSingletonArguments(site);
+                case OxstsIssueCodes.SINGLETON_PATTERN_VARIABLE -> markSingletonVariable(site);
                 default -> {}
             }
         }
@@ -314,6 +325,53 @@ public class OxstsQuickFixProvider implements IQuickFixProvider {
                 completed.getArguments().add(argument);
             }
         });
+    }
+
+    private void addSingletonArguments(IssueSite site) {
+        var atom = EcoreUtil2.getContainerOfType(site.element(), PatternAtom.class);
+        if (atom == null || atom.getSymbol() == null || atom.getSymbol().eIsProxy()) {
+            return;
+        }
+        var arguments = atom.getArguments();
+        var closing = keywordLeaves(atom, ")");
+        var opening = keywordLeaves(atom, "(");
+        if (closing.isEmpty() || opening.isEmpty()) {
+            return;
+        }
+        var start = arguments.isEmpty()
+                ? opening.getFirst().getEndOffset()
+                : NodeModelUtils.findActualNodeFor(arguments.getLast()).getEndOffset();
+        var end = closing.getLast().getOffset();
+        for (var arity : patternTypeResolver.aritiesOf(atom)) {
+            var missing = arity - arguments.size();
+            if (missing <= 0) {
+                continue;
+            }
+            var added = String.join(", ", Collections.nCopies(missing, NamingUtil.SINGLETON_VARIABLE_NAME));
+            var replacement = arguments.isEmpty() ? added : ", " + added;
+            var label = missing == 1
+                    ? "Pass _ for the missing argument"
+                    : "Pass _ for the " + missing + " missing arguments";
+            site.accept(label, start, end - start, replacement);
+        }
+    }
+
+    private void markSingletonVariable(IssueSite site) {
+        if (!(site.element() instanceof PatternVariableReference reference)
+                || reference.getVariable() == null
+                || reference.getVariable().eIsProxy()) {
+            return;
+        }
+        var name = reference.getVariable().getName();
+        var node = NodeModelUtils.findActualNodeFor(reference);
+        if (reference.eContainer() instanceof PatternAtom) {
+            site.accept("Replace with _", node.getOffset(), node.getLength(), NamingUtil.SINGLETON_VARIABLE_NAME);
+        }
+        site.accept(
+                "Rename to " + NamingUtil.SINGLETON_VARIABLE_NAME + name,
+                node.getOffset(),
+                0,
+                NamingUtil.SINGLETON_VARIABLE_NAME);
     }
 
     private void makeInline(IssueSite site) {

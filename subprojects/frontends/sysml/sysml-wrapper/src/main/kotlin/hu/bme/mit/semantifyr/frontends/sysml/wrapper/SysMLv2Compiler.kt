@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.utils.files.ClasspathBundle
 import hu.bme.mit.semantifyr.utils.files.moveIntoPlace
 import hu.bme.mit.semantifyr.utils.hash.sha256Hex
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,6 +21,7 @@ import java.util.UUID
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
 
 // the transformation writes its name map beside the OXSTS, which the trace generator reads
 fun nameMapPath(oxstsPath: Path): Path {
@@ -77,7 +79,7 @@ class SysMLv2Compiler(
             Files.copy(source, temporary)
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
+            deleteTemporary(temporary)
         }
     }
 
@@ -137,24 +139,36 @@ class SysMLv2Compiler(
             )
             Files.move(temporary, outputPath, StandardCopyOption.ATOMIC_MOVE)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
+            deleteTemporary(temporary)
         }
         return outputPath
     }
 
-    fun validate(sourcePath: Path) {
-        require(Files.isRegularFile(sourcePath)) {
-            "SysML v2 source does not exist or is not a regular file: $sourcePath"
+    fun elements(
+        nameMapPath: Path,
+        names: List<String>,
+    ): List<SysMLElement?> {
+        require(Files.isRegularFile(nameMapPath)) {
+            "Name map does not exist or is not a regular file: $nameMapPath"
+        }
+        if (names.isEmpty()) {
+            return emptyList()
         }
 
-        logger.info { "Validating SysMLv2 source '$sourcePath' via bundled CLI '$cliPath'" }
-
-        runCli(
-            "SysML v2 validation of '$sourcePath'",
-            "validate",
-            sourcePath.toString(),
-            sysmlLibraryPath.toString(),
-        )
+        val temporary = Files.createTempFile("sysml-elements", ".json")
+        try {
+            runCli(
+                "SysMLv2 element lookup in '$nameMapPath'",
+                "elements",
+                nameMapPath.toString(),
+                *names.toTypedArray(),
+                "-o",
+                temporary.toString(),
+            )
+            return Json.decodeFromString(temporary.readText())
+        } finally {
+            deleteTemporary(temporary)
+        }
     }
 
     private fun compileIntoCache(
@@ -180,8 +194,16 @@ class SysMLv2Compiler(
             moveIntoPlace(nameMapPath(temporary), nameMapPath(entry))
             moveIntoPlace(temporary, entry)
         } finally {
-            runCatching { Files.deleteIfExists(temporary) }
-            runCatching { Files.deleteIfExists(nameMapPath(temporary)) }
+            deleteTemporary(temporary)
+            deleteTemporary(nameMapPath(temporary))
+        }
+    }
+
+    private fun deleteTemporary(path: Path) {
+        try {
+            Files.deleteIfExists(path)
+        } catch (exception: IOException) {
+            logger.debug(exception) { "Could not delete the temporary file '$path'" }
         }
     }
 

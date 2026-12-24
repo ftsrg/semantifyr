@@ -6,6 +6,9 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.library;
 
+import com.google.common.base.Supplier;
+import com.google.common.base.Suppliers;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider;
 import hu.bme.mit.semantifyr.utils.files.ClasspathBundle;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,32 +21,29 @@ public class ClasspathBasedOxstsLibrary extends PathBasedOxstsLibrary {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClasspathBasedOxstsLibrary.class);
 
-    private final ClasspathBundle bundle;
-    private final Path baseDirectory;
-    private Path extractedLibraryPath;
+    private final Supplier<Path> extractedLibraryPath;
 
     public ClasspathBasedOxstsLibrary(
             FileExtensionProvider fileExtensionProvider,
+            ResourceUriProvider resourceUriProvider,
             ClassLoader classLoader,
             String resourcePrefix,
             Path baseDirectory) {
-        super(fileExtensionProvider);
-        this.bundle = new ClasspathBundle(
+        super(fileExtensionProvider, resourceUriProvider);
+        var bundle = new ClasspathBundle(
                 classLoader,
                 stripSlashes(resourcePrefix),
                 name -> LibraryResolutionUtil.hasLanguageExtension(fileExtensionProvider, name));
-        this.baseDirectory = baseDirectory;
+        extractedLibraryPath = Suppliers.memoize(() -> {
+            var path = bundle.extractTo(baseDirectory);
+            LOGGER.debug(
+                    "Classpath library of the Semantifyr Language under '{}' resolved to '{}'", baseDirectory, path);
+            return path;
+        });
     }
 
-    public synchronized Path getExtractedLibraryPath() {
-        if (extractedLibraryPath == null) {
-            extractedLibraryPath = bundle.extractTo(baseDirectory);
-            LOGGER.debug(
-                    "Classpath library of the Semantifyr Language under '{}' resolved to '{}'",
-                    baseDirectory,
-                    extractedLibraryPath);
-        }
-        return extractedLibraryPath;
+    public Path getExtractedLibraryPath() {
+        return extractedLibraryPath.get();
     }
 
     @Override
@@ -57,6 +57,6 @@ public class ClasspathBasedOxstsLibrary extends PathBasedOxstsLibrary {
     }
 
     private static String stripSlashes(String prefix) {
-        return prefix.replaceAll("(?:^/+)|(?:/+$)", "");
+        return prefix.replaceAll("^/+", "").replaceAll("/+$", "");
     }
 }

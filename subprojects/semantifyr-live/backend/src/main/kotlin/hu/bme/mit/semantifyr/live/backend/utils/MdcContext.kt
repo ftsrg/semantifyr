@@ -6,69 +6,13 @@
 
 package hu.bme.mit.semantifyr.live.backend.utils
 
-import kotlinx.coroutines.ThreadContextElement
-import kotlinx.coroutines.currentCoroutineContext
-import org.slf4j.MDC
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
+import hu.bme.mit.semantifyr.logging.mdcContextWith
+import kotlinx.coroutines.slf4j.MDCContext
 
-class MdcContext(
-    private val contextMap: Map<String, String>,
-) : AbstractCoroutineContextElement(Key),
-    ThreadContextElement<Map<String, String>?> {
-
-    companion object Key : CoroutineContext.Key<MdcContext>
-
-    constructor(vararg pairs: Pair<String, String>) : this(pairs.toMap())
-
-    operator fun plus(pair: Pair<String, String>): MdcContext {
-        return MdcContext(contextMap + pair)
-    }
-
-    operator fun plus(pairs: Map<String, String>): MdcContext {
-        return MdcContext(contextMap + pairs)
-    }
-
-    operator fun plus(other: MdcContext): MdcContext {
-        return MdcContext(contextMap + other.contextMap)
-    }
-
-    override fun updateThreadContext(context: CoroutineContext): Map<String, String>? {
-        val oldState = MDC.getCopyOfContextMap()
-        for ((key, value) in contextMap) {
-            MDC.put(key, value)
-        }
-        return oldState
-    }
-
-    override fun restoreThreadContext(context: CoroutineContext, oldState: Map<String, String>?) {
-        if (oldState == null) {
-            MDC.clear()
-        } else {
-            MDC.setContextMap(oldState)
-        }
-    }
+fun withVerificationIdMdc(verificationId: String): MDCContext {
+    return mdcContextWith("verificationId" to verificationId)
 }
 
-fun currentMdcContextBlocking(): MdcContext {
-    val snapshot = MDC.getCopyOfContextMap() ?: emptyMap()
-    return MdcContext(snapshot)
-}
-
-suspend fun currentMdcContext(): MdcContext {
-    return currentCoroutineContext()[MdcContext.Key] ?: MdcContext()
-}
-
-suspend fun withAddedMdc(added: MdcContext): MdcContext {
-    val current = currentMdcContext()
-
-    return current + added
-}
-
-suspend fun withVerificationIdMdc(verificationId: String): MdcContext {
-    return withAddedMdc(MdcContext("verificationId" to verificationId))
-}
-
-suspend fun withSessionIdMdc(sessionId: String): MdcContext {
-    return withAddedMdc(MdcContext("sessionId" to sessionId))
+fun withSessionIdMdc(sessionId: String): MDCContext {
+    return mdcContextWith("sessionId" to sessionId)
 }

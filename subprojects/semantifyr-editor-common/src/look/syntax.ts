@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-export interface SyntaxRule {
+interface SyntaxRule {
   scopes: readonly string[]
   token: string
   italic?: true

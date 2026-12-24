@@ -5,11 +5,11 @@
  */
 
 import { LANGUAGES } from '../../texts'
+import type { FlavorInfo } from '../api/types'
 import { InitializationSteps, type InitializationStepDefinition } from '../stores/initialization'
 
 export interface LanguagePresentation {
   name: string
-  detail: string
   server: string
 }
 
@@ -22,7 +22,15 @@ export const LANGUAGE_ORDER = [
 
 export function presentationOf(languageId: string): LanguagePresentation {
   const texts = LANGUAGES[languageId]
-  return texts ? { name: texts.name, detail: texts.detail, server: texts.server } : { name: languageId, detail: '', server: `the ${languageId} language server` }
+  return texts ? { name: texts.name, server: texts.server } : { name: languageId, server: `the ${languageId} language server` }
+}
+
+export function addedLibraryOf(flavor: Pick<FlavorInfo, 'library' | 'libraryName'>): string | null {
+  return flavor.libraryName === null ? null : flavor.library
+}
+
+export function libraryNameOf(flavor: Pick<FlavorInfo, 'libraryName'>): string | null {
+  return flavor.libraryName
 }
 
 export function hostOf(backendUrl: string): string {

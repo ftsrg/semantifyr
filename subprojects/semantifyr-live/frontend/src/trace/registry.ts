@@ -11,7 +11,6 @@ import type { VerdictStatus } from '@semantifyr/editor-common/marks'
 import type { LanguageRuntime } from '../lib/language/types'
 import type { ReadOnlyDocument } from '../lib/workspace/documentTabs'
 import { OXSTS_EXTENSION } from '../lib/workspace/files'
-import { TRACE_BANNERS } from '../texts'
 import { CallsView } from './CallsView'
 import { StepsView } from './StepsView'
 import { textView, type TraceTextSource } from './TextView'
@@ -31,7 +30,7 @@ export interface TraceViewProps {
   wrapping: boolean
 }
 
-export type TraceLayout =
+type TraceLayout =
   | 'list'
   | 'calls'
   | 'text'
@@ -47,7 +46,7 @@ export interface TraceView {
   source?: (context: TraceSourceContext) => TraceTextSource | null
 }
 
-export interface TraceLanguage {
+interface TraceLanguage {
   // the first is the view a selected case opens on
   views: readonly [TraceView, ...TraceView[]]
 }
@@ -66,13 +65,12 @@ function witness(label: string): TraceView {
         fileUri: context.witnessUri,
         label: `${context.caseName}.witness${OXSTS_EXTENSION}`,
         languageId: 'oxsts',
-        banner: TRACE_BANNERS.witness(context.caseName),
       }
       : null
   })
 }
 
-function languageTrace(label: string, languageId: string, fileName: (caseName: string) => string, languageName: string): TraceView {
+function languageTrace(label: string, languageId: string, fileName: (caseName: string) => string): TraceView {
   return textView('own', label, (context) => {
     return context.traceUri
       ? {
@@ -80,7 +78,6 @@ function languageTrace(label: string, languageId: string, fileName: (caseName: s
         fileUri: context.traceUri,
         label: fileName(context.caseName),
         languageId,
-        banner: TRACE_BANNERS.own(context.caseName, languageName),
       }
       : null
   })
@@ -99,7 +96,7 @@ const TRACE_LANGUAGES: Readonly<Record<string, TraceLanguage>> = {
     views: [
       languageTrace('SysML trace', 'sysml', (caseName) => {
         return `${caseName}Trace.sysml`
-      }, 'SysML v2'),
+      }),
       steps('Steps'),
       CALLS,
       witness('Witness'),
@@ -109,7 +106,7 @@ const TRACE_LANGUAGES: Readonly<Record<string, TraceLanguage>> = {
     views: [
       languageTrace('Gamma trace', 'gamma', (caseName) => {
         return `${caseName}.trace.get`
-      }, 'Gamma'),
+      }),
       steps('Steps'),
       CALLS,
       witness('Witness'),

@@ -11,15 +11,7 @@ plugins {
     id("hu.bme.mit.semantifyr.nodejs")
 }
 
-registerPnpmCheck {
-    listOf(
-        "subprojects/website/models",
-        "subprojects/frontends/gamma/models",
-        "subprojects/frontends/sysml/models",
-    ).forEach {
-        inputs.dir(isolated.rootProject.projectDirectory.dir(it)).withPathSensitivity(PathSensitivity.RELATIVE)
-    }
-}
+registerPnpmCheck {}
 
 configurations.consumable("npmPackageElements") {
     attributes(semantifyrArtifact("npm-package"))

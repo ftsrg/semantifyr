@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.backends.spin
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinBackend
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -18,8 +19,11 @@ import hu.bme.mit.semantifyr.verifier.assumePortfolioAvailable
 import hu.bme.mit.semantifyr.verifier.discovery.CaseFilter
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Named
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -32,6 +36,8 @@ class SpinSemanticConformanceTest {
 
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val helper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
+        private val portfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs)
+        private val approximatedPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs)
 
         private val context by lazy {
             helper.semantifyrLoader
@@ -50,14 +56,13 @@ class SpinSemanticConformanceTest {
         fun corpusCases(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                SpinBackend(),
-                SpinConfig.SafeDfs,
+                portfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java).resolve("capability-check"),
             )
         }
 
         @JvmStatic
-        fun `a whole-delay proof of a model whose clock tests are not all closed is Inconclusive`(): List<Arguments> {
+        fun `a whole-delay proof of a model whose clock tests are not all closed is Inconclusive`(): List<Named<VerificationCase>> {
             val proofs = CaseFilter.Matching {
                 !helper.casesExpectingWitness.matches(it)
             }
@@ -68,27 +73,10 @@ class SpinSemanticConformanceTest {
             approximatedCases(helper.casesExpectingWitness)
         }
 
-        private val tracesFound = mutableListOf<Boolean>()
-
-        @JvmStatic
-        fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(): List<Arguments> {
-            return approximatedTraceCases
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun `the whole-delay lowering finds a trace of some model whose clock tests are not all closed`() {
-            if (tracesFound.isEmpty() || tracesFound.size < approximatedTraceCases.size) {
-                return
-            }
-            assertThat(tracesFound).contains(true)
-        }
-
-        private fun approximatedCases(filter: CaseFilter): List<Arguments> {
+        private fun approximatedCases(filter: CaseFilter): List<Named<VerificationCase>> {
             return helper.collectApproximatedCasesAsArguments(
                 context,
-                SpinBackend(),
-                SpinConfig.SafeDfs,
+                approximatedPortfolio,
                 SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java).resolve("lowering-check"),
                 filter,
             )
@@ -101,7 +89,7 @@ class SpinSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = BackendVerdictPortfolio(SpinBackend(), SpinConfig.SafeDfs),
+            verificationPortfolio = portfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
         )
     }
@@ -112,28 +100,40 @@ class SpinSemanticConformanceTest {
         helper.checkTestModel(
             context,
             verificationCase,
-            verificationPortfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs),
+            verificationPortfolio = approximatedPortfolio,
             outputDirectory = SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
             expectedVerdict = VerificationVerdict.Inconclusive,
         )
     }
 
-    @ParameterizedTest
-    @MethodSource
-    suspend fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(verificationCase: VerificationCase) {
-        val portfolio = SingleBackendPortfolio(SpinBackend(), SpinConfig.SafeDfs)
-        assumePortfolioAvailable(portfolio)
-        val outcome = helper.runVerificationCase(
-            context,
-            verificationCase,
-            portfolio,
-            SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
-            timeout = 1.minutes,
-        )
-        val result = outcome.report.result
-        assertThat(result.verdict)
-            .describedAs("${verificationCase.qualifiedName} (${result.message ?: "no message"})")
-            .isIn(helper.expectedVerdictFromTags(verificationCase), VerificationVerdict.Inconclusive)
-        tracesFound += result.verdict == helper.expectedVerdictFromTags(verificationCase)
+    @TestFactory
+    fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(): List<DynamicTest> {
+        val cases = approximatedTraceCases.map {
+            it.payload
+        }
+        assertThat(cases).isNotEmpty()
+        val tracesFound = mutableListOf<Boolean>()
+        val traces = cases.map { verificationCase ->
+            DynamicTest.dynamicTest(verificationCase.qualifiedName) {
+                assumePortfolioAvailable(approximatedPortfolio)
+                val outcome = helper.runVerificationCaseBlocking(
+                    context,
+                    verificationCase,
+                    approximatedPortfolio,
+                    SemantifyrVerifierTestHelper.testArtifactRoot(SpinSemanticConformanceTest::class.java),
+                    timeout = 1.minutes,
+                )
+                val result = outcome.report.result
+                assertThat(result.verdict)
+                    .describedAs("${verificationCase.qualifiedName} (${result.message ?: "no message"})")
+                    .isIn(helper.expectedVerdictFromTags(verificationCase), VerificationVerdict.Inconclusive)
+                tracesFound += result.verdict == helper.expectedVerdictFromTags(verificationCase)
+            }
+        }
+        val someFound = DynamicTest.dynamicTest("the whole-delay lowering finds a trace of some model whose clock tests are not all closed") {
+            assumeTrue(tracesFound.isNotEmpty() && tracesFound.size == cases.size)
+            assertThat(tracesFound).contains(true)
+        }
+        return traces + someFound
     }
 }

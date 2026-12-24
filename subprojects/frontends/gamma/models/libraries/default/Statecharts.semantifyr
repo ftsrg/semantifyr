@@ -108,7 +108,9 @@ class Region {
     container parentStatechart: Statechart[0..1] opposite regions
     container parentState: State[0..1] opposite regions
 
-    refers statechart: Statechart = if (parentState == nothing) then parentStatechart as Statechart else parentState.statechart
+    derived refers statechart: Statechart {
+        Anything::children+(statechart, self)
+    }
 
     contains abstractTransitions: AbstractTransition[0..*] opposite parentRegion
     contains transitions: Transition[0..*] subsets abstractTransitions
@@ -242,9 +244,9 @@ class Region {
 }
 
 abstract class TransitionTarget {
-    abstract tran receive(transition: Transition)
+    abstract tran receive(static transition: Transition)
 
-    abstract tran enterFrom(top: State)
+    abstract tran enterFrom(static top: State)
 }
 
 class State : TransitionTarget {
@@ -252,7 +254,6 @@ class State : TransitionTarget {
     contains regions: Region[0..*] opposite parentState
 
     refers parentState: State[0..1] = parentRegion.parentState // as pattern parentState
-    refers statechart: Statechart = parentRegion.statechart
     contains entryActions: Action[0..*]
     contains exitActions: Action[0..*]
 
@@ -305,7 +306,7 @@ class State : TransitionTarget {
     }
 
     // the order of the levels and their orthogonal regions is Gamma's, ExitActionRetriever and EntryActionRetriever
-    tran exitUpTo(top: State) {
+    tran exitUpTo(static top: State) {
         inline exitRecursive()
 
         inline if (self != top) {
@@ -314,7 +315,7 @@ class State : TransitionTarget {
         }
     }
 
-    tran exitAncestorsUpTo(top: State) {
+    tran exitAncestorsUpTo(static top: State) {
         inline if (self != top) {
             inline if (parentState != top) {
                 inline parentState.parentRegion.exitOrthogonalRegions()
@@ -324,11 +325,11 @@ class State : TransitionTarget {
         }
     }
 
-    redefine tran receive(transition: Transition) {
+    redefine tran receive(static transition: Transition) {
         inline transition.fireBetween(transition.from, self, self)
     }
 
-    redefine tran enterFrom(top: State) {
+    redefine tran enterFrom(static top: State) {
         inline if (self != top) {
             inline enterAncestorsFrom(top)
             inline enter()
@@ -338,7 +339,7 @@ class State : TransitionTarget {
         }
     }
 
-    tran enterAncestorsFrom(top: State) {
+    tran enterAncestorsFrom(static top: State) {
         inline if (self != top) {
             inline parentState?.enterAncestorsFrom(top)
             inline if (parentState != top) {
@@ -404,7 +405,9 @@ class EntryTransition : AbstractTransition {
 class Transition : AbstractTransition {
     refers from: State[1]
     refers to: TransitionTarget[1]
-    refers statechart: Statechart = parentRegion.statechart
+    derived refers statechart: Statechart {
+        Anything::children+(statechart, self)
+    }
     refers priority: int = 0
 
     contains trigger: Trigger[1]
@@ -443,7 +446,7 @@ class Transition : AbstractTransition {
         inline to.receive(self)
     }
 
-    tran fireBetween(sourceAncestor: State, targetAncestor: State, targetStart: State) {
+    tran fireBetween(static sourceAncestor: State, static targetAncestor: State, static targetStart: State) {
         inline if (sourceAncestor.parentRegion == targetAncestor.parentRegion) {
             inline from.exitUpTo(sourceAncestor)
             inline for (action in actions) {
@@ -485,11 +488,11 @@ class ShallowHistory : TransitionTarget {
         }
     }
 
-    redefine tran receive(transition: Transition) {
+    redefine tran receive(static transition: Transition) {
         inline transition.fireBetween(transition.from, parentState as State, parentState as State)
     }
 
-    redefine tran enterFrom(top: State) {
+    redefine tran enterFrom(static top: State) {
         inline parentState?.enterAncestorsFrom(top)
         inline parentState?.enterOwn()
         inline for (region in parentState.regions) {

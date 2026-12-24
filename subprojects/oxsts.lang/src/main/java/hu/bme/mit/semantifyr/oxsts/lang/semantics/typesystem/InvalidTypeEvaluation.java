@@ -11,7 +11,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
 
 public final class InvalidTypeEvaluation implements TypeEvaluation {
 
-    public static InvalidTypeEvaluation Instance = new InvalidTypeEvaluation();
+    public static final InvalidTypeEvaluation Instance = new InvalidTypeEvaluation();
 
     private InvalidTypeEvaluation() {}
 

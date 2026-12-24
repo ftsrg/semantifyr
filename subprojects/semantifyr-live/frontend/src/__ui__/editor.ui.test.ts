@@ -7,13 +7,12 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf } from '../testBrowser'
-import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, lineOf, NEVER_LIT } from './fake/defaults'
-import { casesListed, editor, results, statesOf, test } from './harness'
+import { editorKeysOf } from '../__browser__/testBrowser'
+import { BUILTIN_LIBRARY, BUILTIN_LIBRARY_URI, LAMP, LAMP_CASES, lineOf, NEVER_LIT } from './fake/defaults'
+import { casesListed, editor, results, statesOf, test, toolbar } from './harness'
 
 const TRACE_ANNOTATION_LINE = lineOf(BUILTIN_LIBRARY, 'annotation Trace')
 
-// the text of the line the cursor is on in the document shown
 async function currentLine(page: Page): Promise<string> {
   return page.evaluate(() => {
     const top = document.querySelector<HTMLElement>('section.editor .view-overlays .current-line')?.parentElement?.style.top
@@ -26,6 +25,7 @@ async function currentLine(page: Page): Promise<string> {
 
 describe('going to a definition', () => {
   test('in a library the session names opens the library\'s read-only tab at the element, and Back returns to the model', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     ui.backend.answer('feature', (request, stated) => {
       if (request.method !== 'textDocument/definition') {
         return stated()
@@ -36,7 +36,7 @@ describe('going to a definition', () => {
     const page = await ui.open('/language/semantic-libraries')
     await casesListed(page)
 
-    await page.locator('section.editor .view-line', { hasText: '@Trace' }).first().click()
+    await editor(page).area.locator('.view-line', { hasText: '@Trace' }).first().click()
     await page.keyboard.press('F12')
 
     await expect.poll(async () => {
@@ -89,6 +89,7 @@ class Track : Statechart {
 
 describe('going to a definition from inside a read-only document', () => {
   test('of a library names the library file by its server address, sends no copy of it, and lands at the answer', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const STRING_LINE = lineOf(BUILTIN_LIBRARY, 'extern datatype string')
     ui.backend.answer('feature', (request, stated) => {
       if (request.method !== 'textDocument/definition') {
@@ -100,13 +101,13 @@ describe('going to a definition from inside a read-only document', () => {
     })
     const page = await ui.open('/language/semantic-libraries')
     await casesListed(page)
-    await page.locator('section.editor .view-line', { hasText: '@Trace' }).first().click()
+    await editor(page).area.locator('.view-line', { hasText: '@Trace' }).first().click()
     await page.keyboard.press('F12')
     await expect.poll(async () => {
       return currentLine(page)
     }).toBe('annotation Trace')
 
-    await page.locator('section.editor .view-line', { hasText: 'annotation Trace' }).first().click()
+    await editor(page).area.locator('.view-line', { hasText: 'annotation Trace' }).first().click()
     await page.keyboard.press('F12')
 
     await expect.poll(async () => {
@@ -119,8 +120,12 @@ describe('going to a definition from inside a read-only document', () => {
   })
 
   test('of the OXSTS of a Gamma model names it under the derived address the session holds it by, and a library answer opens the library tab', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     ui.backend.compiled = { status: 'compiled', oxsts: COMPILED_TRACK, message: null }
     ui.backend.texts[STATECHARTS_URI] = STATECHARTS
+    ui.backend.answer('libraries', () => {
+      return { builtin: [BUILTIN_LIBRARY_URI], semantic: [STATECHARTS_URI] }
+    })
     ui.backend.answer('feature', (request, stated) => {
       if (request.method !== 'textDocument/definition') {
         return stated()
@@ -130,12 +135,12 @@ describe('going to a definition from inside a read-only document', () => {
     })
     const page = await ui.open('/gamma/level-crossing', { height: 1600 })
     await casesListed(page)
-    await page.locator('.results-header .model-oxsts-button').click()
+    await results(page).column.getByRole('button', { name: 'Open the Semantifyr model the model compiles to' }).click()
     await expect.poll(async () => {
-      return page.locator('section.editor .view-line', { hasText: 'class Track : Statechart' }).count()
+      return editor(page).area.locator('.view-line', { hasText: 'class Track : Statechart' }).count()
     }).toBe(1)
 
-    await page.locator('section.editor .view-line', { hasText: 'class Track : Statechart' }).click()
+    await editor(page).area.locator('.view-line', { hasText: 'class Track : Statechart' }).click()
     await page.keyboard.press('F12')
 
     await expect.poll(async () => {
@@ -154,6 +159,8 @@ describe('going to a definition from inside a read-only document', () => {
 
 describe('the OXSTS of the model', () => {
   test('opens from the results head as a read-only tab that follows the edits of the model', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
+    ui.backend.compiled = { status: 'compiled', oxsts: LAMP, message: null }
     const page = await ui.open('/gamma/level-crossing')
     await casesListed(page)
     ui.backend.answer('compiled', (request, stated) => {
@@ -161,7 +168,7 @@ describe('the OXSTS of the model', () => {
       return request.text.includes('// edited') ? { ...compiled, oxsts: `${compiled.oxsts ?? ''}\n// recompiled\n` } : compiled
     })
 
-    await page.locator('.results-header .model-oxsts-button').click()
+    await results(page).column.getByRole('button', { name: 'Open the Semantifyr model the model compiles to' }).click()
     await expect.poll(async () => {
       return editor(page).selectedTab.innerText()
     }).toContain('level-crossing.semantifyr')
@@ -174,12 +181,12 @@ describe('the OXSTS of the model', () => {
     await page.keyboard.type('\n// edited\n')
     await editor(page).tabs.filter({ hasText: 'level-crossing.semantifyr' }).click()
     await expect.poll(async () => {
-      return page.locator('.readonly-banner').count()
-    }).toBe(1)
+      return editor(page).selectedTab.innerText()
+    }).toContain('level-crossing.semantifyr')
     await editor(page).lines.click()
+    await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
 
     await expect.poll(async () => {
-      await page.keyboard.press((await editorKeysOf(page)).endOfDocument)
       return (await editor(page).lines.innerText()).replace(/\u00a0/g, ' ')
     }).toContain('// recompiled')
   })
@@ -187,6 +194,7 @@ describe('the OXSTS of the model', () => {
 
 describe('the margin', () => {
   test('shows the marks of the shown document\'s cases alone, one state each, after another shell\'s editor showed the same model', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/level-crossing?library=gamma', { height: 5800 })
     await casesListed(page)
     await results(page).row(NEVER_LIT).getByRole('button', { name: `Run ${NEVER_LIT}` }).click()
@@ -196,11 +204,11 @@ describe('the margin', () => {
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect.poll(async () => {
-      return page.getByTestId('phone-shell').count()
+      return page.getByRole('navigation', { name: 'Panes' }).count()
     }).toBe(1)
     await page.setViewportSize({ width: 1440, height: 5800 })
     await expect.poll(async () => {
-      return page.getByTestId('desktop-shell').count()
+      return page.getByRole('main').count()
     }).toBe(1)
 
     await expect.poll(async () => {
@@ -216,7 +224,7 @@ describe('the starting editor', () => {
       release = resolve
     })
     const page = await ui.open('/language/modeling-and-verification', { held: { url: '**/assets/monaco-vscode-editor-service-override*', until: loaded } })
-    const trigger = page.locator('.example-button')
+    const trigger = toolbar(page).example
     const inMenu = async (): Promise<boolean> => {
       return page.evaluate(() => {
         return (document.activeElement?.closest('[role="menu"]') ?? null) !== null
@@ -224,13 +232,13 @@ describe('the starting editor', () => {
     }
     await trigger.click()
     await expect.poll(inMenu).toBe(true)
-    expect(await page.locator('section.editor .view-line').count(), 'the editor has not started').toBe(0)
+    expect(await editor(page).area.locator('.view-line').count(), 'the editor has not started').toBe(0)
     release()
 
     // the status bar shows the cursor only once the editor has started, after it would have taken the focus
     await expect.poll(async () => {
       return {
-        started: (await page.locator('.statusbar').innerText()).includes('Ln 1, Col 1'),
+        started: (await page.getByRole('contentinfo').innerText()).includes('Ln 1, Col 1'),
         expanded: await trigger.getAttribute('aria-expanded'),
         inMenu: await inMenu(),
       }

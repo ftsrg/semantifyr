@@ -66,13 +66,40 @@ class ThetaLogVerdictParserTest {
     fun `a crash yields null`() {
         val verdict = parser.parse(
             sequenceOf(
-                "Exception of type OutOfMemoryError occurred",
-                "Message:",
-                "Java heap space",
+                "OutOfMemoryError occurred, message: Java heap space",
+                "Trace:",
             ),
         )
 
         assertThat(verdict).isNull()
+    }
+
+    @Test
+    fun `a crash after the result yields the exception line as the failure`() {
+        val failure = parser.failureLineOf(
+            sequenceOf(
+                "CeX found in the initial state (length 1)",
+                "(SafetyResult Unsafe Trace length: 1)",
+                "IllegalArgumentException occurred, message: Infeasible trace.",
+                "Trace:",
+                "java.lang.IllegalArgumentException: Infeasible trace.",
+                "\tat com.google.common.base.Preconditions.checkArgument(Preconditions.java:145)",
+            ),
+        )
+
+        assertThat(failure).isEqualTo("IllegalArgumentException occurred, message: Infeasible trace.")
+    }
+
+    @Test
+    fun `a run without an exception yields no failure`() {
+        val failure = parser.failureLineOf(
+            sequenceOf(
+                "Refining abstraction done, result: (RefinerResult Spurious)",
+                "(SafetyResult Safe)",
+            ),
+        )
+
+        assertThat(failure).isNull()
     }
 
     @Test

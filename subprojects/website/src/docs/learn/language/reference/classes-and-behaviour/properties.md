@@ -59,6 +59,26 @@ class Supervisor {
 }
 ```
 
+Writing a member through such a parameter, or reading one with `?.`, needs a [`static`](#static-parameters) parameter.
+
+### Static Parameters
+
+A parameter is read as the model runs, like a variable. Mark a parameter `static` to evaluate it at [compile time](../index.md#compile-time-and-run-time), so the body can use it where the compiler evaluates an expression, as in the condition of an [`inline if`](inline-operations.md#inline-if):
+
+```oxsts
+class Gauge {
+  var value: int := 0
+
+  tran raise(static step: int) {
+    inline if (step > 0) {
+      value := value + step
+    }
+  }
+}
+```
+
+An argument of a static parameter must be known at compile time: one that reads a variable or a parameter that is not static is an error.
+
 ## Calling a Property
 
 Call a property by its name, as in `exceeds(10)`, or on another instance, as in `a.atLimit()`:
@@ -85,6 +105,8 @@ class Pair {
   }
 }
 ```
+
+A property is read only by a call: naming it without parentheses, as in `atLimit`, is an error.
 
 You can name arguments, as in `exceeds(limit = 10)`. Named arguments come after the positional ones. Every required parameter needs an argument. A parameter takes at most one argument, by position or by name. Each argument must be assignable to its parameter ([Assignability](../foundations/types.md#assignability)).
 

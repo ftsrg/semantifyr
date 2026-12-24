@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
-import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 
 public class MetaConstantExpressionEvaluator extends ExpressionEvaluator<NamedElement> {
@@ -96,8 +95,8 @@ public class MetaConstantExpressionEvaluator extends ExpressionEvaluator<NamedEl
     @Override
     protected NamedElement visit(ElementReference expression) {
         if (expression.getElement().eIsProxy()) {
-            throw new IllegalStateException(SourceLocation.prefixFor(expression)
-                    + "Element reference could not be resolved (unresolved proxy).");
+            throw EvaluationFailureException.at(
+                    expression, "Element reference could not be resolved (unresolved proxy).");
         }
 
         return expression.getElement();
@@ -111,8 +110,8 @@ public class MetaConstantExpressionEvaluator extends ExpressionEvaluator<NamedEl
     @Override
     protected NamedElement visit(NavigationSuffixExpression expression) {
         if (expression.getMember().eIsProxy()) {
-            throw new IllegalStateException(SourceLocation.prefixFor(expression)
-                    + "Navigation member could not be resolved (unresolved proxy).");
+            throw EvaluationFailureException.at(
+                    expression, "Navigation member could not be resolved (unresolved proxy).");
         }
 
         return expression.getMember();

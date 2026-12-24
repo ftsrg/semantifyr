@@ -65,6 +65,10 @@ class SpinVariableTransformer @Inject constructor(
         return kindOf(variableDeclaration) ?: throw BackendUnsupportedException("Spin does not support variables of type ${domain.name} (${variableDeclaration.name})")
     }
 
+    fun boundNameOf(loopVariable: VariableDeclaration): String {
+        return mangler.boundNameOf(loopVariable)
+    }
+
     fun nameOf(enumDeclaration: EnumDeclaration): String {
         return mangler.nameOf(enumDeclaration)
     }

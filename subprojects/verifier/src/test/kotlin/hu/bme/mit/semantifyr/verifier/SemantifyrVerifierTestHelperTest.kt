@@ -11,9 +11,9 @@ import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.testModel
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
@@ -49,7 +49,6 @@ class SemantifyrVerifierTestHelperTest {
             "Inconclusive",
             "Timeout",
             "Errored",
-            "NotSupported",
         ],
     )
     suspend fun `a verdict other than the expected one fails`(verdict: VerificationVerdict) {
@@ -67,6 +66,13 @@ class SemantifyrVerifierTestHelperTest {
     suspend fun `an unavailable portfolio skips`() {
         assertThrows<TestAbortedException> {
             check(FixedPortfolio(VerificationVerdict.Passed, available = false))
+        }
+    }
+
+    @Test
+    suspend fun `a run the backend does not support skips`() {
+        assertThrows<TestAbortedException> {
+            check(FixedPortfolio(VerificationVerdict.NotSupported))
         }
     }
 

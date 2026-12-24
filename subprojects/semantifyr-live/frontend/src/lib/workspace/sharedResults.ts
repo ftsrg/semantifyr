@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { verdictOfStatus } from '@semantifyr/editor-common/terms'
+import { verdictOfStatus } from '@semantifyr/editor-common'
 
 import type { VerificationCaseState, VerificationState } from '../verification/state'
 import { VERDICT_WORDS } from '../../texts'
 import type { CaseRow } from './caseRows'
 
-export type SharedVerdict =
+type SharedVerdict =
   | 'passed'
   | 'failed'
   | 'inconclusive'
@@ -96,7 +96,7 @@ export function rowsWithSharedVerdicts(rows: readonly CaseRow[], results: Shared
   })
 }
 
-export interface SharedComparison {
+interface SharedComparison {
   compared: number
   differing: number
 }

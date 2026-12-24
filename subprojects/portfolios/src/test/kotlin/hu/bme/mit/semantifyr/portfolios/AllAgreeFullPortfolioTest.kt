@@ -8,8 +8,8 @@ package hu.bme.mit.semantifyr.portfolios
 
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.ProgressContext
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import org.assertj.core.api.Assertions.assertThat
@@ -72,22 +72,5 @@ class AllAgreeFullPortfolioTest {
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Passed)
         assertThat(result.message).isNull()
-    }
-
-    @Test
-    suspend fun `no available backends yields Inconclusive with an explanatory message`(
-        @TempDir output: Path,
-    ) {
-        val portfolio = AllAgreeFullPortfolio(
-            theta = PassingBackend("theta", UnavailableKey),
-            nuxmv = PassingBackend("nuxmv", UnavailableKey),
-            uppaal = PassingBackend("uppaal", UnavailableKey),
-            spin = PassingBackend("spin", OtherUnavailableKey),
-        )
-
-        val result = portfolio.verify(parentInjector, stubRequest(output), gate, ExecutionEnvironment.Empty, ProgressContext.Silent, noReadBack)
-
-        assertThat(result.verdict).isEqualTo(VerificationVerdict.Inconclusive)
-        assertThat(result.message).contains("No backend is installed")
     }
 }

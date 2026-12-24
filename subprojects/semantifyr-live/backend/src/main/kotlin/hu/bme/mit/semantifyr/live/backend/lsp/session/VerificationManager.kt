@@ -9,8 +9,10 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 import com.google.inject.Inject
 import com.google.inject.Singleton
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
+import hu.bme.mit.semantifyr.live.backend.data.VerificationKind
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.FunctionCounter
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
@@ -35,6 +37,12 @@ class VerificationManager @Inject constructor(
     private var waiting = 0
 
     private val sessionQueues = LinkedHashMap<String, ArrayDeque<PermitRequest>>()
+
+    private val rejected = VerificationKind.entries.associateWith {
+        Counter.builder("semantifyr.live.verifications.rejected")
+            .tag("kind", it.name.lowercase())
+            .register(registry)
+    }
 
     private var saturatedBefore = Duration.ZERO
 
@@ -99,12 +107,16 @@ class VerificationManager @Inject constructor(
         freePermits++
     }
 
+    fun countRejected(kind: VerificationKind) {
+        rejected.getValue(kind).increment()
+    }
+
     fun enqueue(sessionId: String): PermitRequest {
         val request = PermitRequest(sessionId)
         synchronized(lock) {
             if (freePermits > 0 && sessionQueues.isEmpty()) {
                 takePermit()
-                grant(request)
+                request.grant()
             } else {
                 sessionQueues.getOrPut(sessionId) {
                     ArrayDeque()
@@ -117,23 +129,20 @@ class VerificationManager @Inject constructor(
 
     suspend fun <T> withPermit(request: PermitRequest, block: suspend () -> T): T {
         try {
-            request.granted.await()
+            request.awaitGrant()
         } catch (e: CancellationException) {
             abandon(request)
             throw e
         }
         synchronized(lock) {
-            if (request.state != PermitState.Granted) {
-                throw CancellationException("Verification permit request abandoned")
-            }
-            request.state = PermitState.Held
+            request.hold()
         }
         logger.info { "Verification permit acquired (available=$availablePermits/$maxPermits)" }
         try {
             return block()
         } finally {
             synchronized(lock) {
-                request.state = PermitState.Finished
+                request.finish()
                 releasePermit()
             }
             logger.info { "Verification permit released (available=$availablePermits/$maxPermits)" }
@@ -142,21 +151,14 @@ class VerificationManager @Inject constructor(
 
     fun abandon(request: PermitRequest) {
         synchronized(lock) {
-            when (request.state) {
-                PermitState.Queued -> {
+            request.abandon(
+                whileQueued = {
                     removeQueued(request)
-                    request.state = PermitState.Finished
-                    request.granted.cancel()
-                }
-                PermitState.Granted -> {
-                    request.state = PermitState.Finished
+                },
+                whileGranted = {
                     releasePermit()
-                }
-                PermitState.Held,
-                PermitState.Finished,
-                -> {
-                }
-            }
+                },
+            )
         }
     }
 
@@ -184,26 +186,59 @@ class VerificationManager @Inject constructor(
         if (queue.isNotEmpty()) {
             sessionQueues[sessionId] = queue
         }
-        grant(next)
+        next.grant()
     }
-
-    private fun grant(request: PermitRequest) {
-        request.state = PermitState.Granted
-        request.granted.complete(Unit)
-    }
-}
-
-internal enum class PermitState {
-    Queued,
-    Granted,
-    Held,
-    Finished,
 }
 
 class PermitRequest(
     val sessionId: String,
 ) {
-    internal val granted = CompletableDeferred<Unit>()
+    private val granted = CompletableDeferred<Unit>()
 
-    internal var state = PermitState.Queued
+    private var state = PermitState.Queued
+
+    fun grant() {
+        state = PermitState.Granted
+        granted.complete(Unit)
+    }
+
+    suspend fun awaitGrant() {
+        granted.await()
+    }
+
+    fun hold() {
+        if (state != PermitState.Granted) {
+            throw CancellationException("Verification permit request abandoned")
+        }
+        state = PermitState.Held
+    }
+
+    fun finish() {
+        state = PermitState.Finished
+    }
+
+    fun abandon(whileQueued: () -> Unit, whileGranted: () -> Unit) {
+        when (state) {
+            PermitState.Queued -> {
+                whileQueued()
+                state = PermitState.Finished
+                granted.cancel()
+            }
+            PermitState.Granted -> {
+                state = PermitState.Finished
+                whileGranted()
+            }
+            PermitState.Held,
+            PermitState.Finished,
+            -> {
+            }
+        }
+    }
+
+    private enum class PermitState {
+        Queued,
+        Granted,
+        Held,
+        Finished,
+    }
 }

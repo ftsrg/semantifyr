@@ -100,8 +100,8 @@ class GammaTraceLinkingTest {
 
     companion object {
         private val RESOURCES = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "gamma", "lang", "GammaTraceLinkingTest")
-        private val CROSSROADS = RESOURCES.resolve("Crossroads.gamma")
-        private val CROSSROADS_CASES = RESOURCES.resolve("CrossroadsFurtherCases.gamma")
+        private val CROSSROADS = Path("..", "models", "examples", "Crossroads.gamma")
+        private val CROSSROADS_CASES = Path("..", "models", "tests", "CrossroadsFurtherCases.gamma")
         private val CROSSROADS_TRACE = RESOURCES.resolve("crossroads-ACanBeGreen.trace.get")
     }
 }

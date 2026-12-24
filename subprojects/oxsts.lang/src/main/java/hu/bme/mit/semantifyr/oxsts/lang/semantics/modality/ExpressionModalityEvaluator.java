@@ -110,7 +110,6 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
     protected Modality visit(ElementReference expression) {
         var element = expression.getElement();
         if (element == null || element.eIsProxy()) {
-            // Unresolved reference - be conservative.
             return Modality.RUNTIME;
         }
         return modalityOfReference(element);
@@ -165,26 +164,26 @@ public class ExpressionModalityEvaluator extends ExpressionEvaluator<Modality> {
         return result;
     }
 
-    private Modality modalityOfReference(NamedElement element) {
+    public Modality modalityOfReference(NamedElement element) {
         if (element == null) {
             return Modality.RUNTIME;
         }
         return switch (element) {
-            case EnumLiteral ignored -> Modality.CONSTANT;
-            case EnumDeclaration ignored -> Modality.CONSTANT;
-            case DataTypeDeclaration ignored -> Modality.CONSTANT;
-            case FeatureDeclaration ignored -> Modality.COMPILE_TIME;
-            case ClassDeclaration ignored -> Modality.COMPILE_TIME;
-            case RecordDeclaration ignored -> Modality.COMPILE_TIME;
-            // FIXME: this is not always the case!
-            case ParameterDeclaration ignored -> Modality.COMPILE_TIME;
-            // `inline for` substitutes its loop variable before the body is evaluated.
+            case EnumLiteral _ -> Modality.CONSTANT;
+            case EnumDeclaration _ -> Modality.CONSTANT;
+            case DataTypeDeclaration _ -> Modality.CONSTANT;
+            case FeatureDeclaration _ -> Modality.COMPILE_TIME;
+            case ClassDeclaration _ -> Modality.COMPILE_TIME;
+            case RecordDeclaration _ -> Modality.COMPILE_TIME;
+            case PatternDeclaration _ -> Modality.COMPILE_TIME;
+            case ParameterDeclaration parameter when parameter.isStatic() -> Modality.COMPILE_TIME;
+            case ParameterDeclaration _ -> Modality.RUNTIME;
             case VariableDeclaration variable
             when variable.eContainer() instanceof InlineForOperation forOperation
                     && forOperation.getLoopVariable() == variable -> Modality.COMPILE_TIME;
-            case VariableDeclaration ignored -> Modality.RUNTIME;
-            case TransitionDeclaration ignored -> Modality.RUNTIME;
-            case PropertyDeclaration ignored -> Modality.RUNTIME;
+            case VariableDeclaration _ -> Modality.RUNTIME;
+            case TransitionDeclaration _ -> Modality.RUNTIME;
+            case PropertyDeclaration _ -> Modality.RUNTIME;
             default -> Modality.RUNTIME;
         };
     }

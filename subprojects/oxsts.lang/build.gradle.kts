@@ -13,6 +13,7 @@ plugins {
 
 dependencies {
     api(project(":oxsts.model"))
+    api(project(":xtext-common"))
     api(libs.guava)
 
     implementation(project(":utils"))
@@ -56,4 +57,9 @@ configurations.consumable("textMateGrammarElements") {
     ) {
         builtBy(generateXtextLanguage)
     }
+}
+
+configurations.consumable("languageConfigurationElements") {
+    attributes(semantifyrArtifact("language-configuration"))
+    outgoing.artifact(layout.projectDirectory.file("language-configuration.json"))
 }

@@ -20,6 +20,8 @@ import org.eclipse.xtext.serializer.ISerializer
 import org.eclipse.xtext.testing.util.ParseHelper
 import org.eclipse.xtext.testing.validation.ValidationTestHelper
 import org.junit.jupiter.api.Test
+import kotlin.io.path.Path
+import kotlin.io.path.absolutePathString
 
 @InjectWithGamma
 class GammaTraceLanguageTest {
@@ -87,7 +89,7 @@ class GammaTraceLanguageTest {
         assertion: String,
     ): GammaRoot {
         val resourceSet = resourceSetProvider.get()
-        resourceSet.getResource(URI.createURI(checkNotNull(javaClass.getResource("GammaTraceLanguageTest/$model.gamma")).toString()), true)
+        resourceSet.getResource(URI.createFileURI(Path("..", "models", "examples", "$model.gamma").absolutePathString()), true)
         return parseHelper.parse(
             """
             import $model

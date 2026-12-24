@@ -18,7 +18,6 @@ import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScope
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
@@ -28,13 +27,18 @@ import hu.bme.mit.semantifyr.backends.theta.backannotation.CexReader
 import hu.bme.mit.semantifyr.backends.theta.backannotation.CexWitnessTransformer
 import hu.bme.mit.semantifyr.backends.theta.backannotation.InlinedWitnessTransformer
 import hu.bme.mit.semantifyr.backends.theta.backannotation.XstsWitnessTransformer
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutionSpecification
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor
 import hu.bme.mit.semantifyr.backends.theta.trace.ThetaLogVerdictParser
 import hu.bme.mit.semantifyr.backends.theta.trace.ThetaVerdict
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaArtifacts
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaHornCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaModelTransformer
+import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.ThetaMonolithicCapabilityChecker
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.XstsModelCreator
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.warn
@@ -47,6 +51,7 @@ import java.nio.file.Path
 class ThetaBackend : VerificationBackend<ThetaConfig>() {
 
     override val id = "theta"
+    override val displayName = "Theta"
     override val executorKey = ThetaExecutorKey
 
     override suspend fun verify(
@@ -73,7 +78,10 @@ class ThetaBackend : VerificationBackend<ThetaConfig>() {
         if (config.soundness == SoundnessDirection.OverApproximating) {
             return injector.getInstance(ThetaHornCapabilityChecker::class.java)
         }
-        return injector.getInstance(ThetaCapabilityChecker::class.java)
+        if (config.unrollsLoops) {
+            return injector.getInstance(ThetaCapabilityChecker::class.java)
+        }
+        return injector.getInstance(ThetaMonolithicCapabilityChecker::class.java)
     }
 }
 
@@ -133,12 +141,33 @@ class ThetaVerificationContext @AssistedInject constructor(
         val result = executor.execute(spec)
 
         if (result.exitCode != 0) {
-            error("Theta execution failed with exit code ${result.exitCode}")
+            checkRejection()
+            val failure = artifactManager.logFile.takeIf {
+                it.exists()
+            }?.useLines {
+                thetaLogVerdictParser.failureLineOf(it)
+            }
+            val message = "Theta exited with code ${result.exitCode}"
+            if (failure == null) {
+                error(message)
+            }
+            error("$message: $failure")
         }
 
-        return spec.logFile?.takeIf { it.exists() }?.useLines {
+        return spec.logFile?.takeIf {
+            it.exists()
+        }?.useLines {
             thetaLogVerdictParser.parse(it)
         }
+    }
+
+    private fun checkRejection() {
+        val rejection = artifactManager.errorFile.takeIf {
+            it.exists()
+        }?.useLines {
+            thetaLogVerdictParser.rejection(it)
+        } ?: return
+        error("Theta rejected the model: $rejection")
     }
 
     override fun interpret(rawVerdict: ThetaVerdict?, artifacts: ThetaArtifacts): VerificationVerdict {

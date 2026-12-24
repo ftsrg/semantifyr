@@ -8,8 +8,6 @@ package hu.bme.mit.semantifyr.frontends.gamma.cli
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
@@ -32,9 +30,7 @@ class GammaCompileCommand(
 
     override val printHelpOnEmptyArgs = true
 
-    private val model by argument("model path")
-        .path()
-        .help("A Gamma model file, ending in .gamma or .gcd.")
+    private val model by gammaModelArgument()
 
     private val outputPath by option("-o", "--output")
         .path(canBeDir = false)
@@ -50,14 +46,14 @@ class GammaCompileCommand(
 
     override suspend fun run() {
         logger.info {
-            "compile model=$model output=$outputPath"
+            "compile model=${model.path} output=$outputPath"
         }
 
-        checkGammaModel(model)
-        val target = outputPath ?: model.resolveSibling("${model.nameWithoutExtension}.$oxstsFileExtension")
-        val gammaModel = readGammaModel(gammaInjector, model, workspace)
+        model.check()
+        val target = outputPath ?: model.path.resolveSibling("${model.path.nameWithoutExtension}.$oxstsFileExtension")
+        val gammaModel = model.read(gammaInjector, workspace)
 
-        echo("Compiling $model to $target")
+        echo("Compiling ${model.path} to $target")
         try {
             gammaInjector.getInstance(GammaCompiler::class.java).compile(gammaModel, target)
         } catch (exception: Exception) {

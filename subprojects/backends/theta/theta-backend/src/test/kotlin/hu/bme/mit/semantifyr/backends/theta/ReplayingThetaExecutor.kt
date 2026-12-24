@@ -7,6 +7,10 @@
 package hu.bme.mit.semantifyr.backends.theta
 
 import hu.bme.mit.semantifyr.backend.CapturedToolOutput
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutionResult
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutionSpecification
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
 
 class ReplayingThetaExecutor(
     case: String,
@@ -16,8 +20,8 @@ class ReplayingThetaExecutor(
         ThetaXstsExecutor.shell()
     }
 
-    override fun isAvailable(): Boolean {
-        return true
+    override fun checkAvailability(): AvailabilityReport {
+        return AvailabilityReport.Available
     }
 
     override suspend fun execute(thetaExecutionSpecification: ThetaExecutionSpecification): ThetaExecutionResult {

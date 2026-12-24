@@ -8,7 +8,7 @@ package inlining::tests
 
 class Group {
     var registered: int := 0
-    tran register(member: Member) {
+    tran register(static member: Member) {
         registered := registered + 1
         member.joined := true
     }

@@ -28,6 +28,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import java.nio.file.Files
 
+fun ConstantValueInfo.isConstant(variable: VariableDeclaration): Boolean {
+    return variable in constants
+}
+
 @InjectWithOxsts
 abstract class AnalysisTestBase {
     @Inject

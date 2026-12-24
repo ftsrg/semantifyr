@@ -40,7 +40,11 @@ class LiveVerificationExecutor : VerificationExecutor {
     ): Any? {
         ensureDocumentAvailable(sessionRequestManager, sessionDocumentManager, params)
         rejectSyntaxErrors(sessionRequestManager, sessionDocumentManager, params)
-        val result = sessionRequestManager.executeCommand(withServerWitnessUri(sessionDocumentManager, params)).await()
+        val result = try {
+            sessionRequestManager.executeVerification(withServerWitnessUri(sessionDocumentManager, params)).await()
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException(sessionDocumentManager.toClientPaths(e.message.orEmpty()), e)
+        }
         return withClientUris(sessionDocumentManager, result)
     }
 
@@ -59,16 +63,26 @@ class LiveVerificationExecutor : VerificationExecutor {
     ) {
         val argument = params.arguments?.firstOrNull() as? JsonElement ?: return
         val uri = CommandGson.INSTANCE.fromJson(argument, VerificationCaseRequest::class.java)?.uri() ?: return
-        if (sessionDocumentManager.find(uri) != null || !sessionDocumentManager.existsOnDisk(uri)) {
+        // a write supersedes the pending validation, so one is queued only for a document still closed after the pending write
+        val isClosed = sessionRequestManager.runRead {
+            isClosedOnDisk(sessionDocumentManager, uri)
+        }.await()
+        if (!isClosed) {
             return
         }
         sessionRequestManager.runWrite(
             {
-                sessionDocumentManager.openExistingByClient(uri)
+                if (isClosedOnDisk(sessionDocumentManager, uri)) {
+                    sessionDocumentManager.openExistingByClient(uri)
+                }
             },
             { _, _ ->
             },
         ).await()
+    }
+
+    private fun isClosedOnDisk(sessionDocumentManager: SessionDocumentManager, uri: String): Boolean {
+        return sessionDocumentManager.find(uri) == null && sessionDocumentManager.existsOnDisk(uri)
     }
 
     private suspend fun rejectSyntaxErrors(
@@ -78,9 +92,8 @@ class LiveVerificationExecutor : VerificationExecutor {
     ) {
         val argument = params.arguments?.firstOrNull() as? JsonElement ?: return
         val uri = CommandGson.INSTANCE.fromJson(argument, VerificationCaseRequest::class.java)?.uri() ?: return
-        val document = sessionDocumentManager.find(uri) ?: return
         val syntaxError = sessionRequestManager.runRead {
-            document.resource.errors.firstOrNull()
+            sessionDocumentManager.find(uri)?.resource?.errors?.firstOrNull()
         }.await() ?: return
         throw SyntaxErrorException("The model has a syntax error at line ${syntaxError.line}, column ${syntaxError.column}: ${syntaxError.message}")
     }
@@ -94,6 +107,7 @@ class LiveVerificationExecutor : VerificationExecutor {
                 result.report(),
                 clientUriOf(sessionDocumentManager, result.witnessUri()),
                 clientUriOf(sessionDocumentManager, result.traceUri()),
+                result.errors(),
             )
             else -> result
         }

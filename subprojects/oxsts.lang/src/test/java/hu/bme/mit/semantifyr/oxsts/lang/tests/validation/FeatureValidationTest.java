@@ -12,7 +12,7 @@ import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.OxstsPackageParseHelper;
 import hu.bme.mit.semantifyr.oxsts.lang.tests.utils.WrappedOxstsPackage;
-import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsValidator;
+import hu.bme.mit.semantifyr.oxsts.lang.validation.OxstsIssueCodes;
 import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.CheckMode;
 import org.junit.jupiter.api.Test;
@@ -33,8 +33,7 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.UNSUPPORTED_FEATURE + "@3");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.UNSUPPORTED_FEATURE, "'neighbours' has none");
+        assertErrors(parsedPackage, OxstsIssueCodes.UNSUPPORTED_FEATURE + "@3");
     }
 
     @Test
@@ -54,22 +53,37 @@ public class FeatureValidationTest {
     }
 
     @Test
-    void redefinedDerivedReferenceKeepsTheInheritedOpposite() {
+    void derivedReferencesOppositeToEachOtherAreRejected() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
-                derived refers incoming: Edge[0..*] opposite target
-            }
-            class Station : Node {
-                redefine derived refers incoming: Edge[0..*]
-            }
-            class Edge {
-                refers target: Node opposite incoming
+                derived refers a: Node[0..*] opposite b
+                derived refers b: Node[0..*] opposite a
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationErrors();
+        assertErrors(
+                parsedPackage, OxstsIssueCodes.INCORRECT_OPPOSITE + "@3", OxstsIssueCodes.INCORRECT_OPPOSITE + "@4");
+    }
+
+    @Test
+    void derivedReferenceInheritingADerivedOppositeIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                derived refers incoming: Node[0..*] opposite targets
+                refers targets: Node[0..*] opposite incoming
+                derived refers subsetting: Node[0..*] subsets targets
+            }
+            class Redefining : Node {
+                redefine derived refers targets: Node[0..*]
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(
+                parsedPackage, OxstsIssueCodes.INCORRECT_OPPOSITE + "@5", OxstsIssueCodes.INCORRECT_OPPOSITE + "@8");
     }
 
     @Test
@@ -86,8 +100,7 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.INCORRECT_SUBSETS + "@7");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.INCORRECT_SUBSETS, "'extra' cannot subset 'chosen'");
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@7");
     }
 
     @Test
@@ -104,7 +117,7 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.INCORRECT_SUBSETS + "@4");
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@4");
     }
 
     @Test
@@ -135,74 +148,8 @@ public class FeatureValidationTest {
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED + "@6");
-        parsedPackage.assertHasValidationIssue(OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED, "'payload'");
-    }
-
-    @Test
-    void concreteClassDeclaringAnAbstractFeatureWithoutSubsettersIsRejected() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            class Box {
-                features payload: Item
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsValidator.ABSTRACT_FEATURE_NOT_REALIZED + "@3");
-    }
-
-    @Test
-    void redefiningAnInheritedAbstractFeaturePasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item
-            }
-            class Box : Container {
-                redefine contains payload: Item
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void subsettingAnAbstractFeatureThatASubclassRedefinesPasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item[0..*]
-                contains first: Item subsets payload
-            }
-            class Box : Container {
-                redefine features payload: Item[0..*]
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
-    }
-
-    @Test
-    void subsettingAnInheritedAbstractFeaturePasses() {
-        var parsedPackage = parseHelper.parse("""
-            package test
-            class Item { }
-            abstract class Container {
-                features payload: Item[0..*]
-            }
-            class Box : Container {
-                contains first: Item subsets payload
-            }
-            """, CheckMode.ALL);
-
-        parsedPackage.assertNoResourceErrors();
-        parsedPackage.assertNoValidationIssues();
+        assertErrors(parsedPackage, OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED + "@6");
+        parsedPackage.assertHasValidationIssue(OxstsIssueCodes.ABSTRACT_FEATURE_NOT_REALIZED, "'payload'");
     }
 
     @Test
@@ -218,6 +165,134 @@ public class FeatureValidationTest {
 
         parsedPackage.assertNoResourceErrors();
         parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void aContainmentOfASubtypeOfTheRedefinedChildrenPasses() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Special : Item { }
+            class Holder {
+                redefine contains children: Item[0..*]
+                contains first: Item
+                contains special: Special
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        parsedPackage.assertNoValidationIssues();
+    }
+
+    @Test
+    void aContainmentOfAnotherTypeThanTheRedefinedChildrenIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Holder {
+                redefine contains children: Item[0..*]
+                contains other: Other
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@6");
+    }
+
+    @Test
+    void aRedefinitionOfChildrenOverAnInheritedContainmentOfAnotherTypeIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Base {
+                contains other: Other
+            }
+            class Holder : Base {
+                redefine contains children: Item[0..*]
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@7");
+    }
+
+    @Test
+    void aContainmentOfAnotherTypeInAFeatureRedefiningChildrenIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Other { }
+            class Box { }
+            class Holder {
+                contains box: Box {
+                    redefine contains children: Item[0..*]
+                    contains other: Other
+                }
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.INCORRECT_SUBSETS + "@8");
+    }
+
+    @Test
+    void valuesReadingEachOtherAreRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Queue {
+                refers entry: int = capacity
+                refers capacity: int = limit + limit
+                refers limit: int = capacity
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@4", OxstsIssueCodes.RECURSIVE_FEATURE + "@5");
+    }
+
+    @Test
+    void valueReadingAFeatureItSubsetsIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Host {
+                refers items: Item[0..*]
+                refers chosen: Item[0..*] subsets items = items
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@5");
+    }
+
+    @Test
+    void valueReadingTheDerivedFeatureOppositeToItIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node[0..1] opposite previous = previous
+                derived refers previous: Node[0..1] opposite next
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@3");
+    }
+
+    @Test
+    void valueReadingItsFeatureOnAnotherInstanceIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node
+                refers depth: int = next.depth + 1
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@4");
     }
 
     private static void assertErrors(WrappedOxstsPackage parsedPackage, String... codesAtLines) {

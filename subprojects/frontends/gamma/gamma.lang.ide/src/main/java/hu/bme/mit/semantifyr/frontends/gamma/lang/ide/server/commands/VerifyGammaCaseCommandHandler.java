@@ -7,13 +7,11 @@
 package hu.bme.mit.semantifyr.frontends.gamma.lang.ide.server.commands;
 
 import com.google.inject.Inject;
-import com.google.inject.Injector;
-import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationResult;
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
-import hu.bme.mit.semantifyr.lang.ide.server.OxstsInjector;
 import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings;
+import hu.bme.mit.semantifyr.lang.ide.server.VerificationSetup;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.AbstractCommandHandler;
 import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandProgressContext;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseRequest;
@@ -38,10 +36,7 @@ public class VerifyGammaCaseCommandHandler
     protected ServerSettings serverSettings;
 
     @Inject
-    protected Injector gammaInjector;
-
-    @Inject
-    protected OxstsInjector oxstsInjector;
+    protected GammaFrontendFactory gammaFrontendFactory;
 
     @Override
     public String getId() {
@@ -81,44 +76,40 @@ public class VerifyGammaCaseCommandHandler
 
         LOGGER.info("LSP verification request for Gamma case '{}'", gammaCase.getQualifiedName());
 
-        var portfolio = serverSettings.resolvePortfolio(arguments.portfolioId());
-        var outputDirectory = serverSettings.resolveArtifactOutputDirectory(access);
+        return switch (serverSettings.resolveVerification(arguments.portfolioId(), access)) {
+            case VerificationSetup.UnknownPortfolio unknown ->
+                VerificationCaseResult.errored(unknown.message(), unknown.portfolioId());
+            case VerificationSetup.Ready setup ->
+                performBackgroundWork(() -> {
+                    try {
+                        var frontend = gammaFrontendFactory.create(setup);
 
-        return performBackgroundWork(() -> {
-            try {
-                var frontend = GammaFrontend.builder()
-                        .gammaInjector(gammaInjector)
-                        .oxstsInjector(oxstsInjector.get())
-                        .portfolio(portfolio)
-                        .environment(serverSettings.resolveExecutionEnvironment())
-                        .timeout(serverSettings.resolveTimeout())
-                        .artifacts(serverSettings.resolveArtifactConfig())
-                        .outputDirectory(outputDirectory)
-                        .optimization(serverSettings.resolveOptimizationConfig())
-                        .build();
+                        progressContext.checkIsCancelled();
 
-                progressContext.checkIsCancelled();
+                        GammaVerificationResult gammaResult =
+                                runBlocking(continuation -> frontend.verify(gammaCase, progressContext, continuation));
+                        LOGGER.info(
+                                "LSP verify '{}' -> {}",
+                                gammaCase.getQualifiedName(),
+                                gammaResult.getOutcome().getReport().getResult().getVerdict());
 
-                GammaVerificationResult gammaResult =
-                        runBlocking(continuation -> frontend.verify(gammaCase, progressContext, continuation));
-                LOGGER.info(
-                        "LSP verify '{}' -> {}",
-                        gammaCase.getQualifiedName(),
-                        gammaResult.getOutcome().getReport().getResult().getVerdict());
-
-                return toCaseResult(gammaResult);
-            } catch (CancellationException e) {
-                LOGGER.info("LSP verify '{}' cancelled", gammaCase.getQualifiedName());
-                return VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, portfolio.getId());
-            } catch (Exception e) {
-                LOGGER.error(
-                        "LSP verify '{}' threw {}",
-                        gammaCase.getQualifiedName(),
-                        e.getClass().getSimpleName(),
-                        e);
-                return VerificationCaseResult.errored(e.toString(), portfolio.getId());
-            }
-        });
+                        return toCaseResult(gammaResult);
+                    } catch (CancellationException _) {
+                        LOGGER.info("LSP verify '{}' cancelled", gammaCase.getQualifiedName());
+                        return VerificationCaseResult.cancelled(
+                                VerificationStatus.CANCELLED_MESSAGE,
+                                setup.portfolio().getId());
+                    } catch (Exception e) {
+                        LOGGER.error(
+                                "LSP verify '{}' threw {}",
+                                gammaCase.getQualifiedName(),
+                                e.getClass().getSimpleName(),
+                                e);
+                        return VerificationCaseResult.errored(
+                                e.toString(), setup.portfolio().getId());
+                    }
+                });
+        };
     }
 
     private static VerificationCaseResult toCaseResult(GammaVerificationResult gammaResult) {

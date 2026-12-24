@@ -165,21 +165,3 @@ Some uses of records are not supported yet: features and optional variables of r
 Operators bind in this order, from loosest to tightest: `AG` and `EF`, `||`, `^^`, `&&`, comparisons, ranges, `+` and `-`, `*` and `/`, unary operators and if-then-else, `as`, calls, and finally `.`, `?.`, and indexing. So `a + b * c` means `a + (b * c)`, and `AG a || b` means `AG (a || b)`.
 
 Operators of the same precedence group to the left, so `a - b - c` means `(a - b) - c`. The `else` branch of an if-then-else reaches as far to the right as it can, so `if c then a else b + 1` means `if c then a else (b + 1)`.
-
-Mixing `&&`, `^^`, and `||` without parentheses gives a warning, because the order is easy to misread:
-
-```oxsts issue=OXSTS.MIXED_BOOLEAN_OPERATORS
-// hide-start
-class Example {
-  var up: bool := false
-  var down: bool := false
-  var locked: bool := false
-
-  prop mixed(): bool {
-// hide-end
-    return up || down && !locked // a warning
-// hide-start
-  }
-}
-// hide-end
-```

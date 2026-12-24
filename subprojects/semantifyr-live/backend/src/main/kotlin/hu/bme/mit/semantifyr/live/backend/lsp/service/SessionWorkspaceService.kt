@@ -82,7 +82,6 @@ class SessionWorkspaceService @Inject constructor(
                 ResponseError(ResponseErrorCode.MethodNotFound, "Command ${params.command} is not available in this session", null),
             )
         }
-        sessionDocumentManager.flushAllToDisk()
         val kind = verificationKindOf(params.command)
         if (kind == null) {
             return sessionRequestManager.executeCommand(params).thenApply {

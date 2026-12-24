@@ -9,8 +9,17 @@ import type { VerdictStatus } from '@semantifyr/editor-common/marks'
 import type { CursorPosition } from '../lib/session/tabbedEditor'
 import { createStore, type Store } from '../lib/stores/store'
 import type { Live } from '../lib/workspace/live'
+import { RUNNING_OR_QUEUED, VERDICT_WORDS } from '../texts'
 
 export type CountFilter = Exclude<VerdictStatus, 'not-run' | 'running' | 'queued'> | 'waiting'
+
+export const COUNT_GROUPS: readonly { group: CountFilter, status: VerdictStatus, label: string }[] = [
+  { group: 'passed', status: 'passed', label: VERDICT_WORDS.passed },
+  { group: 'failed', status: 'failed', label: VERDICT_WORDS.failed },
+  { group: 'inconclusive', status: 'inconclusive', label: VERDICT_WORDS.inconclusive },
+  { group: 'error', status: 'error', label: VERDICT_WORDS.error },
+  { group: 'waiting', status: 'running', label: RUNNING_OR_QUEUED },
+]
 
 // What only the shells show, kept for the visit and never stored
 export interface ShellState {
@@ -37,7 +46,7 @@ export function createShellState(): ShellState {
   }
 }
 
-export function errorCount(live: Live): number {
+function errorCount(live: Live): number {
   return live.problems.get().filter((problem) => {
     return problem.severity === 'error'
   }).length

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import { CancellationTokenSource } from 'vscode-jsonrpc';
 
@@ -140,6 +141,8 @@ export const TestRunProfileKind = { Run: 1, Debug: 2, Coverage: 3 } as const;
 export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2, Three: 3 } as const;
 
 export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 } as const;
+
+export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
 
 class TestItemCollection implements Iterable<[string, TestItem]> {
     private readonly items = new Map<string, TestItem>();
@@ -306,6 +309,8 @@ interface TextDocumentContentProvider {
 
 export const state = {
     configuration: new Map<string, unknown>(),
+    workspaceConfiguration: new Map<string, unknown>(),
+    configurationUpdates: [] as { name: string; value: unknown; target: number }[],
     files: [] as Uri[],
     commands: new Map<string, (...commandArguments: unknown[]) => unknown>(),
     controllers: [] as TestController[],
@@ -334,6 +339,9 @@ export const window = {
     showInformationMessage: vi.fn(async (_message: string) => undefined),
     showErrorMessage: vi.fn(async (_message: string) => undefined),
     showWarningMessage: vi.fn(async (_message: string) => undefined),
+    showQuickPick: vi.fn(async <T>(_items: T[], _options?: unknown): Promise<T | undefined> => {
+        return undefined;
+    }),
     progressTokens: [] as CancellationTokenSource[],
     withProgress: vi.fn(async <T>(_options: unknown, task: (progress: { report(value: unknown): void }, token: unknown) => Promise<T>) => {
         const source = new CancellationTokenSource();
@@ -349,11 +357,31 @@ export const window = {
     }),
 };
 
+const contributedSettings = (JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf-8')) as {
+    contributes: { configuration: { properties: Record<string, { type: string; default?: unknown }> } };
+}).contributes.configuration.properties;
+
+function contributedDefault(name: string): unknown {
+    const setting = contributedSettings[name];
+    if (setting === undefined) {
+        return undefined;
+    }
+    return 'default' in setting ? setting.default : { string: '', number: 0, boolean: false }[setting.type];
+}
+
 export const workspace = {
     getConfiguration: vi.fn((section: string) => ({
-        get: <T>(key: string, defaultValue?: T): T | undefined => {
+        get: (key: string): unknown => {
             const name = `${section}.${key}`;
-            return state.configuration.has(name) ? state.configuration.get(name) as T : defaultValue;
+            return state.configuration.has(name) ? state.configuration.get(name) : contributedDefault(name);
+        },
+        inspect: (key: string) => {
+            return { key: `${section}.${key}`, workspaceValue: state.workspaceConfiguration.get(`${section}.${key}`) };
+        },
+        update: async (key: string, value: unknown, target: number) => {
+            const name = `${section}.${key}`;
+            state.configuration.set(name, value);
+            state.configurationUpdates.push({ name, value, target });
         },
     })),
     onDidChangeConfiguration: state.configurationChanged.event,
@@ -397,6 +425,8 @@ export const tests = {
 export function resetVscode() {
     vi.clearAllMocks();
     state.configuration.clear();
+    state.workspaceConfiguration.clear();
+    state.configurationUpdates = [];
     state.files = [];
     state.commands.clear();
     state.controllers = [];
@@ -415,6 +445,7 @@ export function createExtensionContext(extensionPath: string) {
 
 export default {
     CancellationTokenSource,
+    ConfigurationTarget,
     EventEmitter,
     Location,
     Position,

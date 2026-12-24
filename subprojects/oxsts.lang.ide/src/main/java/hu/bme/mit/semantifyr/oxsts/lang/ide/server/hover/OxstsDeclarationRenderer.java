@@ -7,8 +7,9 @@
 package hu.bme.mit.semantifyr.oxsts.lang.ide.server.hover;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.oxsts.lang.ide.editor.PatternVariableTypes;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
-import hu.bme.mit.semantifyr.oxsts.lang.serializer.ExpressionSerializer;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AnnotationDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
@@ -22,6 +23,8 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.Multiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParametricDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternVariable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RedefinableDeclaration;
@@ -33,11 +36,15 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
 import java.util.stream.Collectors;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
+import org.eclipse.xtext.serializer.ISerializer;
 
 public class OxstsDeclarationRenderer {
 
     @Inject
-    private ExpressionSerializer expressionSerializer;
+    private ISerializer serializer;
+
+    @Inject
+    private PatternVariableTypes patternVariableTypes;
 
     public String render(EObject element) {
         return switch (element) {
@@ -54,12 +61,19 @@ public class OxstsDeclarationRenderer {
             case TransitionDeclaration transition -> renderTransition(transition);
             case PropertyDeclaration property -> renderProperty(property);
             case ParameterDeclaration parameter -> "parameter " + renderParameter(parameter);
+            case PatternDeclaration pattern -> renderPattern(pattern);
+            case PatternVariable variable
+            when !OxstsUtils.isSingletonVariable(variable) -> renderPatternVariable(variable);
             default -> null;
         };
     }
 
     public String renderParameter(ParameterDeclaration parameter) {
-        return parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        var text = parameter.getName() + ": " + renderTypeSpecification(parameter.getTypeSpecification());
+        if (parameter.isStatic()) {
+            return "static " + text;
+        }
+        return text;
     }
 
     public String renderParameters(ParametricDeclaration declaration) {
@@ -150,6 +164,24 @@ public class OxstsDeclarationRenderer {
         return text.toString();
     }
 
+    protected String renderPattern(PatternDeclaration pattern) {
+        var text = new StringBuilder();
+        if (pattern.isError()) {
+            text.append("error ");
+        }
+        text.append("pred ").append(pattern.getName());
+        text.append("(").append(renderParameters(pattern)).append(")");
+        return text.toString();
+    }
+
+    protected String renderPatternVariable(PatternVariable variable) {
+        var domain = patternVariableTypes.domainOrNull(variable);
+        if (domain == null) {
+            return "variable " + variable.getName();
+        }
+        return "variable " + variable.getName() + ": " + NamingUtil.getName(domain);
+    }
+
     protected String renderRedefine(RedefinableDeclaration declaration) {
         if (declaration.isRedefine()) {
             return "redefine ";
@@ -174,7 +206,7 @@ public class OxstsDeclarationRenderer {
 
     protected String renderMultiplicity(Multiplicity multiplicity) {
         return switch (multiplicity) {
-            case UnboundedMultiplicity ignored -> "[]";
+            case UnboundedMultiplicity _ -> "[]";
             case DefiniteMultiplicity definite -> "[" + renderSize(definite.getExpression()) + "]";
             case null, default -> "";
         };
@@ -183,7 +215,7 @@ public class OxstsDeclarationRenderer {
     protected String renderSize(Expression size) {
         var node = NodeModelUtils.getNode(size);
         if (node == null) {
-            return expressionSerializer.serialize(size);
+            return serializer.serialize(size).strip();
         }
         return NodeModelUtils.getTokenText(node);
     }

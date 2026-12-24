@@ -9,17 +9,16 @@ package hu.bme.mit.semantifyr.verifier
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
-import hu.bme.mit.semantifyr.backend.execution.AvailabilityReport
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.util.concurrent.atomic.AtomicInteger
 
-class ErroringPortfolio(
-    override val id: String = "erroring",
-) : VerificationPortfolio() {
-    override val displayName: String = id
+class ErroringPortfolio : VerificationPortfolio() {
+    override val id: String = "erroring"
+    override val displayName: String = "erroring"
     override val description: String = "test-only"
     override val legs: List<PortfolioLeg<*>> = emptyList()
 

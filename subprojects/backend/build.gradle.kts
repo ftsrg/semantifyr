@@ -12,16 +12,10 @@ plugins {
 
 dependencies {
     api(project(":compiler"))
-    api(libs.docker.java.api)
+    api(project(":executor"))
     api(libs.slf4j.api)
 
-    implementation(project(":utils"))
     implementation(project(":logging"))
-    implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.docker.java.core)
-    implementation(libs.docker.java.transport)
-    implementation(libs.docker.java.transport.httpclient5)
-    implementation(libs.commons.io)
 
     testFixturesApi(libs.xtext.testing)
 

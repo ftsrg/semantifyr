@@ -59,17 +59,12 @@ public class WorkManager {
     }
 
     public void endWork(Either<String, Integer> token) {
+        if (indicators.remove(token) == null) {
+            return;
+        }
+
         var end = new WorkDoneProgressEnd();
         languageClient.notifyProgress(new ProgressParams(token, Either.forLeft(end)));
-
-        indicators.remove(token);
-    }
-
-    public void reportProgressOnWork(Either<String, Integer> token, String message, int percentage) {
-        var progress = new WorkDoneProgressReport();
-        progress.setMessage(message);
-        progress.setPercentage(percentage);
-        languageClient.notifyProgress(new ProgressParams(token, Either.forLeft(progress)));
     }
 
     public void reportProgressOnWork(Either<String, Integer> token, String message) {

@@ -10,28 +10,18 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.Multiplicity
 
 class ThetaTypeReferenceTransformer @Inject constructor(
     private val thetaDomainTransformer: ThetaDomainTransformer,
 ) {
 
-    fun transform(domainDeclaration: DomainDeclaration, multiplicity: Multiplicity?): XstsType {
-        val xstsType = when (domainDeclaration) {
+    fun transform(domainDeclaration: DomainDeclaration): XstsType {
+        return when (domainDeclaration) {
             is EnumDeclaration -> XstsFactory.createEnumType().also {
                 it.enumDeclaration = thetaDomainTransformer.transform(domainDeclaration)
             }
             is DataTypeDeclaration -> thetaDomainTransformer.transform(domainDeclaration)
             else -> error("Unexpected variable type: $domainDeclaration")
-        }
-
-        if (multiplicity == null) {
-            return xstsType
-        }
-
-        return XstsFactory.createArrayType().also {
-            it.indexType = XstsFactory.createIntegerType()
-            it.elementType = xstsType
         }
     }
 }

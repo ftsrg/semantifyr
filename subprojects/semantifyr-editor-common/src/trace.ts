@@ -9,31 +9,31 @@ import type { ReportCall, ReportState, ReportStep, ReportTrace, ReportValue } fr
 const CLOCK_TYPE = "semantifyr::clock";
 
 // every path in a report starts at the root instance, named so by convention
-export const ROOT_INSTANCE = "root";
+const ROOT_INSTANCE = "root";
 
 export interface TraceValue {
     variable: string;
     value: string;
 }
 
-export interface TraceVariable {
+interface TraceVariable {
     variable: string;
     value: string;
     previous: string | undefined;
     changed: boolean;
 }
 
-export interface TraceStep {
+interface TraceStep {
     elapsed: string | null;
     variables: TraceVariable[];
 }
 
-export interface TraceStates {
+interface TraceStates {
     start: TraceValue[];
     steps: TraceStep[];
 }
 
-export interface TraceArgument {
+interface TraceArgument {
     parameter: string;
     value: string;
 }
@@ -53,7 +53,7 @@ export interface TraceCallStep {
     elapsed: string | null;
 }
 
-export interface TraceCalls {
+interface TraceCalls {
     initialized: TraceCallStep;
     steps: TraceCallStep[];
     // the root instance, then every other instance a call is made on, in the order of its first call

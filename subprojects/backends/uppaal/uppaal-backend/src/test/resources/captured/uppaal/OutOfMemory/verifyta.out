@@ -1,0 +1,10 @@
+Options for the verification:
+  Generating shortest trace
+  Search order is breadth first
+  Using conservative space optimisation
+  Seed is 1796208655
+  State space representation uses minimal constraint systems with future testing
+  Using HashMap + Compress integers for discrete state storage
+[2K
+Verifying formula 1 at model.q:1
+ -- Throughput: 734100 states/sec, Load: 14146 states[K -- Throughput: 793562 states/sec, Load: 10730 states[K -- Throughput: 742934 states/sec, Load: 23089 states[K -- Throughput: 763849 states/sec, Load: 25435 states[KOut of memory.

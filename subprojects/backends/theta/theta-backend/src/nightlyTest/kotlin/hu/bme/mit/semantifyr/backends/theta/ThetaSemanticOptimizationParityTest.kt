@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.backends.theta
 
+import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
@@ -46,8 +47,7 @@ class ThetaSemanticOptimizationParityTest {
         fun `Without Optimization Every Case Has Its Expected Verdict`(): List<Arguments> {
             return helper.collectAcceptedCasesAsArguments(
                 context,
-                ThetaBackend(),
-                ThetaConfig.CegarExplPredCombined,
+                portfolio,
                 outputDirectory.resolve("capability-check"),
             )
         }

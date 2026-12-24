@@ -1,0 +1,22 @@
+{
+    "models": [
+        {
+            "file": "fifoqueue.sysml",
+            "cases": [
+                { "name": "QueuedItemIsAcceptedLaterTestCase", "verdict": "Passed" },
+                { "name": "QueuedItemsAreAcceptedInArrivalOrderTestCase", "verdict": "Passed" },
+                { "name": "QueuedItemsAreNeverAcceptedOutOfOrderTestCase", "verdict": "Passed" },
+                { "name": "FullQueueDropsNewestItemTestCase", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "topdowntransition.sysml",
+            "cases": [
+                { "name": "OuterTransitionCanFireTestCase", "verdict": "Passed" },
+                { "name": "OuterDoneReachableTestCase", "verdict": "Passed" },
+                { "name": "InnerTransitionNeverFiresTestCase", "verdict": "Passed" },
+                { "name": "InnerDoneNotReachableTestCase", "verdict": "Passed" }
+            ]
+        }
+    ]
+}

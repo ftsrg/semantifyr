@@ -34,8 +34,8 @@ export function StepsView({ trace, verdict, expandedStep, expandStep }: TraceVie
     return traceStates(trace)
   }, [trace])
   return (
-    <div className="steps" data-testid="trace-steps">
-      <div className="step">
+    <div className="steps" role="list" aria-label="Steps">
+      <div className="step" role="listitem">
         <span className="step-number">0</span>
         <div className="step-start">
           Start
@@ -57,7 +57,7 @@ export function StepsView({ trace, verdict, expandedStep, expandStep }: TraceVie
           return entry.changed
         })
         return (
-          <div key={index} className={`step${final ? ` is-final status-${verdict}` : ''}${open ? ' is-open' : ''}`}>
+          <div key={index} className={`step${final ? ` is-final status-${verdict}` : ''}`} role="listitem">
             <span className="step-number">{index + 1}</span>
             <div className="step-items">
               {elapsed !== null

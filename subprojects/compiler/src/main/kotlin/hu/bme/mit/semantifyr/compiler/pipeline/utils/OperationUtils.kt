@@ -7,22 +7,11 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.utils
 
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AbstractForOperation
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import org.eclipse.emf.ecore.EObject
-
-fun Operation.writeReference(): Expression {
-    return when (this) {
-        is AssignmentOperation -> reference
-        is HavocOperation -> reference
-        else -> error("Unexpected write operation: ${this::class.simpleName}")
-    }
-}
 
 fun mayWriteBetween(
     from: Operation,

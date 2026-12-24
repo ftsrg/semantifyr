@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activate, deactivate } from '../extension.js';
@@ -15,9 +16,17 @@ interface ExecuteCommandParams {
     arguments: unknown[];
 }
 
-interface ExecuteCommandMiddleware {
-    executeCommand(command: string, commandArguments: unknown[], next: (command: string, commandArguments: unknown[]) => Promise<unknown>): Promise<unknown>;
+interface ShowDocumentMiddleware {
+    window: {
+        showDocument(params: { uri: string }): Promise<{ success: boolean }>;
+    };
 }
+
+const contributedCommands = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as {
+    contributes: { commands: { command: string }[] };
+}).contributes.commands.map((contribution) => {
+    return contribution.command;
+});
 
 let requests: { client: string; parameters: ExecuteCommandParams }[];
 
@@ -66,11 +75,7 @@ describe('activate', () => {
             ['gamma.verification', 'Gamma Verification Cases'],
         ]);
         expect(state.controllers.map((controller) => controller.profiles.map((profile) => [profile.label, profile.isDefault]))).toEqual([[['Run', true]], [['Run', true]]]);
-        expect([...state.commands.keys()].sort()).toEqual([
-            'semantifyr.gamma.compile',
-            'semantifyr.witness.show',
-            'semantifyr.witness.validate',
-        ]);
+        expect([...state.commands.keys()].sort()).toEqual([...contributedCommands].sort());
         expect(state.contentProviders.has('semantifyr-trace')).toBe(true);
         expect(context.subscriptions.length).toBeGreaterThan(0);
     });
@@ -127,44 +132,16 @@ describe('activate', () => {
         expect(String((locations as { uri: Uri }[])[0]!.uri)).toBe('file:///workspace/library.semantifyr');
     });
 
-    it('opens the inlined model of an Inline lens beside the source, read-only', async () => {
+    it.each(['oxstsLSP', 'gammaLSP'])('opens a document the %s server shows beside the model, read-only', async (id) => {
         await activate(createExtensionContext('/extension') as never);
-        const middleware = client('oxstsLSP').clientOptions.middleware as ExecuteCommandMiddleware;
-        const request = { location: { uri: 'file:///workspace/lamp.semantifyr' }, serializeSteps: true };
-        const next = vi.fn(async () => 'file:///tmp/semantifyr/lamp.Safe/inlined.semantifyr');
+        const middleware = client(id).clientOptions.middleware as ShowDocumentMiddleware;
 
-        await middleware.executeCommand('oxsts.class.inline', [request], next);
+        expect(await middleware.window.showDocument({ uri: 'file:///tmp/semantifyr/lamp.Safe/inlined.semantifyr' })).toEqual({ success: true });
 
-        expect(next).toHaveBeenCalledWith('oxsts.class.inline', [request]);
         const [target, options] = window.showTextDocument.mock.calls[0]!;
         expect((target as Uri).toString()).toBe('file:///tmp/semantifyr/lamp.Safe/inlined.semantifyr');
         expect(options).toEqual({ viewColumn: ViewColumn.Beside, preview: false });
         expect(commands.executeCommand).toHaveBeenCalledWith('workbench.action.files.setActiveEditorReadonlyInSession');
-    });
-
-    it('opens the compiled model of a Compile lens beside the source, read-only', async () => {
-        await activate(createExtensionContext('/extension') as never);
-        const middleware = client('oxstsLSP').clientOptions.middleware as ExecuteCommandMiddleware;
-        const location = { uri: 'file:///tmp/semantifyr/lamp.Safe/inlined.semantifyr' };
-        const next = vi.fn(async () => 'file:///tmp/semantifyr/lamp.Safe/compiled.semantifyr');
-
-        await middleware.executeCommand('oxsts.inlined.compile', [location], next);
-
-        expect(next).toHaveBeenCalledWith('oxsts.inlined.compile', [location]);
-        const [target, options] = window.showTextDocument.mock.calls[0]!;
-        expect((target as Uri).toString()).toBe('file:///tmp/semantifyr/lamp.Safe/compiled.semantifyr');
-        expect(options).toEqual({ viewColumn: ViewColumn.Beside, preview: false });
-        expect(commands.executeCommand).toHaveBeenCalledWith('workbench.action.files.setActiveEditorReadonlyInSession');
-    });
-
-    it('passes the other OXSTS commands through without opening anything', async () => {
-        await activate(createExtensionContext('/extension') as never);
-        const middleware = client('oxstsLSP').clientOptions.middleware as ExecuteCommandMiddleware;
-        const next = vi.fn(async () => 'file:///workspace/other.semantifyr');
-
-        expect(await middleware.executeCommand('oxsts.inlined.verify', [], next)).toBe('file:///workspace/other.semantifyr');
-
-        expect(window.showTextDocument).not.toHaveBeenCalled();
     });
 
     it('connects to a running server when its debug port is set', async () => {

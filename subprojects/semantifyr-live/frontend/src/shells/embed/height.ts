@@ -6,6 +6,9 @@
 
 import type { LiveHeightMessage, LiveShownMessage } from '@semantifyr/editor-common'
 
+export const EDITOR_MINIMUM = 280
+export const RESULTS_MINIMUM = 320
+
 // the height is no secret, so any page may frame the embed; the page checks that the message comes from its frame
 export function reportHeight(height: number): void {
   if (window.parent === window) {

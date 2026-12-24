@@ -6,13 +6,13 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { encodeCompressedBase64Url, liveEditorUrl, liveExampleUrl } from '@semantifyr/editor-common'
-import { servedExamples } from '@semantifyr/editor-common/examples'
 
 import { findExample } from '../../examples'
 import { presentationOf } from '../../lib/language/presentation'
-import type { LspClient } from '../../lib/verification/runs'
 import { fixedFrame, frameColorMode, historyChangeOf, readAddress, resolveAddress } from '../../lib/workspace/address'
+import { servedExamples } from '../../servedExamples'
 import { exampleTitle } from '../../texts'
+import { clientOf } from '../helpers/client'
 import { fakeRegistry, fakeRuntime, testFlavors } from '../helpers/live'
 
 vi.mock('vscode', () => {
@@ -23,12 +23,12 @@ vi.mock('../../lib/session/monaco', () => {
   return {}
 })
 
-const silent: LspClient = {
+const silent = clientOf({
   sendRequest: async () => {
     return null
   },
   sendNotification: () => {},
-}
+})
 
 async function resolved(address: string) {
   const registry = fakeRegistry(testFlavors(), (flavor) => {
@@ -38,13 +38,15 @@ async function resolved(address: string) {
 }
 
 describe('an address', () => {
-  it.each(servedExamples.map((example) => {
-    return [new URL(liveExampleUrl('https://live.invalid/', example.language, example.id)).pathname, example] as const
-  }))('of the served example %s opens that example, titled by its label, with no problem', async (address, example) => {
+  it.each(Object.entries(servedExamples).flatMap(([language, examples]) => {
+    return examples.map((example) => {
+      return [new URL(liveExampleUrl('https://live.invalid/', language, example.id)).pathname, language, example] as const
+    })
+  }))('of the served example %s opens that example, titled by its label, with no problem', async (address, language, example) => {
     const opened = await resolved(address)
 
-    expect(opened).toMatchObject({ flavor: { languageId: example.language }, example: { id: example.id }, problem: null })
-    expect(exampleTitle(opened.example.label, presentationOf(opened.flavor.languageId).name)).toBe(exampleTitle(example.label, presentationOf(example.language).name))
+    expect(opened).toMatchObject({ flavor: { languageId: language }, example: { id: example.id }, problem: null })
+    expect(exampleTitle(opened.example.label, presentationOf(opened.flavor.languageId).name)).toBe(exampleTitle(example.label, presentationOf(language).name))
   })
 
   it('opens SysML v2 with the level crossing when it names nothing', async () => {

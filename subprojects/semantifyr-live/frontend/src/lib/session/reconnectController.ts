@@ -15,6 +15,7 @@ export interface SocketClose {
 }
 
 export const CloseCode = {
+  ServerRestarting: 1001,
   SessionTerminated: 4000,
   MissingFlavor: 4400,
   UnknownFlavor: 4404,
@@ -27,15 +28,19 @@ const TERMINAL_CLOSE_CODES: ReadonlySet<number> = new Set([
   CloseCode.UnknownFlavor,
 ])
 
-export function isTerminalClose(close: SocketClose | null): close is SocketClose {
+function isTerminalClose(close: SocketClose | null): close is SocketClose {
   return close !== null && TERMINAL_CLOSE_CODES.has(close.code)
 }
 
-export function sessionLimitReason(close: SocketClose | null): string | null {
+function sessionLimitReason(close: SocketClose | null): string | null {
   if (close?.code !== CloseCode.TooManySessions) {
     return null
   }
   return close.reason || 'Too many sessions'
+}
+
+function restartReason(close: SocketClose | null): string | null {
+  return close?.code === CloseCode.ServerRestarting ? 'The server is restarting' : null
 }
 
 // Wraps the onclose handler the language client stops on, so the close is known when the client stops; Chromium runs that handler before a capturing listener
@@ -72,7 +77,7 @@ export interface ReconnectInfo {
   retryAt: number | null
 }
 
-export interface ReconnectController {
+interface ReconnectController {
   schedule(error?: unknown): void
   cancel(): void
   resetAttempts(): void
@@ -115,7 +120,7 @@ export function createReconnectController(options: ReconnectControllerOptions): 
     const rejection = sessionLimitReason(close)
     state.attempts += 1
     const delay = delayFor(options.backoffMs, state.attempts)
-    options.onStatus('reconnecting', { reason: rejection ?? reasonOf(error) ?? 'Connection lost', refused: rejection !== null, retryAt: now() + delay })
+    options.onStatus('reconnecting', { reason: rejection ?? reasonOf(error) ?? restartReason(close) ?? 'Connection lost', refused: rejection !== null, retryAt: now() + delay })
     state.timer = setTimeout(() => {
       state.timer = null
       const run = async (): Promise<void> => {

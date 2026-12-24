@@ -13,6 +13,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ExpressionEvaluatio
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.OnResourceSetChangeEvictingCache;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DefiniteMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ParameterDeclaration;
@@ -20,6 +21,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnboundedMultiplicity;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration;
+import java.util.function.Function;
 import org.eclipse.xtext.util.Tuples;
 
 public class MultiplicityRangeEvaluator {
@@ -39,12 +41,35 @@ public class MultiplicityRangeEvaluator {
                 () -> compute(typeSpecification));
     }
 
+    public RangeEvaluation evaluateOrNull(TypeSpecification typeSpecification) {
+        try {
+            return evaluate(typeSpecification);
+        } catch (EvaluationFailureException | IllegalArgumentException _) {
+            return null;
+        }
+    }
+
+    public RangeEvaluation evaluatePerInstance(
+            TypeSpecification typeSpecification, Function<Expression, ExpressionEvaluation> sizeOf) {
+        var range = evaluate(typeSpecification);
+        if (!range.isPerInstance()
+                || !(typeSpecification.getMultiplicity() instanceof DefiniteMultiplicity multiplicity)) {
+            return range;
+        }
+        var expression = multiplicity.getExpression();
+        return switch (sizeOf.apply(expression)) {
+            case RangeEvaluation size -> size;
+            case IntegerEvaluation size -> RangeEvaluation.of(size.value());
+            default -> throw EvaluationFailureException.at(expression, "This size is no integer or range");
+        };
+    }
+
     protected RangeEvaluation compute(TypeSpecification typeSpecification) {
         var multiplicity = typeSpecification.getMultiplicity();
 
         return switch (multiplicity) {
-            case null -> RangeEvaluation.ONE; // implicit multiplicity
-            case UnboundedMultiplicity ignored -> RangeEvaluation.UNBOUNDED;
+            case null -> RangeEvaluation.ONE;
+            case UnboundedMultiplicity _ -> RangeEvaluation.UNBOUNDED;
             case DefiniteMultiplicity definiteMultiplicity -> compute(definiteMultiplicity);
             default -> throw new IllegalArgumentException("Unexpected type of multiplicity!");
         };
@@ -55,7 +80,8 @@ public class MultiplicityRangeEvaluator {
         try {
             evaluation = constantExpressionEvaluatorProvider.evaluate(definiteMultiplicity.getExpression());
         } catch (EvaluationFailureException e) {
-            if (!holdsValues(definiteMultiplicity)) {
+            if (!holdsValues(definiteMultiplicity)
+                    || OxstsUtils.namesUnresolvedElement(definiteMultiplicity.getExpression())) {
                 throw e;
             }
             return RangeEvaluation.perInstance(lowerBoundOf(definiteMultiplicity.getExpression()));
@@ -87,7 +113,7 @@ public class MultiplicityRangeEvaluator {
             if (constantExpressionEvaluatorProvider.evaluate(range.getLeft()) instanceof IntegerEvaluation(int value)) {
                 return value;
             }
-        } catch (EvaluationFailureException e) {
+        } catch (EvaluationFailureException _) {
             return 1;
         }
         return 1;

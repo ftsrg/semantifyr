@@ -29,7 +29,7 @@ export function useFlavor(live: Live): LiveFlavor | null {
   })
 }
 
-export interface CurrentLanguage {
+interface CurrentLanguage {
   id: string
   presentation: LanguagePresentation
 }
@@ -68,7 +68,7 @@ export function documentLabel(document: DocumentRecord, flavor: LiveFlavor): str
   return `${base}${extension}`
 }
 
-export interface WaitingModel extends AddressedModel {
+interface WaitingModel extends AddressedModel {
   // null while a model the address carries is read
   text: string | null
 }

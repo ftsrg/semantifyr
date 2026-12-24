@@ -11,15 +11,9 @@ import type { LspClient } from '../verification/runs'
 export const SemantifyrLiveMethods = {
   SESSION_INFO: 'semantifyr/live/session/info',
   READ_DOCUMENT: 'semantifyr/live/session/document/read',
-  LIST_VERIFICATIONS: 'semantifyr/live/session/verification/list',
-  CANCEL_VERIFICATION: 'semantifyr/live/session/verification/cancel',
-  CANCEL_ALL_VERIFICATIONS: 'semantifyr/live/session/verification/cancel/all',
+  LIBRARY_DOCUMENTS: 'semantifyr/live/session/library/documents',
   VERIFICATIONS_CHANGED: 'semantifyr/live/session/verification/changed',
 } as const
-
-export interface CancelVerificationParams {
-  verificationId: string
-}
 
 export interface VerificationsChangedParams {
   active?: ActiveVerificationInfo[]
@@ -33,7 +27,12 @@ export interface ReadDocumentResult {
   text: string | null
 }
 
-export type NotificationListenerRegistrar = (
+export interface LibraryDocuments {
+  builtin: string[]
+  semantic: string[]
+}
+
+type NotificationListenerRegistrar = (
   method: string,
   listener: (params: unknown) => void,
 ) => () => void
@@ -55,7 +54,7 @@ export class SemantifyrLiveApi {
     if (!client) {
       return null
     }
-    return (await client.sendRequest(SemantifyrLiveMethods.SESSION_INFO)) as SessionInfo
+    return client.sendRequest<SessionInfo>(SemantifyrLiveMethods.SESSION_INFO)
   }
 
   async readDocument(uri: string): Promise<string | null> {
@@ -64,34 +63,16 @@ export class SemantifyrLiveApi {
       return null
     }
     const params: ReadDocumentParams = { uri }
-    const result = (await client.sendRequest(SemantifyrLiveMethods.READ_DOCUMENT, params)) as ReadDocumentResult | null
+    const result = await client.sendRequest<ReadDocumentResult | null>(SemantifyrLiveMethods.READ_DOCUMENT, params)
     return result?.text ?? null
   }
 
-  async listVerifications(): Promise<VerificationsChangedParams> {
+  async libraryDocuments(): Promise<LibraryDocuments> {
     const client = this.getClient()
     if (!client) {
-      return { active: [] }
+      throw new Error('no session to list the library documents of')
     }
-    const result = (await client.sendRequest(SemantifyrLiveMethods.LIST_VERIFICATIONS)) as VerificationsChangedParams | null
-    return result ?? { active: [] }
-  }
-
-  async cancelVerification(verificationId: string): Promise<boolean> {
-    const client = this.getClient()
-    if (!client) {
-      return false
-    }
-    const params: CancelVerificationParams = { verificationId }
-    return (await client.sendRequest(SemantifyrLiveMethods.CANCEL_VERIFICATION, params)) as boolean
-  }
-
-  async cancelAllVerifications(): Promise<number> {
-    const client = this.getClient()
-    if (!client) {
-      return 0
-    }
-    return (await client.sendRequest(SemantifyrLiveMethods.CANCEL_ALL_VERIFICATIONS)) as number
+    return client.sendRequest<LibraryDocuments>(SemantifyrLiveMethods.LIBRARY_DOCUMENTS)
   }
 
   onVerificationsChanged(handler: (params: VerificationsChangedParams) => void): () => void {

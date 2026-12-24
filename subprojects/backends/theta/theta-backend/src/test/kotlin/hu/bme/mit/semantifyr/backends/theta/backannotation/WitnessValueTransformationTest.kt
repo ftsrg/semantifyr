@@ -8,15 +8,12 @@ package hu.bme.mit.semantifyr.backends.theta.backannotation
 
 import com.google.inject.Inject
 import com.google.inject.Injector
-import hu.bme.mit.semantifyr.backend.BackendTestModels
 import hu.bme.mit.semantifyr.backend.scopes.withVerificationScope
 import hu.bme.mit.semantifyr.backends.theta.ThetaBackendModule
 import hu.bme.mit.semantifyr.backends.theta.transformation.xsts.XstsFactory
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralBoolean
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.UnaryOp
@@ -35,37 +32,13 @@ import hu.bme.mit.semantifyr.xsts.lang.xsts.LiteralInteger as XstsLiteralInteger
 class WitnessValueTransformationTest {
 
     @Inject
-    private lateinit var models: BackendTestModels
-
-    @Inject
     private lateinit var injector: Injector
 
-    private val model: InlinedOxsts by lazy {
-        models.parse(
-            """
-                inlined oxsts of semantifyr::Anything
-                var number : int := 0
-                var flag : bool := false
-                var slots : int[3] := [0, 0, 0]
-                init {
-                }
-                tran {
-                }
-                prop {
-                    AG true
-                }
-            """,
-        )
-    }
-
-    private suspend fun transform(expression: XstsExpression, variableName: String = "number"): Expression {
-        val variable = model.variables.single {
-            it.name == variableName
-        }
+    private suspend fun transform(expression: XstsExpression): Expression {
         return withVerificationScope {
             injector.createChildInjector(ThetaBackendModule())
                 .getInstance(XstsExpressionToOxstsExpressionTransformer::class.java)
-                .transform(expression, variable)
+                .transform(expression)
         }
     }
 
@@ -154,14 +127,14 @@ class WitnessValueTransformationTest {
 
     @Test
     suspend fun `iff is equality of booleans`() {
-        assertThat(booleanValue(transform(logic(true, BooleanOp.IFF, false), "flag"))).isFalse
-        assertThat(booleanValue(transform(logic(false, BooleanOp.IFF, false), "flag"))).isTrue
+        assertThat(booleanValue(transform(logic(true, BooleanOp.IFF, false)))).isFalse
+        assertThat(booleanValue(transform(logic(false, BooleanOp.IFF, false)))).isTrue
     }
 
     @Test
     suspend fun `imply holds unless its premise holds and its conclusion does not`() {
-        assertThat(booleanValue(transform(logic(false, BooleanOp.IMPLY, false), "flag"))).isTrue
-        assertThat(booleanValue(transform(logic(true, BooleanOp.IMPLY, false), "flag"))).isFalse
+        assertThat(booleanValue(transform(logic(false, BooleanOp.IMPLY, false)))).isTrue
+        assertThat(booleanValue(transform(logic(true, BooleanOp.IMPLY, false)))).isFalse
     }
 
     @Test
@@ -201,26 +174,9 @@ class WitnessValueTransformationTest {
     suspend fun `write-indexing replaces one slot and reading takes the default where nothing was written`() {
         val written = indexing(array(0, 0 to 1), 1, written = 5)
 
-        val literal = transform(written, "slots") as ArrayLiteral
-
-        assertThat(
-            literal.values.map {
-                integerValue(it)
-            },
-        ).containsExactly(1, 5, 0)
         assertThat(integerValue(transform(indexing(written, 2)))).isEqualTo(0)
         assertThat(integerValue(transform(indexing(written, 1)))).isEqualTo(5)
-    }
-
-    @Test
-    suspend fun `a default-literal array fills every slot of the variable`() {
-        val literal = transform(array(4), "slots") as ArrayLiteral
-
-        assertThat(
-            literal.values.map {
-                integerValue(it)
-            },
-        ).containsExactly(4, 4, 4)
+        assertThat(integerValue(transform(indexing(written, 0)))).isEqualTo(1)
     }
 
     @Test

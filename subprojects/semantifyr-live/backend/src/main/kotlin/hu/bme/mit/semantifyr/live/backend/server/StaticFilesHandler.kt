@@ -16,6 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.http.content.*
+import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.nio.file.Path
@@ -69,6 +70,8 @@ class StaticFilesHandler @Inject constructor(
                         call.respondFile(index)
                     }
                 }
+            }.apply {
+                install(Compression)
             }
         }
     }

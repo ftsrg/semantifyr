@@ -30,9 +30,8 @@ class ExpandedExpression(
     val dispatch: Dispatch?,
 )
 
-// a holder that holds nothing makes the expression valueless, which the operation evaluating it excludes by assuming the presence
 class Dispatch(
-    val holderPresence: Expression?,
+    val assumedHolderPresence: Expression?,
     val branchCount: Int,
 )
 
@@ -46,8 +45,12 @@ class ExpressionCallExpander @Inject constructor(
     private val redefinitionAwareReferenceResolver: RedefinitionAwareReferenceResolver,
 ) {
 
-    fun expandCall(callExpression: CallSuffixExpression, instance: Instance): ExpandedExpression {
-        return when (val target = callTargetResolver.resolve(callExpression, instance)) {
+    fun expandCall(
+        callExpression: CallSuffixExpression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): ExpandedExpression {
+        return when (val target = callTargetResolver.resolve(callExpression, instance, localInstanceDomains)) {
             is CallTarget.DirectInstance -> ExpandedExpression(
                 expandForContainer(
                     containerInstance = target.containerInstance,
@@ -86,7 +89,7 @@ class ExpressionCallExpander @Inject constructor(
             sourceError(property, "Property '${NamingUtil.getName(property)}' is abstract and '${containerInstance.domain.name}' does not redefine it")
         }
 
-        // This trick ensures that the expression rewriter can rewrite the passed-in expression itself as well.
+        // a container, so that the rewriter can replace the root expression too
         val expressionHolder = OxstsFactory.createArgument()
         expressionHolder.expression = property.expression.copy()
 
@@ -110,12 +113,20 @@ class ExpressionCallExpander @Inject constructor(
         return dispatch(target.containerReferenceExpression, target.variable, target.holderMayBeAbsent, branches, callExpression)
     }
 
-    fun isThroughRuntimeHolder(expression: Expression, instance: Instance): Boolean {
-        return callTargetResolver.runtimeHolderOf(expression, instance) != null
+    fun isThroughRuntimeHolder(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): Boolean {
+        return callTargetResolver.runtimeHolderOf(expression, instance, localInstanceDomains) != null
     }
 
-    fun dispatchMemberReadOrNull(expression: Expression, instance: Instance): ExpandedExpression? {
-        val runtimeHolder = callTargetResolver.runtimeHolderOf(expression, instance) ?: return null
+    fun dispatchMemberReadOrNull(
+        expression: Expression,
+        instance: Instance,
+        localInstanceDomains: Map<String, Set<Instance>>,
+    ): ExpandedExpression? {
+        val runtimeHolder = callTargetResolver.runtimeHolderOf(expression, instance, localInstanceDomains) ?: return null
         val branches = runtimeHolder.candidateInstances.associateWith {
             callTargetResolver.replaceHolder(expression, runtimeHolder, instanceReferenceProvider.getReference(it))
         }
@@ -138,7 +149,7 @@ class ExpressionCallExpander @Inject constructor(
 
         val candidates = branches.keys.toList()
 
-        // the holder holds one of the candidates or nothing, which the presence excludes, so the last one is the final else
+        // with its presence assumed, the holder holds the last candidate when it holds no other
         var result = branches.getValue(candidates.last())
 
         for (index in candidates.size - 2 downTo 0) {
@@ -154,7 +165,7 @@ class ExpressionCallExpander @Inject constructor(
                 it.`else` = result
             }
         }
-        val holderPresence = if (holderMayBeAbsent) {
+        val assumedHolderPresence = if (holderMayBeAbsent) {
             OxstsFactory.createComparisonOperator().also {
                 it.op = ComparisonOp.NOT_EQ
                 it.left = holderExpression.copy()
@@ -163,7 +174,7 @@ class ExpressionCallExpander @Inject constructor(
         } else {
             null
         }
-        return ExpandedExpression(result, Dispatch(holderPresence, candidates.size))
+        return ExpandedExpression(result, Dispatch(assumedHolderPresence, candidates.size))
     }
 
     fun expandFeatureReferenceOrNull(expression: Expression, instance: Instance): Expression? {

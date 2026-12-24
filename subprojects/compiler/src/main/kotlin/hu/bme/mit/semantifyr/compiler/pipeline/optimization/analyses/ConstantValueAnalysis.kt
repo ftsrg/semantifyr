@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses
 
 import com.google.inject.Inject
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluator
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
@@ -28,9 +28,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 data class ConstantValueInfo(
     val constants: Map<VariableDeclaration, Expression>,
 ) {
-    fun isConstant(variable: VariableDeclaration): Boolean {
-        return variable in constants
-    }
     fun valueOf(variable: VariableDeclaration): Expression? {
         return constants[variable]
     }
@@ -42,7 +39,7 @@ class ConstantValueAnalysis @Inject constructor(
     private val clockTestAnalysis: ClockTestAnalysis,
 ) : Analysis<ConstantValueInfo> {
 
-    override fun compute(input: EvaluableCompilationContext): ConstantValueInfo {
+    override fun compute(input: InlinedCompilationContext): ConstantValueInfo {
         val evaluator = metaCompileTimeExpressionEvaluatorProvider.getEvaluator(input.rootInstance)
         return ConstantValueComputation(
             input.inlinedOxsts,

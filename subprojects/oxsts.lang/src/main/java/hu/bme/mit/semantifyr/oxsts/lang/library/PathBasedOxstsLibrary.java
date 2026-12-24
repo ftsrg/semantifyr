@@ -6,7 +6,6 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.library;
 
-import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider;
 import java.io.IOException;
 import java.nio.file.FileVisitOption;
@@ -19,13 +18,14 @@ import org.eclipse.xtext.resource.FileExtensionProvider;
 
 public abstract class PathBasedOxstsLibrary implements OxstsLibrary {
 
-    @Inject
-    protected ResourceUriProvider resourceUriProvider;
-
     protected final FileExtensionProvider fileExtensionProvider;
 
-    protected PathBasedOxstsLibrary(FileExtensionProvider fileExtensionProvider) {
+    protected final ResourceUriProvider resourceUriProvider;
+
+    protected PathBasedOxstsLibrary(
+            FileExtensionProvider fileExtensionProvider, ResourceUriProvider resourceUriProvider) {
         this.fileExtensionProvider = fileExtensionProvider;
+        this.resourceUriProvider = resourceUriProvider;
     }
 
     protected abstract Path getLibraryPath();

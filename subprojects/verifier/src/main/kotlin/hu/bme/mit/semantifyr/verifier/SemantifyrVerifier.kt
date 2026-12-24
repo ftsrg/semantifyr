@@ -9,35 +9,30 @@ package hu.bme.mit.semantifyr.verifier
 import com.google.inject.AbstractModule
 import com.google.inject.Injector
 import com.google.inject.assistedinject.FactoryModuleBuilder
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
-import hu.bme.mit.semantifyr.verifier.internal.SemantifyrVerifierConfiguration
-import hu.bme.mit.semantifyr.verifier.internal.SemantifyrVerifierImpl
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.nio.file.Path
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
 
-/**
- * The main Verifier entrypoint that exposes verification cases and their verification.
- */
 interface SemantifyrVerifier {
 
     suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
     suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
 
-    class Builder internal constructor() {
+    class Builder {
         private var injector: Injector? = null
         private var verificationPortfolio: VerificationPortfolio? = null
         private var artifacts: ArtifactConfig? = null
         private var outputDirectory: Path? = null
         private var environment = ExecutionEnvironment.Empty
-        private var timeout = 5.minutes
+        private var timeout = DEFAULT_TIMEOUT
         private var maxConcurrency = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        private var optimization = OptimizationConfig.ALL
+        private var optimization = DEFAULT_OPTIMIZATION
 
         fun injector(injector: Injector): Builder {
             this.injector = injector
@@ -119,10 +114,9 @@ interface SemantifyrVerifier {
     }
 
     companion object {
-        @JvmStatic
-        fun builder(): Builder {
-            return Builder()
-        }
+        const val DEFAULT_TIMEOUT_SECONDS = 300L
+        val DEFAULT_TIMEOUT = DEFAULT_TIMEOUT_SECONDS.seconds
+        val DEFAULT_OPTIMIZATION = OptimizationConfig.ALL
     }
 }
 

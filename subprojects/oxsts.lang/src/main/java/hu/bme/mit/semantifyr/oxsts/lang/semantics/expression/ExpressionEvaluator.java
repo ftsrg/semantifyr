@@ -8,14 +8,17 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.expression;
 
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ExpressionVisitor;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class ExpressionEvaluator<T> extends ExpressionVisitor<T> {
 
-    protected final Map<Expression, T> evaluations = new HashMap<>();
+    private final Map<Expression, T> evaluations = new ConcurrentHashMap<>();
 
     public T evaluate(Expression expression) {
+        if (expression == null) {
+            throw new EvaluationFailureException("An operand is missing.");
+        }
         var evaluation = evaluations.get(expression);
 
         // cannot use computeIfAbsent due to concurrent modification (recursive calL!)

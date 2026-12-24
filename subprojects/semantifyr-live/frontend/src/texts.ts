@@ -5,10 +5,9 @@
  */
 
 import type { VerdictStatus } from '@semantifyr/editor-common/marks'
-import { portfolioNames, terms, verdictWords } from '@semantifyr/editor-common/terms'
 
-export const PRODUCT_NAME = terms.live.term
-export const SHORT_NAME = terms.live.short ?? terms.live.term
+export const PRODUCT_NAME = 'Semantifyr Live'
+export const SHORT_NAME = 'Live'
 
 export const WEBSITE_URL = 'https://semantifyr.org'
 export const PRIVACY_URL = `${WEBSITE_URL}/learn/live/privacy/`
@@ -47,9 +46,8 @@ export const ABOUT = {
   sourceCode: 'Source code',
 }
 
-export interface LanguageTexts {
+interface LanguageTexts {
   name: string
-  detail: string
   // its language server, as a status names it
   server: string
   // how a case is written, for a model that has none
@@ -59,63 +57,41 @@ export interface LanguageTexts {
 export const LANGUAGES: Readonly<Record<string, LanguageTexts>> = {
   sysml: {
     name: 'SysML v2',
-    detail: 'OMG\'s Systems Modeling Language',
     server: 'the SysML v2 language server',
     writeCase: 'Write a verification def that requires a constraint in mustAlways or eventually.',
   },
   gamma: {
     name: 'Gamma',
-    detail: 'The Gamma Statechart Composition Framework',
     server: 'the Gamma language server',
     writeCase: 'Write a verification case with a component and an AG or EF property.',
   },
   oxsts: {
     name: 'Semantifyr',
-    detail: 'Semantifyr\'s language for semantics',
     server: 'the Semantifyr language server',
     writeCase: 'Mark a class @VerificationCase and give it a prop that returns an AG or EF formula.',
   },
 }
 
 export const LIBRARY = {
-  heading: terms.library.term,
-  choices: {
-    'oxsts': { label: 'None', detail: null },
-    'oxsts-with-gamma-library': { label: 'Gamma', detail: 'Gamma\'s semantics' },
-    'oxsts-with-sysml-library': { label: 'SysML v2', detail: 'SysML v2\'s semantics' },
-  } as Readonly<Record<string, { label: string, detail: string | null }>>,
+  heading: 'Library',
+  none: 'None',
 }
 
-export function libraryOf(flavorId: string): { label: string, detail: string | null } {
-  return LIBRARY.choices[flavorId] ?? { label: flavorId, detail: null }
+export function libraryButton(libraryName: string | null): string {
+  return libraryName === null ? 'No library' : `${libraryName} library`
 }
 
-// the library menu's button, which names the library loaded
-export function libraryButton(flavorId: string): string {
-  const choice = libraryOf(flavorId)
-  return choice.detail === null ? 'No library' : `${choice.label} library`
+export function languageWithLibrary(languageName: string, libraryName: string | null): string {
+  return libraryName === null ? languageName : `${languageName}, ${libraryButton(libraryName)}`
 }
 
-// the status bar's language, with the library where one is loaded
-export function languageWithLibrary(languageName: string, flavorId: string): string {
-  return libraryOf(flavorId).detail === null ? languageName : `${languageName}, ${libraryButton(flavorId)}`
-}
-
-export const DEFAULT_PORTFOLIO_NAME = portfolioNames.smart ?? 'smart'
 export const ONE_BACKEND = 'One backend'
 
-export const BACKEND_NAMES: Readonly<Record<string, string>> = {
-  theta: 'Theta',
-  spin: 'Spin',
-  nuxmv: 'nuXmv',
-  uppaal: 'Uppaal',
-}
-
 export const VERDICT_WORDS: Readonly<Record<VerdictStatus, string>> = {
-  'passed': verdictWords.passed,
-  'failed': verdictWords.failed,
-  'inconclusive': verdictWords.inconclusive,
-  'error': verdictWords.error,
+  'passed': 'Passed',
+  'failed': 'Failed',
+  'inconclusive': 'Inconclusive',
+  'error': 'Error',
   'not-run': 'Not run',
   'running': 'Running',
   'queued': 'Queued',
@@ -185,19 +161,14 @@ export function tabHint(key: string): string {
   return `${key} switches Tab to leave the editor`
 }
 
-export const TRACE_BANNERS = {
-  witness: (caseName: string): string => {
-    return `The witness of ${caseName}, a Semantifyr model.`
-  },
-  own: (caseName: string, languageName: string): string => {
-    return `The trace of ${caseName}, in ${languageName}.`
-  },
-}
-
 export const DOCUMENTS = {
   trace: 'Trace of the selected case',
   witness: 'Witness of the selected case',
   noTrace: 'select a case with a trace',
+  unlisted: {
+    standard: 'The SysML library could not be listed.',
+    session: 'The Semantifyr libraries could not be listed.',
+  },
 }
 
 export const DEVELOPER = {

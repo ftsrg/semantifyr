@@ -8,7 +8,7 @@ package hu.bme.mit.semantifyr.compiler.reader
 
 import com.google.inject.Inject
 import com.google.inject.Provider
-import hu.bme.mit.semantifyr.logging.info
+import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.library.LibraryAdapterFinder
@@ -92,8 +92,9 @@ class SemantifyrLoader @Inject constructor(
         )
     }
 
+    // the parse result's root does not install the derived state, which would change the copied set under its reader
     private fun isOxstsModel(resource: Resource): Boolean {
-        val root = resource.contents.singleOrNull()
+        val root = (resource as? XtextResource)?.parseResult?.rootASTElement ?: resource.contents.singleOrNull()
         return root is OxstsModelPackage || root is InlinedOxsts
     }
 
@@ -189,7 +190,7 @@ class SemantifyrLoader @Inject constructor(
         }
 
         private fun loadFile(resourceSet: ResourceSet, path: Path): Resource {
-            logger.info { "Reading file: $path" }
+            logger.debug { "Reading file: $path" }
             return resourceSet.getResource(resourceUriProvider.createFileUri(path), true)
         }
 

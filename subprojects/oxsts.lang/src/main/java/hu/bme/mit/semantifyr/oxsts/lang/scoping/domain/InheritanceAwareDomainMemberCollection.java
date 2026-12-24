@@ -19,12 +19,10 @@ public class InheritanceAwareDomainMemberCollection extends DomainMemberCollecti
             DomainDeclaration domainDeclaration,
             DomainMemberCollection parent,
             RedefinitionHandler redefinitionHandler) {
-        super(parent, redefinitionHandler);
+        super(parent, OxstsUtils.getDirectMembers(domainDeclaration), redefinitionHandler);
 
         this.domainDeclaration = domainDeclaration;
         this.parent = parent;
-
-        addMembers(OxstsUtils.getDirectMembers(domainDeclaration));
     }
 
     @Override

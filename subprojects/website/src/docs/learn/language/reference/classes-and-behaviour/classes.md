@@ -104,7 +104,7 @@ class DoubleCounter : Counter {
 }
 ```
 
-A redefinition takes the same number of parameters as the member it replaces. The type of a redefined property or feature must be the inherited type or a more specific one. Variables cannot be redefined.
+A redefinition takes the same number of parameters as the member it replaces, each [`static`](properties.md#static-parameters) where the replaced one is. The type of a redefined property or feature must be the inherited type or a more specific one. Variables cannot be redefined.
 
 Without `redefine`, a member with the same name does not replace the inherited one. It only hides its name, and you get a warning:
 
@@ -124,7 +124,7 @@ Inherited members that use the name still use the inherited member. A verificati
 
 ## The `Anything` Base Class
 
-Every class extends `Anything` from the [standard library](../library-and-output/standard-library.md). `Anything` has an empty `init` and `tran`, and a `prop` that always holds:
+Every class extends `Anything` from the [standard library](../library-and-output/standard-library.md). `Anything` declares the [`children` and `parent`](features.md#container) of every instance, an empty `init` and `tran`, and a `prop` that always holds:
 
 <LibraryDeclaration library={library} name="Anything" />
 

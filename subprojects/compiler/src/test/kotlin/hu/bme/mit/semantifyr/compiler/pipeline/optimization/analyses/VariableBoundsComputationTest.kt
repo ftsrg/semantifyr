@@ -139,6 +139,60 @@ class VariableBoundsComputationTest : AnalysisTestBase() {
     }
 
     @Test
+    fun `a constant loop that blocks early still takes its whole range`() {
+        val (inlined, result) = runVariableBounds(
+            """
+                inlined oxsts of semantifyr::Anything
+                var counter: int := 0
+                init {
+                }
+                tran {
+                    for (index in 0 .. 2) {
+                        assume(index < 1)
+                        counter := index
+                    }
+                }
+                prop {
+                    AG (counter == 0)
+                }
+            """,
+        )
+
+        assertThat(result.variableRanges[inlined.loopVariable()]).isEqualTo(IntegerRange(0, 2))
+        assertThat(result.variableRanges[inlined.varNamed("counter")]).isEqualTo(IntegerRange(0, 0))
+    }
+
+    @Test
+    fun `a loop that starts above its end never runs`() {
+        val (inlined, result) = runVariableBounds(
+            """
+                inlined oxsts of semantifyr::Anything
+                var start: int := 5
+                var last: int := 0
+                init {
+                }
+                tran {
+                    choice {
+                        start := 5
+                    } or {
+                        start := 6
+                    }
+                    for (index in start .. 3) {
+                        last := index + 1
+                    }
+                }
+                prop {
+                    AG (last == 0)
+                }
+            """,
+        )
+
+        assertThat(result.variableRanges[inlined.varNamed("last")]).isEqualTo(IntegerRange(0, 0))
+        assertThat(result.arithmeticRanges).isEmpty()
+        assertThat(result.variableRanges).doesNotContainKey(inlined.loopVariable())
+    }
+
+    @Test
     fun `a loop over a variable range takes the range of its bounds`() {
         val (inlined, result) = runVariableBounds(
             testModel(javaClass, "loop_over_variable_range.semantifyr"),
@@ -146,6 +200,29 @@ class VariableBoundsComputationTest : AnalysisTestBase() {
 
         assertThat(result.variableRanges[inlined.loopVariable()]).isEqualTo(IntegerRange(1, 6))
         assertThat(result.variableRanges[inlined.varNamed("last")]).isEqualTo(IntegerRange(0, 6))
+    }
+
+    @Test
+    fun `the variable of a loop over an array literal has no range`() {
+        val (inlined, result) = runVariableBounds(
+            """
+                inlined oxsts of semantifyr::Anything
+                var counter: int := 0
+                init {
+                }
+                tran {
+                    for (index in [0, 1]) {
+                        counter := index
+                    }
+                }
+                prop {
+                    AG (counter <= 1)
+                }
+            """,
+        )
+
+        assertThat(result.variableRanges).doesNotContainKey(inlined.loopVariable())
+        assertThat(result.variableRanges[inlined.varNamed("counter")]).isEqualTo(IntegerRange.UNBOUNDED)
     }
 
     @Test

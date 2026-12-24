@@ -10,10 +10,9 @@ import com.google.common.collect.Iterables;
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider;
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.ImportCollector;
+import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.PackageLevelNames;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.imports.PackageSelectableProvider;
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.selectables.CompositeSelectable;
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.selectables.TrimPrefixSelectable;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +24,7 @@ import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.naming.IQualifiedNameProvider;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.ISelectable;
+import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
 import org.eclipse.xtext.scoping.impl.AbstractGlobalScopeDelegatingScopeProvider;
@@ -41,10 +41,13 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     private DomainMemberCollectionProvider domainMemberCollectionProvider;
 
     @Inject
-    private ImportCollector importCollector;
+    private PackageLevelNames packageLevelNames;
 
     @Inject
     private PackageSelectableProvider packageSelectableProvider;
+
+    @Inject
+    private IGlobalScopeProvider globalScopeProvider;
 
     @Override
     public IScope getScope(EObject context, EReference reference) {
@@ -63,11 +66,18 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
     }
 
     protected IScope getPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(_package, reference, getGlobalScope(_package.eResource(), reference));
+    }
+
+    public IScope getUnrecordedPackageScope(OxstsModelPackage _package, EReference reference) {
+        return getPackageScope(
+                _package, reference, globalScopeProvider.getScope(_package.eResource(), reference, null));
+    }
+
+    protected IScope getPackageScope(OxstsModelPackage _package, EReference reference, IScope globalScope) {
         var resource = _package.eResource();
-        var globalScope = getGlobalScope(resource, reference);
 
         if (reference == OxstsPackage.Literals.IMPORT_STATEMENT__IMPORTED_PACKAGE) {
-            // do not try to collect imports while trying to link import statements!
             return globalScope;
         }
 
@@ -80,7 +90,7 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         var packageScope = importsScope;
         if (packageName != null) {
             packageScope = SelectableBasedScope.createScope(
-                    importsScope, new TrimPrefixSelectable(index, packageName), type, ignoreCase);
+                    importsScope, packageLevelNames.ownPackageSelectable(index, packageName), type, ignoreCase);
         }
         var fileSelectable = packageSelectableProvider.getFileSelectable(_package);
         return SelectableBasedScope.createScope(packageScope, fileSelectable, type, ignoreCase);
@@ -93,24 +103,11 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
             QualifiedName packageName,
             EClass type,
             boolean ignoreCase) {
-        var implicitImports = new ArrayList<ISelectable>();
-        var explicitImports = new ArrayList<ISelectable>();
-        for (var importEntry : importCollector.getDirectImports(resource)) {
-            if (importEntry.packageName().equals(packageName)) {
-                continue;
-            }
-            var importSelectable = new TrimPrefixSelectable(index, importEntry.packageName());
-            if (importEntry.isImplicit()) {
-                implicitImports.add(importSelectable);
-            } else {
-                explicitImports.add(importSelectable);
-            }
-        }
-
+        var imports = packageLevelNames.importSelectables(resource, index, packageName);
         var implicitImportsScope = SelectableBasedScope.createScope(
-                globalScope, CompositeSelectable.of(implicitImports), type, ignoreCase);
+                globalScope, CompositeSelectable.of(imports.implicitImports()), type, ignoreCase);
         return SelectableBasedScope.createScope(
-                implicitImportsScope, CompositeSelectable.of(explicitImports), type, ignoreCase);
+                implicitImportsScope, CompositeSelectable.of(imports.explicitImports()), type, ignoreCase);
     }
 
     protected IScope getInlinedOxstsScope(InlinedOxsts inlinedOxsts, EReference reference) {
@@ -132,7 +129,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         return Scopes.scopeFor(elements, QualifiedName.wrapper(NamingUtil::getName), unnamedPackagesScope);
     }
 
-    // a case in an unnamed package is named by its simple name, and its model references the declarations of its file
     protected ISelectable getUnnamedPackagesSelectable(InlinedOxsts inlinedOxsts, EReference reference) {
         if (reference == OxstsPackage.Literals.INLINED_OXSTS__CLASS_DECLARATION) {
             var selectables = new ArrayList<ISelectable>();
@@ -166,8 +162,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
         }
     }
 
-    // caching feels unnecessary here, since most of the calculated instances are simple to create,
-    // or are cache anyway
     protected IScope getLocalScope(IScope containerScope, EObject context, EObject child, EReference reference) {
         if (context instanceof InlinedOxsts) {
             return containerScope;
@@ -186,7 +180,6 @@ public class OxstsLocalScopeProvider extends AbstractGlobalScopeDelegatingScopeP
             return Scopes.scopeFor(operation.eContents().subList(0, index), containerScope);
         }
 
-        // a binding is evaluated on the holder, so the bound feature's own members are not in its scope
         if (context instanceof FeatureDeclaration feature && child == feature.getExpression()) {
             return containerScope;
         }

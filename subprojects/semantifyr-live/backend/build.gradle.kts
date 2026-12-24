@@ -6,7 +6,7 @@
 
 import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.commitHash
-import hu.bme.mit.semantifyr.gradle.runsWithTheta
+import hu.bme.mit.semantifyr.gradle.withDirectoryOnPath
 
 plugins {
     id("hu.bme.mit.semantifyr.cli")
@@ -17,7 +17,7 @@ plugins {
 }
 
 val frontendDistribution = artifactsOf("web-distribution", ":semantifyr-live-frontend")
-val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-frontend")
+val gammaCompiledSmoke = artifactsOf("compiled-smoke", ":gamma-cli")
 val sysmlCompiledSmoke = artifactsOf("compiled-smoke", ":sysml-wrapper")
 val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val gammaLibrary = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/libraries/default")
@@ -25,6 +25,7 @@ val sysmlLibrary = isolated.rootProject.projectDirectory.dir("subprojects/fronte
 val gammaSmoke = isolated.rootProject.projectDirectory.dir("subprojects/frontends/gamma/models/smoke")
 val sysmlSmoke = isolated.rootProject.projectDirectory.dir("subprojects/frontends/sysml/models/smoke")
 val theta = artifactsOf("theta-xsts-cli", ":theta-executor")
+val servedExampleManifests = artifactsOf("served-example-manifests", ":semantifyr-live-frontend")
 
 dependencies {
     implementation(libs.bundles.ktor.server)
@@ -53,7 +54,6 @@ dependencies {
     testFixturesApi(libs.bundles.ktor.client.test)
     testFixturesApi(libs.ktor.client.core)
     testFixturesImplementation(libs.assertj.core)
-    testFixturesImplementation(libs.junit.api)
     testFixturesImplementation(libs.ktor.http)
     testFixturesImplementation(libs.ktor.serialization)
     testFixturesImplementation(libs.ktor.utils)
@@ -103,7 +103,7 @@ val cloneWebDistributions = tasks.register<Sync>("cloneWebDistributions") {
 }
 
 fun JavaExec.servesLive() {
-    runsWithTheta()
+    withDirectoryOnPath(artifactsOf("theta-xsts-cli", ":theta-executor"))
     inputs.files(cloneSemanticLibraries).withPathSensitivity(PathSensitivity.RELATIVE)
 
     classpath = files(tasks.jar, configurations.runtimeClasspath)
@@ -144,7 +144,10 @@ fun Test.readsPath(
     inputs.files(path).withPathSensitivity(PathSensitivity.RELATIVE)
     val module = layout.projectDirectory.asFile
     jvmArgumentProviders += CommandLineArgumentProvider {
-        listOf("-D$property=${path.singleFile.relativeTo(module).invariantSeparatorsPath}")
+        val paths = path.files.map {
+            it.relativeTo(module).invariantSeparatorsPath
+        }
+        listOf("-D$property=${paths.joinToString(File.pathSeparator)}")
     }
 }
 
@@ -169,6 +172,10 @@ testing {
             }
         }
     }
+}
+
+tasks.named<Test>("test") {
+    readsPath("semantifyr.live.servedExampleManifests", servedExampleManifests)
 }
 
 tasks.named<Test>("integrationTest") {

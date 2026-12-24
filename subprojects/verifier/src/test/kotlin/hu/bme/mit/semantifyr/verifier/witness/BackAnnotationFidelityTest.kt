@@ -28,13 +28,16 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.oxsts.lang.serializer.ExpressionSerializer
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArithmeticUnaryOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssumptionOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.CallSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlineCall
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralInteger
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralReal
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.ObservedParameter
@@ -54,6 +57,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.entry
+import org.eclipse.xtext.testing.util.ParseHelper
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.math.BigInteger
@@ -76,6 +80,9 @@ class BackAnnotationFidelityTest {
 
     @Inject
     private lateinit var expressionSerializer: ExpressionSerializer
+
+    @Inject
+    private lateinit var packageParser: ParseHelper<OxstsModelPackage>
 
     @TempDir
     private lateinit var models: Path
@@ -358,11 +365,11 @@ class BackAnnotationFidelityTest {
             entry("value", ReportValue.Integer(2)),
         )
         assertThat(annotated.trace.variables).noneSatisfy {
-            assertThat(it.variable).contains(TransitionTracerNames.ARGUMENT_PREFIX)
+            assertThat(it.variable).contains(argument)
         }
         assertThat(annotated.trace.states).allSatisfy { state ->
             assertThat(state.values.keys).noneSatisfy {
-                assertThat(it).contains(TransitionTracerNames.ARGUMENT_PREFIX)
+                assertThat(it).contains(argument)
             }
         }
     }
@@ -451,6 +458,46 @@ class BackAnnotationFidelityTest {
         assertThat(trace.states.last().values.values).containsExactly(ReportValue.Integer(1))
         assertThat(annotated.assumptions).anySatisfy {
             assertThat(it).matches(".*counter\\.tick == 1")
+        }
+    }
+
+    @Test
+    fun `a negative real of a witness back-annotates to an assumption that parses back to the same value`(@TempDir output: Path) {
+        val case = load("reals.semantifyr", REAL_CASE)
+
+        val compilation = compile(case, output)
+        val model = compilation.inlinedOxsts
+        val level = model.variables.single {
+            it.name.endsWith("level")
+        }.name
+
+        listOf(-1.5, -0.00001, -123456789.25).forEach { value ->
+            val witness = linearInlinedWitness(
+                model,
+                listOf(
+                    model.state(level to 0.0),
+                    model.state(level to value),
+                ),
+            )
+            val annotated = backAnnotate(compilation, witness)
+
+            assertThat(annotated.trace.states.last().values.values).containsExactly(ReportValue.Real(value))
+            val literal = annotated.assumptions.last {
+                it.contains("level")
+            }.substringAfter("== ")
+            val parsed = packageParser.parse(
+                """
+                package parsed
+
+                class Holder {
+                    var held: real := $literal
+                }
+                """.trimIndent(),
+            )
+            assertThat(parsed.eResource().errors).isEmpty()
+            val initializer = parsed.eAllContents().asSequence().filterIsInstance<VariableDeclaration>().single().expression
+            val negation = initializer as ArithmeticUnaryOperator
+            assertThat(-(negation.body as LiteralReal).value).isEqualTo(value)
         }
     }
 
@@ -692,6 +739,9 @@ class BackAnnotationFidelityTest {
                 val literal = when (value) {
                     is Boolean -> OxstsFactory.createLiteralBoolean(value)
                     is Int -> OxstsFactory.createLiteralInteger(value)
+                    is Double -> OxstsFactory.createLiteralReal().also {
+                        it.value = value
+                    }
                     else -> error("Unsupported witness value $value")
                 }
                 InlinedWitnessStateValue(variable, literal)
@@ -740,6 +790,7 @@ class BackAnnotationFidelityTest {
     }
 
     companion object {
+        private const val REAL_CASE = "semantifyr::verification::report::reals::RealReach"
         private const val TIMED_CASE = "semantifyr::verification::report::timed::TimerFires"
         private const val NESTED_CALLS_CASE = "semantifyr::verification::report::nested_calls::PanelPress"
         private const val TRACING_CASE = "semantifyr::verification::report::tracing::TracedChoiceBranchReach"

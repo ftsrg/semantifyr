@@ -43,9 +43,10 @@ public class RedefinitionHandler {
         }
 
         var name = NamingUtil.getName(declaration);
-        if (declaration.isRedefine() && name != null) {
+        if (declaration.isRedefine()
+                && name != null
+                && declaration.eContainer() instanceof DomainDeclaration surroundingFeature) {
             // find the other RedefinableDeclaration in the parent domain with the same name
-            var surroundingFeature = (DomainDeclaration) declaration.eContainer();
             var parentDomain = domainMemberCollectionProvider.getParentCollection(surroundingFeature);
             var found = parentDomain
                     .getMemberSelectable()

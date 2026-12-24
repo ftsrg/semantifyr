@@ -90,7 +90,9 @@ data class IntegerRange(
         if (0L in divisor) {
             return UNBOUNDED
         }
-        val dividendLower = lower ?: return UNBOUNDED
+        if (lower == null) {
+            return UNBOUNDED
+        }
         val dividendUpper = upper ?: return UNBOUNDED
         if (!divisor.isBounded) {
             // the divisor excludes zero, so the quotient is no larger than the dividend

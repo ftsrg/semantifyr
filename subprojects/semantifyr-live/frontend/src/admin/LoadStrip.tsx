@@ -13,12 +13,11 @@ interface FigureProps {
   label: string
   value: number | string
   against?: string
-  testId: string
 }
 
-function Figure({ label, value, against, testId }: FigureProps): React.JSX.Element {
+function Figure({ label, value, against }: FigureProps): React.JSX.Element {
   return (
-    <div className="admin-figure" data-testid={testId}>
+    <div className="admin-figure">
       <span className="section-label">{label}</span>
       <span className="admin-figure-value">
         {value}
@@ -31,10 +30,10 @@ function Figure({ label, value, against, testId }: FigureProps): React.JSX.Eleme
 export function LoadStrip({ load }: { load: AdminLoadResponse }): React.JSX.Element {
   return (
     <section className="admin-load" aria-label="Load">
-      <Figure testId="load-sessions" label="Sessions" value={load.activeSessions} against={`of ${load.maxSessions}`} />
-      <Figure testId="load-running" label="Verifications running" value={load.runningVerifications} against={`of ${load.verificationPermits} permits`} />
-      <Figure testId="load-queued" label="Verifications queued" value={load.queuedVerifications} against={load.queuedVerifications === 0 ? '' : 'waiting for a permit'} />
-      <Figure testId="load-uptime" label="Server uptime" value={durationLabel(load.uptime)} />
+      <Figure label="Sessions" value={load.activeSessions} against={`of ${load.maxSessions}`} />
+      <Figure label="Verifications running" value={load.runningVerifications} against={`of ${load.verificationPermits} permits`} />
+      <Figure label="Verifications queued" value={load.queuedVerifications} against={load.queuedVerifications === 0 ? '' : 'waiting for a permit'} />
+      <Figure label="Server uptime" value={durationLabel(load.uptime)} />
     </section>
   )
 }

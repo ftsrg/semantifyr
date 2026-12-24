@@ -81,12 +81,12 @@ abstract class MetaPackage(
 }
 
 sealed class MetaClassifier {
-    internal abstract fun create(): EClassifier
+    abstract fun create(): EClassifier
 }
 
 sealed interface MetaDataType<T>
 
-abstract class EcoreDataType<T> internal constructor(internal val eDataType: EDataType) : MetaDataType<T>
+abstract class EcoreDataType<T>(val eDataType: EDataType) : MetaDataType<T>
 
 object EString : EcoreDataType<String>(EcorePackage.Literals.ESTRING)
 
@@ -121,12 +121,16 @@ abstract class MetaEnum<E : Enum<E>>(
 abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassifier() {
     private val features = mutableMapOf<String, MetaFeature>()
 
-    protected fun contains(bounds: Bounds = Bounds.OPTIONAL, type: () -> MetaClass): MetaFeature {
-        return MetaReference(bounds, true, type)
+    protected fun contains(
+        bounds: Bounds = Bounds.OPTIONAL,
+        transient: Boolean = false,
+        type: () -> MetaClass,
+    ): MetaFeature {
+        return MetaReference(bounds, containment = true, transient = transient, type = type)
     }
 
     protected fun refers(bounds: Bounds = Bounds.OPTIONAL, type: () -> MetaClass): MetaFeature {
-        return MetaReference(bounds, false, type)
+        return MetaReference(bounds, containment = false, transient = false, type = type)
     }
 
     protected fun <T> attribute(
@@ -137,7 +141,7 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
         return MetaAttribute(bounds, type, default?.toString())
     }
 
-    internal fun declare(name: String, feature: MetaFeature) {
+    fun declare(name: String, feature: MetaFeature) {
         features[name] = feature
     }
 
@@ -148,7 +152,7 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
         return eClass
     }
 
-    internal fun link(eClass: EClass, resolve: (MetaClassifier, String) -> EClassifier) {
+    fun link(eClass: EClass, resolve: (MetaClassifier, String) -> EClassifier) {
         supertypes.forEach {
             eClass.eSuperTypes += resolve(it, "the supertypes of $this") as EClass
         }
@@ -157,6 +161,7 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
                 is MetaReference -> {
                     val reference = factory.createEReference()
                     reference.isContainment = feature.containment
+                    reference.isTransient = feature.transient
                     reference.eType = resolve(feature.type(), "$this.$name")
                     reference
                 }
@@ -184,7 +189,7 @@ abstract class MetaClass(private vararg val supertypes: MetaClass) : MetaClassif
 
 abstract class AbstractMetaClass(vararg supertypes: MetaClass) : MetaClass(*supertypes)
 
-sealed class MetaFeature(internal val bounds: Bounds) {
+sealed class MetaFeature(val bounds: Bounds) {
     operator fun provideDelegate(owner: MetaClass, property: KProperty<*>): MetaFeature {
         owner.declare(property.name, this)
         return this
@@ -195,14 +200,15 @@ sealed class MetaFeature(internal val bounds: Bounds) {
     }
 }
 
-class MetaReference internal constructor(
+class MetaReference(
     bounds: Bounds,
-    internal val containment: Boolean,
-    internal val type: () -> MetaClass,
+    val containment: Boolean,
+    val transient: Boolean,
+    val type: () -> MetaClass,
 ) : MetaFeature(bounds)
 
-class MetaAttribute internal constructor(
+class MetaAttribute(
     bounds: Bounds,
-    internal val type: MetaDataType<*>,
-    internal val default: String?,
+    val type: MetaDataType<*>,
+    val default: String?,
 ) : MetaFeature(bounds)

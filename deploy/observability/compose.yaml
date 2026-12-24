@@ -4,7 +4,7 @@
 
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -31,7 +31,7 @@ services:
 
   # reads the host's /proc, /sys and mounts read-only; the JVM and the cgroup meters of the live backends cover the containers
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     command:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
@@ -58,9 +58,10 @@ services:
       - host-metrics
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.1
     restart: unless-stopped
     environment:
+      GF_SERVER_ENABLE_GZIP: "true"
       GF_SERVER_ROOT_URL: https://grafana.semantifyr.org/
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is not set}
       # Caddy in the edge project signs users in through GitHub, the only way in
@@ -81,8 +82,7 @@ services:
     volumes:
       - ./datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
       - ./dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
-      - ./dashboards/production:/etc/grafana/dashboards/production:ro
-      - ./dashboards/staging:/etc/grafana/dashboards/staging:ro
+      - ./dashboards/live:/etc/grafana/dashboards/live:ro
       - ./host-and-monitoring.json:/etc/grafana/dashboards/host/host-and-monitoring.json:ro
       - grafana:/var/lib/grafana
     mem_limit: 512m

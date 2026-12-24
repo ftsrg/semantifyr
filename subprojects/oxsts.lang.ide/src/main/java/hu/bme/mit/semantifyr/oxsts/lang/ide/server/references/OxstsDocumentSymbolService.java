@@ -68,7 +68,7 @@ public class OxstsDocumentSymbolService extends DocumentSymbolService {
             }
         }
         locations.addAll(getReferences(resource, offset, resourceAccess, indexData, cancelIndicator));
-        return locations;
+        return locations.stream().distinct().toList();
     }
 
     @Override

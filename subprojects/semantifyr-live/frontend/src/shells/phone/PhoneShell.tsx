@@ -177,7 +177,7 @@ function Bottom({ pane, onPane, onProblems }: { pane: Pane, onPane: (pane: Pane)
   return (
     <footer className="phone-bottom">
       {initializing && catalog !== 'waiting' ? <div className="progress-indeterminate" /> : null}
-      <div className={`phone-status is-${line.status.kind}`} role="status" data-testid="status-message">
+      <div className={`phone-status is-${line.status.kind}`} role="status">
         <StatusContent line={line} />
         <ProblemsButton onOpen={onProblems} />
       </div>
@@ -261,7 +261,7 @@ export default function PhoneShell({ colorMode, trace }: Props): React.JSX.Eleme
   }
   const style = viewport ? { height: viewport.height, top: viewport.top } : undefined
   return (
-    <div className={`phone${editing ? ' is-editing' : ''}`} data-language={flavor?.languageId} data-pane={pane} data-testid="phone-shell" style={style}>
+    <div className={`phone${editing ? ' is-editing' : ''}`} data-language={flavor?.languageId} style={style}>
       <Top onOverlay={setOverlay} />
       <AddressError />
       <ModelPane colorMode={colorMode} hidden={pane !== 'model'} />

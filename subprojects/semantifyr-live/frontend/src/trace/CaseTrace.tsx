@@ -29,7 +29,6 @@ function ViewSelector({ views, active, choose }: { views: readonly TraceView[], 
               type="button"
               className="segmented-option"
               aria-pressed={view.id === active}
-              data-view={view.id}
               onClick={() => {
                 choose(view.id)
               }}
@@ -62,7 +61,7 @@ function TraceOfCase({ caseState, flavor, readOnlyTabs, growing, wrapping }: Tra
   const view = shownView(language, chosen, { witnessUri, traceUri, caseName: row.name })
   const { View } = view
   return (
-    <div className={`case-trace status-${row.status}`} data-view={view.id}>
+    <div className={`case-trace status-${row.status}`}>
       <div className="case-trace-head">
         <RunDetails caseState={caseState} />
         <ViewSelector

@@ -8,13 +8,20 @@ package hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem;
 
 import com.google.inject.Inject;
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler;
+import hu.bme.mit.semantifyr.oxsts.lang.semantics.MultiplicityRangeEvaluator;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.SubsetHandler;
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.RangeEvaluation;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOp;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.ComparisonOperator;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DataTypeDeclaration;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.DomainDeclaration;
-import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression;
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration;
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.TypeSpecification;
 import org.eclipse.emf.ecore.EObject;
 
 public class TypeCompatibility {
@@ -25,9 +32,11 @@ public class TypeCompatibility {
     @Inject
     private SubsetHandler subsetHandler;
 
-    public boolean isEnumType(TypeEvaluation typeEvaluation) {
-        return typeEvaluation != null && typeEvaluation.getDomain() instanceof EnumDeclaration;
-    }
+    @Inject
+    private MultiplicityRangeEvaluator multiplicityRangeEvaluator;
+
+    @Inject
+    private InheritanceHandler inheritanceHandler;
 
     public boolean isDataType(TypeEvaluation typeEvaluation) {
         return typeEvaluation != null && typeEvaluation.getDomain() instanceof DataTypeDeclaration;
@@ -78,7 +87,7 @@ public class TypeCompatibility {
 
     public boolean isNumeric(TypeEvaluation typeEvaluation, EObject context) {
         if (typeEvaluation instanceof InvalidTypeEvaluation) {
-            return true; // don't cascade
+            return true;
         }
         if (isInt(typeEvaluation, context) || isReal(typeEvaluation, context) || isAny(typeEvaluation, context)) {
             return true;
@@ -126,12 +135,35 @@ public class TypeCompatibility {
         var leftDomain = left.getDomain();
         var rightDomain = right.getDomain();
         if (leftDomain instanceof FeatureDeclaration && rightDomain instanceof FeatureDeclaration) {
-            // instances of unrelated features are still comparable by identity when their classes are
             leftDomain = unwrap(leftDomain);
             rightDomain = unwrap(rightDomain);
         }
         return isDomainAssignable(leftDomain, rightDomain, context)
                 || isDomainAssignable(rightDomain, leftDomain, context);
+    }
+
+    public boolean isComparable(TypeEvaluation left, TypeEvaluation right, ComparisonOperator operator) {
+        if (!isComparable(left, right, (EObject) operator)) {
+            return false;
+        }
+        var equality = operator.getOp() == ComparisonOp.EQ || operator.getOp() == ComparisonOp.NOT_EQ;
+        if ((left.getDomain() instanceof RecordDeclaration || right.getDomain() instanceof RecordDeclaration)
+                && (!equality || left instanceof NothingTypeEvaluation || right instanceof NothingTypeEvaluation)) {
+            return false;
+        }
+        var leftArray = isValueArray(left);
+        var rightArray = isValueArray(right);
+        if ((leftArray || rightArray)
+                && (!equality
+                        || !leftArray
+                        || !rightArray
+                        || (!left.getRange().isPerInstance()
+                                && !right.getRange().isPerInstance()
+                                && left.getRange().getUpperBound()
+                                        != right.getRange().getUpperBound()))) {
+            return false;
+        }
+        return equality || (isNumeric(left, operator) && isNumeric(right, operator));
     }
 
     public boolean isJoinable(TypeEvaluation left, TypeEvaluation right, EObject context) {
@@ -205,7 +237,9 @@ public class TypeCompatibility {
             return true;
         }
         if (assigned instanceof NothingTypeEvaluation) {
-            return assignee.getRange() != null && assignee.getRange().getLowerBound() == 0;
+            return assignee.getRange() != null
+                    && assignee.getRange().getLowerBound() == 0
+                    && !isArray(assignee.getRange());
         }
         if (!isDomainAssignable(assignee.getDomain(), assigned.getDomain(), context)) {
             return false;
@@ -223,15 +257,13 @@ public class TypeCompatibility {
         if (assignee == assigned) {
             return true;
         }
-        if (assignee instanceof ClassDeclaration assigneeClass && assigned instanceof ClassDeclaration assignedClass) {
-            return isSubclassOf(assignedClass, assigneeClass);
+        if (assignee instanceof ClassDeclaration && assigned instanceof ClassDeclaration) {
+            return inheritanceHandler.isSubDomainOf(assigned, assignee);
         }
-        if (assignee instanceof FeatureDeclaration assigneeFeat
-                && assigned instanceof FeatureDeclaration assignedFeat) {
-            return isFeatureSubsetOf(assignedFeat, assigneeFeat);
+        if (assignee instanceof FeatureDeclaration assigneeFeature
+                && assigned instanceof FeatureDeclaration assignedFeature) {
+            return subsetHandler.isSubsetOf(assignedFeature, assigneeFeature);
         }
-        // Mixed class / feature: unwrap one level and retry. A data-typed
-        // feature (refers x: int = 3) is interchangeable with its int.
         var assigneeUnwrapped = unwrap(assignee);
         var assignedUnwrapped = unwrap(assigned);
         if (assigneeUnwrapped != assignee || assignedUnwrapped != assigned) {
@@ -268,7 +300,6 @@ public class TypeCompatibility {
         return assignedLowerBound >= assigneeLowerBound;
     }
 
-    // sizes are compared per instance by the compiler, so here an array only has to meet an array
     private boolean isPerInstanceAssignable(RangeEvaluation assignee, RangeEvaluation assigned) {
         if (!isArray(assignee) || !isArray(assigned)) {
             return false;
@@ -276,31 +307,46 @@ public class TypeCompatibility {
         return assignee.getLowerBound() == 0 || assigned.getLowerBound() > 0;
     }
 
-    private static boolean isArray(RangeEvaluation range) {
-        return range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
+    public static boolean isArray(RangeEvaluation range) {
+        return range != null && range.getUpperBound() != RangeEvaluation.INFINITY && range.getUpperBound() > 1;
     }
 
-    private boolean isSubclassOf(ClassDeclaration candidate, ClassDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        for (var superType : candidate.getSuperTypes()) {
-            if (isSubclassOf(superType, target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isFeatureSubsetOf(FeatureDeclaration candidate, FeatureDeclaration target) {
-        if (candidate == target) {
-            return true;
-        }
-        var superset = subsetHandler.getSubsetFeature(candidate);
-        if (superset == null) {
+    public boolean isArray(TypeSpecification typeSpecification) {
+        if (typeSpecification.getMultiplicity() == null) {
             return false;
         }
-        return isFeatureSubsetOf(superset, target);
+        return isArray(multiplicityRangeEvaluator.evaluateOrNull(typeSpecification));
+    }
+
+    public boolean isValueArray(TypeEvaluation type) {
+        return isArray(type.getRange())
+                && !(type.getDomain() instanceof ClassDeclaration || type.getDomain() instanceof FeatureDeclaration);
+    }
+
+    public TypeEvaluation asArrayOfOne(Expression expression, TypeEvaluation type, TypeEvaluation other) {
+        if (expression instanceof ArrayLiteral literal
+                && !literal.isRepeatsLast()
+                && literal.getValues().size() == 1
+                && other != null
+                && other.getRange() != null
+                && other.getRange().isPerInstance()
+                && type.getRange() != null) {
+            return new ImmutableTypeEvaluation(
+                    type.getDomain(),
+                    RangeEvaluation.perInstance(type.getRange().getLowerBound()));
+        }
+        return type;
+    }
+
+    public TypeEvaluation asWrittenSlot(TypeEvaluation slotType, TypeEvaluation arrayType) {
+        if (slotType instanceof InvalidTypeEvaluation
+                || slotType.getRange() == null
+                || arrayType == null
+                || arrayType.getRange() == null
+                || arrayType.getRange().getLowerBound() != 0) {
+            return slotType;
+        }
+        return new ImmutableTypeEvaluation(slotType.getDomain(), RangeEvaluation.OPTIONAL);
     }
 
     private boolean isAnyDomain(DomainDeclaration domain, EObject context) {

@@ -27,6 +27,7 @@ data class ModelSize(
 data class CompilationMetrics(
     val createDuration: Duration = Duration.ZERO,
     val instantiationDuration: Duration = Duration.ZERO,
+    val patternsDuration: Duration = Duration.ZERO,
     val inliningDuration: Duration = Duration.ZERO,
     val flatteningDuration: Duration = Duration.ZERO,
     val inliningOptimization: OptimizationStats = OptimizationStats(),
@@ -36,7 +37,7 @@ data class CompilationMetrics(
     val flattenedSize: ModelSize = ModelSize(),
 ) {
     val unfoldingDuration: Duration
-        get() = createDuration + instantiationDuration + inliningDuration + flatteningDuration
+        get() = createDuration + instantiationDuration + patternsDuration + inliningDuration + flatteningDuration
 }
 
 interface CompilationContext {
@@ -65,8 +66,12 @@ class InstantiatedCompilationContext(
     override val rootInstance: Instance
         get() = instanceTree.rootInstance
 
-    fun inlined(transitionCallTraces: TransitionCallTraceMap, optimization: OptimizationStats): InlinedCompilationContext {
-        return InlinedCompilationContext(inlinedOxsts, instanceTree, transitionCallTraces, optimization)
+    fun inlined(
+        transitionCallTraces: TransitionCallTraceMap,
+        localInstanceDomains: Map<String, Set<Instance>>,
+        optimization: OptimizationStats,
+    ): InlinedCompilationContext {
+        return InlinedCompilationContext(inlinedOxsts, instanceTree, transitionCallTraces, localInstanceDomains, optimization)
     }
 
 }
@@ -75,6 +80,7 @@ class InlinedCompilationContext(
     override val inlinedOxsts: InlinedOxsts,
     val instanceTree: InstanceTree,
     val transitionCallTraces: TransitionCallTraceMap,
+    val localInstanceDomains: Map<String, Set<Instance>>,
     val optimization: OptimizationStats,
 ) : EvaluableCompilationContext {
 

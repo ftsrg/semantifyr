@@ -35,7 +35,7 @@ export default function DesktopShell({ colorMode, trace }: Props): React.JSX.Ele
     ? { '--results-width': `${settings.resultsColumnWidth}px` } as React.CSSProperties
     : undefined
   return (
-    <div className="app" data-language={languageId} data-testid="desktop-shell">
+    <div className="app" data-language={languageId}>
       <Toolbar />
       <AddressError />
       <main className={`workspace${settings.resultsColumnCollapsed ? ' is-collapsed' : ''}`} style={columnStyle}>

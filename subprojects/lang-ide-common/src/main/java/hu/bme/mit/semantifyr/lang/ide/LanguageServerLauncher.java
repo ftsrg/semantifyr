@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.commands.CommandGson;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -42,7 +43,8 @@ public final class LanguageServerLauncher {
             return;
         }
 
-        runOnStdIo(injector, languageClientClass);
+        throw new IllegalArgumentException(
+                "Expected --socket=PORT or --network PORT, got '" + String.join(" ", args) + "'");
     }
 
     private static <T extends LanguageClient> Launcher<T> buildLauncher(
@@ -56,20 +58,11 @@ public final class LanguageServerLauncher {
                 .create();
     }
 
-    private static <T extends LanguageClient> void runOnStdIo(Injector injector, Class<T> languageClientClass)
-            throws ExecutionException, InterruptedException {
-        var languageServer = injector.getInstance(LanguageServerImpl.class);
-
-        var launcher = buildLauncher(languageServer, languageClientClass, System.in, System.out);
-        languageServer.connect(launcher.getRemoteProxy());
-        launcher.startListening().get();
-    }
-
     private static <T extends LanguageClient> void runOnPort(Injector injector, Class<T> languageClientClass, int port)
             throws IOException, ExecutionException, InterruptedException {
         var languageServer = injector.getInstance(LanguageServerImpl.class);
 
-        try (var serverSocket = new ServerSocket(port)) {
+        try (var serverSocket = new ServerSocket(port, 0, InetAddress.getByName("127.0.0.1"))) {
             LOGGER.info("LSP server listening on port {}", port);
             try (var clientSocket = serverSocket.accept()) {
                 LOGGER.info("Client connected from {}", clientSocket.getRemoteSocketAddress());

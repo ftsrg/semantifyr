@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.optimization.passes
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationArtifactManager
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.CompilationPass
-import hu.bme.mit.semantifyr.compiler.pipeline.context.EvaluableCompilationContext
+import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.MetaCompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.AnalysisManager
@@ -19,8 +19,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Pass
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.PassResult
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.ReachingDefinitionsAnalysis
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
-import hu.bme.mit.semantifyr.compiler.pipeline.utils.writeReference
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
@@ -32,9 +32,9 @@ class DeadStoreEliminationPass @Inject constructor(
     private val artifactManager: CompilationArtifactManager,
     private val builtinAnnotationHandler: BuiltinAnnotationHandler,
     private val metaCompileTimeExpressionEvaluatorProvider: MetaCompileTimeExpressionEvaluatorProvider,
-) : Pass<EvaluableCompilationContext> {
+) : Pass<InlinedCompilationContext> {
 
-    override fun run(input: EvaluableCompilationContext, analysisManager: AnalysisManager): PassResult {
+    override fun run(input: InlinedCompilationContext, analysisManager: AnalysisManager): PassResult {
         if (!config.isEnabled(OptimizationPass.DeadStoreElimination)) {
             return PassResult.Unchanged
         }
@@ -53,7 +53,7 @@ class DeadStoreEliminationPass @Inject constructor(
         }.filterNot {
             it in exitLiveWrites
         }.filterNot {
-            val variable = evaluator.tryEvaluateTypedOrNull(VariableDeclaration::class.java, it.writeReference())
+            val variable = evaluator.tryEvaluateTypedOrNull(VariableDeclaration::class.java, OxstsUtils.getWrittenReferenceOf(it))
             variable != null && builtinAnnotationHandler.isNonOptimizable(variable)
         }.toList()
 

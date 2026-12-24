@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.frontends.sysml
 
 enum class SysMLv2Variant(
-    internal val resourcePrefix: String,
+    val resourcePrefix: String,
 ) {
     Default("default"),
     TopDown("topdown"),

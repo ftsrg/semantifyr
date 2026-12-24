@@ -68,7 +68,6 @@ class SessionLanguageServerAccess(
             sessionDocumentManager.find(it.toString())
         }
         if (document != null) {
-            // the on-disk copy can lag behind the editor, so the fresh resource is loaded from the session's text
             ByteArrayInputStream(document.text().toByteArray(StandardCharsets.UTF_8)).use {
                 resourceSet.createResource(uri).load(it, emptyMap<Any, Any>())
             }

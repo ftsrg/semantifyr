@@ -4,9 +4,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { formatSeconds, isoDurationToMs } from '@semantifyr/editor-common'
+import { formatSeconds, isoDurationToMs, verdictOfStatus } from '@semantifyr/editor-common'
 import type { VerdictStatus } from '@semantifyr/editor-common/marks'
-import { verdictOfStatus } from '@semantifyr/editor-common/terms'
 
 import { CASE_MESSAGES, VERDICT_WORDS } from '../../texts'
 import type { VerificationCaseState } from '../verification/state'
@@ -153,8 +152,8 @@ export function caseRowOf(caseState: VerificationCaseState): CaseRow {
   }
 }
 
-export function caseRowClassName(row: CaseRow, selected: boolean): string {
-  return `case-row status-${row.status}${selected ? ' is-selected' : ''}${row.outdated ? ' is-outdated' : ''}${row.shared ? ' is-shared' : ''}${row.waiting ? ' is-waiting' : ''}`
+export function caseRowClassName(row: CaseRow): string {
+  return `case-row status-${row.status}${row.outdated ? ' is-outdated' : ''}${row.shared ? ' is-shared' : ''}${row.waiting ? ' is-waiting' : ''}`
 }
 
 export function countsOf(rows: readonly CaseRow[]): CaseCounts {

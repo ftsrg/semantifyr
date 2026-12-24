@@ -37,6 +37,7 @@ class MetricsCommand @Inject constructor(
     private val logger by loggerFactory()
 
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
+    private val tagOptions by TagOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
 
     private val json by option("--json")
@@ -52,7 +53,7 @@ class MetricsCommand @Inject constructor(
 
         checkInputs()
         val semantifyrModelContext = readModelContext()
-        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext)
+        val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val compiler = SemantifyrCompiler(injector, ArtifactConfig.NONE, compilationOptions.resolved)
         val outputDirectory = createTempDirectory("semantifyr-metrics-")

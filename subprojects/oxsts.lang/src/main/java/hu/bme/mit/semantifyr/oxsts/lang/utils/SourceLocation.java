@@ -9,8 +9,6 @@ package hu.bme.mit.semantifyr.oxsts.lang.utils;
 import java.util.HashSet;
 import org.eclipse.emf.common.notify.impl.AdapterImpl;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.resource.Resource;
-import org.eclipse.xtext.nodemodel.ICompositeNode;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 
 public final class SourceLocation {
@@ -26,16 +24,17 @@ public final class SourceLocation {
     }
 
     public static String prefixFor(EObject eObject) {
-        var located = locatedElementOf(eObject);
-        var node = findNode(located);
-
-        Resource resource = null;
-        try {
-            resource = located.eResource();
-        } catch (Throwable ignored) {
-
+        var position = positionOf(eObject);
+        if (position.isEmpty()) {
+            return "";
         }
+        return position + ": ";
+    }
 
+    public static String positionOf(EObject eObject) {
+        var located = locatedElementOf(eObject);
+        var node = NodeModelUtils.findActualNodeFor(located);
+        var resource = located.eResource();
         var fileName = (resource != null && resource.getURI() != null)
                 ? resource.getURI().lastSegment()
                 : null;
@@ -46,7 +45,7 @@ public final class SourceLocation {
 
         var file = fileName != null ? fileName : "<unknown>";
         var line = node != null ? String.valueOf(node.getStartLine()) : "?";
-        return file + ":" + line + ": ";
+        return file + ":" + line;
     }
 
     // a copy has no node and is located at its origin, a created element at its container
@@ -55,7 +54,7 @@ public final class SourceLocation {
         var current = eObject;
         while (current != null && visited.add(current)) {
             current = originOf(current);
-            if (findNode(current) != null) {
+            if (NodeModelUtils.findActualNodeFor(current) != null) {
                 return current;
             }
             current = current.eContainer();
@@ -74,14 +73,6 @@ public final class SourceLocation {
             }
         }
         return eObject;
-    }
-
-    private static ICompositeNode findNode(EObject eObject) {
-        try {
-            return NodeModelUtils.findActualNodeFor(eObject);
-        } catch (Throwable ignored) {
-            return null;
-        }
     }
 
     private static final class CopyOrigin extends AdapterImpl {

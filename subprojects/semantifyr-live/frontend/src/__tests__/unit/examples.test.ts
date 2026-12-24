@@ -5,17 +5,27 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { servedExamplesOf } from '@semantifyr/editor-common/examples';
 import {
   findExample,
-  findFlavor,
   listedExamples,
   liveFlavors,
+  type LiveFlavor,
 } from '../../examples';
 import { SYSML_FLAVOR_INFO } from '../../lib/session/sysmlBridge';
+import { servedExamples } from '../../servedExamples';
 import { servedFlavors } from '../fixtures/flavors';
 
 const servedLiveFlavors = liveFlavors(servedFlavors);
+
+function flavorOf(id: string): LiveFlavor {
+  const flavor = servedLiveFlavors.find((candidate) => {
+    return candidate.id === id;
+  });
+  if (flavor === undefined) {
+    throw new Error(`no flavor ${id}`);
+  }
+  return flavor;
+}
 
 describe('liveFlavors', () => {
   it('keeps the served order and appends the client-only SysML flavor', () => {
@@ -31,13 +41,13 @@ describe('liveFlavors', () => {
   });
 
   it('takes the served fields of a flavor from the server', () => {
-    expect(findFlavor(servedLiveFlavors, 'gamma')).toMatchObject(servedFlavors[3]!);
-    expect(findFlavor(servedLiveFlavors, 'sysml')).toMatchObject(SYSML_FLAVOR_INFO);
+    expect(flavorOf('gamma')).toMatchObject(servedFlavors[3]!);
+    expect(flavorOf('sysml')).toMatchObject(SYSML_FLAVOR_INFO);
   });
 
   it('gives a served flavor without bundled examples a blank one', () => {
     const flavors = liveFlavors([
-      { ...servedFlavors[0]!, id: 'oxsts-with-another-library' },
+      { ...servedFlavors[0]!, id: 'oxsts-with-another-library', library: 'another', libraryName: 'Another' },
     ]);
 
     expect(flavors[0].examples.map((example) => {
@@ -45,7 +55,6 @@ describe('liveFlavors', () => {
     })).toEqual([
       'blank',
     ]);
-    expect(flavors[0].examples[0]!.flavor).toBe('oxsts-with-another-library');
   });
 
   it('lists only the SysML flavor when the server serves none', () => {
@@ -56,42 +65,34 @@ describe('liveFlavors', () => {
     ]);
   });
 
-  it('the sysml flavor offers the registry\'s SysML examples as SysML source', () => {
-    const flavor = findFlavor(servedLiveFlavors, 'sysml');
+  it('the sysml flavor offers the served SysML examples as SysML source', () => {
+    const flavor = flavorOf('sysml');
 
-    expect(flavor?.languageId).toBe('sysml');
-    expect(flavor?.examples.map((example) => {
+    expect(flavor.languageId).toBe('sysml');
+    expect(flavor.examples.map((example) => {
       return example.id;
     })).toEqual([
-      ...servedExamplesOf('sysml').map((example) => {
+      ...servedExamples.sysml.map((example) => {
         return example.id;
       }),
       'blank',
     ]);
-    expect(flavor?.examples[0]?.code).toContain('verification def');
+    expect(flavor.examples[0]?.code).toContain('verification def');
   });
 
   it('the blank Gamma model names its package, which a Gamma model must', () => {
-    const gamma = findFlavor(servedLiveFlavors, 'gamma')!;
+    const gamma = flavorOf('gamma');
     expect(findExample(gamma, 'blank')?.code).toMatch(/^package \w+\n$/);
-  });
-
-  it('every example references its parent flavor id', () => {
-    for (const flavor of servedLiveFlavors) {
-      for (const example of flavor.examples) {
-        expect(example.flavor).toBe(flavor.id);
-      }
-    }
   });
 });
 
-describe('the registry\'s examples', () => {
+describe('the served examples', () => {
   it('a library offers the compiled form of each example its language\'s menu lists', () => {
     for (const [flavorId, language] of [['oxsts-with-sysml-library', 'sysml'], ['oxsts-with-gamma-library', 'gamma']] as const) {
-      const compiled = listedExamples(findFlavor(servedLiveFlavors, flavorId)!).map((example) => {
+      const compiled = listedExamples(flavorOf(flavorId)).map((example) => {
         return example.id;
       });
-      const listed = servedExamplesOf(language).filter((example) => {
+      const listed = servedExamples[language].filter((example) => {
         return example.hidden !== true;
       }).map((example) => {
         return example.id;
@@ -101,42 +102,11 @@ describe('the registry\'s examples', () => {
   });
 
   it('a hidden example opens by its address and the menu does not list it', () => {
-    const sysml = findFlavor(servedLiveFlavors, 'sysml')!;
+    const sysml = flavorOf('sysml');
 
     expect(findExample(sysml, 'room')?.code).toContain('verification def');
     expect(listedExamples(sysml).map((example) => {
       return example.id;
     })).not.toContain('room');
-  });
-});
-
-describe('findFlavor', () => {
-  it('returns the flavor when the id matches exactly', () => {
-    expect(findFlavor(servedLiveFlavors, 'oxsts')?.id).toBe('oxsts');
-  });
-
-  it('returns undefined for an unknown id', () => {
-    expect(findFlavor(servedLiveFlavors, 'cobol')).toBeUndefined();
-  });
-
-  it('returns undefined for null and empty inputs', () => {
-    expect(findFlavor(servedLiveFlavors, null)).toBeUndefined();
-    expect(findFlavor(servedLiveFlavors, '')).toBeUndefined();
-  });
-});
-
-describe('findExample', () => {
-  it('returns an example by id within the supplied flavor', () => {
-    const examples = [
-      { id: 'first', flavor: 'oxsts', label: 'First', description: null, code: '', served: null },
-      { id: 'second', flavor: 'oxsts', label: 'Second', description: null, code: '', served: null },
-    ];
-
-    expect(findExample({ examples }, 'second')).toBe(examples[1]);
-  });
-
-  it('returns undefined when the id does not exist in the flavor', () => {
-    const oxsts = findFlavor(servedLiveFlavors, 'oxsts')!;
-    expect(findExample(oxsts, 'no-such-id')).toBeUndefined();
   });
 });

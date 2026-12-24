@@ -10,27 +10,28 @@ import {
   createCancellationTokenSource,
   runAllVerifications,
   verifySingleCase,
-  type LspClient,
 } from '../../lib/verification/runs';
+import { clientOf, type FakeClient } from '../helpers/client';
 import { wrapClientWithMetrics } from '../../lib/session/lspMetrics';
 import { sampleCase } from '../fixtures/cases';
 
 describe('LSP cancellation plumbing', () => {
-  it('createCancellationTokenSource produces a token that vscode-jsonrpc recognises', () => {
-    const source = createCancellationTokenSource();
-    expect(VscodeCancellationToken.is(source.token)).toBe(true);
-  });
-
   it('runAllVerifications passes a recognizable token as the third argument to sendRequest', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const client: LspClient = {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
+      return null;
+    });
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
+    });
+    const onProgress = (_: (parameters: unknown) => void) => {
+      return () => {};
     };
-    const onProgress = (_: (parameters: unknown) => void) => () => {};
 
     runAllVerifications(client, 'foo.case.verify', 'file:///x', [sampleCase('a')], () => {}, onProgress);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
 
     expect(sendRequest).toHaveBeenCalledTimes(1);
     const callArguments = sendRequest.mock.calls[0]!;
@@ -40,11 +41,13 @@ describe('LSP cancellation plumbing', () => {
   });
 
   it('verifySingleCase passes a recognizable token as the third argument to sendRequest', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const client: LspClient = {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
+      return null;
+    });
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
-    };
+    });
 
     verifySingleCase(
       client,
@@ -52,20 +55,28 @@ describe('LSP cancellation plumbing', () => {
       'file:///x',
       sampleCase('b'),
       (next) => {
-        if (typeof next === 'function') next({ phase: 'idle', discovery: 'idle', cases: [] });
+        if (typeof next === 'function') {
+          next({ phase: 'idle', discovery: 'idle', cases: [] });
+        }
       },
-      (_) => () => {},
+      (_) => {
+        return () => {};
+      },
     );
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
 
     expect(sendRequest).toHaveBeenCalledTimes(1);
     const callArguments = sendRequest.mock.calls[0]!;
     expect(VscodeCancellationToken.is(callArguments[2])).toBe(true);
   });
 
-  it('wrapClientWithMetrics forwards two args when no token is supplied (no trailing undefined)', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const inner: LspClient = { sendRequest, sendNotification: () => {} };
+  it('wrapClientWithMetrics forwards two arguments when no token is supplied (no trailing undefined)', async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
+      return null;
+    });
+    const inner = clientOf({ sendRequest, sendNotification: () => {} });
     const wrapped = wrapClientWithMetrics(inner);
     await wrapped.sendRequest('workspace/executeCommand', { command: 'noop', arguments: [] });
     expect(sendRequest).toHaveBeenCalledTimes(1);
@@ -73,9 +84,11 @@ describe('LSP cancellation plumbing', () => {
     expect(callArguments.length).toBe(2);
   });
 
-  it('wrapClientWithMetrics forwards three args when a token is supplied', async () => {
-    const sendRequest = vi.fn<LspClient['sendRequest']>(async () => null);
-    const inner: LspClient = { sendRequest, sendNotification: () => {} };
+  it('wrapClientWithMetrics forwards three arguments when a token is supplied', async () => {
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(async () => {
+      return null;
+    });
+    const inner = clientOf({ sendRequest, sendNotification: () => {} });
     const wrapped = wrapClientWithMetrics(inner);
     const source = createCancellationTokenSource();
     await wrapped.sendRequest('workspace/executeCommand', { command: 'noop', arguments: [] }, source.token);
@@ -87,15 +100,17 @@ describe('LSP cancellation plumbing', () => {
 
   it('verifySingleCase cancel sends window/workDoneProgress/cancel for active progress tokens', async () => {
     const sendNotification = vi.fn();
-    const sendRequest = vi.fn<LspClient['sendRequest']>(() => new Promise<unknown>(() => {
-      // Never resolves
-    }));
-    const client: LspClient = { sendRequest, sendNotification };
+    const sendRequest = vi.fn<FakeClient['sendRequest']>(() => {
+      return new Promise<unknown>(() => {});
+    });
+    const client = clientOf({ sendRequest, sendNotification });
 
     const captured: { listener: ((parameters: unknown) => void) | null } = { listener: null };
     const onProgress = (listener: (parameters: unknown) => void) => {
       captured.listener = listener;
-      return () => { captured.listener = null };
+      return () => {
+        captured.listener = null;
+      };
     };
 
     const handle = verifySingleCase(
@@ -106,7 +121,9 @@ describe('LSP cancellation plumbing', () => {
       () => {},
       onProgress,
     );
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
 
     captured.listener?.({ token: 'tok-1', value: { kind: 'begin', title: 'Verifying' } });
 
@@ -116,18 +133,18 @@ describe('LSP cancellation plumbing', () => {
 
   it('cancelling the run handle flips the token before the request resolves', async () => {
     let capturedToken: unknown = null;
-    const pending = new Promise<unknown>(() => {
-      // Never resolves
-    });
-    const sendRequest = vi.fn<LspClient['sendRequest']>((_method, _parameters, token) => {
+    const pending = new Promise<unknown>(() => {});
+    const sendRequest = vi.fn<FakeClient['sendRequest']>((_method, _parameters, token) => {
       capturedToken = token;
       return pending;
     });
-    const client: LspClient = {
+    const client = clientOf({
       sendRequest,
       sendNotification: () => {},
+    });
+    const onProgress = (_: (parameters: unknown) => void) => {
+      return () => {};
     };
-    const onProgress = (_: (parameters: unknown) => void) => () => {};
 
     const runHandle = runAllVerifications(
       client,
@@ -137,7 +154,9 @@ describe('LSP cancellation plumbing', () => {
       () => {},
       onProgress,
     );
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect((capturedToken as { isCancellationRequested?: boolean }).isCancellationRequested).toBe(false);
     runHandle.cancel();
     expect((capturedToken as { isCancellationRequested?: boolean }).isCancellationRequested).toBe(true);

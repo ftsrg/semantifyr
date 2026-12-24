@@ -32,10 +32,12 @@
 	route {
 		# only forward_auth may set the user header, the upstreams trust it from this proxy
 		request_header -X-Auth-Request-User
-		import sign_in /admin*
 		forward_auth /api/admin/* oauth2-proxy:4180 {
 			uri /oauth2/auth
 			copy_headers X-Auth-Request-User
+			@signed_out status 401
+			handle_response @signed_out {
+			}
 		}
 		import upstream {args[0]}
 	}

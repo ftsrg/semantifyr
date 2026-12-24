@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::verification::report::reals
+
+@VerificationCase
+class RealReach {
+    var level: real := 0.0
+
+    redefine tran {
+        level := level - 0.5
+    }
+
+    redefine prop {
+        return EF level < 0.0
+    }
+}

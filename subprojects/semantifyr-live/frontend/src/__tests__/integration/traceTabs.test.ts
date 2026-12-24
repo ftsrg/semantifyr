@@ -10,6 +10,8 @@ import type { LspClient } from '../../lib/verification/runs'
 import { followTraceTabs } from '../../trace/traceTabs'
 import { traceTabOf } from '../../trace/TextView'
 import { createTestLive, type TestLive } from '../helpers/live'
+import { clientOf } from '../helpers/client'
+import { servedServer } from '../fixtures/flavors'
 import { failedResult, passedResult } from '../fixtures/verification-results'
 
 // Goal: an open trace text shows the last trace of its case and nothing older
@@ -39,7 +41,7 @@ const CASE: VerificationCaseSpecification = {
 function sessionClient(): { client: LspClient, answer: (result: VerificationCaseResult) => void } {
   let result = failedResult
   return {
-    client: {
+    client: clientOf({
       sendRequest: async (method, parameters) => {
         if (method === 'semantifyr/live/session/document/read') {
           return { text: `witness at ${(parameters as { uri: string }).uri}` }
@@ -54,7 +56,7 @@ function sessionClient(): { client: LspClient, answer: (result: VerificationCase
         return null
       },
       sendNotification: () => {},
-    },
+    }),
     answer: (next) => {
       result = next
     },
@@ -84,7 +86,7 @@ describe('an open trace text', () => {
 
   it('follows a rerun of its case, and closes when the case has no trace or another model is shown', async () => {
     const session = sessionClient()
-    open = createTestLive(session.client)
+    open = createTestLive(session.client, servedServer)
     open.live.start('/language')
     await vi.waitFor(() => {
       expect(open!.live.workspace.get().runtime).not.toBeNull()
@@ -99,7 +101,7 @@ describe('an open trace text', () => {
     await verified(open)
     const firstTrace = open.live.verification.get().get(documentKey!)!.cases[0]!.report!.trace!
     const stop = followTraceTabs(open.live, open.runtime(), 'oxsts')
-    open.live.tabs.open(traceTabOf({ tabId: 'trace-witness', fileUri: 'file:///workspace/first/witness.semantifyr', label: 'a.witness.semantifyr', languageId: 'oxsts', banner: '' }, 'first witness', { documentKey: documentKey!, caseId: 'a', view: 'witness', shown: firstTrace }))
+    open.live.tabs.open(traceTabOf({ tabId: 'trace-witness', fileUri: 'file:///workspace/first/witness.semantifyr', label: 'a.witness.semantifyr', languageId: 'oxsts' }, 'first witness', { documentKey: documentKey!, caseId: 'a', view: 'witness', shown: firstTrace }))
 
     session.answer({ ...failedResult, report: structuredClone(failedResult.report), witnessUri: 'file:///workspace/second/witness.semantifyr' })
     await verified(open)
@@ -117,7 +119,7 @@ describe('an open trace text', () => {
     session.answer(failedResult)
     await verified(open)
     const trace = open.live.verification.get().get(documentKey!)!.cases[0]!.report!.trace!
-    open.live.tabs.open(traceTabOf({ tabId: 'trace-witness', fileUri: 'file:///workspace/third/witness.semantifyr', label: 'a.witness.semantifyr', languageId: 'oxsts', banner: '' }, 'third witness', { documentKey: documentKey!, caseId: 'a', view: 'witness', shown: trace }))
+    open.live.tabs.open(traceTabOf({ tabId: 'trace-witness', fileUri: 'file:///workspace/third/witness.semantifyr', label: 'a.witness.semantifyr', languageId: 'oxsts' }, 'third witness', { documentKey: documentKey!, caseId: 'a', view: 'witness', shown: trace }))
     const other = open.live.catalog.get().registry!.flavorOf('oxsts')!.examples[1]!
     open.live.selectModel('oxsts', other.id)
     expect(witnessTab(open)).toBeUndefined()

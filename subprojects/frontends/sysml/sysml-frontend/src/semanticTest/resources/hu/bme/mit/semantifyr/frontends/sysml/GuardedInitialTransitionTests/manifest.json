@@ -1,0 +1,13 @@
+{
+    "models": [
+        {
+            "file": "guarded_initial_transition.sysml",
+            "cases": [
+                { "name": "GuardedInitialTransitionEntersLowTestCase", "verdict": "Passed" },
+                { "name": "GuardedInitialTransitionNeverEntersHighTestCase", "verdict": "Passed" },
+                { "name": "GuardedNestedInitialTransitionEntersRightTestCase", "verdict": "Passed" },
+                { "name": "GuardedNestedInitialTransitionNeverEntersLeftTestCase", "verdict": "Passed" }
+            ]
+        }
+    ]
+}

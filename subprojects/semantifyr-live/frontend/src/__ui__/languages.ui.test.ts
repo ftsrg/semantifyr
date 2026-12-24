@@ -7,16 +7,21 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { casesListed, results, test } from './harness'
-
+import { LANGUAGE_ORDER, libraryNameOf } from '../lib/language/presentation'
+import { LANGUAGES, LIBRARY } from '../texts'
+import { FLAVORS, LAMP_CASES } from './fake/defaults'
+import { casesListed, editor, results, statesOf, test, toolbar } from './harness'
 
 describe('the language switch', () => {
   test('offers SysML v2, Gamma and the Semantifyr Language, and opens a session of the language chosen', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
 
-    expect(await page.locator('.language-switch [role=group] button').allInnerTexts()).toEqual(['SysML v2', 'Gamma', 'Semantifyr'])
-    await page.locator('.language-switch [role=group] button', { hasText: 'Gamma' }).click()
+    expect(await toolbar(page).bar.getByRole('group', { name: 'Language' }).getByRole('button').allInnerTexts()).toEqual(LANGUAGE_ORDER.map((languageId) => {
+      return LANGUAGES[languageId]!.name
+    }))
+    await toolbar(page).language('Gamma').click()
 
     await casesListed(page)
     expect((await ui.backend.openSession()).flavorId).toBe('gamma')
@@ -24,13 +29,18 @@ describe('the language switch', () => {
   })
 
   test('lists the libraries under the Semantifyr Language, and a flavour opens its own session', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/modeling-and-verification')
     await casesListed(page)
 
-    await page.locator('.flavour-button').click()
+    await toolbar(page).library.click()
     await expect.poll(async () => {
-      return page.getByRole('menuitem').locator('.menu-item-label').allInnerTexts()
-    }).toEqual(['None', 'Gamma', 'SysML v2'])
+      return page.getByRole('menuitem').allInnerTexts()
+    }).toEqual(FLAVORS.flavors.filter((flavor) => {
+      return flavor.languageId === 'oxsts'
+    }).map((flavor) => {
+      return expect.stringMatching(new RegExp(`^${libraryNameOf(flavor) ?? LIBRARY.none}`))
+    }))
     await page.getByRole('menuitem', { name: /SysML v2's semantics/ }).click()
 
     await casesListed(page)
@@ -40,6 +50,7 @@ describe('the language switch', () => {
 
 describe('initialization', () => {
   test('shows its steps, each ending in turn, and lists the cases only once it is over', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     let release = (): void => {}
     const discovered = new Promise<void>((resolve) => {
       release = resolve
@@ -49,18 +60,10 @@ describe('initialization', () => {
       return stated()
     })
     const page = await ui.open('/gamma/level-crossing')
-    const steps = page.locator('.results .initialization-step')
 
     await expect.poll(async () => {
-      return page.locator('.results .initialization-step.is-current').innerText()
-    }).toContain('Finding the verification cases')
-    expect(await page.locator('.results .initialization-step.is-done').count()).toBe(3)
-    expect(await steps.locator('span:not(.initialization-step-time)').allInnerTexts()).toEqual([
-      expect.stringContaining('Connecting to'),
-      'Starting the Gamma language server',
-      'Initializing the Gamma language server',
-      'Finding the verification cases',
-    ])
+      return stepStates(page)
+    }).toEqual(['done', 'done', 'done', 'current'])
     expect(await results(page).rows.count()).toBe(0)
     release()
 
@@ -69,56 +72,39 @@ describe('initialization', () => {
 })
 
 interface Shown {
-  initializing: string | null
+  initializing: boolean
   rows: string[]
   marks: string[]
   doubled: string[]
 }
 
 async function shown(page: Page): Promise<Shown> {
-  return page.evaluate(() => {
-    const stateOf = (classes: string[], prefix: string): string[] => {
-      return classes.filter((name) => {
-        return name.startsWith(prefix) && name !== `${prefix}outdated`
-      }).map((name) => {
-        return name.slice(prefix.length)
-      })
-    }
-    const marks = [...document.querySelectorAll('section.editor .verdict-glyph')].map((mark) => {
-      return stateOf([...mark.classList], 'verdict-glyph-')
-    })
-    const initialization = document.querySelector<HTMLElement>('.results .initialization')
-    return {
-      initializing: initialization ? initialization.innerText : null,
-      rows: [...document.querySelectorAll('.results .case-row')].map((row) => {
-        return stateOf([...row.classList], 'status-').join(' ')
-      }).sort(),
-      marks: marks.map((states) => {
-        return states.join(' ')
-      }).sort(),
-      doubled: marks.filter((states) => {
-        return states.length !== 1
-      }).map((states) => {
-        return states.join(' ')
-      }),
-    }
-  })
+  const marks = await statesOf(editor(page).marks, 'verdict-glyph-')
+  return {
+    initializing: await results(page).initialization.count() > 0,
+    rows: (await statesOf(results(page).rows, 'status-')).sort(),
+    marks: [...marks].sort(),
+    doubled: marks.filter((states) => {
+      return states.split(' ').filter(Boolean).length !== 1
+    }),
+  }
 }
 
 async function marksAreTheCases(page: Page): Promise<void> {
   await expect.poll(async () => {
     return (await shown(page)).initializing
-  }).toBeNull()
-  await page.locator('.tabs [role="tab"]').first().click()
+  }).toBe(false)
+  await editor(page).tabs.first().click()
   await expect.poll(async () => {
     const now = await shown(page)
-    expect(now.doubled).toEqual([])
     return now.marks.join(',') === now.rows.join(',')
   }).toBe(true)
+  expect((await shown(page)).doubled).toEqual([])
 }
 
 describe('a switch', () => {
   test('made before the first discovery answered ends with the cases of the language switched to', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     let release = (): void => {}
     const discovered = new Promise<void>((resolve) => {
       release = resolve
@@ -131,10 +117,10 @@ describe('a switch', () => {
     })
     const page = await ui.open('/language/modeling-and-verification', { height: 5800 })
     await expect.poll(async () => {
-      return page.locator('.results .initialization-step.is-current').innerText()
-    }).toContain('Finding the verification cases')
+      return stepStates(page)
+    }).toEqual(['done', 'done', 'done', 'current'])
 
-    await page.locator('.language-switch [role=group] button', { hasText: 'Gamma' }).click()
+    await toolbar(page).language('Gamma').click()
     release()
 
     await casesListed(page)
@@ -142,6 +128,7 @@ describe('a switch', () => {
   })
 
   test('after a run leaves in the margin the marks of the shown model alone, there and back', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/level-crossing', { height: 5800 })
     await casesListed(page)
     await results(page).verifyAll.click()
@@ -149,7 +136,7 @@ describe('a switch', () => {
       return (await shown(page)).marks
     }).toEqual(['failed', 'passed'])
 
-    await page.locator('.language-switch [role=group] button', { hasText: 'SysML v2' }).click()
+    await toolbar(page).language('SysML v2').click()
     await casesListed(page)
     await marksAreTheCases(page)
 
@@ -159,14 +146,28 @@ describe('a switch', () => {
   })
 
   test('from a read-only document leaves in the margin the marks of the model alone', async ({ ui }) => {
+    ui.backend.cases = LAMP_CASES
     const page = await ui.open('/language/level-crossing', { height: 5800 })
     await casesListed(page)
     await page.getByRole('button', { name: 'Read-only documents' }).click()
-    await page.locator('.documents-group:not([aria-label="Selected case"]):not([aria-label="Model"]) .menu-item').first().click()
+    await page.getByRole('group', { name: /library/ }).getByRole('button').first().click()
 
-    await page.locator('.language-switch [role=group] button', { hasText: 'Gamma' }).click()
+    await toolbar(page).language('Gamma').click()
     await casesListed(page)
 
     await marksAreTheCases(page)
   })
 })
+
+async function stepStates(page: Page): Promise<string[]> {
+  const steps = results(page).initialization.getByRole('listitem')
+  const states = await statesOf(steps, 'is-')
+  const current = await steps.evaluateAll((elements: Element[]) => {
+    return elements.map((element) => {
+      return element.getAttribute('aria-current') === 'step'
+    })
+  })
+  return states.map((state, index) => {
+    return current[index] ? 'current' : state
+  })
+}

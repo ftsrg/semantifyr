@@ -45,7 +45,7 @@ class MetricsCommandTest {
     @ValueSource(strings = ["all", "none"])
     suspend fun `the json sizes are the ones report json records`(optimization: String, @TempDir artifacts: Path) {
         val portfolio = fakePortfolio("fixed", VerificationVerdict.Passed)
-        val verify = runCli("verify", "--json", "--optimization", optimization, "--portfolio", portfolio.id, "-d", artifacts.toString(), smokeModel.toString(), portfolios = listOf(portfolio))
+        val verify = runCli("verify", "--json", "--optimization", optimization, "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
         val report = Path(jsonLines<VerifyOutcomeLine>(verify.stdout).single().report)
         val compilation = Json.decodeFromString<VerificationReport>(report.readText()).result.metrics.verifier.compilation
 

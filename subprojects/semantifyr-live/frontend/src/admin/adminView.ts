@@ -71,28 +71,3 @@ export function sessionsPerFlavor(sessions: readonly SessionInfo[], flavors: rea
   }
   return counts
 }
-
-export interface DeploymentLinks {
-  grafana: string | null
-  signOut: string | null
-}
-
-// the deployment serves Grafana and the sign-in proxy beside the live server, on sibling hosts
-function siblingHost(hostname: string, label: string): string | null {
-  const labels = hostname.split('.')
-  if (labels.length < 3 || labels.every((part) => {
-    return /^\d+$/.test(part)
-  })) {
-    return null
-  }
-  return [label, ...labels.slice(1)].join('.')
-}
-
-export function deploymentLinks(location: Pick<Location, 'protocol' | 'hostname' | 'origin'>): DeploymentLinks {
-  const grafanaHost = siblingHost(location.hostname, 'grafana')
-  const authHost = siblingHost(location.hostname, 'auth')
-  return {
-    grafana: grafanaHost === null ? null : `${location.protocol}//${grafanaHost}/`,
-    signOut: authHost === null ? null : `${location.protocol}//${authHost}/oauth2/sign_out?rd=${encodeURIComponent(location.origin)}`,
-  }
-}

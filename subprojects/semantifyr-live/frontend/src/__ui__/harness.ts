@@ -7,21 +7,20 @@
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
 import { expect, inject, test as base } from 'vitest'
 
-import { servedExamples, type ExampleLanguage, type ServedExample } from '@semantifyr/editor-common/examples'
-
+import { servedExamples, type ExampleLanguage, type ServedExample } from '../servedExamples'
 import { compiledLabel, LANGUAGES, PRODUCT_NAME } from '../texts'
-import { launchTestBrowser } from '../testBrowser'
+import { launchTestBrowser } from '../__browser__/testBrowser'
 import { keepEvidence, recordEvidence } from './evidence'
 import { FakeBackend } from './fake/backend'
 
 export const LIVE_URL = inject('liveUrl')
 
 export function servedExample(language: ExampleLanguage, id: string): ServedExample {
-  const example = servedExamples.find((candidate) => {
-    return candidate.language === language && candidate.id === id
+  const example = servedExamples[language].find((candidate) => {
+    return candidate.id === id
   })
   if (example === undefined) {
-    throw new Error(`the registry serves no ${language} example ${id}`)
+    throw new Error(`live serves no ${language} example ${id}`)
   }
   return example
 }
@@ -32,10 +31,12 @@ export function titleOf(language: ExampleLanguage, id: string, shownIn: ExampleL
   return `${shown} - ${LANGUAGES[shownIn]?.name ?? shownIn} - ${PRODUCT_NAME}`
 }
 
-export interface OpenOptions {
+interface OpenOptions {
   width?: number
   height?: number
   touch?: boolean
+  colorScheme?: 'light' | 'dark'
+  fakeClock?: boolean
   before?: () => void
   held?: { url: string, until: Promise<void> }
 }
@@ -72,6 +73,7 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
         viewport: { width: options.width ?? DESKTOP.width, height: options.height ?? DESKTOP.height },
         hasTouch: options.touch ?? false,
         isMobile: options.touch ?? false,
+        colorScheme: options.colorScheme ?? 'light',
         serviceWorkers: 'block',
       })
       await recordEvidence(context)
@@ -83,6 +85,9 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
       page.on('pageerror', (error) => {
         pageErrors.push(`${page.url()}: ${error.stack ?? error.message}`)
       })
+      if (options.fakeClock) {
+        await page.clock.install()
+      }
       if (options.before) {
         await page.addInitScript(options.before)
       }
@@ -135,33 +140,64 @@ export const test = base.extend<{ ui: Ui, browser: Browser }>({
 })
 
 export function results(page: Page) {
+  const column = page.getByRole('complementary', { name: 'Verification cases' })
   return {
-    column: page.locator('.results'),
-    rows: page.locator('.results .case-row'),
-    row: (name: string | RegExp): Locator => {
-      return page.locator('.results .case-row').filter({ has: page.locator('.case-name', { hasText: name }) })
+    column,
+    rows: column.getByRole('row'),
+    row: (name: string): Locator => {
+      return column.getByRole('row', { name: new RegExp(`\\b${name}\\b`) })
     },
-    verifyAll: page.locator('.results').getByRole('button', { name: 'Verify all', exact: true }),
-    cancel: page.locator('.results .button-cancel'),
-    initialization: page.locator('.results .initialization'),
-    trace: page.locator('section.trace'),
-    status: page.locator('.statusbar'),
+    verifyAll: column.getByRole('button', { name: 'Verify all', exact: true }),
+    cancel: column.getByRole('button', { name: 'Cancel', exact: true }),
+    initialization: column.getByRole('list', { name: 'Initialization steps' }),
+    trace: page.getByRole('region', { name: 'Trace' }),
+    status: page.getByRole('contentinfo').getByRole('status'),
   }
 }
 
-export function editor(page: Page) {
+export function toolbar(page: Page) {
+  const bar = page.getByRole('banner')
   return {
-    lines: page.locator('section.editor .view-lines').first(),
-    marks: page.locator('section.editor .verdict-glyph'),
-    tabs: page.locator('.tabs [role="tab"]'),
-    selectedTab: page.locator('.tabs [role="tab"][aria-selected="true"]'),
+    bar,
+    example: bar.getByRole('button', { name: /^Example: / }),
+    library: bar.getByRole('button', { name: /^Library: / }),
+    language: (name: string): Locator => {
+      return bar.getByRole('group', { name: 'Language' }).getByRole('button', { name, exact: true })
+    },
   }
+}
+
+export async function sharedLink(page: Page): Promise<URL> {
+  await toolbar(page).bar.getByRole('button', { name: 'Share' }).click()
+  const link = /https?:\/\/\S+/.exec(await page.getByRole('dialog').innerText())
+  if (link === null) {
+    throw new Error('the share dialog shows no link')
+  }
+  return new URL(link[0])
+}
+
+// the lines and the margin are the editor's own, without roles
+export function editor(page: Page) {
+  const area = page.getByRole('region', { name: 'Editor' })
+  return {
+    area,
+    lines: area.locator('.view-lines').first(),
+    marks: area.locator('.verdict-glyph'),
+    tabs: page.getByRole('tablist', { name: 'Documents' }).getByRole('tab'),
+    selectedTab: page.getByRole('tablist', { name: 'Documents' }).getByRole('tab', { selected: true }),
+  }
+}
+
+// Monaco keeps two empty alerts of its own for the screen reader
+export function alerts(page: Page): Locator {
+  return page.getByRole('alert').and(page.locator(':not(.monaco-alert)'))
 }
 
 export async function statesOf(locator: Locator, prefix: string): Promise<string[]> {
   return locator.evaluateAll((elements: Element[], prefixOfState: string) => {
     return elements.map((element) => {
-      return [...element.classList].filter((name) => {
+      const holder = element.matches(`[class*="${prefixOfState}"]`) ? element : element.querySelector(`[class*="${prefixOfState}"]`)
+      return [...holder?.classList ?? []].filter((name) => {
         return name.startsWith(prefixOfState) && name !== `${prefixOfState}outdated`
       }).map((name) => {
         return name.slice(prefixOfState.length)

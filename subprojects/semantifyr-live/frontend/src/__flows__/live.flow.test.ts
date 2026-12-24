@@ -7,14 +7,15 @@
 import type { Page } from 'playwright'
 import { describe, expect } from 'vitest'
 
-import { editorKeysOf } from '../testBrowser'
+import { editorKeysOf } from '../__browser__/testBrowser'
 import { clickToken, LIVE_URL, SLOW, test, verifyAll } from './browser'
 
 function results(page: Page) {
+  const column = page.getByRole('complementary', { name: 'Verification cases' })
   return {
-    cases: page.locator('.results .case-row'),
-    verifyAll: page.locator('.results').getByRole('button', { name: 'Verify all', exact: true }),
-    trace: page.locator('section.trace .case-trace'),
+    cases: column.getByRole('row'),
+    verifyAll: column.getByRole('button', { name: 'Verify all', exact: true }),
+    trace: page.getByRole('region', { name: 'Trace' }).getByRole('group', { name: 'Views of the trace' }),
   }
 }
 
@@ -41,7 +42,7 @@ describe('the SysML v2 language server of the fork, in the page', () => {
   test('answers the editor', async ({ flow }) => {
     const page = await flow.open('/sysml/level-crossing')
     await expect.poll(async () => {
-      return page.getByTestId('status-message').first().innerText()
+      return page.getByRole('contentinfo').getByRole('status').innerText()
     }, { timeout: SLOW }).toMatch(/^Ready/)
 
     await clickToken(page, 'port sensors : ~Sensors;', 'Sensors')
@@ -76,14 +77,14 @@ describe('the verifying embed in a frame', () => {
     }
     const frame = page.frameLocator('iframe')
 
-    await verifyAll(frame.locator('.embed-case'), frame.getByRole('button', { name: 'Verify all', exact: true }))
-    const withTrace = frame.locator('.embed-case.has-trace').first()
+    await verifyAll(frame.getByRole('list', { name: 'Verification cases' }).locator('> [role="listitem"]'), frame.getByRole('button', { name: 'Verify all', exact: true }))
+    const withTrace = frame.getByRole('list', { name: 'Verification cases' }).getByRole('button').first()
     await expect.poll(async () => {
       return withTrace.getAttribute('aria-expanded')
     }, { timeout: 30_000 }).toBe('true')
     await withTrace.click()
     await expect.poll(async () => {
-      return frame.locator('.embed-trace').count()
+      return frame.getByRole('region', { name: /^Trace of / }).count()
     }, { timeout: 30_000 }).toBe(0)
     const before = (await heights()).at(-1) ?? 0
     await withTrace.click()

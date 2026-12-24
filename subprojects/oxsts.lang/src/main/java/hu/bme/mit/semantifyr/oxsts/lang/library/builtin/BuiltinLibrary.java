@@ -6,9 +6,12 @@
 
 package hu.bme.mit.semantifyr.oxsts.lang.library.builtin;
 
+import com.google.common.base.Supplier;
+import com.google.common.base.Suppliers;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary;
+import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider;
 import java.nio.file.Path;
 import java.util.List;
 import org.eclipse.emf.common.util.URI;
@@ -24,23 +27,22 @@ public class BuiltinLibrary extends ClasspathBasedOxstsLibrary {
 
     private static final String RESOURCE_PREFIX = "hu/bme/mit/semantifyr/oxsts/lang/library";
 
-    private URI builtinLibraryUri;
+    private final Supplier<URI> builtinResourceUri;
 
     @Inject
-    public BuiltinLibrary(FileExtensionProvider fileExtensionProvider) {
+    public BuiltinLibrary(FileExtensionProvider fileExtensionProvider, ResourceUriProvider resourceUriProvider) {
         super(
                 fileExtensionProvider,
+                resourceUriProvider,
                 BuiltinLibrary.class.getClassLoader(),
                 RESOURCE_PREFIX,
                 Path.of(System.getProperty("user.home")).resolve(".semantifyr").resolve("builtin"));
+        builtinResourceUri = Suppliers.memoize(
+                () -> resolveUri(BUILTIN_FILE_NAME, "." + fileExtensionProvider.getPrimaryFileExtension()));
     }
 
     public URI getBuiltinResourceUri() {
-        if (builtinLibraryUri == null) {
-            builtinLibraryUri = resolveUri(BUILTIN_FILE_NAME, "." + fileExtensionProvider.getPrimaryFileExtension());
-        }
-
-        return builtinLibraryUri;
+        return builtinResourceUri.get();
     }
 
     @Override

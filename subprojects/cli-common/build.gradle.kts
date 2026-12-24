@@ -12,12 +12,12 @@ plugins {
 
 dependencies {
     api(project(":verifier"))
+    api(project(":portfolios"))
     api(libs.clikt)
     api(libs.clikt.core)
     api(libs.kotlinx.serialization.json)
 
     implementation(project(":logging"))
-    implementation(project(":portfolios"))
     implementation(libs.log4j.api)
     implementation(libs.log4j.core)
 

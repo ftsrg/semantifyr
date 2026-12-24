@@ -203,20 +203,6 @@ object UnmappedGammaConstructs {
         if (GammaUtils.evaluateInteger(queue.capacity) == null) {
             return "the capacity of queue '${queue.name}' other than a constant"
         }
-        val adapter = queue.eContainer() as AsynchronousAdapterDeclaration
-        val mapping = AsynchronousMapping.adapterOf(adapter).queues.firstOrNull {
-            it.element == queue
-        } ?: return null
-        return describeMessages(mapping, "queue '${queue.name}'")
-    }
-
-    private fun describeMessages(queue: QueueMapping, owner: String): String? {
-        val mismatched = queue.messages.firstOrNull {
-            it.targetEvent != null && it.targetEvent.parameters.size != it.event!!.parameters.size
-        }
-        if (mismatched != null) {
-            return "the passing of '${mismatched.event!!.name}' to '${mismatched.targetEvent!!.name}' with other parameters in $owner"
-        }
         return null
     }
 
@@ -227,8 +213,7 @@ object UnmappedGammaConstructs {
         if (statechart.capacity != null && GammaUtils.evaluateInteger(statechart.capacity) == null) {
             return "the capacity of statechart '${statechart.name}' other than a constant"
         }
-        val queue = AsynchronousMapping.adapterOf(statechart).queues.singleOrNull() ?: return null
-        return describeMessages(queue, "the queue of statechart '${statechart.name}'")
+        return null
     }
 
     private fun describeAsynchronous(instance: ComponentInstance): String? {
@@ -367,30 +352,8 @@ object UnmappedGammaConstructs {
             if (transition.trigger != null || transition.guard != null) {
                 return "an initial transition with a trigger or guard"
             }
-            if (transition.from.eContainer() != transition.to.eContainer()) {
-                return "an initial transition to '${transition.to.name}' in another region"
-            }
-        }
-        if (isBetweenOrthogonalRegions(transition)) {
-            return "a transition from '${transition.from.name}' to '${transition.to.name}' between orthogonal regions"
         }
         return null
-    }
-
-    // Gamma's validator rejects a transition whose ends lie in orthogonal regions, where no lowest common region holds both
-    private fun isBetweenOrthogonalRegions(transition: Transition): Boolean {
-        val sourceAncestors = ancestors(transition.from)
-        val targetAncestors = ancestors(transition.to)
-        val commonRegion = targetAncestors.filterIsInstance<Region>().firstOrNull {
-            it in sourceAncestors
-        } ?: return true
-        val sourceSide = sourceAncestors.getOrElse(sourceAncestors.indexOf(commonRegion) - 1) {
-            transition.from
-        }
-        val targetSide = targetAncestors.getOrElse(targetAncestors.indexOf(commonRegion) - 1) {
-            transition.to
-        }
-        return sourceSide == targetSide && sourceSide != transition.from && targetSide != transition.to
     }
 
     private fun ancestors(stateNode: StateNode): List<EObject> {

@@ -12,14 +12,16 @@ import hu.bme.mit.semantifyr.backend.BackendConfig
 import hu.bme.mit.semantifyr.backend.BackendMetrics
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
-import hu.bme.mit.semantifyr.backend.execution.BackendExecutor
-import hu.bme.mit.semantifyr.backend.execution.ExecutionEnvironment
-import hu.bme.mit.semantifyr.backend.execution.ExecutorKey
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
+import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Expression
 import kotlinx.coroutines.delay
 import java.nio.file.Path
@@ -29,31 +31,32 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-class FakeExecutor(private val available: Boolean) : BackendExecutor {
-    override fun isAvailable(): Boolean {
-        return available
+class FakeExecutor(private val availability: AvailabilityReport) : BackendExecutor {
+    override fun checkAvailability(): AvailabilityReport {
+        return availability
     }
 }
 
 val AvailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-available") {
-    FakeExecutor(true)
+    FakeExecutor(AvailabilityReport.Available)
 }
 
 val UnavailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-unavailable") {
-    FakeExecutor(false)
+    FakeExecutor(AvailabilityReport.Unavailable("fake is not on PATH"))
 }
 
 val OtherUnavailableKey: ExecutorKey<BackendExecutor> = ExecutorKey("fake-also-unavailable", listOf("Install the other fake.")) {
-    FakeExecutor(false)
+    FakeExecutor(AvailabilityReport.Unavailable("other-fake -V exited with code 1"))
 }
 
 class PassingBackend<T : BackendConfig>(
     override val id: String = "passing",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -70,9 +73,10 @@ class FailingBackend<T : BackendConfig>(
     override val id: String = "failing",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -89,9 +93,10 @@ class NotSupportedBackend<T : BackendConfig>(
     override val id: String = "not-supported",
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     override suspend fun verify(
@@ -114,9 +119,10 @@ class SlowBackend<T : BackendConfig>(
     private val delayMillis: Long = 10_000,
     private val verdict: VerificationVerdict = VerificationVerdict.Passed,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     val invocations = AtomicInteger(0)
@@ -156,9 +162,10 @@ class ScriptedBackend<T : BackendConfig>(
     private val answers: Map<String, ScriptedAnswer> = emptyMap(),
     override val executorKey: ExecutorKey<BackendExecutor> = AvailableKey,
 ) : VerificationBackend<T>() {
+    override val displayName = id
 
     override fun capabilityChecker(parentInjector: Injector, config: T): BackendCapabilityChecker {
-        return BackendCapabilityChecker.Unlimited
+        return UnlimitedCapabilityChecker
     }
 
     val starts = mutableListOf<ScriptedStart>()

@@ -36,7 +36,7 @@ class AssignmentAction : Action {
 }
 
 class CompositeAction : Action {
-    contains children: Action[0..*]
+    redefine contains children: Action[0..*]
     redefine tran {
         inline for (child in children) {
             inline child.main()

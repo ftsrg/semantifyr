@@ -8,11 +8,11 @@ import { SYNTAX_RULES } from '@semantifyr/editor-common/syntax'
 import * as vscode from 'vscode'
 
 import type { ResolvedColorMode } from '../util/colorMode'
-import { initializeMonaco } from './monaco'
+import { initializeMonaco, themeIdFor } from './monaco'
 
 type TokenReader = (name: string) => string
 
-export interface EditorColors {
+interface EditorColors {
   workbench: Record<string, string>
   textMateRules: { scope: string[], settings: { foreground: string, fontStyle?: string } }[]
   semanticRules: Record<string, string>
@@ -144,11 +144,6 @@ export function editorColorsFrom(read: TokenReader): EditorColors {
       operator,
     },
   }
-}
-
-// the base theme under the customizations, which apply to whichever theme is current
-function themeIdFor(colorMode: ResolvedColorMode): string {
-  return colorMode === 'dark' ? 'Default Dark Modern' : 'Default Light Modern'
 }
 
 // The editor takes its colours from the page's tokens, read after the theme's tokens apply

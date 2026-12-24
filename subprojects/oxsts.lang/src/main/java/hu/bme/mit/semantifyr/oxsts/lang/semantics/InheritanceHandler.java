@@ -39,6 +39,10 @@ public class InheritanceHandler {
                 () -> computeSuperDomains(declaration));
     }
 
+    public boolean isSubDomainOf(DomainDeclaration domain, DomainDeclaration superDomain) {
+        return domain == superDomain || getTransitiveSuperDomains(domain).contains(superDomain);
+    }
+
     public List<? extends DomainDeclaration> getTransitiveSuperDomains(DomainDeclaration declaration) {
         return cache.get(
                 Tuples.create(TRANSITIVE_SUPER_CACHE_KEY, declaration),
@@ -50,10 +54,10 @@ public class InheritanceHandler {
         return switch (domainDeclaration) {
             case FeatureDeclaration domain -> computeSuperDomains(domain);
             case ClassDeclaration domain -> computeSuperDomains(domain);
-            case RecordDeclaration domain -> List.of();
-            case DataTypeDeclaration domain -> List.of();
-            case EnumDeclaration domain -> List.of();
-            case InlinedOxsts domain -> List.of();
+            case RecordDeclaration _ -> List.of();
+            case DataTypeDeclaration _ -> List.of();
+            case EnumDeclaration _ -> List.of();
+            case InlinedOxsts _ -> List.of();
             default -> throw new IllegalStateException("Unexpected value: " + domainDeclaration);
         };
     }

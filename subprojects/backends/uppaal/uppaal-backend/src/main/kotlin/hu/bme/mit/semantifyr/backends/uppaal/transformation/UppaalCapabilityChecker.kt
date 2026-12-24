@@ -11,9 +11,9 @@ import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.UnsupportedConstruct
 import hu.bme.mit.semantifyr.backend.transformation.IntegerRangeChecker
 import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.expression.tryEvaluateTypedOrNull
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider
-import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.IntegerEvaluation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ArrayLiteral
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.AssignmentOperation
@@ -28,6 +28,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.IndexingSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LiteralString
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NegationOperator
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import org.eclipse.emf.ecore.EObject
 
@@ -51,7 +52,7 @@ open class UppaalCapabilityChecker @Inject constructor(
     override fun describeUnsupported(element: EObject): String? {
         return when (element) {
             is VariableDeclaration -> describeUnsupportedType(element)
-            is ForOperation -> "for-operations"
+            is ForOperation -> describeUnsupportedRange(element)
             is LiteralString -> "string literals"
             is ArrayLiteral -> "array literals"
             is IndexingSuffixExpression -> "array indexing"
@@ -59,6 +60,13 @@ open class UppaalCapabilityChecker @Inject constructor(
             is Expression -> describeClockRead(element)
             else -> null
         }
+    }
+
+    private fun describeUnsupportedRange(operation: ForOperation): String? {
+        if (operation.rangeExpression is RangeExpression) {
+            return null
+        }
+        return "for-operations over anything but a range"
     }
 
     private fun describeUnsupportedType(variable: VariableDeclaration): String? {
@@ -71,12 +79,7 @@ open class UppaalCapabilityChecker @Inject constructor(
 
     private fun describeClockBound(comparison: ComparisonOperator): String? {
         val test = clockTestAnalysis.clockTest(comparison) ?: return null
-        val evaluation = try {
-            constantExpressionEvaluatorProvider.evaluate(test.bound)
-        } catch (_: EvaluationFailureException) {
-            return null
-        }
-        val bound = (evaluation as? IntegerEvaluation)?.value ?: return null
+        val bound = constantExpressionEvaluatorProvider.getEvaluator(test.bound).tryEvaluateTypedOrNull(IntegerEvaluation::class.java, test.bound)?.value ?: return null
         if (bound in -UPPAAL_CLOCK_BOUND_LIMIT..UPPAAL_CLOCK_BOUND_LIMIT) {
             return null
         }

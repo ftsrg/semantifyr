@@ -10,7 +10,6 @@ import hu.bme.mit.semantifyr.gradle.artifactsOf
 import hu.bme.mit.semantifyr.gradle.readsPackage
 import hu.bme.mit.semantifyr.gradle.readsWorkspace
 import hu.bme.mit.semantifyr.gradle.registerPnpmCheck
-import hu.bme.mit.semantifyr.gradle.semantifyrArtifact
 
 plugins {
     id("hu.bme.mit.semantifyr.theta")
@@ -25,10 +24,9 @@ val sysmlWorker = artifactsOf("sysml-worker", ":sysml-wrapper")
 val grammars = artifactsOf("textmate-grammar", ":oxsts.lang", ":gamma.lang")
 val webBranding = artifactsOf("web-branding", ":branding")
 
-val tutorialDirectory = layout.projectDirectory.dir("models/tutorial")
-
 dependencies {
     testImplementation(project(":compiler"))
+    testImplementation(project(":verifier"))
     testImplementation(testFixtures(project(":oxsts.lang")))
     testImplementation(libs.kotlinx.serialization.json)
 
@@ -65,6 +63,7 @@ dependencies {
         ":utils",
         ":verifier",
         ":xsts.lang",
+        ":xtext-common",
     ).forEach {
         dokka(project(it))
     }
@@ -120,15 +119,6 @@ val pnpmAssemble = tasks.register<PnpmTask>("pnpmAssemble") {
     configureSharedInputs()
     inputs.property("liveBackendUrl", providers.environmentVariable("SEMANTIFYR_LIVE_URL").orElse(""))
     inputs.files(sourceAliasDirectories).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(
-        listOf(
-            "subprojects/frontends/gamma/models/examples",
-            "subprojects/frontends/sysml/models/examples",
-            "subprojects/website/models/examples",
-        ).map {
-            isolated.rootProject.projectDirectory.dir(it)
-        },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneBrandingAssets).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(cloneApiDocs).withPathSensitivity(PathSensitivity.RELATIVE)
 
@@ -153,6 +143,10 @@ tasks.register<PnpmTask>("serve") {
 
 registerPnpmCheck {
     configureSharedInputs()
+    inputs.files(
+        layout.projectDirectory.file("models/examples/manifest.json"),
+        layout.projectDirectory.file("models/tutorial/manifest.json"),
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val extractFences = tasks.register<PnpmTask>("extractFences") {
@@ -175,13 +169,7 @@ tasks.named<Test>("test") {
 }
 
 tasks.named("integrationTest") {
-    inputs.dir(layout.projectDirectory.dir("models/examples")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(tutorialDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-configurations.consumable("oxstsTutorialElements") {
-    attributes(semantifyrArtifact("oxsts-tutorial"))
-    outgoing.artifact(tutorialDirectory)
+    inputs.dir(layout.projectDirectory.dir("models")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register("pack") {

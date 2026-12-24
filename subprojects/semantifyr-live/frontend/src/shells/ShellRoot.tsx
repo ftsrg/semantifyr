@@ -28,7 +28,7 @@ import '@semantifyr/editor-common/marks.css'
 import '../ui/components.css'
 import '../ui/base.css'
 
-export interface ShellRootProps {
+interface ShellRootProps {
   live: Live
   shell: ShellState
   colorMode: ResolvedColorMode

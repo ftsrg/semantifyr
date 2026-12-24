@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.backend.transformation.IntegerRangeChecker
 import hu.bme.mit.semantifyr.backends.uppaal.ir.UppaalDeclarations
 import hu.bme.mit.semantifyr.backends.uppaal.ir.UppaalVariableDecl
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.IntegerRange
+import hu.bme.mit.semantifyr.oxsts.lang.utils.OxstsUtils
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.EnumDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
@@ -34,6 +35,9 @@ class UppaalDeclarationsBuilder @Inject constructor(
         val variableDeclarations = mutableListOf<UppaalVariableDecl>()
         for (variable in variables) {
             variableDeclarations += renderVariable(inlinedOxsts, variable)
+            if (OxstsUtils.isLoopVariable(variable)) {
+                variableDeclarations += renderBound(inlinedOxsts, variable)
+            }
         }
         return UppaalDeclarations(typedefs, variableDeclarations)
     }
@@ -51,6 +55,12 @@ class UppaalDeclarationsBuilder @Inject constructor(
             renderInitialValue(variable)
         }
         return UppaalVariableDecl(typeName, described.name, initialValue)
+    }
+
+    // the bound holds the last value of the range, which the loop variable takes too, so they share a range
+    private fun renderBound(inlinedOxsts: InlinedOxsts, loopVariable: VariableDeclaration): UppaalVariableDecl {
+        val typeName = renderTypeName(inlinedOxsts, loopVariable, UppaalVariableKind.Integer)
+        return UppaalVariableDecl(typeName, uppaalVariableTransformer.boundNameOf(loopVariable))
     }
 
     private fun renderTypeName(
@@ -71,7 +81,7 @@ class UppaalDeclarationsBuilder @Inject constructor(
     }
 
     private fun renderInitialValue(variable: VariableDeclaration): String? {
-        if (variable is LocalVarDeclarationOperation) {
+        if (variable is LocalVarDeclarationOperation || OxstsUtils.isLoopVariable(variable)) {
             return null
         }
         val expression = variable.expression ?: error("Variable ${variable.name} has no initializer")

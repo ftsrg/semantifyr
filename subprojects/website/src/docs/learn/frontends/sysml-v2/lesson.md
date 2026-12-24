@@ -5,7 +5,7 @@ description: Model a room with a switch and a lamp in SysML v2, verify three req
 ---
 
 import LiveEmbed from '@site/src/components/LiveEmbed';
-import room from '@served-examples/sysml/room';
+import room from '@sysml-examples/room.sysml';
 
 # Lesson: A Switch and a Lamp
 
@@ -15,23 +15,23 @@ This lesson models a room with a switch and a lamp in SysML v2, verifies three r
 
 The room has two parts. The **switch** reacts to presses of its button and tells the lamp to toggle; the **lamp** turns on and off whenever it is told to. The parts communicate through items sent over ports. Declare the items and the port definitions:
 
-<LiveEmbed example={room} show={['Press', 'ButtonPort', 'TogglePort']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['Press', 'ButtonPort', 'TogglePort']} />
 
 `Press` and `Toggle` are item definitions without features: only their kind matters here. A `ButtonPort` receives presses, a `TogglePort` sends toggles. The `in` and `out` keywords give the direction of each item.
 
 The switch is a part with a button, an output and a state machine:
 
-<LiveEmbed example={room} show={['Switch']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['Switch']} />
 
 The state machine starts in `Off`. The transition `turnOn` fires when a `Press` arrives on the button while the switch is `Off`; it sends a new `Toggle` through the output and moves to `On`. The transition `turnOff` does the same in the other direction. Naming the transitions is optional, but the names show up in the witness later.
 
 The lamp has an input port that is the conjugate (`~`) of `TogglePort`, so its `toggle` item flows in:
 
-<LiveEmbed example={room} show={['Lamp']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['Lamp']} />
 
 Finally, the room puts the two parts together:
 
-<LiveEmbed example={room} show={['Room']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['Room']} />
 
 The room's own `button` port is bound to the switch's button, and a flow connects the switch's output to the lamp's input.
 
@@ -41,21 +41,21 @@ The model runs in steps. In each step someone may press the button, every state 
 
 Requirements talk to the verifier through three calculation definitions, declared at the top of the file:
 
-<LiveEmbed example={room} show={['import', 'eventually', 'mustAlways', 'isStateActive']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['import', 'eventually', 'mustAlways', 'isStateActive']} />
 
 Semantifyr recognizes them by their names, as [Writing a Verification Case](verifying.md#writing-a-verification-case) says.
 
 A verification case is a `verification def` whose subject is the system under verification and whose objective is a requirement over it. The first case asks whether the lamp can ever be lit:
 
-<LiveEmbed example={room} show={['LampLitReachable']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['LampLitReachable']} />
 
 The second claims that the lamp is never lit, which is false:
 
-<LiveEmbed example={room} show={['LampNeverLitViolated']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['LampNeverLitViolated']} />
 
 The third claims that the lamp is only ever lit while the switch is on. Before you run it, think about whether it holds:
 
-<LiveEmbed example={room} show={['LampLitOnlyWhileSwitchOnViolated']} />
+<LiveEmbed model={room} language="sysml" example="room" show={['LampLitOnlyWhileSwitchOnViolated']} />
 
 ## Verifying
 

@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.HavocOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.IfOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.LocalVarDeclarationOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.Operation
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.RangeExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.SequenceOperation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.utils.text.IndentingStringBuilder
@@ -155,8 +156,35 @@ class SpinOperationVisitor @AssistedInject constructor(
         builder.appendLine("fi;")
     }
 
+    // testing for the last value before incrementing keeps the loop variable from wrapping
     override fun visit(operation: ForOperation) {
-        throw BackendUnsupportedException("Spin does not support for-operations")
+        val range = operation.rangeExpression as? RangeExpression
+            ?: throw BackendUnsupportedException("Spin supports for-operations over ranges only")
+        val loopVariable = spinVariableTransformer.nameOf(operation.loopVariable)
+        val bound = spinVariableTransformer.boundNameOf(operation.loopVariable)
+        val entered = if (range.isExclusive) {
+            "($loopVariable < $bound)"
+        } else {
+            "($loopVariable <= $bound)"
+        }
+        val atLast = if (range.isExclusive) {
+            "(($loopVariable + 1) == $bound)"
+        } else {
+            "($loopVariable == $bound)"
+        }
+        builder.appendLine("int $loopVariable = ${spinExpressionTransformer.transform(range.left)};")
+        builder.appendLine("int $bound = ${spinExpressionTransformer.transform(range.right)};")
+        builder.appendLine("do")
+        builder.appendLine(":: $entered ->")
+        builder.indented {
+            visit(operation.body)
+            appendLine("if")
+            appendLine(":: $atLast -> break")
+            appendLine(":: else -> $loopVariable = $loopVariable + 1")
+            appendLine("fi;")
+        }
+        builder.appendLine(":: else -> break")
+        builder.appendLine("od;")
     }
 
     interface Factory {

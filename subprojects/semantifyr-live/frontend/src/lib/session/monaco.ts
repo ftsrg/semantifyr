@@ -22,20 +22,21 @@ import { MonacoVscodeApiWrapper, type MonacoVscodeApiConfig, type ExtensionConfi
 import { LanguageClientWrapper, LcWebSocket, LcWorker, type LanguageClientConfig } from 'monaco-languageclient/lcwrapper';
 import { EditorApp, type EditorAppConfig } from 'monaco-languageclient/editorApp';
 import { editor, Uri, type IDisposable } from 'monaco-editor';
-import type { MessageTransports, Middleware } from 'vscode-languageclient';
+import { State, type MessageTransports, type Middleware } from 'vscode-languageclient';
 
 import { normalizeBaseUrl, type NavigateToParams } from '@semantifyr/editor-common';
 import type { ResolvedColorMode } from '../util/colorMode';
 import { observeSocketClose, type SocketClose } from './reconnectController';
 import type { ModelDocuments } from './modelDocuments';
-import { DERIVED_SCHEME, fileUriOfLibrary, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
+import { startedClientOf } from './startedClient';
+import { DERIVED_SCHEME, isLibraryFileUri, LIBRARY_SCHEME, libraryUriOf, serverUriOfLibrary, TRACE_SCHEME } from './readOnlyDocuments';
 import { OXSTS_EXTENSIONS } from '../workspace/files';
 
-// Synced from :semantifyr-vscode by the cloneVscodeLanguageAssets Gradle task.
-import oxstsGrammar from '../../../build/imported/vscode/syntaxes/oxsts.tmLanguage.json';
-import gammaGrammar from '../../../build/imported/vscode/syntaxes/gamma.tmLanguage.json';
-import sysmlGrammar from '../../../build/imported/vscode/syntaxes/sysml.tmLanguage.json';
-import languageConfiguration from '../../../build/imported/vscode/language-configuration.json';
+// Synced from :oxsts.lang, :gamma.lang and :sysml-wrapper by the cloneLanguageAssets Gradle task.
+import oxstsGrammar from '../../../build/imported/language/syntaxes/oxsts.tmLanguage.json';
+import gammaGrammar from '../../../build/imported/language/syntaxes/gamma.tmLanguage.json';
+import sysmlGrammar from '../../../build/imported/language/syntaxes/sysml.tmLanguage.json';
+import languageConfiguration from '../../../build/imported/language/language-configuration.json';
 
 const EDITOR_USER_CONFIG = {
   'editor.guides.bracketPairsHorizontal': 'active',
@@ -71,7 +72,7 @@ const GRAMMAR_FILES: Record<string, unknown> = {
   'sysml': sysmlGrammar,
 } as const;
 
-function themeIdFor(colorMode: ResolvedColorMode): string {
+export function themeIdFor(colorMode: ResolvedColorMode): string {
   return colorMode === 'dark' ? 'Default Dark Modern' : 'Default Light Modern';
 }
 
@@ -133,7 +134,6 @@ const NO_LIBRARY: LibraryReader = () => {
 let libraryReader = NO_LIBRARY;
 let editorOpener: OpenEditor | null = null;
 
-// Reads a library file a definition leads into, through the current language's session
 export function setLibraryReader(reader: LibraryReader): () => void {
   libraryReader = reader;
   return () => {
@@ -177,7 +177,7 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
   }
 
   private async register(resource: URI): Promise<void> {
-    const text = await libraryReader(fileUriOfLibrary(resource.toString()));
+    const text = await libraryReader(serverUriOfLibrary(resource.toString()));
     if (text === null) {
       throw FileSystemProviderError.create('library file not found', FileSystemProviderErrorCode.FileNotFound);
     }
@@ -195,9 +195,12 @@ class LibraryFileSystemProvider extends RegisteredFileSystemProvider {
   }
 }
 
-function toLibraryUri(uri: vscode.Uri): vscode.Uri {
+function toLibraryUri(uri: vscode.Uri, libraryFiles: readonly string[]): vscode.Uri {
   const text = uri.toString();
-  return isLibraryFileUri(text) ? vscode.Uri.parse(libraryUriOf(text)) : uri;
+  const listed = libraryFiles.map((file) => {
+    return vscode.Uri.parse(file).toString();
+  });
+  return isLibraryFileUri(text, listed) ? vscode.Uri.parse(libraryUriOf(text)) : uri;
 }
 
 const WORKSPACE_PATH = '/workspace/';
@@ -207,12 +210,13 @@ const TRACE_SERVER_PATH = '/workspace/.live-trace/';
 // the OXSTS of a model of another language goes to the session under an address no file of the session has
 const DERIVED_SERVER_PATH = '/workspace/.live-derived/';
 
-// how a client names the read-only documents of the page to its server, and back
 export interface ReadOnlyAddresses {
   // the session serves the OXSTS of the model and of its traces, for a language that is not OXSTS
   servesOxsts?: boolean;
   // the address the session already holds the OXSTS of the model by, as SysML's bridge keeps it; absent, the document is sent under an address of its own
   modelOxstsUri?: string;
+  // the session's library files, by the addresses the server gives them
+  libraryFiles?: () => readonly string[];
 }
 
 function addressesOf(readOnly: ReadOnlyAddresses): { code2Protocol: (uri: vscode.Uri) => string; protocol2Code: (value: string) => vscode.Uri } {
@@ -238,7 +242,7 @@ function addressesOf(readOnly: ReadOnlyAddresses): { code2Protocol: (uri: vscode
         return uri.with({ scheme: DERIVED_SCHEME, path: `/${uri.path.slice(DERIVED_SERVER_PATH.length)}` });
       }
       // a library file opens as its read-only document, which no client syncs
-      return toLibraryUri(uri);
+      return toLibraryUri(uri, readOnly.libraryFiles?.() ?? []);
     },
   };
 }
@@ -475,7 +479,7 @@ export function createModelDocuments(): ModelDocuments {
   };
 }
 
-async function handleNavigateTo(params: NavigateToParams): Promise<void> {
+async function handleNavigateTo(params: NavigateToParams, libraryFiles: readonly string[]): Promise<void> {
   const activeEditor = vscode.window.activeTextEditor;
   if (!activeEditor) return;
   const currentUri = activeEditor.document.uri;
@@ -483,7 +487,7 @@ async function handleNavigateTo(params: NavigateToParams): Promise<void> {
   const locations = params.locations.map(
     (loc) =>
       new vscode.Location(
-        toLibraryUri(vscode.Uri.parse(loc.uri)),
+        toLibraryUri(vscode.Uri.parse(loc.uri), libraryFiles),
         new vscode.Range(
           loc.range.start.line,
           loc.range.start.character,
@@ -562,7 +566,7 @@ class CloseObservingWebSocket extends LcWebSocket {
 }
 
 // the session tells the server its kind and the language of its editor, which the admin page lists
-export function socketAddress(wsBaseUrl: string, flavorId: string, sessionKind: string | undefined, sessionLanguage: string): string {
+function socketAddress(wsBaseUrl: string, flavorId: string, sessionKind: string | undefined, sessionLanguage: string): string {
   const query = new URLSearchParams();
   if (sessionKind !== undefined) {
     query.set('kind', sessionKind);
@@ -571,7 +575,6 @@ export function socketAddress(wsBaseUrl: string, flavorId: string, sessionKind: 
   return `${wsBaseUrl}/ws/lsp/${encodeURIComponent(flavorId)}?${query.toString()}`;
 }
 
-const LSP_STATE_STOPPED = 1;
 
 export async function connectWorkerLanguageClient(
   languageId: string,
@@ -601,16 +604,13 @@ export async function connectWorkerLanguageClient(
     },
   });
   await languageClient.start();
-  const rawClient = languageClient.getLanguageClient() as {
-    onRequest?: (method: string, handler: () => null) => void;
-    onDidChangeState?: (cb: (e: { newState: number; oldState: number }) => void) => void;
-  } | undefined;
+  const client = startedClientOf(languageClient);
   // SysIDE's editor command registration: live has no such commands
-  rawClient?.onRequest?.('sysml/registerTextEditorCommands', () => {
+  client.onRequest('sysml/registerTextEditorCommands', () => {
     return null;
   });
-  rawClient?.onDidChangeState?.((stateChange) => {
-    if (stateChange.newState === LSP_STATE_STOPPED) {
+  client.onDidChangeState((stateChange) => {
+    if (stateChange.newState === State.Stopped) {
       onStopped();
     }
   });
@@ -650,32 +650,15 @@ export async function connectLanguageClient(
   };
   const languageClient = new LanguageClientWrapper(languageClientConfig);
   await languageClient.start();
-
-  const rawClient = languageClient.getLanguageClient() as {
-        onNotification: (method: string, cb: (params: unknown) => void) => void;
-        onDidChangeState?: (cb: (e: { newState: number; oldState: number }) => void) => void;
-      } | undefined;
-  if (rawClient) {
-    try {
-      rawClient.onNotification('workspace/navigateTo', (params: unknown) => {
-        void handleNavigateTo(params as NavigateToParams);
-      });
-    } catch (error) {
-      console.warn('semantifyr-live: failed to register workspace/navigateTo', error);
+  const client = startedClientOf(languageClient);
+  client.onNotification('workspace/navigateTo', (params: NavigateToParams) => {
+    void handleNavigateTo(params, readOnly.libraryFiles?.() ?? []);
+  });
+  client.onNotification('$/progress', callbacks.onProgress);
+  client.onDidChangeState((stateChange) => {
+    if (stateChange.newState === State.Stopped) {
+      callbacks.onStopped();
     }
-    try {
-      rawClient.onNotification('$/progress', callbacks.onProgress);
-    } catch (error) {
-      console.warn('semantifyr-live: failed to register $/progress listener', error);
-    }
-    try {
-      rawClient.onDidChangeState?.((stateChange) => {
-        if (stateChange.newState === LSP_STATE_STOPPED) callbacks.onStopped();
-      });
-    } catch (error) {
-      console.warn('semantifyr-live: failed to register onDidChangeState', error);
-    }
-  }
-
+  });
   return languageClient;
 }

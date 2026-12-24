@@ -5,16 +5,16 @@
 [versions]
 junit = "6.1.3"
 assertj = "3.27.7"
-mockito = "5.24.0"
+mockito = "5.25.0"
 mockitoKotlin = "6.4.0"
-mwe2 = "2.27.0"
-mweUtils = "1.21.0"
+mwe2 = "2.28.0"
+mweUtils = "1.22.0"
 reload4j = "1.2.27"
 slf4j = "2.0.20"
 log4j = "2.26.1"
-xtext = "2.44.0"
+xtext = "2.45.0"
 xtextAntlrGenerator = "2.1.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
 cliKt = "5.2.1"
@@ -27,17 +27,19 @@ node = "7.1.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 palantirJavaFormat = "2.103.0"
-sonarqube = "7.5.0.8588"
-ktor = "3.6.1"
-micrometer = "1.18.0"
-dokka = "2.3.0"
-theta = "8.6.0"
-z3 = "4.14.0"
-mathsat5 = "5.6.11-sosy1"
-cvc5 = "1.4.2"
-bitwuzla = "0.7.0-13.1-g595512ae"
-opensmt = "2.9.0-gef441e1c"
+sonarqube = "7.6.0.18749"
+ktor = "3.6.3"
+micrometer = "1.18.1"
+dokka = "2.3.1"
+theta = "8.13.0"
+theta-image = "ftsrg/theta-xsts-cli"
+z3 = "5.3.3"
+mathsat = "5.6.15"
+cvc5 = "2026-02-26-d22638a"
+bitwuzla = "0.9.0-gd13ef925"
+opensmt = "2.9.2-ge4c80308"
 gson = "2.15.0"
+refinery = "0.3.0"
 
 [libraries]
 ecore = { group = "org.eclipse.emf", name = "org.eclipse.emf.ecore" }
@@ -69,6 +71,10 @@ xtext-ide = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.ide", versi
 xtext-generator-antlr = { group = "org.eclipse.xtext", name = "xtext-antlr-generator", version.ref = "xtextAntlrGenerator" }
 xtext-generator = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.xtext.generator", version.ref = "xtext" }
 xtext-testing = { group = "org.eclipse.xtext", name = "org.eclipse.xtext.testing", version.ref = "xtext" }
+refinery-logic = { group = "tools.refinery", name = "refinery-logic", version.ref = "refinery" }
+refinery-store = { group = "tools.refinery", name = "refinery-store", version.ref = "refinery" }
+refinery-store-query = { group = "tools.refinery", name = "refinery-store-query", version.ref = "refinery" }
+refinery-store-query-interpreter = { group = "tools.refinery", name = "refinery-store-query-interpreter", version.ref = "refinery" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 guava = { group = "com.google.guava", name = "guava" }
 antlr-runtime = { group = "org.antlr", name = "antlr-runtime" }
@@ -79,6 +85,7 @@ clikt-core = { group = "com.github.ajalt.clikt", name = "clikt-core", version.re
 mordant-core = { group = "com.github.ajalt.mordant", name = "mordant-core", version.ref = "mordant" }
 kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-slf4j = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -94,6 +101,7 @@ ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref =
 ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty", version.ref = "ktor" }
 ktor-server-websockets = { group = "io.ktor", name = "ktor-server-websockets", version.ref = "ktor" }
 ktor-server-auth = { group = "io.ktor", name = "ktor-server-auth", version.ref = "ktor" }
+ktor-server-compression = { group = "io.ktor", name = "ktor-server-compression", version.ref = "ktor" }
 ktor-server-cors = { group = "io.ktor", name = "ktor-server-cors", version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation", version.ref = "ktor" }
 ktor-server-rate-limit = { group = "io.ktor", name = "ktor-server-rate-limit", version.ref = "ktor" }
@@ -116,8 +124,8 @@ dokka-plugin = { group = "org.jetbrains.dokka", name = "dokka-gradle-plugin", ve
 theta-xsts-cli = { group = "hu.bme.mit.ftsrg.theta", name = "theta-xsts-cli", version.ref = "theta" }
 theta-libz3legacy = { group = "hu.bme.mit.ftsrg.theta.lib", name = "libz3legacy", version.ref = "theta" }
 theta-libz3javalegacy = { group = "hu.bme.mit.ftsrg.theta.lib", name = "libz3javalegacy", version.ref = "theta" }
-javasmt-z3 = { group = "org.sosy-lab", name = "javasmt-solver-z3", version.ref = "z3" }
-javasmt-mathsat5 = { group = "org.sosy-lab", name = "javasmt-solver-mathsat5", version.ref = "mathsat5" }
+z3 = { group = "com.microsoft", name = "z3", version.ref = "z3" }
+javasmt-mathsat = { group = "org.sosy-lab", name = "javasmt-solver-mathsat", version.ref = "mathsat" }
 javasmt-cvc5 = { group = "org.sosy-lab", name = "javasmt-solver-cvc5", version.ref = "cvc5" }
 javasmt-bitwuzla = { group = "org.sosy-lab", name = "javasmt-solver-bitwuzla", version.ref = "bitwuzla" }
 javasmt-opensmt = { group = "org.sosy-lab", name = "javasmt-solver-opensmt", version.ref = "opensmt" }
@@ -131,6 +139,7 @@ ktor-server = [
     "ktor-server-websockets",
     "ktor-server-auth",
     "ktor-server-cors",
+    "ktor-server-compression",
     "ktor-server-content-negotiation",
     "ktor-server-rate-limit",
     "ktor-server-metrics-micrometer",

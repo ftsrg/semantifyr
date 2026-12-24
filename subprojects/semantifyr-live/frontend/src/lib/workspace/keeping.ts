@@ -7,7 +7,7 @@
 import type { DocumentFile, FileAccess, OpenedFile } from './files'
 import type { DocumentRecord, Live } from './live'
 
-export type SaveOutcome =
+type SaveOutcome =
   | 'written'
   | 'saved'
   | 'downloaded'
@@ -26,7 +26,7 @@ export function openFileInto(live: Live, access: FileAccess, opened: OpenedFile)
   live.openFile(opened)
 }
 
-export type SaveWay =
+type SaveWay =
   | 'write'
   | 'dialog'
   | 'download'

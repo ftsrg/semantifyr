@@ -7,7 +7,7 @@
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
 import { expect, test as base } from 'vitest'
 
-import { launchTestBrowser } from '../testBrowser'
+import { launchTestBrowser } from '../__browser__/testBrowser'
 import { keepEvidence, recordEvidence } from '../__ui__/evidence'
 
 const url = process.env.SEMANTIFYR_LIVE_URL
@@ -21,7 +21,7 @@ export const SLOW = 4 * 60 * 1000
 
 const FINISHED = /status-(passed|failed|inconclusive|error)\b/
 
-export interface Flow {
+interface Flow {
   open: (address: string, viewport?: { width: number, height: number }) => Promise<Page>
 }
 
@@ -69,7 +69,8 @@ export async function verifyAll(cases: Locator, verifyButton: Locator): Promise<
   const classesOf = async (): Promise<string[]> => {
     return cases.evaluateAll((rows: Element[]) => {
       return rows.map((row) => {
-        return row.getAttribute('class') ?? ''
+        const holder = row.matches('[class*="status-"]') ? row : row.querySelector('[class*="status-"]')
+        return holder?.getAttribute('class') ?? ''
       })
     })
   }
