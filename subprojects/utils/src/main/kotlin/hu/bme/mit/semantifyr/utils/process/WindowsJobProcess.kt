@@ -29,29 +29,38 @@ class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> U
     private var destroyed = false
 
     init {
-        if (job == MemorySegment.NULL) {
+        try {
+            containProcess()
+            process.outputWriter().apply {
+                write("yes\r\n")
+                flush()
+            }
+        } catch (exception: Exception) {
             process.destroyForcibly()
-            error("CreateJobObjectW failed")
+            closeHandle.invokeWithArguments(job)
+            throw exception
+        }
+    }
+
+    private fun containProcess() {
+        check(job != MemorySegment.NULL) {
+            "CreateJobObjectW failed"
         }
         Arena.ofConfined().use {
             val limits = it.allocate(EXTENDED_LIMIT_INFORMATION_SIZE)
             limits.set(JAVA_INT, LIMIT_FLAGS_OFFSET, KILL_ON_JOB_CLOSE)
-            setInformationJobObject.invokeWithArguments(job, EXTENDED_LIMIT_INFORMATION, limits, EXTENDED_LIMIT_INFORMATION_SIZE.toInt())
+            check(setInformationJobObject.invokeWithArguments(job, EXTENDED_LIMIT_INFORMATION, limits, EXTENDED_LIMIT_INFORMATION_SIZE.toInt()) != 0) {
+                "SetInformationJobObject failed"
+            }
         }
-        val root = process.toHandle()
-        assign(root)
-        root.descendants().forEach {
-            assign(it)
-        }
-    }
-
-    private fun assign(member: ProcessHandle) {
-        val processHandle = openProcess.invokeWithArguments(PROCESS_SET_QUOTA or PROCESS_TERMINATE, 0, member.pid().toInt()) as MemorySegment
-        if (processHandle == MemorySegment.NULL) {
-            return
+        val processHandle = openProcess.invokeWithArguments(PROCESS_SET_QUOTA or PROCESS_TERMINATE, 0, process.pid().toInt()) as MemorySegment
+        check(processHandle != MemorySegment.NULL) {
+            "OpenProcess failed"
         }
         try {
-            assignProcessToJobObject.invokeWithArguments(job, processHandle)
+            check(assignProcessToJobObject.invokeWithArguments(job, processHandle) != 0) {
+                "AssignProcessToJobObject failed"
+            }
         } finally {
             closeHandle.invokeWithArguments(processHandle)
         }
@@ -81,7 +90,8 @@ class WindowsJobProcess(command: List<String>, configure: ProcessBuilder.() -> U
 
     private companion object {
         fun start(command: List<String>, configure: ProcessBuilder.() -> Unit): Process {
-            val builder = ProcessBuilder(listOf("cmd", "/c") + command).apply(configure)
+            // cmd starts the command only once it reads a line, because what starts before the job is assigned escapes it
+            val builder = ProcessBuilder(listOf("cmd", "/c", "set", "/p", "CONTAINED=&&") + command).apply(configure)
             val workingDirectory = builder.directory() ?: File("").absoluteFile
             val program = command.first()
             if (findCommand(program, workingDirectory, System.getenv("PATH").orEmpty(), System.getenv("PATHEXT").orEmpty()) == null) {
