@@ -22,9 +22,9 @@ import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 class CoverageOptionGroup : OptionGroup("Coverage options") {
     private val upTo by option("--coverage")
         .choice(
-            "static" to CoverageTime.Static,
-            "compile-time" to CoverageTime.CompileTime,
-            "verification-time" to CoverageTime.VerificationTime,
+            CoverageTime.entries.associateBy {
+                it.wireName
+            },
         )
         .help("Record what each case covers of the library, up to this time, in a coverage.json beside its report. The verdict stays the same; verification-time runs the backends again, for at most the timeout once more.")
 

@@ -10,15 +10,17 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class CoverageTime {
+enum class CoverageTime(
+    val wireName: String,
+) {
     @SerialName("static")
-    Static,
+    Static("static"),
 
     @SerialName("compile-time")
-    CompileTime,
+    CompileTime("compile-time"),
 
     @SerialName("verification-time")
-    VerificationTime,
+    VerificationTime("verification-time"),
 }
 
 @Serializable

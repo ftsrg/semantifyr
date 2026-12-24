@@ -31,7 +31,6 @@ import hu.bme.mit.semantifyr.coverage.refinementViolations
 import hu.bme.mit.semantifyr.coverage.writeCoverageResult
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import hu.bme.mit.semantifyr.logging.warn
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.isDirectory
@@ -106,9 +105,9 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
         val suite = folder.toRealPath().name
         return files.map { file ->
             val coverageFile = readCoverageFile(file)
-            val violations = refinementViolations(coverageFile)
-            if (violations.isNotEmpty()) {
-                logger.warn { "$file covers elements at a later time that an earlier time misses: $violations" }
+            val violation = refinementViolations(coverageFile).firstOrNull()
+            if (violation != null) {
+                throw CoverageException("$file covers ${violation.element} at ${violation.coveredAt.wireName} and misses it at ${violation.missingAt.wireName}, so its measurement is wrong.")
             }
             SuiteFile(suite, file, coverageFile)
         }

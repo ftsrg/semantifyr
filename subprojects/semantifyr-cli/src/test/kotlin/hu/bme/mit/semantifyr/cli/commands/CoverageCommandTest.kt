@@ -11,7 +11,10 @@ import hu.bme.mit.semantifyr.cli.coverage.machineLibrary
 import hu.bme.mit.semantifyr.cli.coverage.unitCases
 import hu.bme.mit.semantifyr.cli.runCli
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
+import hu.bme.mit.semantifyr.coverage.CaseCoverage
 import hu.bme.mit.semantifyr.coverage.CoverageResult
+import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.writeCoverageFile
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
@@ -71,6 +74,23 @@ class CoverageCommandTest {
 
         assertThat(result.statusCode).isEqualTo(ExitCode.Input.code)
         assertThat(result.stderr).contains(unitCases.first().library.fingerprint)
+        assertThat(output).doesNotExist()
+    }
+
+    @Test
+    suspend fun `a file that covers an element later and misses it earlier is an input error`() {
+        val file = unitCases.first()
+        val statement = file.library.elements.first {
+            it.kind == ElementKind.Statement && it.notMeasured == null
+        }.id
+        val covered = mapOf(CoverageTime.Static to setOf(statement), CoverageTime.CompileTime to emptySet(), CoverageTime.VerificationTime to setOf(statement))
+        val broken = suite.resolve("broken").createDirectory().resolve(COVERAGE_FILE_NAME)
+        writeCoverageFile(broken, file.copy(case = CaseCoverage("Broken", "model", covered)))
+
+        val result = runCli("coverage", suite.toString(), "-l", machineLibrary.toString(), "-o", output.toString())
+
+        assertThat(result.statusCode).isEqualTo(ExitCode.Input.code)
+        assertThat(result.stderr).contains(broken.toString(), statement, "verification-time", "compile-time")
         assertThat(output).doesNotExist()
     }
 
