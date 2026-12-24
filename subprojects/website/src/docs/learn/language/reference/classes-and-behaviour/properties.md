@@ -114,7 +114,7 @@ To read a member of a call's result, put the call in parentheses, as in `(first(
 
 ## Observing a Property
 
-Mark a named property without parameters with [`@Trace`](../library-and-output/standard-library.md#trace) to see its value in the trace of a verification result: the trace lists it for every instance of its class in every state, or once if the compiler knows the value.
+Mark a named property without parameters with [`@Trace`](../library-and-output/standard-library.md#trace) to see its value in the trace of a verification: the trace lists it for every instance of its class in every state, or once if the compiler knows the value.
 
 ```oxsts
 class Lamp {
@@ -127,7 +127,9 @@ class Lamp {
 }
 ```
 
-An observed property returns one value that is not a record, reads no clock, and is not temporal. Observing does not change the verdict. A property that has no value on an instance, because it reads through a reference that may hold nothing, divides by a value that may be zero, or indexes an array by a run-time index, is an error naming the instance.
+An observed property returns one value that is not a record, reads no clock, and is not temporal. An instance on which it may have no value is an error that names the instance: the property reads through a reference that may hold nothing, divides by a value that may be zero, or indexes an array by a run-time index.
+
+Observing a property does not change the verdict. A value the [backend](../../../backends/index.mdx#observed-values) cannot hold is marked absent in the trace.
 
 ## The Verification Property
 

@@ -13,3 +13,7 @@ A backend is a model checker that verifies the [transition system](../language/c
 - [Uppaal](uppaal.mdx): needs `verifyta` on `PATH` with an active licence. A trace it finds is trusted, a proof only from its `over-approximation` configuration.
 
 A backend that cannot transform a model answers Not supported and names each construct it refuses. Each backend's page lists them.
+
+## Observed values
+
+A backend leaves out an [observed property](../language/reference/classes-and-behaviour/properties.md#observing-a-property) that alone makes it refuse the model: one whose value has a type the backend has no form for, whose expression holds an operator it refuses, or whose integers have no bound within its range. It verifies the case without the property, and the trace marks the value absent. The other backends of a portfolio still report it. A construct the case needs besides is refused as usual.
