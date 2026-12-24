@@ -13,7 +13,10 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Path
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
 import kotlin.io.path.readText
+import kotlin.io.path.walk
 import kotlin.io.path.writeText
 
 const val COVERAGE_FILE_NAME = "coverage.json"
@@ -72,4 +75,48 @@ private fun unlistedElements(coverageFile: CoverageFile): Set<String> {
     return named - coverageFile.library.elements.map {
         it.id
     }.toSet()
+}
+
+class SuiteFile(
+    val suite: Path,
+    val path: Path,
+    val file: CoverageFile,
+)
+
+fun readSuites(recorded: List<Path>): List<SuiteFile> {
+    val suiteFiles = recorded.flatMap {
+        readSuite(it.toRealPath())
+    }
+    if (suiteFiles.distinctBy { it.path }.size < suiteFiles.size) {
+        throw CoverageException("A coverage file is given twice.")
+    }
+    val suites = suiteFiles.map {
+        it.suite
+    }.distinct()
+    if (suites.distinctBy { it.name }.size < suites.size) {
+        throw CoverageException("Two suites have the same folder name, and would mix: ${suites.joinToString(", ")}")
+    }
+    return suiteFiles
+}
+
+private fun readSuite(path: Path): List<SuiteFile> {
+    val suite = if (path.isDirectory()) {
+        path
+    } else {
+        path.parent
+    }
+    val files = path.walk().filter {
+        it == path || it.name == COVERAGE_FILE_NAME
+    }.sorted().toList()
+    if (files.isEmpty()) {
+        throw CoverageException("The folder '$path' holds no $COVERAGE_FILE_NAME.")
+    }
+    return files.map {
+        val file = readCoverageFile(it)
+        val violation = refinementViolations(file).firstOrNull()
+        if (violation != null) {
+            throw CoverageException("$it covers ${violation.element} at ${violation.coveredAt.wireName} and misses it at ${violation.missingAt.wireName}, so its measurement is wrong.")
+        }
+        SuiteFile(suite, it, file)
+    }
 }

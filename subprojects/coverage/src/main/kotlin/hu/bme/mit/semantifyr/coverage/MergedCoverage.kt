@@ -7,13 +7,7 @@
 package hu.bme.mit.semantifyr.coverage
 
 import kotlinx.serialization.Serializable
-import java.nio.file.Path
-
-class SuiteFile(
-    val suite: String,
-    val path: Path,
-    val file: CoverageFile,
-)
+import kotlin.io.path.name
 
 class RecordedCase(
     val suite: String,
@@ -168,7 +162,7 @@ class MergedCoverage(
             return MergedCoverage(
                 library,
                 files.map {
-                    RecordedCase(it.suite, it.file.case)
+                    RecordedCase(it.suite.name, it.file.case)
                 },
             )
         }

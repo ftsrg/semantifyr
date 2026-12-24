@@ -7,8 +7,14 @@
 package hu.bme.mit.semantifyr.corpuscheck
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
 
 class ProcessLauncherTest {
 
@@ -32,6 +38,35 @@ class ProcessLauncherTest {
             "static",
             "Model.gamma",
         )
+    }
+
+    @Test
+    fun `a model's artifacts go below its corpus, into a folder cleared of the last run and nothing else`(@TempDir directory: Path) {
+        val corpus = directory.resolve("corpus").createDirectories()
+        val earlier = directory.resolve("artifacts/corpus/Model.gamma/Gone").createDirectories()
+        val neighbour = directory.resolve("artifacts/corpus/Other.gamma/report.json").also {
+            it.parent.createDirectories()
+        }.createFile()
+        val java = Path(System.getProperty("java.home"), "bin", "java")
+
+        ProcessLauncher(java, directory.resolve("artifacts"), timeoutSeconds = null, options = emptyList()).verify(corpus, "Model.gamma")
+
+        assertThat(earlier).doesNotExist()
+        assertThat(earlier.parent).isEmptyDirectory()
+        assertThat(neighbour).exists()
+    }
+
+    @Test
+    fun `an artifact folder that holds the corpus loses no model`(@TempDir directory: Path) {
+        val corpus = directory.resolve("corpus").createDirectories()
+        val model = corpus.resolve("Model.gamma").createFile()
+        val java = Path(System.getProperty("java.home"), "bin", "java")
+
+        assertThatThrownBy {
+            ProcessLauncher(java, directory, timeoutSeconds = null, options = emptyList()).verify(corpus, "Model.gamma")
+        }.isInstanceOf(FileAlreadyExistsException::class.java)
+
+        assertThat(model).exists()
     }
 
     @Test

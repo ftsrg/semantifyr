@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -94,6 +95,49 @@ class CoverageFilesTest {
         assertThatThrownBy {
             readCoverageFile(path)
         }.isInstanceOf(CoverageException::class.java).hasMessageContaining("Window")
+    }
+
+    private fun writeCase(folder: String, vararg covered: Pair<CoverageTime, Set<String>>): Path {
+        val path = directory.resolve(folder).createDirectories().resolve(COVERAGE_FILE_NAME)
+        writeCoverageFile(path, CoverageFile(library, CaseCoverage("doors::Opens", "doors.semantifyr", mapOf(*covered))))
+        return path
+    }
+
+    @Test
+    fun `a folder is a suite of all files below it, and so is the folder of a file given alone`() {
+        writeCase("unit/first")
+        writeCase("unit/second")
+        val alone = writeCase("alone")
+
+        val suites = readSuites(listOf(directory.resolve("unit"), alone))
+
+        assertThat(
+            suites.map {
+                it.suite.name
+            },
+        ).containsExactly("unit", "unit", "alone")
+    }
+
+    @Test
+    fun `what would mix two suites or count a case twice is refused`() {
+        val file = writeCase("first/unit")
+        writeCase("second/unit")
+        val empty = directory.resolve("empty").createDirectories()
+
+        for (recorded in listOf(listOf(file, file.parent), listOf(file.parent, directory.resolve("second/unit")), listOf(empty))) {
+            assertThatThrownBy {
+                readSuites(recorded)
+            }.isInstanceOf(CoverageException::class.java)
+        }
+    }
+
+    @Test
+    fun `a file that covers an element later and misses it earlier is refused`() {
+        val file = writeCase("unit", CoverageTime.Static to emptySet(), CoverageTime.CompileTime to setOf("Door.open:1"))
+
+        assertThatThrownBy {
+            readSuites(listOf(file))
+        }.isInstanceOf(CoverageException::class.java).hasMessageContainingAll(file.toString(), "Door.open:1")
     }
 
     @Test

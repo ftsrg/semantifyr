@@ -134,7 +134,7 @@ class CompilationRecorder(
         if (DEFAULT in shaped.shapes && catalogue.contains(feature)) {
             return shaped.shapes[DEFAULT]
         }
-        return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.name] ?: shaped.shapes[WRITTEN]
+        return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: shaped.shapes[WRITTEN]
     }
 
     override fun transitionInlined(

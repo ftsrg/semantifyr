@@ -17,25 +17,20 @@ import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.path
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
-import hu.bme.mit.semantifyr.coverage.report.CoverageReport
-import hu.bme.mit.semantifyr.coverage.report.coveragePage
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageException
 import hu.bme.mit.semantifyr.coverage.CoverageResult
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
-import hu.bme.mit.semantifyr.coverage.SuiteFile
 import hu.bme.mit.semantifyr.coverage.coverageResultOf
-import hu.bme.mit.semantifyr.coverage.readCoverageFile
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
-import hu.bme.mit.semantifyr.coverage.refinementViolations
+import hu.bme.mit.semantifyr.coverage.readSuites
+import hu.bme.mit.semantifyr.coverage.report.CoverageReport
+import hu.bme.mit.semantifyr.coverage.report.coveragePage
 import hu.bme.mit.semantifyr.coverage.writeCoverageResult
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
-import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.isDirectory
 import kotlin.io.path.name
-import kotlin.io.path.walk
 import kotlin.io.path.writeText
 
 class CoverageCommand : SuspendingCliktCommand("coverage") {
@@ -66,11 +61,7 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
         logger.info { "coverage recorded=$recorded library=$library output=$output" }
 
         val report = try {
-            val merged = MergedCoverage.merge(
-                recorded.flatMap {
-                    readSuite(it)
-                },
-            )
+            val merged = MergedCoverage.merge(readSuites(recorded))
             CoverageReport(merged, readLibrarySource(library, merged.library))
         } catch (exception: CoverageException) {
             throw CommandExit(ExitCode.Input, exception.message)
@@ -84,33 +75,6 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
 
         echoTotals(result)
         echo("report: ${page.toAbsolutePath().normalize()}")
-    }
-
-    private fun readSuite(path: Path): List<SuiteFile> {
-        val files = if (path.isDirectory()) {
-            path.walk().filter {
-                it.name == COVERAGE_FILE_NAME
-            }.sorted().toList()
-        } else {
-            listOf(path)
-        }
-        if (files.isEmpty()) {
-            throw CommandExit(ExitCode.Input, "The folder '$path' holds no $COVERAGE_FILE_NAME.")
-        }
-        val folder = if (path.isDirectory()) {
-            path
-        } else {
-            path.toAbsolutePath().parent
-        }
-        val suite = folder.toRealPath().name
-        return files.map { file ->
-            val coverageFile = readCoverageFile(file)
-            val violation = refinementViolations(coverageFile).firstOrNull()
-            if (violation != null) {
-                throw CoverageException("$file covers ${violation.element} at ${violation.coveredAt.wireName} and misses it at ${violation.missingAt.wireName}, so its measurement is wrong.")
-            }
-            SuiteFile(suite, file, coverageFile)
-        }
     }
 
     private fun echoTotals(result: CoverageResult) {

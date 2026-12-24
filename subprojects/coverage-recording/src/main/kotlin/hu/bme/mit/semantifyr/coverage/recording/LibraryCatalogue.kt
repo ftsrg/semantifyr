@@ -102,6 +102,7 @@ class LibraryCatalogue(
     val library: Library,
     private val ids: Map<EObject, String>,
     private val blocks: Map<SequenceOperation, Block>,
+    private val classNames: Map<ClassDeclaration, String>,
     private val shapesOfClasses: Map<ClassDeclaration, ClassShapes>,
     val referringFeatures: List<ShapedFeature>,
 ) {
@@ -123,6 +124,10 @@ class LibraryCatalogue(
 
     fun blockOf(sequence: SequenceOperation): Block? {
         return blocks[sequence]
+    }
+
+    fun classNameOf(declaration: ClassDeclaration): String? {
+        return classNames[declaration]
     }
 
     fun shapesOf(declaration: ClassDeclaration): ClassShapes? {
@@ -224,6 +229,7 @@ class LibraryCatalogueBuilder @Inject constructor(
         private val elements = linkedMapOf<String, LibraryElement>()
         private val ids = mutableMapOf<EObject, String>()
         private val blocks = mutableMapOf<SequenceOperation, Block>()
+        private val classNames = mutableMapOf<ClassDeclaration, String>()
 
         private val classes = packages.flatMap { (root, _) ->
             root.eAllOfType<ClassDeclaration>()
@@ -233,6 +239,15 @@ class LibraryCatalogueBuilder @Inject constructor(
             for ((root, file) in packages) {
                 for (element in root.eAllOfType<NamedElement>()) {
                     addDeclaration(root, element, file)
+                }
+            }
+            for (alike in classes.groupBy { it.name }.values) {
+                alike.associateWithTo(classNames) {
+                    if (alike.size == 1) {
+                        it.name
+                    } else {
+                        ids.getValue(it)
+                    }
                 }
             }
             val features = packages.flatMap { (root, _) ->
@@ -276,6 +291,7 @@ class LibraryCatalogueBuilder @Inject constructor(
                 library = libraryOf(files, elements.values.toList()),
                 ids = ids,
                 blocks = blocks,
+                classNames = classNames,
                 shapesOfClasses = shapesOfClasses,
                 referringFeatures = referringFeatures,
             )
@@ -490,7 +506,7 @@ class LibraryCatalogueBuilder @Inject constructor(
             val fillers = concreteClassesOf(type)
             val filled = if (fillers.size in 2..MOST_CLASS_SHAPES) {
                 fillers.map {
-                    it.name
+                    classNames.getValue(it)
                 }
             } else {
                 listOf(WRITTEN)
@@ -520,7 +536,7 @@ class LibraryCatalogueBuilder @Inject constructor(
             }.flatMap { (declaration, concrete) ->
                 val element = elements.getValue(ids.getValue(declaration))
                 concrete.map {
-                    it to addShape(element, it.name, ShapeAspect.Content)
+                    it to addShape(element, classNames.getValue(it), ShapeAspect.Content)
                 }
             }.toMap()
         }
@@ -541,7 +557,7 @@ class LibraryCatalogueBuilder @Inject constructor(
             }.mapValues { (type, holders) ->
                 val element = elements.getValue(ids.getValue(type))
                 holders.associateWith {
-                    addShape(element, "${NamingUtil.getName(it.eContainer())}.${it.name}", ShapeAspect.Holder)
+                    addShape(element, "${classNames[it.eContainer()] ?: NamingUtil.getName(it.eContainer())}.${it.name}", ShapeAspect.Holder)
                 }
             }
         }

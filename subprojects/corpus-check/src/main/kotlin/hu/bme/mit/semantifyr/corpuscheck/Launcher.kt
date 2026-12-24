@@ -7,7 +7,10 @@
 package hu.bme.mit.semantifyr.corpuscheck
 
 import java.nio.file.Path
+import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 
 class LauncherRun(
@@ -25,8 +28,14 @@ class ProcessLauncher(
     private val timeoutSeconds: Long?,
     private val options: List<String>,
 ) : Launcher {
+    @OptIn(ExperimentalPathApi::class)
     override fun verify(corpus: Path, file: String): LauncherRun {
-        val artifactDirectory = artifactRoot.resolve(corpus.toRealPath().name).resolve(file).createDirectories()
+        val artifactDirectory = artifactRoot.resolve(corpus.toRealPath().name).resolve(file)
+        // with the corpus itself as the artifact folder, this path is the model
+        if (artifactDirectory.isDirectory()) {
+            artifactDirectory.deleteRecursively()
+        }
+        artifactDirectory.createDirectories()
         val process = ProcessBuilder(command(corpus.resolve(file), artifactDirectory))
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()

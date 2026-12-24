@@ -28,7 +28,7 @@ class CoverageReportTest {
         val merged = MergedCoverage.merge(
             suites.flatMap { (suite, files) ->
                 files.map {
-                    SuiteFile(suite, Path(suite), it)
+                    SuiteFile(Path(suite), Path(suite), it)
                 }
             },
         )

@@ -55,7 +55,7 @@ class MergedCoverageTest {
         library: Library = this.library,
         steps: StepCoverage? = null,
     ): SuiteFile {
-        return SuiteFile(suite, Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, combinations, steps)))
+        return SuiteFile(Path(suite), Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, combinations, steps)))
     }
 
     @Test
