@@ -49,7 +49,7 @@ h3 + .uncovered { color: var(--text-secondary); }
 .legend .uncovered, .line.uncovered { border-color: var(--attention); }
 .legend .undecided, .line.undecided { border-color: var(--verdict-neutral); border-left-style: dashed; }
 .legend .mutant, .line.mutant { border-color: var(--attention); border-left-style: double; border-left-width: 5px; }
-.line.mutant { margin-left: -2px; width: calc(max-content + 2px); }
+.line.mutant .gutter { width: 46px; }
 .line.uncovered { background: var(--attention-soft); }
 .note.quiet { color: var(--text-secondary); }
 .source { margin-top: var(--space-5); padding: var(--space-4) 0; border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-readonly); overflow-x: auto; }
@@ -67,6 +67,6 @@ h3 + .uncovered { color: var(--text-secondary); }
 
 @media (max-width: 640px) {
   main { padding: var(--space-7) var(--space-6) 80px; }
-  .count { padding-left: var(--space-3); white-space: normal; }
-  th { font-size: var(--text-small); }
+  .count { padding-left: var(--space-2); white-space: normal; }
+  th { font-size: 10px; }
 }

@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageException
 import hu.bme.mit.semantifyr.coverage.CoverageResult
+import hu.bme.mit.semantifyr.coverage.MUTATION_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.coverageResultOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
@@ -40,7 +41,7 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
     private val recorded by argument("coverage path")
         .path(mustExist = true)
         .multiple(required = true)
-        .help("A folder holding the $COVERAGE_FILE_NAME files of one suite, or one such file, repeatable. The folder's name is the suite's.")
+        .help("A folder holding the $COVERAGE_FILE_NAME or $MUTATION_FILE_NAME files of one suite, or one such file, repeatable. The folder's name is the suite's.")
 
     private val library by option("-l", "--library")
         .path(mustExist = true, canBeFile = false)
@@ -53,7 +54,7 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
         .help("The folder to write the report into: index.html to read, and result.json for programs.")
 
     override fun help(context: Context): String {
-        return "Merge recorded coverage files and report what the tests reach of a semantic library."
+        return "Merge the files of verify --coverage and of mutate, and report what the tests reach and notice of a semantic library."
     }
 
     override suspend fun run() {
@@ -88,6 +89,10 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
         val featurePairs = result.featurePairs
         if (featurePairs != null) {
             echo("Feature pairs: ${featurePairs.covered} of ${featurePairs.total}")
+        }
+        val mutants = result.mutation?.count
+        if (mutants != null) {
+            echo("Noticed mutants: ${mutants.noticed} of ${mutants.total}, ${mutants.contained} of them contained in some case")
         }
     }
 }
