@@ -1,0 +1,41 @@
+#!/bin/sh
+#
+# SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+#
+# SPDX-License-Identifier: EPL-2.0
+#
+
+set -u
+
+if [ $# -lt 2 ]; then
+    echo "usage: run-benchmark <module> <benchmark> [gradle option...]" >&2
+    exit 2
+fi
+module=$1
+benchmark=$2
+shift 2
+
+# without a login session runexec reaches systemd only through the user's manager
+XDG_RUNTIME_DIR=/run/user/$(id -u)
+DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+export XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+
+cd "$HOME/semantifyr" || exit 1
+
+# a running daemon keeps the cores it was started on
+./gradlew --stop > /dev/null
+taskset -c 0-3 ./gradlew ":$module:benchmark" --args="$benchmark" -Prunexec="$HOME/benchexec/bin/runexec" "$@"
+status=$?
+
+# a run that stops halfway keeps the repetitions it finished
+mkdir -p "$HOME/runs"
+for directory in $(find subprojects -type d -path "*/$module/build/benchmark/$benchmark" -prune); do
+    for file in "$directory"/*.json; do
+        kept="$HOME/runs/$benchmark-$(basename "$file")"
+        if [ -f "$file" ] && [ ! -e "$kept" ]; then
+            cp "$file" "$kept"
+            echo "kept $kept"
+        fi
+    done
+done
+exit $status
