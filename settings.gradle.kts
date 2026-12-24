@@ -94,6 +94,7 @@ include(
     "benchmark",
     "coverage",
     "coverage-recording",
+    "coverage-report",
     "utils",
     "guice-common",
     "xtext-common",

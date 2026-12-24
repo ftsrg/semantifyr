@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.cli.coverage
+package hu.bme.mit.semantifyr.coverage.report
 
 import hu.bme.mit.semantifyr.coverage.Combination
 import hu.bme.mit.semantifyr.coverage.CoverageTime

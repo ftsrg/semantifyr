@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package hu.bme.mit.semantifyr.cli.coverage
+package hu.bme.mit.semantifyr.coverage.report
 
 import hu.bme.mit.semantifyr.coverage.CaseCoverage
 import hu.bme.mit.semantifyr.coverage.Combination
@@ -20,7 +20,7 @@ import hu.bme.mit.semantifyr.coverage.libraryOf
 import kotlin.io.path.Path
 import kotlin.io.path.readLines
 
-val machineLibrary = Path("src/test/resources/hu/bme/mit/semantifyr/cli/coverage/machines")
+val machineLibrary = Path("src/test/resources/hu/bme/mit/semantifyr/coverage/report/machines")
 
 private const val MACHINES = "Machines.semantifyr"
 private const val TRIGGERS = "Triggers.semantifyr"

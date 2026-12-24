@@ -17,8 +17,8 @@ import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.path
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
-import hu.bme.mit.semantifyr.cli.coverage.CoverageReport
-import hu.bme.mit.semantifyr.cli.coverage.coveragePage
+import hu.bme.mit.semantifyr.coverage.report.CoverageReport
+import hu.bme.mit.semantifyr.coverage.report.coveragePage
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageException
 import hu.bme.mit.semantifyr.coverage.CoverageResult

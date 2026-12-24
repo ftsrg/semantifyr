@@ -38,6 +38,7 @@ dependencies {
         ":compiler",
         ":coverage",
         ":coverage-recording",
+        ":coverage-report",
         ":gamma-cli",
         ":gamma-frontend",
         ":gamma.lang",
