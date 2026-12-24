@@ -33,9 +33,10 @@ summary { cursor: pointer; }
 .count { margin-left: var(--space-4); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .meaning { display: block; padding-left: 15px; color: var(--text-secondary); font-size: var(--text-body); }
 .gaps { padding: 0 0 var(--space-5) 15px; }
-.gaps li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-1) 0; }
+.gaps > li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-1) 0; }
+.gaps details li { padding: var(--space-2) 0; }
 .gaps a { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.gaps .source { display: block; padding-bottom: var(--space-2); color: var(--text-secondary); overflow-wrap: anywhere; }
+.gaps .source { margin-left: var(--space-5); color: var(--text-secondary); overflow-wrap: anywhere; }
 
 .scroll { overflow-x: auto; margin-bottom: var(--space-8); }
 table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
@@ -84,7 +85,7 @@ button.cases:hover, button.cases[aria-expanded="true"] { color: var(--accent-ink
 @media (max-width: 640px) {
   main { padding: var(--space-7) var(--space-5) 60px; }
   h1 { font-size: 22px; }
-  .gaps li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-3) 0; }
+  .gaps > li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-3) 0; }
   th, td { padding-right: var(--space-5); }
   .meter { min-width: 56px; }
   .totals .figure { white-space: normal; }

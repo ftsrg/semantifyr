@@ -152,7 +152,7 @@ The report also shows gaps between lines that are all covered:
 
 - A branch never taken, below its statement: the way an `if`, a `choice`, or an inline operation never went.
 - A shape never seen, below its feature: the ways a feature can be filled that no test has, such as a transition without a guard.
-- A combination never seen: two features of one instance whose shapes both occur in the tests, and never together, such as a written guard and a timed trigger. A combination counts only once each of its shapes occurs somewhere, so a new test can add combinations to the total. Some combinations are impossible, and the report cannot tell which.
+- A combination never seen: two features of one instance whose shapes both occur in the tests, and never together, such as a written guard and a timed trigger. A combination counts only once each of its shapes occurs somewhere, so a new test can add combinations to the total. Some combinations are impossible. The report cannot tell which, but lists apart those whose two shapes both occur in most cases and still never together.
 
 An element is undecided when the time ran out before it was known whether it can run.
 

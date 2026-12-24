@@ -108,8 +108,8 @@ class CoverageReportTest {
 
     @Test
     fun `a branch is open only where its statement is reached`() {
-        assertThat(gap("Branches never taken")).containsExactly("`none`", "`else`")
-        assertThat(gap("Undecided")).containsExactly("`Timer.consume`", "`branch 2`")
+        assertThat(gap("Branches never taken")).containsExactly("`none`, in `Machine.init`", "`else`, in `Transition.fire`")
+        assertThat(gap("Undecided")).containsExactly("`Timer.consume`", "`branch 2`, in `Timer.consume`")
         assertThat(
             line("if (from != to)", after = "tran fire()").notes.map {
                 it.summary
@@ -126,10 +126,40 @@ class CoverageReportTest {
             it.details
         }
 
-        assertThat(guard).containsExactlyInAnyOrder("a written `guard`, never together with `Signal` or `Timer` as `trigger`")
+        assertThat(guard).containsExactlyInAnyOrder("a written `guard`, never with `Signal` or `Timer` as `trigger`")
         assertThat(trigger).containsExactlyInAnyOrder(
-            "`Signal` as `trigger`, never together with a written `guard`",
-            "`Timer` as `trigger`, never together with a written `guard`",
+            "`Signal` as `trigger`, never with a written `guard`",
+            "`Timer` as `trigger`, never with a written `guard`",
+        )
+    }
+
+    @Test
+    fun `an open combination is a missing test before it is an empty feature or an impossible pair`() {
+        val everywhere = setOf("Transition.trigger=absent", "Transition.guard=written")
+        val once = setOf("Transition.trigger=Timer", "Transition.guard=default")
+        val cases = unitCases.mapIndexed { index, file ->
+            val shapes = if (index == 0) {
+                everywhere + once
+            } else {
+                everywhere
+            }
+            file.copy(case = file.case.copy(covered = mapOf(CoverageTime.CompileTime to shapes), combinations = emptySet()))
+        }
+
+        val combinations = reportOf(mapOf("unit" to cases)).gaps.filter {
+            it.title.startsWith("Combinations")
+        }.associate { group ->
+            group.title to group.items.flatMap {
+                it.details
+            }
+        }
+
+        assertThat(combinations).containsExactlyEntriesOf(
+            mapOf(
+                "Combinations never seen" to listOf("a written `guard`, never with `Timer` as `trigger`"),
+                "Combinations with nothing" to listOf("the default `guard`, never with no `trigger`, `Timer` as `trigger`"),
+                "Combinations that may be impossible" to listOf("a written `guard`, never with no `trigger`"),
+            ),
         )
     }
 
