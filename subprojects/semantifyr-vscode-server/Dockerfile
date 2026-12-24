@@ -5,8 +5,8 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends libgomp1 libmpfr-dev openjdk-25-jre && \
     apt-get clean && sudo rm -rf /var/lib/apt/lists/*
 
-ARG CODE_SERVER_VERSION=4.149.1
-ARG CODE_SERVER_SHA256=28d330e82b77898d1340e8cc1cd9a811b5e6134e321120a93ae8f92e0241e2fe
+ARG CODE_SERVER_VERSION=4.151.0
+ARG CODE_SERVER_SHA256=91df6a8166151ff511b353a9e6b55eb07ac510c72f22d1ec2b6283e97a3bdd1a
 RUN wget -q https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-amd64.tar.gz \
  && echo "${CODE_SERVER_SHA256}  code-server-${CODE_SERVER_VERSION}-linux-amd64.tar.gz" | sha256sum -c - \
  && tar xzf code-server-${CODE_SERVER_VERSION}-linux-amd64.tar.gz \
