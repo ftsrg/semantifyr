@@ -48,6 +48,7 @@ class OperationInlining(
 class OperationCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     @param:Assisted private val localInstanceDomains: MutableMap<String, Set<Instance>>,
+    @Assisted variableCasts: MutableList<VariableCast>,
     expressionCallInlinerFactory: ExpressionCallInliner.Factory,
     private val nestedOperationOptimizer: NestedOperationOptimizer,
     private val compilationArtifactManager: CompilationArtifactManager,
@@ -56,7 +57,7 @@ class OperationCallInliner @AssistedInject constructor(
 
     private val logger by loggerFactory()
 
-    private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains)
+    private val expressionCallInliner = expressionCallInlinerFactory.create(instance, localInstanceDomains, variableCasts)
 
     fun process(operation: Operation): OperationInlining {
         val mark = markNow()
@@ -211,7 +212,11 @@ class OperationCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance, localInstanceDomains: MutableMap<String, Set<Instance>>): OperationCallInliner
+        fun create(
+            instance: Instance,
+            localInstanceDomains: MutableMap<String, Set<Instance>>,
+            variableCasts: MutableList<VariableCast>,
+        ): OperationCallInliner
     }
 
 }

@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionE
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.sourceError
-import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.ExpressionTypeEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.typesystem.TypeCompatibility
@@ -26,45 +25,47 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.NavigationSuffixExpression
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.RecordDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
-@CompilationScoped
+data class ReadVariable(
+    val declaration: VariableDeclaration,
+    val holder: Instance?,
+)
+
+class VariableCast(
+    val variable: ReadVariable,
+    val castType: TypeEvaluation,
+    val cast: CastExpression,
+)
+
 class CastValueChecker @Inject constructor(
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val typeCompatibility: TypeCompatibility,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
 ) {
 
-    private data class ReadVariable(
-        val declaration: VariableDeclaration,
-        val holder: Instance?,
-    )
-
-    private class VariableCast(
-        val variable: ReadVariable,
-        val castType: TypeEvaluation,
-        val cast: CastExpression,
-    )
-
-    private val variableCasts = mutableListOf<VariableCast>()
-
+    // a cast that reads a variable is returned, to be checked once every write is inlined
     fun checkExpandedBody(
         body: Expression,
         castType: TypeEvaluation,
         cast: CastExpression,
         rootInstance: Instance,
-    ) {
-        val bodyType = typeOrNull(body) ?: return
+    ): VariableCast? {
+        val bodyType = typeOrNull(body) ?: return null
         if (!typeCompatibility.isAny(bodyType, body)) {
             if (!typeCompatibility.isComparable(bodyType, castType, body)) {
                 sourceError(cast, "The value of the cast to ${nameOf(castType)} is of type ${nameOf(bodyType)}.")
             }
-            return
+            return null
         }
-        val variable = readVariableOrNull(body, rootInstance) ?: return
-        variableCasts += VariableCast(variable, castType, cast)
+        val variable = readVariableOrNull(body, rootInstance) ?: return null
+        return VariableCast(variable, castType, cast)
     }
 
     // the check does not follow the control flow, so any written value may reach the cast
-    fun checkVariableCasts(inlinedOxsts: InlinedOxsts, rootInstance: Instance) {
+    fun checkVariableCasts(
+        variableCasts: List<VariableCast>,
+        inlinedOxsts: InlinedOxsts,
+        rootInstance: Instance,
+    ) {
         if (variableCasts.isEmpty()) {
             return
         }
@@ -83,7 +84,6 @@ class CastValueChecker @Inject constructor(
                 )
             }
         }
-        variableCasts.clear()
     }
 
     private fun writtenValuesOf(inlinedOxsts: InlinedOxsts, rootInstance: Instance): Map<ReadVariable, List<Expression>> {

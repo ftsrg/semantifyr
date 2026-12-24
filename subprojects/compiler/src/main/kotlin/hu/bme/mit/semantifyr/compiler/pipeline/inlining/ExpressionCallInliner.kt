@@ -70,6 +70,7 @@ import org.eclipse.xtext.EcoreUtil2
 class ExpressionCallInliner @AssistedInject constructor(
     @param:Assisted val instance: Instance,
     @param:Assisted private val localInstanceDomains: Map<String, Set<Instance>>,
+    @param:Assisted private val variableCasts: MutableList<VariableCast>,
     private val compilationArtifactManager: CompilationArtifactManager,
     private val expressionCallExpander: ExpressionCallExpander,
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
@@ -355,7 +356,9 @@ class ExpressionCallInliner @AssistedInject constructor(
         private fun checkErasedCasts() {
             for ((body, casts) in erasedCasts) {
                 for (erasedCast in casts) {
-                    castValueChecker.checkExpandedBody(body, erasedCast.castType, erasedCast.cast, instance)
+                    castValueChecker.checkExpandedBody(body, erasedCast.castType, erasedCast.cast, instance)?.let {
+                        variableCasts += it
+                    }
                 }
             }
         }
@@ -470,7 +473,11 @@ class ExpressionCallInliner @AssistedInject constructor(
     }
 
     interface Factory {
-        fun create(instance: Instance, localInstanceDomains: Map<String, Set<Instance>>): ExpressionCallInliner
+        fun create(
+            instance: Instance,
+            localInstanceDomains: Map<String, Set<Instance>>,
+            variableCasts: MutableList<VariableCast>,
+        ): ExpressionCallInliner
     }
 
 }
