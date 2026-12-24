@@ -28,8 +28,7 @@ class ContentWords(
         FeatureContent.REDEFINED to "is redefined",
     )
 
-    // backticks enclose code
-    fun wordsOf(contents: List<LibraryElement>): String {
+    fun markdownOf(contents: List<LibraryElement>): String {
         val owner = merged.elementOf(checkNotNull(contents.first().owner))
         val names = contents.map {
             it.name

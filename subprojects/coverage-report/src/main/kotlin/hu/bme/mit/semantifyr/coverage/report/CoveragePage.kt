@@ -415,7 +415,7 @@ private fun FlowContent.uncoveredFeatures(page: Page, contents: List<Uncovered<L
         for ((key, ofFamily) in alike) {
             li {
                 marked(
-                    page.words.wordsOf(
+                    page.words.markdownOf(
                         ofFamily.map {
                             it.subject
                         },
@@ -463,11 +463,11 @@ private fun FlowContent.pairs(page: Page, pairs: List<Uncovered<PairedContents>>
             )
             for (group in groups) {
                 li {
-                    marked(page.words.wordsOf(group.first))
+                    marked(page.words.markdownOf(group.first))
                     span("quiet") {
                         +", and "
                     }
-                    marked(page.words.wordsOf(group.second))
+                    marked(page.words.markdownOf(group.second))
                     remark(remark)
                 }
             }
@@ -535,8 +535,8 @@ private fun counted(count: Int, noun: String): String {
     }
 }
 
-private fun FlowOrPhrasingContent.marked(text: String) {
-    text.split('`').forEachIndexed { index, part ->
+private fun FlowOrPhrasingContent.marked(markdown: String) {
+    markdown.split('`').forEachIndexed { index, part ->
         if (index % 2 == 1) {
             code {
                 +part
