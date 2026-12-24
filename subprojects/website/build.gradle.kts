@@ -36,6 +36,7 @@ dependencies {
         ":cex.lang",
         ":cli-common",
         ":compiler",
+        ":coverage",
         ":gamma-cli",
         ":gamma-frontend",
         ":gamma.lang",
