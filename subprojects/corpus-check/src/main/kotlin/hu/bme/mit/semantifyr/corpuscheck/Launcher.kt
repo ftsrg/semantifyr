@@ -6,9 +6,9 @@
 
 package hu.bme.mit.semantifyr.corpuscheck
 
-import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.createDirectories
+import kotlin.io.path.name
 
 class LauncherRun(
     val exitCode: Int,
@@ -16,17 +16,18 @@ class LauncherRun(
 )
 
 fun interface Launcher {
-    fun verify(model: Path): LauncherRun
+    fun verify(corpus: Path, file: String): LauncherRun
 }
 
 class ProcessLauncher(
     private val executable: Path,
     private val artifactRoot: Path,
     private val timeoutSeconds: Long?,
+    private val options: List<String>,
 ) : Launcher {
-    override fun verify(model: Path): LauncherRun {
-        val artifactDirectory = Files.createTempDirectory(artifactRoot, "${model.nameWithoutExtension}-")
-        val process = ProcessBuilder(command(model, artifactDirectory))
+    override fun verify(corpus: Path, file: String): LauncherRun {
+        val artifactDirectory = artifactRoot.resolve(corpus.toRealPath().name).resolve(file).createDirectories()
+        val process = ProcessBuilder(command(corpus.resolve(file), artifactDirectory))
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
         val stdout = process.inputStream.bufferedReader().use {
@@ -43,6 +44,7 @@ class ProcessLauncher(
         if (timeoutSeconds != null) {
             command += listOf("--timeout-seconds", timeoutSeconds.toString())
         }
+        command += options
         command += model.toString()
         return command
     }
