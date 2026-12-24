@@ -14,6 +14,7 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.switch
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.verifier.CompilationFailedException
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
@@ -47,13 +48,14 @@ suspend fun SuspendingCliktCommand.verifyCase(
         verify()
     } catch (exception: CancellationException) {
         throw exception
-    } catch (exception: CompilationFailedException) {
-        echoCaseFailure(output, "COMPILATION_ERROR", CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, exception.message))
-        echo("error: Compiling $caseName failed: ${exception.message}", err = true)
-        logger.debug(exception.cause) { "Compiling $caseName failed" }
-        return ExitCode.Compilation
     } catch (exception: Exception) {
         val message = exception.message ?: exception::class.simpleName
+        if (exception is CompilationFailedException || exception is LocatedDiagnosticException) {
+            echoCaseFailure(output, "COMPILATION_ERROR", CaseFailureLine(caseName, ExitCode.Compilation.code, CasePhase.Compilation, message))
+            echo("error: Compiling $caseName failed: $message", err = true)
+            logger.debug(exception) { "Compiling $caseName failed" }
+            return ExitCode.Compilation
+        }
         echoCaseFailure(output, "INTERNAL_ERROR", CaseFailureLine(caseName, ExitCode.Internal.code, CasePhase.Verification, message))
         echo("error: Verifying $caseName failed: $message", err = true)
         logger.debug(exception) { "Verifying $caseName failed" }

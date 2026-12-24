@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
@@ -143,7 +144,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
             }
             // an interrupt can also surface as an I/O failure, from a file the compilation was writing
             if (exception !is TimeoutCancellationException && !deadline.hasPassedNow()) {
-                throw CompilationFailedException(exception)
+                throw exception as? LocatedDiagnosticException ?: CompilationFailedException(exception)
             }
             logger.info {
                 "Compilation of '${case.qualifiedName}' timed out after ${semantifyrVerifierConfiguration.timeout}"
