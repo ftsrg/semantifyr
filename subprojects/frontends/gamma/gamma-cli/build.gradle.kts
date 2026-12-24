@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":logging"))
     implementation(project(":portfolios"))
 
+    testImplementation(project(":coverage"))
     testImplementation(testFixtures(project(":cli-common")))
     testImplementation(libs.mordant.core)
 }

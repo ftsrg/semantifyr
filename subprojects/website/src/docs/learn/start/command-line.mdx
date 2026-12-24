@@ -30,3 +30,21 @@ semantifyr-gamma verify model.gamma
 Each case prints its verdict and where its report and witness are written; see [Artifacts](../backends/artifacts.mdx). `--help` after any command lists its options. `--case-name` selects a case by its qualified name in every CLI; `semantifyr` alone also selects by tag, with `--include-tag` and `--exclude-tag`.
 
 Every case runs, and the command exits with the code of the most serious case among them: a failed property (5), then an error (1 for an internal error, 8 for a backend, 4 for a compilation), then a timeout (7), then an inconclusive or unsupported case (6). An artifact directory, a temporary directory, or a `compile` output that cannot be written exits with 10. `--help` lists every code.
+
+## Record coverage
+
+`verify --coverage` records what each case covers of the semantic library, in every CLI. The library is what `-l` loads, and what `semantifyr-sysml` and `semantifyr-gamma` bring with them. Each case writes a `coverage.json` beside its report, and its verdict, report, and witness stay the same.
+
+```bash
+semantifyr-sysml verify --coverage verification-time model.sysml
+```
+
+The value is the last of three times to record, and each includes the ones before it:
+
+- `static`: the classes and features the case uses, and the transitions, properties, and statements its calls can reach.
+- `compile-time`: what the compiler instantiated and inlined, which way each `inline if` went, whether each `inline for` had no, one, or several elements, and which shapes one instance combines: how its features are filled, how many instances refer to it, and what holds it.
+- `verification-time`: the transitions, statements, and branches that run in some reachable state. The backends answer this on a second model, for at most `--timeout-seconds` after the verdict. What they leave undecided is recorded as unknown.
+
+`--coverage-steps` adds, to `verification-time`, which blocks run in one step after another, again for at most `--timeout-seconds`.
+
+[Testing a Semantic Library](../language/testing/index.md) explains how to read the files.

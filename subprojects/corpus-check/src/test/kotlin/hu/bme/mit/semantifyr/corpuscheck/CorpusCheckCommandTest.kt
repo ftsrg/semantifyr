@@ -29,6 +29,26 @@ class CorpusCheckCommandTest {
     @TempDir
     lateinit var directory: Path
 
+    private var passedOptions = emptyList<String>()
+
+    @Test
+    fun `what follows two dashes goes to the launcher`() {
+        val result = check(ExitCode.Success, "--", "--coverage", "static")
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        assertThat(passedOptions).containsExactly("--coverage", "static")
+    }
+
+    @Test
+    fun `two corpora of one name are refused, since their artifacts would mix`() {
+        val other = directory.resolve("other/corpus").createDirectories()
+
+        val result = check(ExitCode.Success, "--corpus", other.toString())
+
+        assertThat(result.statusCode).isNotZero()
+        assertThat(result.stderr).contains("corpus, corpus")
+    }
+
     @Test
     fun `a run with a failed case exits with 1`() {
         val result = check(ExitCode.Failed)
@@ -45,7 +65,7 @@ class CorpusCheckCommandTest {
         assertThat(result.stdout).contains("0 of 1 cases failed")
     }
 
-    private fun check(answer: ExitCode): CliktCommandTestResult {
+    private fun check(answer: ExitCode, vararg trailing: String): CliktCommandTestResult {
         val corpus = directory.resolve("corpus").createDirectories()
         val manifest = CaseManifest(
             listOf(
@@ -59,8 +79,9 @@ class CorpusCheckCommandTest {
         )
         corpus.resolve("manifest.json").writeText(jsonLineFormat.encodeToString(manifest))
         val outcome = VerifyOutcomeLine("Model.Holds", answer.code, "report.json", 1.seconds, 2.seconds)
-        val command = CorpusCheckCommand { _, _, _ ->
-            Launcher {
+        val command = CorpusCheckCommand { _, _, _, options ->
+            passedOptions = options
+            Launcher { _, _ ->
                 LauncherRun(answer.code, jsonLineFormat.encodeToString(outcome))
             }
         }
@@ -72,7 +93,7 @@ class CorpusCheckCommandTest {
                 corpus.toString(),
                 "-d",
                 directory.resolve("artifacts").toString(),
-            ),
+            ) + trailing,
         )
     }
 }

@@ -9,12 +9,15 @@ package hu.bme.mit.semantifyr.frontends.sysml.testing
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
+import hu.bme.mit.semantifyr.coverage.recording.CoverageConfiguration
+import hu.bme.mit.semantifyr.coverage.recording.CoverageRecordingVerifierFactory
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.frontends.sysml.SysMLv2Frontend
 import hu.bme.mit.semantifyr.frontends.sysml.SysMLv2Variant
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
+import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierTestHelper
 import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.assertVerdict
@@ -47,12 +50,19 @@ class SysMLv2FrontendTestHelper {
         timeout: Duration = 2.minutes,
         artifacts: ArtifactConfig = ArtifactConfig.ALL,
         environment: ExecutionEnvironment = ExecutionEnvironment.Empty,
+        coverage: CoverageConfiguration? = null,
     ): SysMLv2Frontend {
+        val verifierFactory = if (coverage == null) {
+            SemantifyrVerifierFactory(injector)
+        } else {
+            CoverageRecordingVerifierFactory(injector, coverage, SemantifyrVerifierFactory(injector))
+        }
         return SysMLv2Frontend.Builder()
             .source(sourcePath)
             .variant(variant)
             .injector(injector)
             .loader(loader)
+            .verifierFactory(verifierFactory)
             .portfolio(portfolio)
             .environment(environment)
             .timeout(timeout)

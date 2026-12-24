@@ -25,6 +25,7 @@ dependencies {
     testFixturesImplementation(libs.junit.api)
     testFixturesImplementation(libs.mordant.core)
 
+    testImplementation(project(":coverage"))
     testImplementation(testFixtures(project(":cli-common")))
     testImplementation(libs.mordant.core)
 }

@@ -34,8 +34,8 @@ class CorpusCheckerTest {
     }
 
     private fun answering(vararg lines: String, exitCode: Int = 0): Launcher {
-        return Launcher {
-            runs.add(it)
+        return Launcher { folder, file ->
+            runs.add(folder.resolve(file))
             LauncherRun(exitCode, lines.joinToString("\n"))
         }
     }

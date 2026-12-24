@@ -9,7 +9,11 @@ package hu.bme.mit.semantifyr.corpuscheck
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.main
+import com.github.ajalt.clikt.parameters.arguments.argument
+import com.github.ajalt.clikt.parameters.arguments.help
+import com.github.ajalt.clikt.parameters.arguments.multiple
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
@@ -20,14 +24,15 @@ import com.github.ajalt.clikt.parameters.types.restrictTo
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.name
 
 class CorpusCheckCommand(
-    private val launcherOf: (executable: Path, artifactRoot: Path, timeoutSeconds: Long?) -> Launcher = ::ProcessLauncher,
+    private val launcherOf: (executable: Path, artifactRoot: Path, timeoutSeconds: Long?, options: List<String>) -> Launcher = ::ProcessLauncher,
 ) : CliktCommand("corpus-check") {
     private val launcher by option("--launcher")
         .path(mustExist = true, canBeDir = false)
         .required()
-        .help("The launcher to verify with, an installed semantifyr-gamma or semantifyr-sysml.")
+        .help("The launcher to verify with, an installed semantifyr, semantifyr-gamma, or semantifyr-sysml.")
 
     private val corpora by option("--corpus")
         .path(mustExist = true, canBeFile = false)
@@ -41,16 +46,26 @@ class CorpusCheckCommand(
 
     private val artifactDirectory by option("-d", "--artifact-directory")
         .path(canBeFile = false)
-        .help("Where the launcher writes each model's artifacts; a new temporary directory by default.")
+        .help("Where the launcher writes each model's artifacts, in a folder per corpus; a new temporary directory by default.")
+
+    private val launcherOptions by argument("launcher options")
+        .multiple()
+        .help("Options passed on to the launcher's verify, after --.")
 
     override fun help(context: Context): String {
         return "Verify the cases of corpus manifests with a launcher and compare each verdict with the manifest's."
     }
 
     override fun run() {
+        val names = corpora.map {
+            it.toRealPath().name
+        }
+        if (names.distinct().size < names.size) {
+            throw UsageError("Two corpora have the same folder name, and their artifacts would mix: ${names.joinToString(", ")}")
+        }
         val artifactRoot = artifactDirectory?.createDirectories() ?: Files.createTempDirectory("corpus-check-")
         echo("artifacts: $artifactRoot")
-        val checker = CorpusChecker(launcherOf(launcher, artifactRoot, timeoutSeconds))
+        val checker = CorpusChecker(launcherOf(launcher, artifactRoot, timeoutSeconds, launcherOptions))
         var failed = 0
         var total = 0
         for (corpus in corpora) {

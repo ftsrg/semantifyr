@@ -21,6 +21,7 @@ import hu.bme.mit.semantifyr.cli.common.checkInputPath
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
+import hu.bme.mit.semantifyr.cli.common.options.CoverageOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.VerificationCaseSpecificationOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
@@ -56,6 +57,7 @@ class SysMLVerifyCommand @Inject constructor(
     private val backendOptions by BackendOptionGroup(portfolioProvider)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
+    private val coverageOptions by CoverageOptionGroup()
     private val output by verifyOutputOption()
 
     override fun help(context: Context): String {
@@ -72,6 +74,7 @@ class SysMLVerifyCommand @Inject constructor(
         for (library in libraries) {
             checkInputPath("Library", library, fileExtensionProvider.fileExtensions)
         }
+        coverageOptions.check()
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
@@ -82,7 +85,7 @@ class SysMLVerifyCommand @Inject constructor(
                 .compiler(compiler)
                 .additionalLibraryPaths(libraries)
                 .injector(injector)
-                .verifierFactory(verifierFactory)
+                .verifierFactory(coverageOptions.recordingWith(injector, verifierFactory))
                 .portfolio(portfolio)
                 .environment(backendOptions.resolved)
                 .timeout(backendOptions.timeout)

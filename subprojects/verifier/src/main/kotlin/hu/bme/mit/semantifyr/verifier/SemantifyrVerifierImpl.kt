@@ -17,6 +17,7 @@ import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
@@ -95,14 +96,18 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         semantifyrVerifierConfiguration.maxConcurrency,
     )
 
-    override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
+    override suspend fun verify(
+        verificationCase: VerificationCase,
+        progressContext: ProgressContext,
+        observer: CompilationObserver,
+    ): VerificationOutcome {
         return withContext(mdcContextWith("case" to verificationCase.qualifiedName)) {
             val deadline = markNow() + semantifyrVerifierConfiguration.timeout
             progressContext.reportProgress("Compiling ${verificationCase.qualifiedName}")
             logger.info { "Compiling '${verificationCase.qualifiedName}'" }
             val caseDirectory = prepareDirectory(caseDirectoryFor(verificationCase))
             compileAndVerify(verificationCase, ReportKind.Run, caseDirectory, progressContext, deadline) {
-                compiler.compile(verificationCase.classDeclaration, caseDirectory)
+                compiler.compile(verificationCase.classDeclaration, caseDirectory, observer)
             }
         }
     }

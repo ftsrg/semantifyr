@@ -10,6 +10,9 @@ import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.cli.common.VerifyOutcomeLine
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
+import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
+import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.readCoverageFile
 import hu.bme.mit.semantifyr.verifier.VerificationReport
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
@@ -66,6 +69,26 @@ class GammaVerifyCommandTest {
         val report = Path(line.report)
         assertThat(report).isAbsolute().startsWith(artifacts.toAbsolutePath())
         assertThat(Json.decodeFromString<VerificationReport>(report.readText()).result.verdict).isEqualTo(VerificationVerdict.Passed)
+    }
+
+    @Test
+    suspend fun `coverage of the bundled library is recorded beside the report`(@TempDir artifacts: Path) {
+        val result = runGammaCli(
+            "verify",
+            "--json",
+            "--coverage",
+            "compile-time",
+            "-d",
+            artifacts.toString(),
+            "--case-name",
+            SMOKE_CASE,
+            smokeModel.toString(),
+            portfolio = fakePortfolio("fixed", VerificationVerdict.Passed),
+        )
+
+        val report = Path(jsonLines<VerifyOutcomeLine>(result.stdout).single().report)
+        val coverage = readCoverageFile(report.resolveSibling(COVERAGE_FILE_NAME))
+        assertThat(coverage.case.covered.getValue(CoverageTime.CompileTime)).isNotEmpty()
     }
 
     @Test

@@ -12,6 +12,7 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":coverage-report"))
     implementation(project(":logging"))
     implementation(project(":portfolios"))
 

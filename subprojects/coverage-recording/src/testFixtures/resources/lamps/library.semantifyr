@@ -1,0 +1,123 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package lamps::library
+
+abstract class Contact {
+    abstract prop isClosed(): bool
+}
+
+class OpenContact : Contact {
+    redefine prop isClosed(): bool {
+        return false
+    }
+}
+
+class ClosedContact : Contact {
+    redefine prop isClosed(): bool {
+        return true
+    }
+}
+
+class Supply
+
+global containment supply: Supply[1]
+
+class Fuse {
+    var blown: bool := false
+
+    tran blow() {
+        blown := true
+    }
+}
+
+class Panel {
+    contains fuse: Fuse[1]
+    refers guarded: Fuse[1] = fuse
+}
+
+class Sensor {
+    refers fuse: Fuse[1]
+}
+
+class Meter {
+    var reading: int := 0
+
+    tran read() {
+        for (step in 0..1) {
+            if (step == 1) {
+                reading := 1
+            }
+            if (step > 1) {
+                reading := 2
+            }
+        }
+        for (step in 1..0) {
+            reading := 3
+        }
+    }
+}
+
+class Bulb {
+    container chain: Chain[0..1] opposite bulbs
+
+    var hours: int := 0
+
+    tran burn() {
+        choice {
+            assume(hours < 2)
+            hours := hours + 1
+        } or {
+            assume(hours == 2)
+        }
+    }
+}
+
+class Chain {
+    contains bulbs: Bulb[0..*] opposite chain
+
+    redefine tran {
+        inline for choice (bulb in bulbs) {
+            inline bulb.burn()
+        }
+    }
+}
+
+class Lamp {
+    derived refers others: Lamp[0..*] {
+        Lamp(others)
+    }
+
+    contains contact: Contact[0..1]
+    contains bulbs: Bulb[0..*]
+    contains fuse: Fuse[1]
+
+    redefine tran {
+        inline if (contact != nothing) {
+            inline press()
+        } else {
+            inline fuse.blow()
+        }
+    }
+
+    tran press() {
+        inline for (bulb in bulbs) {
+            inline bulb.burn()
+            if (bulb.hours > 5) {
+                inline fuse.blow()
+            }
+        }
+    }
+
+    prop isLit(): bool {
+        return contact.isClosed()
+    }
+
+    tran neverCalled() {
+        assume(false)
+        inline fuse.blow()
+    }
+}

@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.verifier
 import com.google.inject.AbstractModule
 import com.google.inject.Injector
 import com.google.inject.assistedinject.FactoryModuleBuilder
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
@@ -21,7 +22,16 @@ import kotlin.time.toKotlinDuration
 
 interface SemantifyrVerifier {
 
-    suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
+    suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome {
+        return verify(verificationCase, progressContext, CompilationObserver.None)
+    }
+
+    suspend fun verify(
+        verificationCase: VerificationCase,
+        progressContext: ProgressContext,
+        observer: CompilationObserver,
+    ): VerificationOutcome
+
     suspend fun verify(inlinedOxsts: InlinedOxsts, progressContext: ProgressContext = ProgressContext.Silent): VerificationOutcome
 
     class Builder {

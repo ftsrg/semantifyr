@@ -24,6 +24,7 @@ dependencies {
 
     testImplementation(project(":portfolios"))
 
+    testFixturesApi(project(":coverage-recording"))
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(testFixtures(project(":verifier")))
     testFixturesImplementation(libs.assertj.core)

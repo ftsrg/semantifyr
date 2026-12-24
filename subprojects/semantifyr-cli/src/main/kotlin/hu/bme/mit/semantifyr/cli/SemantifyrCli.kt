@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.cli
 import com.github.ajalt.clikt.parsers.CommandLineParser
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.cli.commands.CompileCommand
+import hu.bme.mit.semantifyr.cli.commands.CoverageCommand
 import hu.bme.mit.semantifyr.cli.commands.ListCommand
 import hu.bme.mit.semantifyr.cli.commands.MetricsCommand
 import hu.bme.mit.semantifyr.cli.commands.VerifyCommand
@@ -22,6 +23,7 @@ class SemantifyrCommand @Inject constructor(
     compileCommand: CompileCommand,
     listCommand: ListCommand,
     metricsCommand: MetricsCommand,
+    coverageCommand: CoverageCommand,
     portfoliosCommand: PortfoliosCommand,
 ) : RootCommand(
     "semantifyr",
@@ -31,6 +33,7 @@ class SemantifyrCommand @Inject constructor(
         compileCommand,
         listCommand,
         metricsCommand,
+        coverageCommand,
         portfoliosCommand,
     ),
 )

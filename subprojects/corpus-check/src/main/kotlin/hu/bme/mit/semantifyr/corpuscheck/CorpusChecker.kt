@@ -80,7 +80,7 @@ class CorpusChecker(
         if (judged.isEmpty()) {
             return unjudged
         }
-        val run = launcher.verify(corpus.resolve(model.file))
+        val run = launcher.verify(corpus, model.file)
         val lines = run.stdout.lines().filter {
             it.isNotBlank()
         }.map {

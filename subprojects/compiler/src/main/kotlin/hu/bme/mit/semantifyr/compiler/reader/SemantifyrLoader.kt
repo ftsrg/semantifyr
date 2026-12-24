@@ -148,20 +148,21 @@ class SemantifyrLoader @Inject constructor(
             return this
         }
 
-        fun loadLibrary(path: Path): SemantifyrLoaderContext {
+        fun loadLibrary(path: Path, folder: Path = path.toAbsolutePath().parent): SemantifyrLoaderContext {
             if (! isOxstsFile(path)) {
                 logger.warn { "Skipped $path, which is not a file of the Semantifyr Language" }
             }
 
             val resource = loadFile(resourceSet, path)
             libraryResources += resource
+            LibraryResource.mark(resource, folder)
 
             return this
         }
 
         fun loadLibraries(path: Path): SemantifyrLoaderContext {
             for (libraryPath in modelPathsUnder(path)) {
-                loadLibrary(libraryPath)
+                loadLibrary(libraryPath, path)
             }
 
             return this

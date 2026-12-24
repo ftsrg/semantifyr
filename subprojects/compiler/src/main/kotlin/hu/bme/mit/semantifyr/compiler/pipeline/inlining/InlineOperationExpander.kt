@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.compiler.pipeline.CompilationInstrumenter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InferredTypeWriter
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
@@ -70,6 +71,7 @@ class InlineOperationExpander @Inject constructor(
     private val expressionTypeEvaluatorProvider: ExpressionTypeEvaluatorProvider,
     private val typeCompatibility: TypeCompatibility,
     private val inferredTypeWriter: InferredTypeWriter,
+    private val compilationInstrumenter: CompilationInstrumenter,
 ) {
 
     fun expand(
@@ -203,6 +205,7 @@ class InlineOperationExpander @Inject constructor(
                     it.branches += inlinedOperation
                 }
             }
+            compilationInstrumenter.transitionInlined(actualTransition, containerInstance, inlined)
 
             val inlinedBranches = if (inlined.branches.size == 1) {
                 inlined.branches.single()
@@ -271,6 +274,7 @@ class InlineOperationExpander @Inject constructor(
             for (value in values) {
                 inlinedFor.steps += unrollBody(operation, value)
             }
+            compilationInstrumenter.loopUnrolled(operation, inlinedFor.steps)
 
             if (inlinedFor.steps.isEmpty()) {
                 return if (operation.`else` == null) {
@@ -294,6 +298,7 @@ class InlineOperationExpander @Inject constructor(
             for (value in values) {
                 inlinedChoice.branches += unrollBody(operation, value)
             }
+            compilationInstrumenter.loopUnrolled(operation, inlinedChoice.branches)
 
             if (inlinedChoice.branches.isEmpty()) {
                 return if (operation.`else` == null) {
@@ -418,7 +423,9 @@ class InlineOperationExpander @Inject constructor(
     private fun expandIf(operation: InlineIfOperation, instance: Instance): Operation {
         val evaluator = compileTimeExpressionEvaluatorProvider.getEvaluator(instance)
 
-        if (evaluator.evaluateBoolean(operation.guard)) {
+        val isTaken = evaluator.evaluateBoolean(operation.guard)
+        compilationInstrumenter.conditionDecided(operation, isTaken)
+        if (isTaken) {
             return operation.body.copy()
         }
 

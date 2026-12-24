@@ -19,6 +19,7 @@ import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
+import hu.bme.mit.semantifyr.cli.common.options.CoverageOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
 import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend
@@ -52,6 +53,7 @@ class GammaVerifyCommand(
     private val backendOptions by BackendOptionGroup(portfolioProvider)
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
+    private val coverageOptions by CoverageOptionGroup()
     private val output by verifyOutputOption()
 
     override fun help(context: Context): String {
@@ -65,6 +67,7 @@ class GammaVerifyCommand(
         }
 
         model.check()
+        coverageOptions.check()
         artifactOptions.checkOutputDirectory()
         backendOptions.checkAvailable()
 
@@ -74,7 +77,7 @@ class GammaVerifyCommand(
         val frontend = GammaFrontend.Builder()
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)
-            .verifierFactory(verifierFactory)
+            .verifierFactory(coverageOptions.recordingWith(oxstsInjector, verifierFactory))
             .portfolio(portfolio)
             .environment(backendOptions.resolved)
             .timeout(backendOptions.timeout)
