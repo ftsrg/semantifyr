@@ -103,11 +103,11 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         portfolio: VerificationPortfolio,
         outputDirectory: Path,
         filter: CaseFilter = CaseFilter.All,
-    ): List<Arguments> {
+    ): List<Named<VerificationCase>> {
         return collectSupportedCases(context, portfolio.legs.single(), outputDirectory, filter).filter {
             !it.loweredExactly
         }.map {
-            Arguments.of(Named.of(it.case.qualifiedName, it.case))
+            Named.of(it.case.qualifiedName, it.case)
         }
     }
 

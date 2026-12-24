@@ -62,7 +62,7 @@ class SpinSemanticConformanceTest {
         }
 
         @JvmStatic
-        fun `a whole-delay proof of a model whose clock tests are not all closed is Inconclusive`(): List<Arguments> {
+        fun `a whole-delay proof of a model whose clock tests are not all closed is Inconclusive`(): List<Named<VerificationCase>> {
             val proofs = CaseFilter.Matching {
                 !helper.casesExpectingWitness.matches(it)
             }
@@ -73,7 +73,7 @@ class SpinSemanticConformanceTest {
             approximatedCases(helper.casesExpectingWitness)
         }
 
-        private fun approximatedCases(filter: CaseFilter): List<Arguments> {
+        private fun approximatedCases(filter: CaseFilter): List<Named<VerificationCase>> {
             return helper.collectApproximatedCasesAsArguments(
                 context,
                 approximatedPortfolio,
@@ -109,8 +109,9 @@ class SpinSemanticConformanceTest {
     @TestFactory
     fun `a whole-delay trace of a model whose clock tests are not all closed is the tagged verdict or Inconclusive`(): List<DynamicTest> {
         val cases = approximatedTraceCases.map {
-            (it.get().single() as Named<*>).payload as VerificationCase
+            it.payload
         }
+        assertThat(cases).isNotEmpty()
         val tracesFound = mutableListOf<Boolean>()
         val traces = cases.map { verificationCase ->
             DynamicTest.dynamicTest(verificationCase.qualifiedName) {
