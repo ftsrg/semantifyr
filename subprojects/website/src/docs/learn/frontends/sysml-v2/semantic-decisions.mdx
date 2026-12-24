@@ -9,18 +9,20 @@ description: The meaning Semantifyr gives a supported SysML v2 model, each decis
 
 The SysML v2 semantic library is an abstraction of SysML v2 and KerML at the level of states: parts and the regions of a parallel state run concurrently, actions are atomic and instantaneous, expressions are instant and side-effect free, and items are signals. Where SysML v2 and KerML decide, the library follows them, except in the decisions below marked as deviations and in its `fifo` variant.
 
-Each decision states what the standard says, citing its clause, what Semantifyr does, the other interpretation the text admits where it admits one, and its kind:
+Each decision states what the standard says, citing its clause, what Semantifyr does, the other interpretation the text admits where it admits one, its kind, and where it is taken:
 
 - abstraction: Semantifyr keeps part of what the standard allows, which narrows the runs a verdict covers;
 - deviation: Semantifyr means something other than the standard, deliberately;
 - extension: the standard has no such construct;
 - convention: a model has to keep it, and nothing checks it.
 
+A decision taken in the library can be read and changed there. One taken in the language holds for every library, and one taken in the frontend, which transforms a model's syntax, is changed only with the frontend.
+
 Where the standard fixes the meaning and Semantifyr follows, the opening of a section says so, with the clause. What the frontend supports is on [Language Support](language-support.mdx).
 
 ## The Step and Composition
 
-A verification case runs the verified part in steps, each after a wait in which [time](#time-model) passes. In each step the environment may put an item on every port of the verified part, every part and every region of a parallel state with an enabled transition fires one, and the flows move the items sent in the step to their receiving ports. A reaction takes no time. Initialization builds the part tree, sets the initial values of the attributes and enters every exhibited state; no transition fires and no input arrives during it.
+A verification case runs the verified part in steps, each after a wait in which [time](#time-model) passes. In each step the environment may put an item on every port of the verified part, every part and every region of a parallel state with an enabled transition fires one, and the flows move the items sent in the step to their receiving ports. A reaction takes no time. Initialization builds the part tree, sets the initial values of the attributes and enters the state each part performs; no transition fires and no input arrives during it.
 
 ### Lock-Step Composition {#lock-step}
 
@@ -55,7 +57,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 - **Standard**: constrained. Occurrences are created and destroyed (SysML 7.9.1), and every feature has a multiplicity (KerML 7.4.12).
 - **Semantifyr**: the part tree is fixed and finite, built at initialization and alive for the whole run. A usage with multiplicity `[0]` is absent, and a literal `[n]` on a part or a port is n instances. The frontend refuses `individual`, `snapshot`, and `timeslice` on a part usage, `new` of a part definition, and `terminate`.
 - **Other interpretation**: parts created and destroyed during the run.
-- **Kind**: abstraction, in the frontend and the library.
+- **Kind**: abstraction, in the library.
 
 ## Exhibited States
 
@@ -69,9 +71,9 @@ A verification case runs the verified part in steps, each after a wait in which 
 ### A Part's Plain State {#plain-state}
 
 - **Standard**: fixed. A part performs only its exhibited states (SysML 7.18.1).
-- **Semantifyr**: a part's plain `state` is performed as its exhibited state, as an owned, a referenced (`exhibit s;`) and a definition-typed exhibit state are.
-- **Other interpretation**: the standard's, a plain state not performed.
-- **Kind**: deviation, in the frontend.
+- **Semantifyr**: a part performs its exhibited state, whether owned, referenced (`exhibit s;`), or typed by a definition. A part that exhibits no state, by its own definition or an inherited one, performs its plain `state`. A plain state beside an exhibited one is not performed, so it is never active. A part with two exhibited states, or with two plain ones and none exhibited, does not compile.
+- **Other interpretation**: the standard's, a plain state never performed.
+- **Kind**: deviation, in the library.
 
 ### The Exhibited State Reaching `done` {#exhibited-done}
 
@@ -167,10 +169,17 @@ The initial transitions of a state are its transitions from `start` or from its 
 
 ### Order Inside a Composite Action {#action-order}
 
-- **Standard**: open for subactions without successions (SysML 7.17.1); an assignment's value is evaluated at the time of the assignment (SysML 7.17.9).
-- **Semantifyr**: actions are atomic and instantaneous and complete inside the step that starts them; the children of a composite action run one after another, in an order consistent with its successions and in textual order where they set none.
-- **Other interpretation**: the children without successions in another order.
-- **Kind**: abstraction, in the frontend and the library.
+- **Standard**: constrained. The earlier end of a succession ends before the later one starts (KerML 8.4.4.6.3), and nothing orders subactions without successions (SysML 7.17.1); an assignment's value is evaluated at the time of the assignment (SysML 7.17.9).
+- **Semantifyr**: actions are atomic and instantaneous and complete inside the step that starts them; the children of a composite action run one after another, each whole. A child runs after every child a succession puts before it, directly or through others, and the children with fewer predecessors run first. Children with equally many run in textual order, so a child no succession orders may run before one written above it: in `action a; action b; action c; first c then a;`, `b` and `c` run before `a`.
+- **Other interpretation**: any other order the successions allow, the children without successions interleaved.
+- **Kind**: abstraction, in the library.
+
+### Ends of a Succession {#succession-ends}
+
+- **Standard**: constrained. An end names any occurrence, a nested action, or the `start` or `done` of an action included (SysML 7.13.5, KerML 8.4.4.6.3).
+- **Semantifyr**: since a child runs whole, a succession to or from anything inside a child orders the child itself. `start` comes before every child of its action, and `done` after them. Successions that no order of whole children keeps are a compile error on the composite action, a cycle among them, and so is a succession between an action and something inside it.
+- **Other interpretation**: children that interleave, so that successions between their nested actions are kept where whole children cannot keep them.
+- **Kind**: abstraction, in the library.
 
 ## Items, Ports and Flows
 
@@ -181,13 +190,20 @@ A send puts its item on the outgoing slot of the port its `via` names (SysML 7.1
 - **Standard**: constrained. A send transfers payload values (SysML 8.4.13.5).
 - **Semantifyr**: every item of one item definition is the same value, with no payload and no identity across hops.
 - **Other interpretation**: items with payloads and identities of their own.
-- **Kind**: abstraction, in the frontend and the library.
+- **Kind**: abstraction, in the frontend.
 
 ### Flow Delivery {#flow-delivery}
 
 - **Standard**: fixed. A send through a port is targeted across interfaces and not across other connections (SysML 7.14.2, 7.17.7, 8.4.8.1); a flow produces a flow transfer, which no accept action accepts (KerML 9.2.7, SysML 8.4.12.2, 8.4.13.6).
-- **Semantifyr**: a flow from a sub-part's port to a sub-part's port moves the item sent through its source port to its target port at the end of the step, where an accept via the target port takes it. A `succession flow` is transformed as such a flow, its succession not read.
+- **Semantifyr**: a flow from a sub-part's port to a sub-part's port moves the item sent through its source port to its target port at the end of the step, where an accept via the target port takes it.
 - **Other interpretation**: the standard's, under which a flow delivers no sent item and an interface does.
+- **Kind**: abstraction, in the library.
+
+### Succession Flows {#succession-flow}
+
+- **Standard**: fixed. The source of a succession flow completes before its transfer starts, and the transfer before the target starts (SysML 7.16.1).
+- **Semantifyr**: a `succession flow` delivers as any other flow does, and its succession is not read.
+- **Other interpretation**: the standard's.
 - **Kind**: abstraction, in the library.
 
 ### Fan-Out and Fan-In {#fan-out-fan-in}
@@ -230,22 +246,28 @@ A send puts its item on the outgoing slot of the port its `via` names (SysML 7.1
 - **Standard**: fixed. Port features are directed, conjugation reverses them, and transfers run from `out` features to matching `in` features (SysML 7.12.1, 7.12.3, 8.4.8.1); a `flow of X` carries `X` and its specializations.
 - **Semantifyr**: a port has one incoming and one outgoing slot, its `in` and `out` item usages merged. A port's item types, its conjugation and a flow's item type are not read, so an item of another type crosses a `flow of X`, a port admits an item its definition does not declare, and a send against a conjugated port's direction is admitted.
 - **Other interpretation**: the standard's typed ports and flows, which exclude these runs.
-- **Kind**: abstraction for the merged slots, deviation for the item types and the conjugation, in the library.
+- **Kind**: abstraction for the merged slots and deviation for the conjugation, in the library; deviation for the item types, in the frontend.
 
 ### Item Specialization {#item-specialization}
 
 - **Standard**: fixed. An accept takes a transfer whose values conform to its accepted item (SysML 8.4.13.6).
 - **Semantifyr**: an accept matches the exact item definition, so an accept of a supertype drops an item of a subtype; an item definition specializing another with `:>` draws a warning.
 - **Other interpretation**: the standard's, an accept of a supertype taking its subtypes.
-- **Kind**: deviation, in the library.
+- **Kind**: deviation, in the frontend.
 
 ## Time
 
 ### The Time Model {#time-model}
 
 - **Standard**: constrained. Clocks run on a real `currentTime` (KerML 9.2.12), and `after` is relative to the local clock (SysML 7.17.8).
-- **Semantifyr**: time passes before every step, any amount, zero and fractions included, as in the [Semantifyr Language](../../language/reference/classes-and-behaviour/time.md), and a [trace](traces.mdx) shows it as the dwell before the step; a reaction takes no time. A duration `d` is a count of ticks, the largest duration in seconds, minutes, hours or days that divides every `after` duration of the model, one second when it has none.
-- **Kind**: abstraction, in the frontend and the library.
+- **Semantifyr**: time passes before every step, any amount, zero and fractions included, as in the [Semantifyr Language](../../language/reference/classes-and-behaviour/time.md), and a [trace](traces.mdx) shows it as the dwell before the step; a reaction takes no time.
+- **Kind**: abstraction, in the language for the time before a step and in the library for the reaction.
+
+### The Time Unit {#time-unit}
+
+- **Standard**: fixed. A duration is a quantity in a unit of time (SysML 7.17.8).
+- **Semantifyr**: the durations of a model are whole counts of one unit, the longest duration that divides every `after` duration of the model, one second when it has none. Every verification case states the unit, in which its clocks count. Since time is dense, the unit decides no verdict.
+- **Kind**: abstraction, in the frontend.
 
 ### Start of an `after` Timer {#timer-start}
 
@@ -269,7 +291,14 @@ A send puts its item on the outgoing slot of the port its `via` names (SysML 7.1
 
 ## Attributes and Expressions
 
-An expression is a pure, instantaneous evaluation on the part's state in the step. An Integer is unbounded, as KerML's is (KerML 9.3.2). An attribute bound with `=` or `default` is derived and never assigned, and `:=` and `default :=` give its initial value (KerML 8.4.4.11, SysML 7.13.4), where `default` alone could also be read as an initial value. An attribute nothing binds starts at any value, and an attribute changes only by the assignments of a step (SysML 7.7.1), where the standard would also admit a value nothing binds changing at any time.
+An expression is a pure, instantaneous evaluation on the part's state in the step. An Integer is unbounded, as KerML's is (KerML 9.3.2). An attribute nothing binds starts at any value, and an attribute changes only by the assignments of a step (SysML 7.7.1), where the standard would also admit a value nothing binds changing at any time.
+
+### Attribute Values {#attribute-values}
+
+- **Standard**: constrained. A value given with `=` holds for the whole life of its part, and one given with `:=` at its start only; `default` gives either of them where an instance gets no other value (SysML 7.13.4, KerML 8.4.4.11).
+- **Semantifyr**: `= e`, `default e`, and `default = e` make an attribute equal to `e` in every state, so an assignment to it is refused. `:= e` and `default := e` give its value at initialization, which assignments change.
+- **Other interpretation**: `default e` as an initial value.
+- **Kind**: abstraction, in the library; the refusal of the assignment is in the frontend.
 
 ### Integer Division {#integer-division}
 
@@ -287,14 +316,14 @@ A requirement holds when its required constraint holds whenever its assumed ones
 - **Standard**: SysML v2 has no temporal operators.
 - **Semantifyr**: `mustAlways(c)` holds when `c` holds in every reachable state between steps; `eventually(c)` passes when one run reaches `c`, under some choice of the environment.
 - **Other interpretation**: `eventually` as inevitability, `c` reached on every run.
-- **Kind**: extension, in the frontend and the library.
+- **Kind**: extension, in the library.
 
 ### A Constraint Without a Temporal Operator {#untemporal-constraint}
 
 - **Standard**: open for a required constraint; an asserted constraint holds at all times by default (SysML 7.20.3).
 - **Semantifyr**: a constraint without a temporal operator is read as `mustAlways`.
 - **Other interpretation**: the constraint evaluated at the start only.
-- **Kind**: extension, in the frontend.
+- **Kind**: extension, in the library.
 
 ### `isStateActive` {#is-state-active}
 
