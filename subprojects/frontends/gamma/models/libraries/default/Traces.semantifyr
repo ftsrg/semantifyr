@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::gamma::traces
+
+// the trace generator reads what the library observes by these roles alone
+
+@Target(DeclarationKind::Property)
+annotation ActiveState
+
+@Target(DeclarationKind::Property)
+annotation VariableValue
+
+// without it every step of the system ends a step of the component
+@Target(DeclarationKind::Property)
+annotation StepEnd
+
+// in units of time, without it the trace's own elapsed time counts
+@Target(DeclarationKind::Property)
+annotation StepDuration
+
+// in milliseconds
+@Target(DeclarationKind::Property)
+annotation TimeUnit
+
+@Target(DeclarationKind::Transition)
+annotation ReceivedEvent
+
+@Target(DeclarationKind::Transition)
+annotation RaisedEvent
+
+@Target(DeclarationKind::Transition)
+annotation FiredTransition

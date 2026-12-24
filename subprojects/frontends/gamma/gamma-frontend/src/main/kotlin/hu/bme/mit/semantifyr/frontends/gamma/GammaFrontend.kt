@@ -17,9 +17,11 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.serialization.markName
 import hu.bme.mit.semantifyr.frontends.gamma.serialization.markQualifiedName
+import hu.bme.mit.semantifyr.frontends.gamma.trace.GammaTraceException
 import hu.bme.mit.semantifyr.frontends.gamma.trace.GammaTraceGenerator
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
@@ -35,8 +37,7 @@ import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.resource.FileExtensionProvider
-import org.eclipse.xtext.resource.SaveOptions
-import org.eclipse.xtext.serializer.ISerializer
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
@@ -89,7 +90,6 @@ class GammaFrontendConfig(
 class GammaFrontend @Inject private constructor(
     private val gammaCompiler: GammaCompiler,
     private val gammaTraceGenerator: GammaTraceGenerator,
-    private val gammaSerializer: ISerializer,
     private val semantifyrLoader: SemantifyrLoader,
     private val verificationCaseDiscoverer: VerificationCaseDiscoverer,
     private val gammaFrontendConfiguration: GammaFrontendConfig,
@@ -123,9 +123,7 @@ class GammaFrontend @Inject private constructor(
 
         val outcome = semantifyrVerifier.verify(compiledCase.verificationCase, progress)
         val witness = outcome.report.trace?.let {
-            val gammaTracePath = outcome.reportPath.resolveSibling(GAMMA_TRACE_FILE_NAME)
-            val gammaTrace = writeGammaTrace(gammaVerificationCase, it, compiledCase.model, gammaTracePath)
-            GammaWitness(gammaTrace, gammaTracePath)
+            writeGammaTrace(gammaVerificationCase, it, compiledCase.model, outcome.reportPath.resolveSibling(GAMMA_TRACE_FILE_NAME))
         }
         logger.info { "Gamma case '$qualifiedName' -> ${outcome.report.result.verdict}" }
         return GammaVerificationResult(outcome, witness)
@@ -149,11 +147,19 @@ class GammaFrontend @Inject private constructor(
         reportTrace: ReportTrace,
         compiledModel: CompiledGammaModel,
         gammaTracePath: Path,
-    ): ExecutionTrace {
-        val gammaTrace = gammaTraceGenerator.generate(gammaVerificationCase.declaration, reportTrace, compiledModel.nameMap, compiledModel.timeUnitMilliseconds)
-        gammaTracePath.writeText(gammaSerializer.serialize(gammaTrace, SaveOptions.newBuilder().format().options))
-        logger.info { "Gamma case '${gammaVerificationCase.qualifiedName}' wrote its Gamma trace to '$gammaTracePath'" }
-        return gammaTrace
+    ): GammaWitness? {
+        val qualifiedName = gammaVerificationCase.qualifiedName
+        try {
+            val gammaTrace = gammaTraceGenerator.generate(gammaVerificationCase.declaration, reportTrace, compiledModel.nameMap)
+            gammaTracePath.writeText(gammaTraceGenerator.serialize(gammaTrace))
+            logger.info { "Gamma case '$qualifiedName' wrote its Gamma trace to '$gammaTracePath'" }
+            return GammaWitness(gammaTrace, gammaTracePath)
+        } catch (exception: GammaTraceException) {
+            logger.warn(exception) { "Gamma case '$qualifiedName' has no Gamma trace: ${exception.message}" }
+        } catch (exception: IOException) {
+            logger.warn(exception) { "Gamma case '$qualifiedName' has no Gamma trace, '$gammaTracePath' cannot be written" }
+        }
+        return null
     }
 
     suspend fun validateWitness(
@@ -317,7 +323,6 @@ class GammaFrontend @Inject private constructor(
 
             val compiler = effectiveGammaInjector.getInstance(GammaCompiler::class.java)
             val traceGenerator = effectiveGammaInjector.getInstance(GammaTraceGenerator::class.java)
-            val gammaSerializer = effectiveGammaInjector.getInstance(ISerializer::class.java)
             val loader = effectiveOxstsInjector.getInstance(SemantifyrLoader::class.java)
             val discoverer = effectiveOxstsInjector.getInstance(VerificationCaseDiscoverer::class.java)
 
@@ -339,7 +344,6 @@ class GammaFrontend @Inject private constructor(
             return GammaFrontend(
                 gammaCompiler = compiler,
                 gammaTraceGenerator = traceGenerator,
-                gammaSerializer = gammaSerializer,
                 semantifyrLoader = loader,
                 verificationCaseDiscoverer = discoverer,
                 gammaFrontendConfiguration = gammaFrontendConfiguration,

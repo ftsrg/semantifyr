@@ -10,17 +10,14 @@ import com.google.inject.Inject
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ExecutionTrace
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaModelPackage
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.GammaRoot
-import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RaiseEventAct
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.tests.InjectWithGamma
 import hu.bme.mit.semantifyr.frontends.gamma.reader.GammaReader
 import hu.bme.mit.semantifyr.frontends.gamma.trace.GammaTraceGenerator
-import hu.bme.mit.semantifyr.verifier.ReportCall
 import hu.bme.mit.semantifyr.verifier.ReportTrace
 import hu.bme.mit.semantifyr.verifier.VerificationReport
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.xtext.resource.SaveOptions
 import org.eclipse.xtext.serializer.ISerializer
@@ -73,34 +70,6 @@ class GammaReferenceTraceTest {
         assertThat(EcoreUtil.equals(reference, reparsed)).isTrue()
     }
 
-    @Test
-    fun `the called transition decides whether a traced raise is an act or an assertion`() {
-        val (verificationCase, compiledModel) = compileReferenceCase()
-        val trace = referenceTrace().withCalledTransition(RAISE_INPUT_EVENT, SET_OUTPUT_EVENT)
-
-        val generated = generate(verificationCase, trace, compiledModel)
-
-        val lastStep = generated.steps.last()
-        assertThat(lastStep.acts).noneMatch {
-            it is RaiseEventAct
-        }
-        assertThat(
-            lastStep.asserts.filterIsInstance<RaiseEventAct>().map {
-                listOf(it.port.name, it.event.name)
-            },
-        ).contains(listOf("control", "toggle"))
-    }
-
-    @Test
-    fun `a traced port call that raises no event is rejected`() {
-        val (verificationCase, compiledModel) = compileReferenceCase()
-        val trace = referenceTrace().withCalledTransition(RAISE_INPUT_EVENT, "semantifyr::gamma::ports::Port::setInputEvent")
-
-        assertThatThrownBy {
-            generate(verificationCase, trace, compiledModel)
-        }.hasMessageContaining("is not an event raise")
-    }
-
     private fun compileReferenceCase(): CompiledReferenceCase {
         val crossroadsCases = read(CROSSROADS_CASES).single() as GammaModelPackage
         val compiledModel = gammaCompiler.compileWithImports(crossroadsCases, temporaryDirectory, "semantifyr")
@@ -115,40 +84,13 @@ class GammaReferenceTraceTest {
         trace: ReportTrace,
         compiledModel: CompiledGammaModel,
     ): ExecutionTrace {
-        return gammaTraceGenerator.generate(verificationCase, trace, compiledModel.nameMap, compiledModel.timeUnitMilliseconds)
+        return gammaTraceGenerator.generate(verificationCase, trace, compiledModel.nameMap)
     }
 
     private fun referenceTrace(): ReportTrace {
         return requireNotNull(Json.decodeFromString<VerificationReport>(REFERENCE_REPORT.readText()).trace) {
             "The reference report has no trace"
         }
-    }
-
-    private fun ReportTrace.withCalledTransition(from: String, to: String): ReportTrace {
-        fun ReportCall.replaced(): ReportCall {
-            return copy(
-                transition = transition.takeUnless {
-                    it == from
-                } ?: to,
-                calls = calls.map {
-                    it.replaced()
-                },
-            )
-        }
-        return copy(
-            initial = initial.copy(
-                calls = initial.calls.map {
-                    it.replaced()
-                },
-            ),
-            steps = steps.map { step ->
-                step.copy(
-                    calls = step.calls.map {
-                        it.replaced()
-                    },
-                )
-            },
-        )
     }
 
     private fun read(vararg paths: Path): List<GammaRoot> {
@@ -170,7 +112,5 @@ class GammaReferenceTraceTest {
         private val CROSSROADS_MODEL = Path("..", "models", "examples", "Crossroads.gamma")
         private val REFERENCE_TRACE = RESOURCES.resolve("crossroads-ACanBeGreen.trace.get")
         private val REFERENCE_REPORT = RESOURCES.resolve("crossroads-ACanBeGreen.report.json")
-        private const val RAISE_INPUT_EVENT = "semantifyr::gamma::ports::Port::raiseInputEvent"
-        private const val SET_OUTPUT_EVENT = "semantifyr::gamma::ports::Port::setOutputEvent"
     }
 }

@@ -1108,6 +1108,7 @@ class GammaToOxstsSerializer(
             val component = verificationCase.component
             nameMap.declareTyped(verificationCase, component, CASE_COMPONENT, component)
             appendLine("redefine contains $CASE_COMPONENT: ${componentClassName(component)}")
+            appendLine("redefine refers timeUnitMilliseconds: int = $timeUnitMilliseconds")
             serialize(verificationCase.expression, "propertyExpression")
         }
     }

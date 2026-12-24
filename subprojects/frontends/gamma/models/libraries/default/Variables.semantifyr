@@ -1,6 +1,7 @@
 package semantifyr::gamma::variables
 
 import semantifyr::gamma::expressions
+import semantifyr::gamma::traces
 
 abstract class Variable {
     abstract prop evaluate(): any
@@ -15,6 +16,8 @@ class IntegerVariable : Variable {
 
     var variable: int := defaultValue
 
+    @Trace
+    @VariableValue
     redefine prop evaluate(): int {
         return variable
     }
@@ -33,6 +36,8 @@ class BooleanVariable : Variable {
 
     var variable: bool := defaultValue
 
+    @Trace
+    @VariableValue
     redefine prop evaluate(): bool {
         return variable
     }
