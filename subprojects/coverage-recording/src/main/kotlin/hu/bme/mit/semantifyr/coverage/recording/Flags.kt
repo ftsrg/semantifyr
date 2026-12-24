@@ -110,7 +110,11 @@ class BlockFlags(
     builtinSymbolResolver: BuiltinSymbolResolver,
 ) : Flags<List<String>, List<String>>(builtinSymbolResolver) {
 
-    override fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
+    override fun transitionInlined(
+        transition: TransitionDeclaration,
+        container: Instance,
+        body: Operation,
+    ) {
         if (!catalogue.contains(transition)) {
             return
         }
@@ -178,7 +182,11 @@ class StepFlags(
         }
     }
 
-    override fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
+    override fun transitionInlined(
+        transition: TransitionDeclaration,
+        container: Instance,
+        body: Operation,
+    ) {
         if (!catalogue.contains(transition)) {
             return
         }
@@ -186,7 +194,8 @@ class StepFlags(
         for (sequence in body.eAllOfType<SequenceOperation>().toList()) {
             val source = SourceLocation.originOf(sequence) as SequenceOperation
             val statement = catalogue.blockOf(source)?.statements?.firstOrNull() ?: continue
-            val acts = source.eContainer() === transition && isTraced || source.steps.any {
+            val isTracedBody = isTraced && source.eContainer() === transition
+            val acts = isTracedBody || source.steps.any {
                 it is AssignmentOperation || it is HavocOperation
             }
             if (acts) {

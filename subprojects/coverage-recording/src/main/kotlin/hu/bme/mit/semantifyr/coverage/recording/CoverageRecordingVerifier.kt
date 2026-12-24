@@ -117,4 +117,3 @@ class CoverageRecordingVerifier(
         return verifierWith(CompilationObserver.None).verify(inlinedOxsts, progressContext)
     }
 }
-

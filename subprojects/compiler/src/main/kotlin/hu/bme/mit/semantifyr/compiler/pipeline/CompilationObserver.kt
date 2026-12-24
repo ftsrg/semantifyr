@@ -21,7 +21,11 @@ interface CompilationObserver {
     }
 
     // the body is a copy nothing has read yet, so an observer may still add steps to it
-    fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
+    fun transitionInlined(
+        transition: TransitionDeclaration,
+        container: Instance,
+        body: Operation,
+    ) {
     }
 
     fun propertyInlined(property: PropertyDeclaration) {

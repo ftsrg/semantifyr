@@ -40,6 +40,7 @@ class SemantifyrCompiler(
 
     private val modelSizeCounter = sharedInjector.getInstance(ModelSizeCounter::class.java)
 
+    @JvmOverloads
     fun compile(
         classDeclaration: ClassDeclaration,
         outputDirectory: Path,

@@ -71,7 +71,11 @@ class CompilationRecorder(
         }
     }
 
-    private fun coverShapes(instance: Instance, libraryClass: ClassDeclaration, values: InstanceValues) {
+    private fun coverShapes(
+        instance: Instance,
+        libraryClass: ClassDeclaration,
+        values: InstanceValues,
+    ) {
         val shapes = listOfNotNull(catalogue.classShapeOf(libraryClass)) + catalogue.shapedFeaturesOf(libraryClass).mapNotNull {
             shapeOf(instance, it, values)
         }
@@ -83,7 +87,11 @@ class CompilationRecorder(
         }
     }
 
-    private fun shapeOf(instance: Instance, shaped: ShapedFeature, values: InstanceValues): String? {
+    private fun shapeOf(
+        instance: Instance,
+        shaped: ShapedFeature,
+        values: InstanceValues,
+    ): String? {
         val feature = values.resolve(instance, shaped.feature) ?: return null
         val held = values.of(instance)[feature].orEmpty()
         if (SEVERAL in shaped.shapes) {
@@ -98,7 +106,11 @@ class CompilationRecorder(
         return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.name] ?: shaped.shapes[WRITTEN]
     }
 
-    override fun transitionInlined(transition: TransitionDeclaration, container: Instance, body: Operation) {
+    override fun transitionInlined(
+        transition: TransitionDeclaration,
+        container: Instance,
+        body: Operation,
+    ) {
         if (inlined.add(transition)) {
             cover(catalogue.idOf(transition))
             transition.branches.forEach(::coverBlocks)
@@ -140,7 +152,11 @@ class CompilationRecorder(
         coverDecision(source, countShape(bodies.size), body)
     }
 
-    private fun coverDecision(source: Operation, branch: String, body: SequenceOperation?) {
+    private fun coverDecision(
+        source: Operation,
+        branch: String,
+        body: SequenceOperation?,
+    ) {
         val statement = catalogue.idOf(source) ?: return
         covered += branchId(statement, branch)
         coverBlocks(body)

@@ -255,7 +255,11 @@ class LibraryCatalogueBuilder @Inject constructor(
             )
         }
 
-        private fun addDeclaration(root: OxstsModelPackage, element: NamedElement, file: String) {
+        private fun addDeclaration(
+            root: OxstsModelPackage,
+            element: NamedElement,
+            file: String,
+        ) {
             val kind = when (element) {
                 is ClassDeclaration -> ElementKind.Class
                 is FeatureDeclaration -> ElementKind.Feature
@@ -311,13 +315,22 @@ class LibraryCatalogueBuilder @Inject constructor(
             return id
         }
 
-        private fun addPart(of: LibraryElement, name: String, kind: ElementKind, decidedAt: CoverageTime): String {
+        private fun addPart(
+            of: LibraryElement,
+            name: String,
+            kind: ElementKind,
+            decidedAt: CoverageTime,
+        ): String {
             val id = branchId(of.id, name)
             elements[id] = LibraryElement(id, kind, name, of.file, of.firstLine, of.lastLine, of.id, decidedAt)
             return id
         }
 
-        private fun addStatements(transition: TransitionDeclaration, transitionId: String, file: String) {
+        private fun addStatements(
+            transition: TransitionDeclaration,
+            transitionId: String,
+            file: String,
+        ) {
             val branches = mutableMapOf<SequenceOperation, String>()
             val statements = transition.eAllOfType<Operation>().filter {
                 it !is SequenceOperation
@@ -436,7 +449,7 @@ class LibraryCatalogueBuilder @Inject constructor(
                 listOf(WRITTEN)
             }
             val hasDefault = feature.expression != null || feature.innerFeatures.isNotEmpty() ||
-                feature.kind == FeatureKind.CONTAINMENT && type.isAbstract
+                (feature.kind == FeatureKind.CONTAINMENT && type.isAbstract)
             return when {
                 isOptional -> listOf(ABSENT) + filled
                 hasDefault -> listOf(DEFAULT) + filled
