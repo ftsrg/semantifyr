@@ -32,7 +32,6 @@ private val sources = listOf(MACHINES, TRIGGERS).associateWith {
 private class ElementList {
     val elements = mutableListOf<LibraryElement>()
 
-    // the element spans from the line holding the text, counted after the one before it, to the line that closes it
     fun add(
         id: String,
         kind: ElementKind,

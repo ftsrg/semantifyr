@@ -16,7 +16,6 @@ import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 
-// the first run is the case itself, and the ones after it are the rounds
 class ScriptedPortfolio(
     private val answer: suspend (Int, BackendVerificationRequest) -> BackendVerificationResult,
 ) : VerificationPortfolio() {

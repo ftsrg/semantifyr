@@ -41,7 +41,7 @@ class Machine {
     tran idle() {
     }
 
-    // left behind when completion moved to the transitions
+    // a line of comment has no state
     tran complete() {
         assume(active != nothing)
         active := nothing

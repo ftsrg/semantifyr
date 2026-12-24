@@ -70,7 +70,7 @@ class StaticReach @Inject constructor(
 
         fun run(): Set<EObject> {
             instantiate(caseClass)
-            // a global feature stands in every case of its context
+            // global features are instantiated in every case, named or not
             OxstsUtils.getGlobalFeatures(caseClass).filter(::holdsOnItsOwn).forEach(::reach)
             for (entry in listOf(
                 builtinSymbolResolver.anythingInitTransition(caseClass),
@@ -113,7 +113,6 @@ class StaticReach @Inject constructor(
             return catalogue.contains(element) || builtinSymbolResolver.isBuiltin(element)
         }
 
-        // what a test writes counts as used, whether or not anything calls it
         private fun followModelClass(declaration: ClassDeclaration) {
             declaration.members.filterIsInstance<FeatureDeclaration>().forEach(::reach)
             followReferences(declaration)
@@ -217,7 +216,6 @@ class StaticReach @Inject constructor(
             }
         }
 
-        // a call reaches every redefinition that some class the case instantiates resolves it to
         private fun reachTarget(call: Call, declaration: ClassDeclaration) {
             if (call.holder != null && !inheritanceHandler.isSubDomainOf(declaration, call.holder)) {
                 return

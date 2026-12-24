@@ -47,18 +47,14 @@ enum class ElementKind {
     Branch,
 }
 
-// what a shape tells about an instance
 @Serializable
 enum class ShapeAspect {
-    // how the owner, a feature of it, is filled, or which class it is of, where the owner is a class
     @SerialName("content")
     Content,
 
-    // how many instances refer to it through the owner, a feature of theirs
     @SerialName("referrers")
     Referrers,
 
-    // which feature holds it, as an instance of the owner, a class
     @SerialName("holder")
     Holder,
 }
@@ -79,11 +75,9 @@ data class LibraryElement(
     val owner: String? = null,
     val decidedAt: CoverageTime? = null,
     val notMeasured: String? = null,
-    // on a concrete class: every shape an instance of it can have, the inherited features' included
     val shapes: List<String> = emptyList(),
     val aspect: ShapeAspect = ShapeAspect.Content,
 ) {
-    // an instance has one shape of a family at a time
     val family: ShapeFamily
         get() {
             return ShapeFamily(owner, aspect)
@@ -162,7 +156,6 @@ data class StepCoverage(
 data class CaseCoverage(
     val name: String,
     val model: String,
-    // a time is present exactly when it was recorded
     val covered: Map<CoverageTime, Set<String>>,
     val unknown: Set<String> = emptySet(),
     val combinations: Set<Combination>? = null,

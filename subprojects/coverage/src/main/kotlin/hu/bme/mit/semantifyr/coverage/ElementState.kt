@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.coverage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// from the farthest from being tested to the nearest: a line shows the first of its elements' states
+// the order matters: a line shows the first of its elements' states
 @Serializable
 enum class ElementState(
     val isGap: Boolean,

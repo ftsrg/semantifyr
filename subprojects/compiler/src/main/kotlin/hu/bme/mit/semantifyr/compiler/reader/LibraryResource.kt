@@ -17,13 +17,12 @@ object LibraryResource {
     ) : AdapterImpl()
 
     fun mark(resource: Resource, folder: Path) {
-        if (folderOrNull(resource) == null) {
+        if (libraryFolderOrNull(resource) == null) {
             resource.eAdapters() += LibraryMark(folder)
         }
     }
 
-    // the folder of the library a resource belongs to, and null for one of the model
-    fun folderOrNull(resource: Resource): Path? {
+    fun libraryFolderOrNull(resource: Resource): Path? {
         return resource.eAdapters().firstNotNullOfOrNull {
             it as? LibraryMark
         }?.folder

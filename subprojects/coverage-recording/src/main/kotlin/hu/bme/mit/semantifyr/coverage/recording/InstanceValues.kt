@@ -35,14 +35,12 @@ class InstanceValues(
         }
     }
 
-    // a feature typed by data holds a value as soon as it is given one
-    fun dataFeaturesOf(instance: Instance): List<FeatureDeclaration> {
+    fun dataFeaturesWithValueOf(instance: Instance): List<FeatureDeclaration> {
         return featuresOf(instance).filter {
             it.typeSpecification?.domain != null && OxstsUtils.isTypedByData(it) && it.expression != null
         }
     }
 
-    // empty also for a feature the instance does not have
     fun heldBy(instance: Instance, feature: FeatureDeclaration): Set<Instance> {
         return of(instance)[resolve(instance, feature)].orEmpty()
     }

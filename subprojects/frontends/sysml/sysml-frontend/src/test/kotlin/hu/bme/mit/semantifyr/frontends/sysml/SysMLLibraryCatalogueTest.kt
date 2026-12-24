@@ -26,7 +26,6 @@ class SysMLLibraryCatalogueTest {
     @TempDir
     lateinit var temporaryDirectory: Path
 
-    // or the coverage files of the two launchers would not merge
     @Test
     fun `the bundled library and its own folder give one catalogue`() {
         val variant = SysMLv2Variant.Default

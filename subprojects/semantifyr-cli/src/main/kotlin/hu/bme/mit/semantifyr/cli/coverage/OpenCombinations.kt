@@ -13,7 +13,6 @@ import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.ShapeAspect
 
-// from the most to the least likely to be a missing test
 enum class CombinationKind {
     Present,
     Empty,
@@ -47,7 +46,6 @@ class OpenCombinations(
         return byKind[kind].orEmpty()
     }
 
-    // the class that declares the more special of the two shapes, or the class of the instances when both are told from outside
     fun classOf(combination: Combination): String {
         val special = shapesOf(combination).filter {
             it.aspect != ShapeAspect.Referrers

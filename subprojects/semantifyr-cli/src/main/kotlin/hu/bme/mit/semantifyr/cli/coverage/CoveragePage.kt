@@ -139,7 +139,6 @@ fun coveragePage(
     }
 }
 
-// lines with the same cases share one list, or the page would name every case on every line
 private class CaseSets(
     report: CoverageReport,
 ) {

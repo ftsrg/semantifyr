@@ -34,7 +34,6 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
 private const val FLAG_PREFIX = "${InstanceNames.INSTANCE_NAME_SEPARATOR}coverage${InstanceNames.INSTANCE_NAME_SEPARATOR}"
 
-// a goal is met by a state in which all variables of one of its alternatives are true
 typealias Goal = List<List<VariableDeclaration>>
 
 abstract class Flags<F, G>(
@@ -46,7 +45,6 @@ abstract class Flags<F, G>(
 
     private val flags = linkedMapOf<F, VariableDeclaration>()
 
-    // the questions to ask of the compiled model, whose steps this makes start with every flag down
     abstract fun goals(): Map<G, Goal>
 
     override fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
@@ -84,8 +82,7 @@ abstract class Flags<F, G>(
         }
     }
 
-    // a flag the optimizer left nowhere stands in code that cannot run
-    protected fun flagsInModel(): Map<F, VariableDeclaration> {
+    protected fun keepRaisedFlags(): Map<F, VariableDeclaration> {
         val raised = inlinedOxsts.eAllOfType<AssignmentOperation>().mapNotNull {
             (it.reference as? ElementReference)?.element
         }.toSet()
@@ -97,7 +94,7 @@ abstract class Flags<F, G>(
         }
     }
 
-    // a flag tells what the last step ran, so that it adds as few states as it can
+    // the flags are lowered in every step, so that they add as few states as they can
     protected fun startStepsWith(assignments: () -> List<AssignmentOperation>) {
         for (branch in inlinedOxsts.mainTransition.branches) {
             branch.steps.addAll(0, assignments())
@@ -147,7 +144,7 @@ class BlockFlags(
     }
 
     override fun goals(): Map<List<String>, Goal> {
-        val flags = flagsInModel()
+        val flags = keepRaisedFlags()
         startStepsWith {
             flags.values.map {
                 assign(it, OxstsFactory.createLiteralBoolean(false))
@@ -164,7 +161,6 @@ data class PerformedBlock(
     val instance: Instance,
 )
 
-// one step after another, for the blocks that act: they write, or they are a call the trace shows
 class StepFlags(
     private val catalogue: LibraryCatalogue,
     builtinSymbolResolver: BuiltinSymbolResolver,
@@ -205,7 +201,7 @@ class StepFlags(
     }
 
     override fun goals(): Map<Step, Goal> {
-        val flags = flagsInModel()
+        val flags = keepRaisedFlags()
         val previous = flags.values.withIndex().associate { (index, flag) ->
             flag to createVariable("${FLAG_PREFIX}previous$index")
         }

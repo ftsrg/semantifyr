@@ -49,7 +49,7 @@ class CompilationRecorder(
             val filled = values.of(instance).filterValues {
                 it.isNotEmpty()
             }.keys
-            for (feature in filled + values.dataFeaturesOf(instance)) {
+            for (feature in filled + values.dataFeaturesWithValueOf(instance)) {
                 coverFeature(feature)
             }
             val libraryClass = catalogue.libraryClassOf(instance.domain) ?: continue
@@ -152,7 +152,7 @@ class CompilationRecorder(
         if (sequence == null) {
             return
         }
-        for (block in catalogue.blocksWithin(sequence)) {
+        for (block in catalogue.blocksCompiledWith(sequence)) {
             if (blocks.add(block)) {
                 covered += block.statements
             }

@@ -44,7 +44,6 @@ class FlagRuns(
         val undecided: Set<K>,
     )
 
-    // null when the time ran out before the flagged model was compiled
     suspend fun <K> ask(
         case: VerificationCase,
         flags: Flags<*, K>,

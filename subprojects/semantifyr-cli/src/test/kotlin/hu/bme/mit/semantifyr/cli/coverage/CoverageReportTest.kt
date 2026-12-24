@@ -66,7 +66,7 @@ class CoverageReportTest {
     @Test
     fun `a line without a measured element has no state`() {
         assertThat(line("abstract tran start", after = "abstract class").state).isNull()
-        assertThat(line("// left behind", after = "tran idle()").state).isNull()
+        assertThat(line("// a line of comment", after = "tran idle()").state).isNull()
         assertThat(line("import", after = "package").state).isNull()
     }
 

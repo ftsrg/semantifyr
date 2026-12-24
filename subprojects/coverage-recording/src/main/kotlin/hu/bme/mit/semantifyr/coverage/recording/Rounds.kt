@@ -30,7 +30,6 @@ import kotlin.io.path.createDirectories
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 import kotlin.time.TimeSource.Monotonic.markNow
 
-// each round asks whether any open goal can be met and takes all that the witness meets, until none can
 class Rounds<K>(
     goals: Map<K, Goal>,
 ) {

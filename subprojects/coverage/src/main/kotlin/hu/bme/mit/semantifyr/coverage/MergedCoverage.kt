@@ -61,7 +61,6 @@ class MergedCoverage(
         it.coverage.combinations.orEmpty()
     }
 
-    // two shapes of one family exclude each other, and a shape no case has is reported alone
     val openCombinations = library.elements.flatMap { element ->
         val seen = element.shapes.filter {
             isCovered(it, CoverageTime.CompileTime)

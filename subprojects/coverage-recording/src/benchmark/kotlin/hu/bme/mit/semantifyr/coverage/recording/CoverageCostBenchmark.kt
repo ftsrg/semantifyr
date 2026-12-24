@@ -30,7 +30,6 @@ private const val REPETITIONS = 25
 
 private const val PLAIN = "plain"
 
-// what recording adds to the compilation of every case of one model, whose path and library are system properties
 class CoverageCostBenchmark : Benchmark<Int>() {
 
     private val logger by loggerFactory()

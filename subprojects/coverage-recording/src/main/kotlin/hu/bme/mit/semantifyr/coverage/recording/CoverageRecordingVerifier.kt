@@ -41,7 +41,6 @@ class CoverageRecordingVerifierFactory(
     private val coverage: CoverageConfiguration,
 ) : SemantifyrVerifierFactory(injector) {
 
-    // building the catalogue reads the whole library, which the cases of one context share
     @Volatile
     private var latestCatalogue: LibraryCatalogue? = null
 

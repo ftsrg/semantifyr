@@ -26,7 +26,6 @@ private val shapeNames = mapOf(
     "several" to "several",
 )
 
-// texts name code between backticks
 class LineNote(
     val summary: String,
     val details: List<String> = emptyList(),
@@ -86,12 +85,11 @@ class CoverageReport(
     }
 
     private val openBranches = elements.filter {
-        it.kind == ElementKind.Branch && isOpen(it)
+        it.kind == ElementKind.Branch && isOutermostGap(it)
     }
 
-    // a class that is no instance's class is a gap of its own
     private val openShapes = elements.filter {
-        it.kind == ElementKind.Shape && !isOwnClass(it) && isOpen(it)
+        it.kind == ElementKind.Shape && !isOwnClass(it) && isOutermostGap(it)
     }
 
     private val combinations = OpenCombinations(merged)
@@ -168,8 +166,7 @@ class CoverageReport(
         it.items.isNotEmpty()
     }
 
-    // a branch or a shape of what is itself in a gap is not told again
-    private fun isOpen(element: LibraryElement): Boolean {
+    private fun isOutermostGap(element: LibraryElement): Boolean {
         return states[element.id]?.isGap == true && states[element.owner]?.isGap != true
     }
 
@@ -347,7 +344,6 @@ class CoverageReport(
         return GapGroup(title, meaning, items, open.size)
     }
 
-    // each combination once, told from the shape that leaves the most of them behind
     private fun combinationLines(
         open: List<Combination>,
         mayLead: (LibraryElement) -> Boolean = { true },
@@ -376,7 +372,6 @@ class CoverageReport(
         }
     }
 
-    // "one or several `states`, `Signal` or `Timer` as `trigger`, the `target` of several `Flow`, the holder `Part.parts`"
     private fun shapesWords(shapes: List<LibraryElement>): String {
         val (counted, classes) = shapes.partition {
             it.name in shapeNames

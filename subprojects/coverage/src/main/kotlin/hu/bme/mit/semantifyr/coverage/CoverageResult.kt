@@ -95,7 +95,6 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
     )
 }
 
-// a suite is counted against what all suites together know to be possible, so that suites compare
 private fun combinationTotal(
     merged: MergedCoverage,
     suite: MergedCoverage,

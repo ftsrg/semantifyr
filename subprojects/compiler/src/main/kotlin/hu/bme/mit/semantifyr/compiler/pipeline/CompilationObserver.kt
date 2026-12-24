@@ -34,7 +34,6 @@ interface CompilationObserver {
     fun conditionDecided(operation: InlineIfOperation, isTaken: Boolean) {
     }
 
-    // as with a transition, an observer may still add steps to the bodies
     fun loopUnrolled(operation: InlineForOperation, bodies: List<Operation>) {
     }
 

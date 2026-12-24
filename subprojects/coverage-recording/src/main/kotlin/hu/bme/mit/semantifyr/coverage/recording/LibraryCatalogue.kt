@@ -72,7 +72,7 @@ fun countShape(count: Int): String {
     }
 }
 
-// the operations that run together, since a failed assumption discards the whole step
+// a failed assumption discards the whole step, so its operations run together or not at all
 class Block(
     val transition: String,
     val branch: String?,
@@ -86,7 +86,6 @@ class ShapedFeature(
     val shapes: Map<String, String>,
 )
 
-// what an instance of a concrete class can look like, each shape by its identifier
 class ClassShapes(
     val ownClass: String?,
     val features: List<ShapedFeature>,
@@ -144,12 +143,11 @@ class LibraryCatalogue(
         }
     }
 
-    // the blocks that are there as soon as this one is, without a compile-time decision between them
-    fun blocksWithin(sequence: SequenceOperation): List<Block> {
+    fun blocksCompiledWith(sequence: SequenceOperation): List<Block> {
         return listOfNotNull(blocks[sequence]) + sequence.steps.flatMap {
             nestedSequences(it)
         }.flatMap {
-            blocksWithin(it)
+            blocksCompiledWith(it)
         }
     }
 
@@ -177,10 +175,10 @@ class LibraryCatalogueBuilder @Inject constructor(
 
     fun build(resourceSet: ResourceSet): LibraryCatalogue {
         val folders = resourceSet.resources.mapNotNull {
-            LibraryResource.folderOrNull(it)
+            LibraryResource.libraryFolderOrNull(it)
         }.toSet()
         val paths = resourceSet.resources.filter {
-            LibraryResource.folderOrNull(it) != null
+            LibraryResource.libraryFolderOrNull(it) != null
         }.associateBy {
             pathOf(it)
         }
@@ -206,7 +204,7 @@ class LibraryCatalogueBuilder @Inject constructor(
         return Path(resource.uri.toFileString()).toAbsolutePath().normalize()
     }
 
-    // the files are named from the library's folder, so that every launcher that loads the library names them alike
+    // named from the library's folder, so that every launcher names them alike
     private fun commonFolderOf(folders: Collection<Path>): Path {
         return folders.map {
             it.toAbsolutePath().normalize()
@@ -237,7 +235,6 @@ class LibraryCatalogueBuilder @Inject constructor(
                     addDeclaration(root, element, file)
                 }
             }
-            // a redefinition is a shape of the library feature it redefines
             val features = packages.flatMap { (root, _) ->
                 root.eAllOfType<FeatureDeclaration>()
             }.filter {
@@ -442,7 +439,6 @@ class LibraryCatalogueBuilder @Inject constructor(
 
         private fun shapedFeatureOrNull(feature: FeatureDeclaration): ShapedFeature? {
             val names = shapeNamesOf(feature, feature.typeSpecification.domain as ClassDeclaration)
-            // a feature with one shape has it in every instance
             if (names.size < 2) {
                 return null
             }
@@ -508,7 +504,6 @@ class LibraryCatalogueBuilder @Inject constructor(
             }
         }
 
-        // the class of an instance is a shape of the topmost class that several concrete classes share
         private fun addClassShapes(): Map<ClassDeclaration, String> {
             val shared = classes.filter {
                 concreteClassesOf(it).size > 1
@@ -530,7 +525,6 @@ class LibraryCatalogueBuilder @Inject constructor(
             }.toMap()
         }
 
-        // which feature holds an instance, where more than one can hold its type
         private fun addHolderShapes(features: List<FeatureDeclaration>): Map<ClassDeclaration, Map<FeatureDeclaration, String>> {
             val containments = features.filter {
                 it.kind == FeatureKind.CONTAINMENT
