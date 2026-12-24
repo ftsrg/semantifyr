@@ -143,6 +143,23 @@ step {
 - Instances are named from the traced component down, nested ones as `outer->inner`.
 - The first step is initialization: the `reset` act, the outputs the entry actions raised, and the state reached.
 - A step's acts are what the environment did: `raise <port>.<event>` raises an input event, `elapse <milliseconds>` is the time that passed before the step, and `schedule component` runs the component for one step.
-- A step's asserts are what followed: the active `state` of every region, the `variable` values, the output events an instance raised, and every fired `transition`, with `when <trigger>` where another transition shares its source and target.
+- A step's asserts are what followed: the active `state` of every region, the value of every integer and boolean `variable`, the output events an instance raised, and every fired `transition`, with `when <trigger>` where another transition shares its source and target.
 
-The trace differs from Gamma's own: its header names a verification case, where Gamma's names a component; the `transition` assert is Semantifyr's own; an `elapse` of a fraction of a millisecond is written over its denominator, as in `elapse 2000/3`, where Gamma's takes whole milliseconds; and it asserts nothing of an event that was not raised, where Gamma's back-annotation negates each. Event parameter values, the `assign` act, `schedule` of an instance, and a final cycle are not supported.
+## What the Library Declares
+
+The Gamma semantic library says what its state means in Gamma's terms. It marks the properties and transitions it [observes](../../language/reference/library-and-output/annotations.md#annotations-in-the-trace) with roles, annotations of its package `semantifyr::gamma::traces`, and the frontend reads a run by these roles alone, so a variant of the library that holds its state in another way keeps its traces. An observed property or transition without one of them is passed over.
+
+- `ActiveState`: the property holds a region's active state, or nothing.
+- `VariableValue`: the property holds the value of the variable it is observed on.
+- `ReceivedEvent`: the environment gives the component the event the call names, an act of the step.
+- `RaisedEvent`: an instance raises the event the call names.
+- `FiredTransition`: the called transition fires.
+- `StepEnd`: a step of the component ends in the states in which the property is true. The library's own steps each are one.
+- `StepDuration`: the property holds the time a step took, in the time unit. The library's own steps take the time that elapsed.
+- `TimeUnit`: the property holds the milliseconds of the [time unit](semantic-decisions.mdx#the-time-unit).
+
+A value the backend [cannot hold](../../backends/index.mdx#observed-values) is left out of the trace. When a run cannot be written as a Gamma trace, the case keeps its verdict and its report, and a warning names the reason.
+
+## Differences from Gamma's Traces
+
+The trace differs from Gamma's own: its header names a verification case, where Gamma's names a component; the `transition` assert is Semantifyr's own; an `elapse` of a fraction of a millisecond is written over its denominator, as in `elapse 2000/3`, where Gamma's takes whole milliseconds; and it asserts nothing of an event that was not raised, where Gamma's back-annotation negates each. The values of event parameters and of record variables, the `assign` act, `schedule` of an instance, and a final cycle are not supported.
