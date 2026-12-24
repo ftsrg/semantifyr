@@ -13,6 +13,8 @@ import hu.bme.mit.semantifyr.coverage.ElementState
 import hu.bme.mit.semantifyr.coverage.FeatureContent
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
+import hu.bme.mit.semantifyr.coverage.coverageOf
+import hu.bme.mit.semantifyr.coverage.coverageOfBranch
 import hu.bme.mit.semantifyr.coverage.stateOf
 
 const val UNDECIDED = "undecided"
@@ -39,10 +41,14 @@ class SourceCoverage(
         }
         val decisive = declared.minByOrNull(::stateOf) ?: return null
         val state = stateOf(decisive)
-        val note = if (state.coverage != CoverageState.Covered) {
-            reasonOf(decisive)
+        val ownWords = if (state.coverage == CoverageState.Covered) {
+            suiteWords(decisive, MergedCoverage::coverageOf)
         } else {
-            branchWords(branches) ?: suiteWords(decisive)
+            reasonOf(decisive)
+        }
+        val words = listOfNotNull(ownWords) + branches.mapNotNull(::branchWordsOrNull)
+        val note = words.joinToString().ifEmpty {
+            null
         }
         return LineCoverage(state, note)
     }
@@ -65,19 +71,14 @@ class SourceCoverage(
         }
     }
 
-    private fun branchWords(branches: List<LibraryElement>): String? {
-        val (undecided, missing) = branches.filter {
-            stateOf(it).coverage != CoverageState.Covered
-        }.partition {
-            stateOf(it) == ElementState.Undecided
-        }
-        val words = missing.map {
-            "never ${branchWord(it.name)}"
-        } + undecided.map {
-            "${branchWord(it.name)} $UNDECIDED"
-        }
-        return words.joinToString().ifEmpty {
-            null
+    private fun branchWordsOrNull(branch: LibraryElement): String? {
+        val word = branchWord(branch.name)
+        return when (merged.coverageOfBranch(branch)) {
+            CoverageState.Uncovered -> "never $word"
+            CoverageState.Undecided -> "$word $UNDECIDED"
+            CoverageState.Covered -> suiteWords(branch, MergedCoverage::coverageOfBranch)?.let {
+                "$word $it"
+            }
         }
     }
 
@@ -95,10 +96,10 @@ class SourceCoverage(
         }
     }
 
-    private fun suiteWords(element: LibraryElement): String? {
+    private fun suiteWords(element: LibraryElement, coverageIn: MergedCoverage.(LibraryElement) -> CoverageState): String? {
         return suiteWords(
             suites.mapValues { (_, suite) ->
-                suite.stateOf(element)?.coverage ?: CoverageState.Covered
+                suite.coverageIn(element)
             },
         )
     }

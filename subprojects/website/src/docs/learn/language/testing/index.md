@@ -151,11 +151,12 @@ Each folder is a suite, named after the folder, and the report compares the suit
 
 `index.html` is the report to read. It is one file and needs no server.
 
-The first page, *Library Coverage*, lists the classes of the library. The table of *Uncovered Classes* counts for each class what no case covers: operations, features, and feature pairs. *Classes Without Instances* are those no case has an instance of. With several suites, each has columns of its own.
+The first page, *Library Coverage*, lists the classes of the library. The table of *Uncovered Classes* counts for each class what no case covers: operations, branches, features, and feature pairs. *Classes Without Instances* are those no case has an instance of. With several suites, each has columns of its own. A global feature belongs to no class, so an uncovered one is only in `result.json`.
 
-The page of a class names what is counted there and shows the source of the class. The class `Transition` above shows the three kinds:
+The page of a class names what is counted there and shows the source of the class. The class `Transition` above shows what is counted:
 
-- An operation is covered when it runs in some reachable state of some case. The page marks each line as covered or uncovered and says why an uncovered one is: it is never called, no case inlines it, or it never runs. A covered `if` may still say that its condition is never true, or never false.
+- An operation is covered when it runs in some reachable state of some case. The page marks each line as covered or uncovered and says why an uncovered one is: it is never called, no case inlines it, or it never runs.
+- A branch is one way an operation can go: an `if` whose condition is true or false, one alternative of a `choice`, or an inline `for` over no, one, or several elements. The source says on the line of the operation which of them no case takes, such as "never false". The branches of an uncovered operation are not counted.
 - Feature coverage tells what a feature of an instance holds: an instance of some class, nothing, one, or several, or whether the feature is redefined. Both cases above redefine the `guard` and leave the `acceptAction` as it is. The report therefore lists two uncovered features: "`acceptAction` is redefined" and "`guard` is not redefined". Two more things are told about an instance: how many others refer to it, and which feature holds it.
 - Pairwise feature coverage tells which two of these occur in one instance. When one test redefines the `guard` and another the `acceptAction`, both features are covered. The feature pair "`acceptAction` is redefined, and `guard` is redefined" stays uncovered until one transition redefines both. A feature pair counts only once each of its two parts is covered, so a new test can add uncovered feature pairs.
 

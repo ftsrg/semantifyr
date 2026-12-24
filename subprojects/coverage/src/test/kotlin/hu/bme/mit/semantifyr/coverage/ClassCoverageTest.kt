@@ -33,6 +33,9 @@ class ClassCoverageTest {
             element("End.ring", ElementKind.Transition, "ring", "machines::End"),
             element("End.ring:1", ElementKind.Operation, "rung := true", "End.ring"),
             element("End.ring:2", ElementKind.Operation, "rung := false", "End.ring"),
+            branch("End.ring:1", "then"),
+            branch("End.ring:1", "else"),
+            branch("End.ring:2", "then"),
         ) + nodeContents + targetContents + bellContents,
     )
 
@@ -64,6 +67,10 @@ class ClassCoverageTest {
         owner: String,
     ): LibraryElement {
         return LibraryElement(id, kind, name, "Machine.semantifyr", 1, 1, owner)
+    }
+
+    private fun branch(operation: String, name: String): LibraryElement {
+        return LibraryElement("$operation=$name", ElementKind.Branch, name, "Machine.semantifyr", 1, 1, operation, CoverageTime.VerificationTime)
     }
 
     private fun content(
@@ -171,6 +178,27 @@ class ClassCoverageTest {
         assertThat(end.featureContents.states(CoverageState.Uncovered)).isEqualTo(1)
         assertThat(end.featurePairs.states(CoverageState.Uncovered)).isEqualTo(1)
         assertThat(end.improbablePairs).isEmpty()
+    }
+
+    @Test
+    fun `a branch is counted where its operation is covered, and undecided ones apart`() {
+        val operations = setOf("machines::End", "End.ring", "End.ring:1")
+        val unit = case("unit", operations + "End.ring:1=then", unknown = setOf("End.ring:1=else"))
+        val corpus = case("corpus", operations)
+        val without = case("without", setOf("machines::End"))
+
+        val branches = coverageOf(unit, corpus, without).getValue("End").branches
+
+        assertThat(
+            branches.associate {
+                it.subject.id to it.stateInSuites
+            },
+        ).isEqualTo(
+            mapOf(
+                "End.ring:1=then" to listOf(CoverageState.Covered, CoverageState.Uncovered, CoverageState.Covered),
+                "End.ring:1=else" to listOf(CoverageState.Undecided, CoverageState.Uncovered, CoverageState.Covered),
+            ),
+        )
     }
 
     @Test

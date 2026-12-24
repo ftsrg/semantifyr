@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementState
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
 import hu.bme.mit.semantifyr.coverage.RecordedCase
+import hu.bme.mit.semantifyr.coverage.classCoveragesOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
 import hu.bme.mit.semantifyr.coverage.readSuites
 import hu.bme.mit.semantifyr.coverage.recording.CoverageConfiguration
@@ -66,6 +67,28 @@ class CoveragePageTest {
         assertThat(stateOf("inline press()")).isEqualTo(ElementState.Run)
         assertThat(stateOf("abstract class")).isNull()
         assertThat(stateOf("SPDX")).isNull()
+    }
+
+    @Test
+    suspend fun `a line tells every branch that is counted, in any suite`() {
+        val recorded = recorded("BurningCase", "UnpluggedCase", "MeteringCase")
+        val merged = MergedCoverage(
+            recorded.library,
+            recorded.cases.mapIndexed { index, case ->
+                RecordedCase("suite $index", case.coverage)
+            },
+        )
+        val source = SourceCoverage(merged)
+        val counted = classCoveragesOf(merged).flatMap {
+            it.branches
+        }.groupBy {
+            it.subject.file to it.subject.firstLine
+        }
+
+        assertThat(counted.values.map { it.size }).contains(1, 2)
+        assertThat(counted).allSatisfy { (file, line), branches ->
+            assertThat(source.lineOrNull(file, line)?.note.orEmpty().split(", ")).hasSizeGreaterThanOrEqualTo(branches.size)
+        }
     }
 
     @Test

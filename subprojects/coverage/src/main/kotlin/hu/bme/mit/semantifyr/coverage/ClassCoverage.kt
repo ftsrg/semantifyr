@@ -22,11 +22,12 @@ class ClassCoverage(
     val instances: Count,
     val instancesInSuites: List<Count>,
     val operations: List<Uncovered<LibraryElement>>,
+    val branches: List<Uncovered<LibraryElement>>,
     val featureContents: List<Uncovered<LibraryElement>>,
     val featurePairs: List<Uncovered<PairedContents>>,
     val improbablePairs: List<Uncovered<PairedContents>>,
 ) {
-    val columns = listOf(operations, featureContents, featurePairs)
+    val columns = listOf(operations, branches, featureContents, featurePairs)
 }
 
 fun classCoveragesOf(merged: MergedCoverage): List<ClassCoverage> {
@@ -94,10 +95,13 @@ private class ClassCoverages(
     }
 
     fun classCoverages(): List<ClassCoverage> {
-        val operations = uncoveredElements(ElementKind.Operation).groupBy {
+        val operations = uncoveredElements(ElementKind.Operation, MergedCoverage::coverageOf).groupBy {
             enclosingClassOrNull(it.subject)
         }
-        val featureContents = uncoveredElements(ElementKind.FeatureContent).groupBy {
+        val branches = uncoveredElements(ElementKind.Branch, MergedCoverage::coverageOfBranch).groupBy {
+            enclosingClassOrNull(it.subject)
+        }
+        val featureContents = uncoveredElements(ElementKind.FeatureContent, MergedCoverage::coverageOf).groupBy {
             classesOfFamilies[it.subject.family]
         }
         val improbable = merged.uncoveredFeaturePairs.filter {
@@ -115,6 +119,7 @@ private class ClassCoverages(
                     instancesOf(declaration, it)
                 },
                 operations[declaration].orEmpty(),
+                branches[declaration].orEmpty(),
                 featureContents[declaration].orEmpty(),
                 featurePairs[declaration].orEmpty(),
                 improbablePairs[declaration].orEmpty(),
@@ -138,12 +143,15 @@ private class ClassCoverages(
         )
     }
 
-    private fun uncoveredElements(kind: ElementKind): List<Uncovered<LibraryElement>> {
+    private fun uncoveredElements(
+        kind: ElementKind,
+        coverageIn: MergedCoverage.(LibraryElement) -> CoverageState,
+    ): List<Uncovered<LibraryElement>> {
         return merged.library.elements.filter {
             it.kind == kind
         }.mapNotNull {
             uncoveredOrNull(it) { coverage ->
-                coverage.stateOf(it)?.coverage ?: CoverageState.Covered
+                coverage.coverageIn(it)
             }
         }
     }

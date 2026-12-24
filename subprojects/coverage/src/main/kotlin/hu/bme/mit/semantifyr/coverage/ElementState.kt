@@ -60,3 +60,16 @@ fun MergedCoverage.stateOf(element: LibraryElement): ElementState? {
         }
     }
 }
+
+fun MergedCoverage.coverageOf(element: LibraryElement): CoverageState {
+    return stateOf(element)?.coverage ?: CoverageState.Covered
+}
+
+fun MergedCoverage.coverageOfBranch(branch: LibraryElement): CoverageState {
+    val operation = elementOf(checkNotNull(branch.owner))
+    return if (coverageOf(operation) == CoverageState.Covered) {
+        coverageOf(branch)
+    } else {
+        CoverageState.Covered
+    }
+}

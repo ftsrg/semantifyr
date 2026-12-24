@@ -278,6 +278,7 @@ private fun FlowOrPhrasingContent.classLink(page: Page, coverage: ClassCoverage)
 
 private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage>) {
     val suites = page.merged.suites
+    val nouns = listOf("Operations", "Branches", "Features", "Feature Pairs")
     div("scroll") {
         table {
             thead {
@@ -285,7 +286,7 @@ private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage
                     th {
                         +"Class"
                     }
-                    for (noun in listOf("Operations", "Features", "Feature Pairs")) {
+                    for (noun in nouns) {
                         th(classes = "count") {
                             colSpan = "${suites.size}"
                             +"Uncovered"
@@ -297,7 +298,7 @@ private fun FlowContent.uncoveredClasses(page: Page, classes: List<ClassCoverage
                 if (suites.size > 1) {
                     tr {
                         th {}
-                        repeat(3) {
+                        repeat(nouns.size) {
                             for (suite in suites) {
                                 th(classes = "count") {
                                     +suite
