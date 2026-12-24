@@ -31,12 +31,17 @@ import hu.bme.mit.semantifyr.verifier.VerificationCase
 import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.createDirectories
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 import kotlin.time.TimeSource.Monotonic.markNow
 
@@ -74,9 +79,23 @@ class FlagRuns(
         } catch (exception: Exception) {
             logger.warn(exception) { "[${case.qualifiedName}] the rest of the coverage stays unknown" }
         } finally {
-            directory.toFile().deleteRecursively()
+            withContext(NonCancellable) {
+                delete(directory)
+            }
         }
         return rounds
+    }
+
+    private suspend fun delete(directory: Path) {
+        // Windows frees a killed tool's files a moment after the tool is gone
+        val deleted = withTimeoutOrNull(10.seconds) {
+            while (!directory.toFile().deleteRecursively()) {
+                delay(50.milliseconds)
+            }
+        }
+        if (deleted == null) {
+            logger.warn { "$directory could not be deleted" }
+        }
     }
 }
 
