@@ -41,9 +41,9 @@ semantifyr-sysml verify --coverage verification-time model.sysml
 
 The value is the last of three times to record, and each includes the ones before it:
 
-- `static`: the classes and features the case uses, and the transitions, properties, and statements its calls can reach.
-- `compile-time`: what the compiler instantiated and inlined, which way each `inline if` went, whether each `inline for` had no, one, or several elements, and which shapes one instance combines: how its features are filled, how many instances refer to it, and what holds it.
-- `verification-time`: the transitions, statements, and branches that run in some reachable state. The backends answer this on a second model, for at most `--timeout-seconds` after the verdict. What they leave undecided is recorded as unknown.
+- `static`: the classes and features the case uses, and the transitions, properties, and operations its calls can reach.
+- `compile-time`: what the compiler instantiated and inlined, which way each `inline if` went, whether each `inline for` had no, one, or several elements, and the feature pairs of each instance: what its features hold, how many instances refer to it, and what holds it.
+- `verification-time`: the transitions, operations, and branches that run in some reachable state. The backends answer this on a second model, for at most `--timeout-seconds` after the verdict. What they leave undecided is recorded as unknown.
 
 `--coverage-steps` adds, to `verification-time`, which blocks run in one step after another, again for at most `--timeout-seconds`.
 

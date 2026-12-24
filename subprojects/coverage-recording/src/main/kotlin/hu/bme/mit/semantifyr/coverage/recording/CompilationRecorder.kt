@@ -10,8 +10,8 @@ import hu.bme.mit.semantifyr.compiler.pipeline.CompilationObserver
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
-import hu.bme.mit.semantifyr.coverage.Combination
-import hu.bme.mit.semantifyr.coverage.ShapeName
+import hu.bme.mit.semantifyr.coverage.FeatureContent
+import hu.bme.mit.semantifyr.coverage.FeaturePair
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
@@ -33,7 +33,7 @@ class CompilationRecorder(
 
     val covered = linkedSetOf<String>()
 
-    val combinations = linkedSetOf<Combination>()
+    val featurePairs = linkedSetOf<FeaturePair>()
 
     val blocks = linkedSetOf<Block>()
 
@@ -54,7 +54,7 @@ class CompilationRecorder(
             }
             val libraryClass = catalogue.libraryClassOf(instance.domain) ?: continue
             cover(catalogue.idOf(libraryClass))
-            coverShapes(instance, libraryClass, values, referrers)
+            coverContents(instance, libraryClass, values, referrers)
         }
     }
 
@@ -72,42 +72,42 @@ class CompilationRecorder(
         }
     }
 
-    private fun coverShapes(
+    private fun coverContents(
         instance: Instance,
         libraryClass: ClassDeclaration,
         values: InstanceValues,
         referrers: Map<FeatureDeclaration, Map<Instance, Int>>,
     ) {
-        val classShapes = catalogue.shapesOf(libraryClass) ?: return
-        val shapes = buildList {
-            add(classShapes.ownClass)
-            for (shaped in classShapes.features) {
-                add(shapeOf(instance, shaped, values))
+        val classContents = catalogue.contentsOf(libraryClass) ?: return
+        val contents = buildList {
+            add(classContents.ownClass)
+            for (measured in classContents.features) {
+                add(contentOf(instance, measured, values))
             }
-            for (shaped in classShapes.referringFeatures) {
-                add(shaped.shapes[countShape(referrers.getValue(shaped.feature)[instance] ?: 0)])
+            for (measured in classContents.referringFeatures) {
+                add(measured.contents[countContent(referrers.getValue(measured.feature)[instance] ?: 0)])
             }
-            add(holderShapeOf(instance, classShapes.holders, values))
+            add(holderContentOf(instance, classContents.holders, values))
         }.filterNotNull()
-        covered += shapes
-        for ((index, shape) in shapes.withIndex()) {
-            for (other in shapes.drop(index + 1)) {
-                combinations += Combination.of(shape, other)
+        covered += contents
+        for ((index, content) in contents.withIndex()) {
+            for (other in contents.drop(index + 1)) {
+                featurePairs += FeaturePair.of(content, other)
             }
         }
     }
 
     private fun referrersIn(root: Instance, values: InstanceValues): Map<FeatureDeclaration, Map<Instance, Int>> {
-        return catalogue.referringFeatures.associate { shaped ->
-            shaped.feature to root.treeSequence().flatMap {
-                values.heldBy(it, shaped.feature)
+        return catalogue.referringFeatures.associate { measured ->
+            measured.feature to root.treeSequence().flatMap {
+                values.heldBy(it, measured.feature)
             }.groupingBy {
                 it
             }.eachCount()
         }
     }
 
-    private fun holderShapeOf(
+    private fun holderContentOf(
         instance: Instance,
         holders: Map<FeatureDeclaration, String>,
         values: InstanceValues,
@@ -118,23 +118,23 @@ class CompilationRecorder(
         }?.value
     }
 
-    private fun shapeOf(
+    private fun contentOf(
         instance: Instance,
-        shaped: ShapedFeature,
+        measured: MeasuredFeature,
         values: InstanceValues,
     ): String? {
-        val feature = values.resolve(instance, shaped.feature) ?: return null
+        val feature = values.resolve(instance, measured.feature) ?: return null
         val held = values.of(instance)[feature].orEmpty()
-        if (ShapeName.SEVERAL in shaped.shapes) {
-            return shaped.shapes[countShape(held.size)]
+        if (FeatureContent.SEVERAL in measured.contents) {
+            return measured.contents[countContent(held.size)]
         }
         if (held.isEmpty()) {
-            return shaped.shapes[ShapeName.ABSENT] ?: shaped.shapes[ShapeName.DEFAULT]
+            return measured.contents[FeatureContent.NOTHING] ?: measured.contents[FeatureContent.NOT_REDEFINED]
         }
-        if (ShapeName.DEFAULT in shaped.shapes && catalogue.contains(feature)) {
-            return shaped.shapes[ShapeName.DEFAULT]
+        if (FeatureContent.NOT_REDEFINED in measured.contents && catalogue.contains(feature)) {
+            return measured.contents[FeatureContent.NOT_REDEFINED]
         }
-        return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: shaped.shapes[ShapeName.WRITTEN]
+        return measured.contents[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: measured.contents[FeatureContent.INSTANCE] ?: measured.contents[FeatureContent.REDEFINED]
     }
 
     override fun transitionInlined(transition: TransitionDeclaration) {
@@ -150,7 +150,7 @@ class CompilationRecorder(
         }
         for (block in catalogue.blocksCompiledWith(sequence)) {
             if (blocks.add(block)) {
-                covered += block.statements
+                covered += block.operations
             }
         }
     }
@@ -176,7 +176,7 @@ class CompilationRecorder(
         } else {
             source.body
         }
-        coverDecision(source, countShape(elementCount), body)
+        coverDecision(source, countContent(elementCount), body)
     }
 
     private fun coverDecision(
@@ -184,8 +184,8 @@ class CompilationRecorder(
         branch: String,
         body: SequenceOperation?,
     ) {
-        val statement = catalogue.idOf(source) ?: return
-        covered += branchId(statement, branch)
+        val operationId = catalogue.idOf(source) ?: return
+        covered += branchId(operationId, branch)
         coverBlocks(body)
     }
 

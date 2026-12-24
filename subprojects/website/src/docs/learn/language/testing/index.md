@@ -151,8 +151,8 @@ Each folder is a suite, named after the folder, and the report compares the suit
 The report also shows gaps between lines that are all covered:
 
 - A branch never taken, below its statement: the way an `if`, a `choice`, or an inline operation never went.
-- A shape never seen, below the feature or class it belongs to: how a feature is filled, how many instances refer to one instance through a reference, or which feature holds an instance, that no test has. Examples are a transition without a guard, a state that is the `to` of several transitions, and a part held by another part.
-- A combination never seen: two shapes that one instance can have, both of which occur in the tests, and never together, such as a written guard and a timed trigger. A combination counts only once each of its shapes occurs somewhere, so a new test can add combinations to the total. Some combinations are impossible. The report cannot tell which, but lists apart those whose two shapes both occur in most cases and still never together.
+- A feature content never seen, below the feature or class it belongs to: what a feature holds, how many instances refer to one instance through a reference, or which feature holds an instance, that no test has. Examples are a transition without a guard, a state that is the `to` of several transitions, and a part held by another part.
+- A feature pair never seen: two feature contents that one instance can have, both of which occur in the tests, and never together, such as a redefined guard and a timed trigger. A feature pair counts only once each of its contents occurs somewhere, so a new test can add feature pairs to the total. Some feature pairs are impossible. The report cannot tell which, but lists apart those whose two contents both occur in most cases and still never together.
 
 An element is undecided when the recording leaves open how far the tests get: the time ran out, a backend failed, or a case that covers it was recorded up to an earlier time only.
 
@@ -162,4 +162,4 @@ A covered line is not a checked one: a case can run a rule whose result its prop
 
 `coverage.json` holds a format `version`, the `library`, and the `case`. The library lists its files with their hashes, a `fingerprint` over them, and its `elements`, each with an identifier, a kind, a name, and its lines. The case lists the identifiers it covers at each recorded time.
 
-The report folder also holds `result.json`, for programs: the totals, the suites, the files, every gap with its place and its state (`not-reachable`, `not-compiled`, `not-run`, or `undecided`), and every open combination with its kind: `present` when both shapes fill something, `empty` when one of them is nothing or a default, and `common` when both occur in most cases.
+The report folder also holds `result.json`, for programs: the totals, the suites, the files, every gap with its place and its state (`not-reachable`, `not-compiled`, `not-run`, or `undecided`), and every uncovered feature pair with its kind: `present` when both features hold something, `empty` when one of them holds nothing or is not redefined, and `common` when both occur in most cases.

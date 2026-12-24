@@ -49,7 +49,7 @@ class StaticReach @Inject constructor(
     private fun idsOf(element: EObject, catalogue: LibraryCatalogue): List<String> {
         val id = catalogue.idOf(element) ?: return emptyList()
         if (element is TransitionDeclaration) {
-            return listOf(id) + catalogue.statementsOf(element)
+            return listOf(id) + catalogue.operationsOf(element)
         }
         return listOf(id)
     }

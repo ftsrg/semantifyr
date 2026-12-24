@@ -11,11 +11,11 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
 import hu.bme.mit.semantifyr.compiler.reader.LibraryResource
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementKind
+import hu.bme.mit.semantifyr.coverage.FeatureContent
+import hu.bme.mit.semantifyr.coverage.FeatureRelation
 import hu.bme.mit.semantifyr.coverage.Library
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.LibraryFile
-import hu.bme.mit.semantifyr.coverage.ShapeAspect
-import hu.bme.mit.semantifyr.coverage.ShapeName
 import hu.bme.mit.semantifyr.coverage.libraryFileOf
 import hu.bme.mit.semantifyr.coverage.libraryOf
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
@@ -57,16 +57,16 @@ private const val AN_ELEMENT = "an element"
 const val FIRST_ELEMENT = "first element"
 const val LATER_ELEMENT = "later element"
 
-// with more classes or holders than this, the shapes would repeat the coverage of classes and features
-private const val MOST_CLASS_SHAPES = 8
+// with more classes or holders than this, the contents would repeat the coverage of classes and features
+private const val MOST_CLASS_CONTENTS = 8
 
 private const val MOST_NAME_LENGTH = 90
 
-fun countShape(count: Int): String {
+fun countContent(count: Int): String {
     return when (count) {
-        0 -> ShapeName.NONE
-        1 -> ShapeName.ONE
-        else -> ShapeName.SEVERAL
+        0 -> FeatureContent.NONE
+        1 -> FeatureContent.ONE
+        else -> FeatureContent.SEVERAL
     }
 }
 
@@ -74,24 +74,24 @@ fun countShape(count: Int): String {
 class Block(
     val transition: String,
     branch: String?,
-    val statements: List<String>,
+    val operations: List<String>,
 ) {
-    val elements = listOfNotNull(transition, branch) + statements
+    val elements = listOfNotNull(transition, branch) + operations
 }
 
-class ShapedFeature(
+class MeasuredFeature(
     val feature: FeatureDeclaration,
-    val shapes: Map<String, String>,
+    val contents: Map<String, String>,
 )
 
-class ClassShapes(
+class ClassFeatureContents(
     val ownClass: String?,
-    val features: List<ShapedFeature>,
-    val referringFeatures: List<ShapedFeature>,
+    val features: List<MeasuredFeature>,
+    val referringFeatures: List<MeasuredFeature>,
     val holders: Map<FeatureDeclaration, String>,
 ) {
     val all = listOfNotNull(ownClass) + (features + referringFeatures).flatMap {
-        it.shapes.values
+        it.contents.values
     } + holders.values
 }
 
@@ -100,8 +100,8 @@ class LibraryCatalogue(
     private val ids: Map<EObject, String>,
     private val blocks: Map<SequenceOperation, Block>,
     private val classNames: Map<ClassDeclaration, String>,
-    private val shapesOfClasses: Map<ClassDeclaration, ClassShapes>,
-    val referringFeatures: List<ShapedFeature>,
+    private val contentsOfClasses: Map<ClassDeclaration, ClassFeatureContents>,
+    val referringFeatures: List<MeasuredFeature>,
 ) : AdapterImpl() {
     private val blocksOfTransitions = blocks.values.groupBy(Block::transition)
 
@@ -113,8 +113,8 @@ class LibraryCatalogue(
         return ids[element]
     }
 
-    fun statementsOf(transition: TransitionDeclaration): List<String> {
-        return blocksOfTransitions[ids[transition]].orEmpty().flatMap(Block::statements)
+    fun operationsOf(transition: TransitionDeclaration): List<String> {
+        return blocksOfTransitions[ids[transition]].orEmpty().flatMap(Block::operations)
     }
 
     fun blockOf(sequence: SequenceOperation): Block? {
@@ -125,8 +125,8 @@ class LibraryCatalogue(
         return classNames[declaration]
     }
 
-    fun shapesOf(declaration: ClassDeclaration): ClassShapes? {
-        return shapesOfClasses[declaration]
+    fun contentsOf(declaration: ClassDeclaration): ClassFeatureContents? {
+        return contentsOfClasses[declaration]
     }
 
     fun libraryClassOf(domain: DomainDeclaration?): ClassDeclaration? {
@@ -162,8 +162,8 @@ class LibraryCatalogue(
     }
 }
 
-fun branchId(statement: String, branch: String): String {
-    return "$statement=$branch"
+fun branchId(operation: String, branch: String): String {
+    return "$operation=$branch"
 }
 
 class LibraryCatalogueProvider @Inject constructor(
@@ -263,42 +263,42 @@ class LibraryCatalogueProvider @Inject constructor(
                 val type = it.typeSpecification?.domain
                 type is ClassDeclaration && type in ids && redefinitionHandler.getRedefinedDeclaration(it) !in ids
             }
-            val shapedFeatures = features.mapNotNull {
-                shapedFeatureOrNull(it)
+            val measuredFeatures = features.mapNotNull {
+                measuredFeatureOrNull(it)
             }
             val referringFeatures = features.filter {
                 it.kind == FeatureKind.REFERENCE && oppositeHandler.getOppositeFeature(it) == null
             }.map {
-                shaped(it, listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL), ShapeAspect.Referrers)
+                measured(it, listOf(FeatureContent.NONE, FeatureContent.ONE, FeatureContent.SEVERAL), FeatureRelation.ReferredBy)
             }
-            val classShapes = addClassShapes()
-            val holderShapes = addHolderShapes(features)
-            val shapesOfClasses = concreteClasses.associateWith { declaration ->
-                ClassShapes(
-                    ownClass = classShapes[declaration],
-                    features = shapedFeatures.filter {
+            val classContents = addClassFeatureContents()
+            val holderContents = addHolderContents(features)
+            val contentsOfClasses = concreteClasses.associateWith { declaration ->
+                ClassFeatureContents(
+                    ownClass = classContents[declaration],
+                    features = measuredFeatures.filter {
                         isOfClass(declaration, it.feature.eContainer())
                     },
                     referringFeatures = referringFeatures.filter {
                         isOfClass(declaration, it.feature.typeSpecification.domain)
                     },
-                    holders = holderShapes.filterKeys {
+                    holders = holderContents.filterKeys {
                         isOfClass(declaration, it)
                     }.values.maxByOrNull {
                         it.size
                     }.orEmpty(),
                 )
             }
-            for ((declaration, shapes) in shapesOfClasses) {
+            for ((declaration, contents) in contentsOfClasses) {
                 val id = ids.getValue(declaration)
-                elements[id] = elements.getValue(id).copy(shapes = shapes.all)
+                elements[id] = elements.getValue(id).copy(featureContents = contents.all)
             }
             return LibraryCatalogue(
                 library = libraryOf(files, elements.values.toList()),
                 ids = ids,
                 blocks = blocks,
                 classNames = classNames,
-                shapesOfClasses = shapesOfClasses,
+                contentsOfClasses = contentsOfClasses,
                 referringFeatures = referringFeatures,
             )
         }
@@ -333,7 +333,7 @@ class LibraryCatalogueProvider @Inject constructor(
             }
             val id = add(element, "$prefix$name", kind, name, file, owner, notMeasured = notMeasured)
             if (element is TransitionDeclaration) {
-                addStatements(element, id, file)
+                addOperations(element, id, file)
             }
         }
 
@@ -364,71 +364,71 @@ class LibraryCatalogueProvider @Inject constructor(
         }
 
         private fun addBranch(
-            statement: LibraryElement,
+            operation: LibraryElement,
             name: String,
             decidedAt: CoverageTime,
         ): String {
-            val id = branchId(statement.id, name)
-            elements[id] = LibraryElement(id, ElementKind.Branch, name, statement.file, statement.firstLine, statement.lastLine, statement.id, decidedAt)
+            val id = branchId(operation.id, name)
+            elements[id] = LibraryElement(id, ElementKind.Branch, name, operation.file, operation.firstLine, operation.lastLine, operation.id, decidedAt)
             return id
         }
 
-        private fun addStatements(
+        private fun addOperations(
             transition: TransitionDeclaration,
             transitionId: String,
             file: String,
         ) {
             val branches = mutableMapOf<SequenceOperation, String>()
-            val statements = transition.eAllOfType<Operation>().filter {
+            val operations = transition.eAllOfType<Operation>().filter {
                 it !is SequenceOperation
             }.toList()
-            for ((index, statement) in statements.withIndex()) {
-                val owner = generateSequence(statement.eContainer()) {
+            for ((index, operation) in operations.withIndex()) {
+                val owner = generateSequence(operation.eContainer()) {
                     it.eContainer()
                 }.firstNotNullOf {
                     ids[it]
                 }
-                val id = add(statement, "$transitionId:${index + 1}", ElementKind.Statement, textOf(statement), file, owner, neverRunningReasonOrNull(statement))
-                addBranches(statement, elements.getValue(id), branches)
+                val id = add(operation, "$transitionId:${index + 1}", ElementKind.Operation, textOf(operation), file, owner, neverRunningReasonOrNull(operation))
+                addBranches(operation, elements.getValue(id), branches)
             }
             for (sequence in transition.eAllOfType<SequenceOperation>()) {
-                val directStatements = sequence.steps.mapNotNull {
+                val directOperations = sequence.steps.mapNotNull {
                     ids[it]
                 }
-                blocks[sequence] = Block(transitionId, branches[sequence], directStatements)
+                blocks[sequence] = Block(transitionId, branches[sequence], directOperations)
             }
         }
 
         private fun addBranches(
-            statement: Operation,
+            operation: Operation,
             element: LibraryElement,
             branches: MutableMap<SequenceOperation, String>,
         ) {
-            when (statement) {
+            when (operation) {
                 is IfOperation -> {
-                    branches[statement.body] = addBranch(element, THEN, CoverageTime.VerificationTime)
+                    branches[operation.body] = addBranch(element, THEN, CoverageTime.VerificationTime)
                     val otherwise = addBranch(element, ELSE, CoverageTime.VerificationTime)
-                    if (statement.`else` != null) {
-                        branches[statement.`else`] = otherwise
+                    if (operation.`else` != null) {
+                        branches[operation.`else`] = otherwise
                     }
                 }
                 is ChoiceOperation -> {
-                    for ((index, branch) in statement.branches.withIndex()) {
+                    for ((index, branch) in operation.branches.withIndex()) {
                         branches[branch] = addBranch(element, "branch ${index + 1}", CoverageTime.VerificationTime)
                     }
                 }
                 is ForOperation -> {
-                    branches[statement.body] = addBranch(element, AN_ELEMENT, CoverageTime.VerificationTime)
+                    branches[operation.body] = addBranch(element, AN_ELEMENT, CoverageTime.VerificationTime)
                 }
                 is InlineIfOperation -> {
                     addBranch(element, THEN, CoverageTime.CompileTime)
                     addBranch(element, ELSE, CoverageTime.CompileTime)
                 }
                 is InlineForOperation -> {
-                    for (name in listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL)) {
+                    for (name in listOf(FeatureContent.NONE, FeatureContent.ONE, FeatureContent.SEVERAL)) {
                         addBranch(element, name, CoverageTime.CompileTime)
                     }
-                    if (statement is InlineChoiceFor) {
+                    if (operation is InlineChoiceFor) {
                         addBranch(element, FIRST_ELEMENT, CoverageTime.VerificationTime)
                         addBranch(element, LATER_ELEMENT, CoverageTime.VerificationTime)
                     }
@@ -436,15 +436,15 @@ class LibraryCatalogueProvider @Inject constructor(
             }
         }
 
-        private fun neverRunningReasonOrNull(statement: Operation): String? {
-            if (statement is AssumptionOperation && OxstsUtils.isConstantLiteralFalse(statement.expression)) {
+        private fun neverRunningReasonOrNull(operation: Operation): String? {
+            if (operation is AssumptionOperation && OxstsUtils.isConstantLiteralFalse(operation.expression)) {
                 return "never holds, so no step runs it"
             }
             return null
         }
 
-        private fun textOf(statement: Operation): String {
-            val firstLine = NodeModelUtils.findActualNodeFor(statement).text.trim().lineSequence().first()
+        private fun textOf(operation: Operation): String {
+            val firstLine = NodeModelUtils.findActualNodeFor(operation).text.trim().lineSequence().first()
             return firstLine.removeSuffix("{").trim().take(MOST_NAME_LENGTH)
         }
 
@@ -454,39 +454,39 @@ class LibraryCatalogueProvider @Inject constructor(
             }
         }
 
-        private fun shapedFeatureOrNull(feature: FeatureDeclaration): ShapedFeature? {
-            val names = shapeNamesOf(feature, feature.typeSpecification.domain as ClassDeclaration)
+        private fun measuredFeatureOrNull(feature: FeatureDeclaration): MeasuredFeature? {
+            val names = contentNamesOf(feature, feature.typeSpecification.domain as ClassDeclaration)
             if (names.size < 2) {
                 return null
             }
-            return shaped(feature, names, ShapeAspect.Content)
+            return measured(feature, names, FeatureRelation.Holds)
         }
 
-        private fun shaped(
+        private fun measured(
             feature: FeatureDeclaration,
             names: List<String>,
-            aspect: ShapeAspect,
-        ): ShapedFeature {
+            relation: FeatureRelation,
+        ): MeasuredFeature {
             val element = elements.getValue(ids.getValue(feature))
-            return ShapedFeature(
+            return MeasuredFeature(
                 feature,
                 names.associateWith {
-                    addShape(element, it, aspect)
+                    addContent(element, it, relation)
                 },
             )
         }
 
-        private fun addShape(
+        private fun addContent(
             of: LibraryElement,
             name: String,
-            aspect: ShapeAspect,
+            relation: FeatureRelation,
         ): String {
-            val id = when (aspect) {
-                ShapeAspect.Content -> branchId(of.id, name)
-                ShapeAspect.Referrers -> "${of.id}/referrers=$name"
-                ShapeAspect.Holder -> "${of.id}/holder=$name"
+            val id = when (relation) {
+                FeatureRelation.Holds -> branchId(of.id, name)
+                FeatureRelation.ReferredBy -> "${of.id}/referred-by=$name"
+                FeatureRelation.HeldBy -> "${of.id}/held-by=$name"
             }
-            elements[id] = LibraryElement(id, ElementKind.Shape, name, of.file, of.firstLine, of.lastLine, of.id, CoverageTime.CompileTime, aspect = aspect)
+            elements[id] = LibraryElement(id, ElementKind.FeatureContent, name, of.file, of.firstLine, of.lastLine, of.id, CoverageTime.CompileTime, relation = relation)
             return id
         }
 
@@ -494,34 +494,40 @@ class LibraryCatalogueProvider @Inject constructor(
             return type is ClassDeclaration && inheritanceHandler.isSubDomainOf(declaration, type)
         }
 
-        private fun shapeNamesOf(feature: FeatureDeclaration, type: ClassDeclaration): List<String> {
+        private fun contentNamesOf(feature: FeatureDeclaration, type: ClassDeclaration): List<String> {
             val range = expressionTypeEvaluatorProvider.getEvaluator(feature).fromTypeSpecification(feature.typeSpecification).range
             val isOptional = range.lowerBound <= 0
             if (range.upperBound > 1) {
                 return if (isOptional) {
-                    listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL)
+                    listOf(FeatureContent.NONE, FeatureContent.ONE, FeatureContent.SEVERAL)
                 } else {
-                    listOf(ShapeName.ONE, ShapeName.SEVERAL)
+                    listOf(FeatureContent.ONE, FeatureContent.SEVERAL)
                 }
             }
             val fillers = concreteClassesOf(type)
-            val filled = if (fillers.size in 2..MOST_CLASS_SHAPES) {
+            val filled = if (fillers.size in 2..MOST_CLASS_CONTENTS) {
                 fillers.map {
                     classNames.getValue(it)
                 }
             } else {
-                listOf(ShapeName.WRITTEN)
+                listOf(
+                    if (isOptional) {
+                        FeatureContent.INSTANCE
+                    } else {
+                        FeatureContent.REDEFINED
+                    },
+                )
             }
             val hasDefault = feature.expression != null || feature.innerFeatures.isNotEmpty() ||
                 (feature.kind == FeatureKind.CONTAINMENT && type.isAbstract)
             return when {
-                isOptional -> listOf(ShapeName.ABSENT) + filled
-                hasDefault -> listOf(ShapeName.DEFAULT) + filled
+                isOptional -> listOf(FeatureContent.NOTHING) + filled
+                hasDefault -> listOf(FeatureContent.NOT_REDEFINED) + filled
                 else -> filled
             }
         }
 
-        private fun addClassShapes(): Map<ClassDeclaration, String> {
+        private fun addClassFeatureContents(): Map<ClassDeclaration, String> {
             val shared = classes.filter {
                 concreteClassesOf(it).size > 1
             }
@@ -533,16 +539,16 @@ class LibraryCatalogueProvider @Inject constructor(
             return topmost.map {
                 it to concreteClassesOf(it)
             }.filter { (_, concrete) ->
-                concrete.size <= MOST_CLASS_SHAPES
+                concrete.size <= MOST_CLASS_CONTENTS
             }.flatMap { (declaration, concrete) ->
                 val element = elements.getValue(ids.getValue(declaration))
                 concrete.map {
-                    it to addShape(element, classNames.getValue(it), ShapeAspect.Content)
+                    it to addContent(element, classNames.getValue(it), FeatureRelation.Holds)
                 }
             }.toMap()
         }
 
-        private fun addHolderShapes(features: List<FeatureDeclaration>): Map<ClassDeclaration, Map<FeatureDeclaration, String>> {
+        private fun addHolderContents(features: List<FeatureDeclaration>): Map<ClassDeclaration, Map<FeatureDeclaration, String>> {
             val containments = features.filter {
                 it.kind == FeatureKind.CONTAINMENT
             }
@@ -554,11 +560,11 @@ class LibraryCatalogueProvider @Inject constructor(
                     isOfClass(type, it.typeSpecification.domain)
                 }
             }.filterValues {
-                it.size in 2..MOST_CLASS_SHAPES
+                it.size in 2..MOST_CLASS_CONTENTS
             }.mapValues { (type, holders) ->
                 val element = elements.getValue(ids.getValue(type))
                 holders.associateWith {
-                    addShape(element, "${classNames[it.eContainer()] ?: NamingUtil.getName(it.eContainer())}.${it.name}", ShapeAspect.Holder)
+                    addContent(element, "${classNames[it.eContainer()] ?: NamingUtil.getName(it.eContainer())}.${it.name}", FeatureRelation.HeldBy)
                 }
             }
         }

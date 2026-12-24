@@ -17,7 +17,7 @@ import kotlin.io.path.writeText
 class LibraryCatalogueTest {
 
     @Test
-    fun `classes of one name have shapes of their own`(@TempDir directory: Path) {
+    fun `classes of one name have feature contents of their own`(@TempDir directory: Path) {
         directory.resolve("doors.semantifyr").writeText(
             """
             package doors
@@ -62,22 +62,22 @@ class LibraryCatalogueTest {
 
         val elements = injector.getInstance(LibraryCatalogueProvider::class.java).getCatalogue(context.resourceSet).library.elements
 
-        fun shapesOf(id: String): List<String> {
+        fun contentsOf(id: String): List<String> {
             return elements.single {
                 it.id == id
-            }.shapes
+            }.featureContents
         }
-        assertThat(shapesOf("doors::Door")).containsExactly(
-            "doors::Door.fitting=absent",
+        assertThat(contentsOf("doors::Door")).containsExactly(
+            "doors::Door.fitting=nothing",
             "doors::Door.fitting=Lock",
             "doors::Door.fitting=gates::Bolt",
             "doors::Door.fitting=windows::Bolt",
         )
-        assertThat(shapesOf("gates::Bolt")).containsExactly(
+        assertThat(contentsOf("gates::Bolt")).containsExactly(
             "doors::Fitting=gates::Bolt",
-            "doors::Fitting/holder=Door.fitting",
-            "doors::Fitting/holder=gates::Window.fitting",
-            "doors::Fitting/holder=windows::Window.fitting",
+            "doors::Fitting/held-by=Door.fitting",
+            "doors::Fitting/held-by=gates::Window.fitting",
+            "doors::Fitting/held-by=windows::Window.fitting",
         )
     }
 }

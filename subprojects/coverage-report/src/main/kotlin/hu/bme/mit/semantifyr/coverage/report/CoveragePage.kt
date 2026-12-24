@@ -255,15 +255,15 @@ private fun FlowContent.overview(
 }
 
 private fun headline(result: CoverageResult): String {
-    val statements = result.totals.lastOrNull {
-        it.kind == ElementKind.Statement
-    } ?: return "The library has no statement"
-    val reached = when (statements.time) {
+    val operations = result.totals.lastOrNull {
+        it.kind == ElementKind.Operation
+    } ?: return "The library has no operation"
+    val reached = when (operations.time) {
         CoverageTime.Static -> "reach"
         CoverageTime.CompileTime -> "compile"
         CoverageTime.VerificationTime -> "run"
     }
-    return "The tests $reached ${statements.count.covered} of ${statements.count.total} statements"
+    return "The tests $reached ${operations.count.covered} of ${operations.count.total} operations"
 }
 
 private fun subtitle(result: CoverageResult): String {
@@ -330,8 +330,8 @@ private class CountRow(
 
 private fun FlowContent.totalsTables(result: CoverageResult) {
     val recorded = columns.map {
-        "Statements ${it.title.lowercase()}"
-    } + "Branches taken" + "Shapes seen"
+        "Operations ${it.title.lowercase()}"
+    } + "Branches taken" + "Feature contents seen"
     section {
         h2 {
             +"Totals"
@@ -348,13 +348,13 @@ private fun FlowContent.totalsTables(result: CoverageResult) {
                         countOf(result.totals, kind, it.time)
                     },
                 )
-            } + CountRow("Combinations of shapes", listOf(null, result.combinations, null)) + CountRow("One step after another", listOf(null, null, result.steps)),
+            } + CountRow("Feature pairs", listOf(null, result.featurePairs, null)) + CountRow("One step after another", listOf(null, null, result.steps)),
         )
         countTable(
             "Suite",
-            recorded + "Combinations seen",
+            recorded + "Feature pairs seen",
             result.suites.map {
-                CountRow(it.name, partCounts(it.totals) + it.combinations, counted(it.cases, "case"))
+                CountRow(it.name, partCounts(it.totals) + it.featurePairs, counted(it.cases, "case"))
             },
         )
         countTable(
@@ -369,8 +369,8 @@ private fun FlowContent.totalsTables(result: CoverageResult) {
 
 private fun partCounts(totals: List<Total>): List<Count?> {
     return columns.map {
-        countOf(totals, ElementKind.Statement, it.time)
-    } + countOf(totals, ElementKind.Branch) + countOf(totals, ElementKind.Shape)
+        countOf(totals, ElementKind.Operation, it.time)
+    } + countOf(totals, ElementKind.Branch) + countOf(totals, ElementKind.FeatureContent)
 }
 
 private fun countOf(
@@ -391,8 +391,8 @@ private fun plural(kind: ElementKind): String {
         ElementKind.Feature -> "Features"
         ElementKind.Transition -> "Transitions"
         ElementKind.Property -> "Properties"
-        ElementKind.Statement -> "Statements"
-        ElementKind.Shape -> "Shapes of instances"
+        ElementKind.Operation -> "Operations"
+        ElementKind.FeatureContent -> "Feature contents"
         ElementKind.Branch -> "Branches"
     }
 }

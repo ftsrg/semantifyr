@@ -54,7 +54,7 @@ class CoverageRecording(
         }
         val compiled = static.copy(
             covered = static.covered + (CoverageTime.CompileTime to recorder.covered),
-            combinations = recorder.combinations,
+            featurePairs = recorder.featurePairs,
         )
         if (configuration.upTo != CoverageTime.VerificationTime) {
             return compiled

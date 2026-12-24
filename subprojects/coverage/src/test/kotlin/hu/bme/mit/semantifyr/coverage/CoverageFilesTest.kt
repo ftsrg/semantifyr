@@ -26,11 +26,11 @@ class CoverageFilesTest {
             LibraryFile("Doors.semantifyr", "1"),
         ),
         listOf(
-            LibraryElement("Door", ElementKind.Class, "Door", "Doors.semantifyr", 1, 9, shapes = listOf("Door.lock=absent")),
+            LibraryElement("Door", ElementKind.Class, "Door", "Doors.semantifyr", 1, 9, featureContents = listOf("Door.lock=nothing")),
             LibraryElement("Door.lock", ElementKind.Feature, "lock", "Doors.semantifyr", 2, 2, owner = "Door"),
-            LibraryElement("Door.lock=absent", ElementKind.Shape, "absent", "Doors.semantifyr", 2, 2, owner = "Door.lock", decidedAt = CoverageTime.CompileTime),
-            LibraryElement("Door.open:1", ElementKind.Statement, "opened := true", "Doors.semantifyr", 4, 4, owner = "Door"),
-            LibraryElement("Door.close:1", ElementKind.Statement, "opened := false", "Doors.semantifyr", 7, 7, owner = "Door"),
+            LibraryElement("Door.lock=nothing", ElementKind.FeatureContent, "nothing", "Doors.semantifyr", 2, 2, owner = "Door.lock", decidedAt = CoverageTime.CompileTime),
+            LibraryElement("Door.open:1", ElementKind.Operation, "opened := true", "Doors.semantifyr", 4, 4, owner = "Door"),
+            LibraryElement("Door.close:1", ElementKind.Operation, "opened := false", "Doors.semantifyr", 7, 7, owner = "Door"),
         ),
     )
 
@@ -43,11 +43,11 @@ class CoverageFilesTest {
                 "doors.semantifyr",
                 mapOf(
                     CoverageTime.Static to setOf("Door", "Door.open:1", "Door.close:1"),
-                    CoverageTime.CompileTime to setOf("Door", "Door.lock=absent", "Door.open:1", "Door.close:1"),
+                    CoverageTime.CompileTime to setOf("Door", "Door.lock=nothing", "Door.open:1", "Door.close:1"),
                     CoverageTime.VerificationTime to setOf("Door.open:1"),
                 ),
                 unknown = setOf("Door.close:1"),
-                combinations = emptySet(),
+                featurePairs = emptySet(),
                 steps = StepCoverage(
                     possible = setOf(Step("Door.open:1", "Door.close:1")),
                     covered = emptySet(),

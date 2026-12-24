@@ -60,14 +60,14 @@ private fun unlistedElements(coverageFile: CoverageFile): Set<String> {
     val named = buildSet {
         case.covered.values.forEach(::addAll)
         addAll(case.unknown)
-        for (combination in case.combinations.orEmpty()) {
-            add(combination.first)
-            add(combination.second)
+        for (featurePair in case.featurePairs.orEmpty()) {
+            add(featurePair.first)
+            add(featurePair.second)
         }
         val steps = case.steps
         if (steps != null) {
             for (step in steps.possible + steps.covered + steps.unknown) {
-                add(step.statement)
+                add(step.operation)
                 add(step.next)
             }
         }

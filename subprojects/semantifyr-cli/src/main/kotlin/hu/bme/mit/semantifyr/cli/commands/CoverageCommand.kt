@@ -81,9 +81,9 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
         for (total in result.totals) {
             echo("${total.time.name} ${total.kind.name}: ${total.count.covered} of ${total.count.total}")
         }
-        val combinations = result.combinations
-        if (combinations != null) {
-            echo("Combinations: ${combinations.covered} of ${combinations.total}")
+        val featurePairs = result.featurePairs
+        if (featurePairs != null) {
+            echo("Feature pairs: ${featurePairs.covered} of ${featurePairs.total}")
         }
     }
 }

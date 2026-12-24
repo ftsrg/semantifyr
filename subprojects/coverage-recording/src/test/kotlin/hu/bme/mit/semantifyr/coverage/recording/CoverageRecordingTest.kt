@@ -8,8 +8,8 @@ package hu.bme.mit.semantifyr.coverage.recording
 
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
-import hu.bme.mit.semantifyr.coverage.Combination
 import hu.bme.mit.semantifyr.coverage.CoverageTime
+import hu.bme.mit.semantifyr.coverage.FeaturePair
 import hu.bme.mit.semantifyr.coverage.refinementViolations
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import kotlinx.coroutines.Dispatchers
@@ -112,21 +112,21 @@ class CoverageRecordingTest {
 
     @Test
     suspend fun `a feature is told by how the test fills it`() {
-        assertThat(coveredBy("BurningCase").getValue(CoverageTime.CompileTime)).contains("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several", "$PANEL.guarded=default")
-        assertThat(coveredBy("UnpluggedCase").getValue(CoverageTime.CompileTime)).contains("$LAMP.contact=absent", "$LAMP.bulbs=none")
-        assertThat(coveredBy("TwoLampsCase").getValue(CoverageTime.CompileTime)).contains("$PANEL.guarded=written").doesNotContain("$PANEL.guarded=default")
+        assertThat(coveredBy("BurningCase").getValue(CoverageTime.CompileTime)).contains("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several", "$PANEL.guarded=not redefined")
+        assertThat(coveredBy("UnpluggedCase").getValue(CoverageTime.CompileTime)).contains("$LAMP.contact=nothing", "$LAMP.bulbs=none")
+        assertThat(coveredBy("TwoLampsCase").getValue(CoverageTime.CompileTime)).contains("$PANEL.guarded=redefined").doesNotContain("$PANEL.guarded=not redefined")
     }
 
     @Test
-    suspend fun `the shapes of one instance are combined, those told from outside it too`() {
-        val combinations = lamps.record("BurningCase", passing(), compileTime).coverage.case.combinations
+    suspend fun `the feature contents of one instance are paired, those told from outside it too`() {
+        val featurePairs = lamps.record("BurningCase", passing(), compileTime).coverage.case.featurePairs
 
-        assertThat(combinations).contains(
-            Combination.of("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several"),
-            Combination.of("$FUSE/holder=Lamp.fuse", "$SENSOR.fuse/referrers=several"),
-            Combination.of("$FUSE/holder=Panel.fuse", "$SENSOR.fuse/referrers=none"),
+        assertThat(featurePairs).contains(
+            FeaturePair.of("$LAMP.contact=ClosedContact", "$LAMP.bulbs=several"),
+            FeaturePair.of("$FUSE/held-by=Lamp.fuse", "$SENSOR.fuse/referred-by=several"),
+            FeaturePair.of("$FUSE/held-by=Panel.fuse", "$SENSOR.fuse/referred-by=none"),
         )
-        assertThat(combinations).doesNotContain(Combination.of("$FUSE/holder=Panel.fuse", "$SENSOR.fuse/referrers=several"))
+        assertThat(featurePairs).doesNotContain(FeaturePair.of("$FUSE/held-by=Panel.fuse", "$SENSOR.fuse/referred-by=several"))
     }
 
     @Test
@@ -210,7 +210,7 @@ class CoverageRecordingTest {
 
         assertThat(recorded.outcome.report.result.verdict).isEqualTo(VerificationVerdict.Timeout)
         assertThat(recorded.coverage.case.covered.keys).containsExactly(CoverageTime.Static)
-        assertThat(recorded.coverage.case.combinations).isNull()
+        assertThat(recorded.coverage.case.featurePairs).isNull()
     }
 
     @Test

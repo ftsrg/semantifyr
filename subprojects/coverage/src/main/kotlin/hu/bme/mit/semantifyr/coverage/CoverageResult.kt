@@ -18,7 +18,7 @@ data class SuiteResult(
     val name: String,
     val cases: Int,
     val totals: List<Total>,
-    val combinations: Count?,
+    val featurePairs: Count?,
     val steps: Count?,
 )
 
@@ -45,13 +45,13 @@ data class CoverageResult(
     val fingerprint: String,
     val cases: Int,
     val totals: List<Total>,
-    val combinations: Count?,
+    val featurePairs: Count?,
     val steps: Count?,
     val suites: List<SuiteResult>,
     val files: List<FileResult>,
     val gaps: List<Gap>,
-    val openCombinations: List<OpenCombination>,
-    val openSteps: List<Step>,
+    val uncoveredFeaturePairs: List<UncoveredFeaturePair>,
+    val uncoveredSteps: List<Step>,
     val undecidedSteps: List<Step>,
 )
 
@@ -61,11 +61,11 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
         fingerprint = merged.library.fingerprint,
         cases = merged.cases.size,
         totals = merged.totals(),
-        combinations = combinationTotal(merged, merged),
+        featurePairs = featurePairTotal(merged, merged),
         steps = stepTotal(merged, merged),
         suites = merged.suites.map {
             val suite = merged.ofSuite(it)
-            SuiteResult(it, suite.cases.size, suite.totals(), combinationTotal(merged, suite), stepTotal(merged, suite))
+            SuiteResult(it, suite.cases.size, suite.totals(), featurePairTotal(merged, suite), stepTotal(merged, suite))
         },
         files = merged.library.files.map { file ->
             FileResult(
@@ -84,20 +84,20 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
                 Gap(element.id, element.kind, element.name, it, element.file, element.firstLine, element.lastLine)
             }
         },
-        openCombinations = merged.openCombinations,
-        openSteps = merged.openSteps.toList(),
+        uncoveredFeaturePairs = merged.uncoveredFeaturePairs,
+        uncoveredSteps = merged.uncoveredSteps.toList(),
         undecidedSteps = merged.undecidedSteps.toList(),
     )
 }
 
-private fun combinationTotal(
+private fun featurePairTotal(
     merged: MergedCoverage,
     suite: MergedCoverage,
 ): Count? {
-    if (suite.cases.none { it.coverage.combinations != null }) {
+    if (suite.cases.none { it.coverage.featurePairs != null }) {
         return null
     }
-    return Count(suite.coveredCombinations.size, 0, merged.coveredCombinations.size + merged.openCombinations.size)
+    return Count(suite.coveredFeaturePairs.size, 0, merged.coveredFeaturePairs.size + merged.uncoveredFeaturePairs.size)
 }
 
 private fun stepTotal(
@@ -107,7 +107,7 @@ private fun stepTotal(
     if (suite.cases.none { it.coverage.steps != null }) {
         return null
     }
-    return Count(suite.coveredSteps.size, suite.undecidedSteps.size, merged.coveredSteps.size + merged.openSteps.size + merged.undecidedSteps.size)
+    return Count(suite.coveredSteps.size, suite.undecidedSteps.size, merged.coveredSteps.size + merged.uncoveredSteps.size + merged.undecidedSteps.size)
 }
 
 fun writeCoverageResult(

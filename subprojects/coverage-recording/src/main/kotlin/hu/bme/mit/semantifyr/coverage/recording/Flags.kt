@@ -116,10 +116,10 @@ class BlockFlags(
             return
         }
         for (operation in body.eAllOfType<IfOperation>().toList()) {
-            val statement = catalogue.idOf(SourceLocation.originOf(operation))
-            if (statement != null && operation.`else` == null) {
+            val operationId = catalogue.idOf(SourceLocation.originOf(operation))
+            if (operationId != null && operation.`else` == null) {
                 operation.`else` = OxstsFactory.createSequenceOperation()
-                raise(listOf(branchId(statement, ELSE)), operation.`else`)
+                raise(listOf(branchId(operationId, ELSE)), operation.`else`)
             }
         }
         for (sequence in body.eAllOfType<SequenceOperation>().toList()) {
@@ -132,14 +132,14 @@ class BlockFlags(
         if (operation !is InlineChoiceFor) {
             return
         }
-        val statement = catalogue.idOf(SourceLocation.originOf(operation)) ?: return
+        val operationId = catalogue.idOf(SourceLocation.originOf(operation)) ?: return
         for ((index, body) in bodies.withIndex()) {
             val branch = if (index == 0) {
                 FIRST_ELEMENT
             } else {
                 LATER_ELEMENT
             }
-            raise(listOf(branchId(statement, branch)), body as SequenceOperation)
+            raise(listOf(branchId(operationId, branch)), body as SequenceOperation)
         }
     }
 
@@ -157,7 +157,7 @@ class BlockFlags(
 }
 
 data class PerformedBlock(
-    val statement: String,
+    val operation: String,
     val instance: Instance,
 )
 
@@ -189,13 +189,13 @@ class StepFlags(
         val isTraced = builtinAnnotationHandler.isTransitionTraced(transition)
         for (sequence in body.eAllOfType<SequenceOperation>().toList()) {
             val source = SourceLocation.originOf(sequence) as SequenceOperation
-            val statement = catalogue.blockOf(source)?.statements?.firstOrNull() ?: continue
+            val operation = catalogue.blockOf(source)?.operations?.firstOrNull() ?: continue
             val isTracedBody = isTraced && source.eContainer() === transition
             val acts = isTracedBody || source.steps.any {
                 it is AssignmentOperation || it is HavocOperation
             }
             if (acts) {
-                raise(PerformedBlock(statement, container), sequence)
+                raise(PerformedBlock(operation, container), sequence)
             }
         }
     }
@@ -216,7 +216,7 @@ class StepFlags(
         for ((first, firstFlag) in flags) {
             for ((next, nextFlag) in flags) {
                 if (areConnected(first.instance, next.instance)) {
-                    goals.getOrPut(Step(first.statement, next.statement)) {
+                    goals.getOrPut(Step(first.operation, next.operation)) {
                         mutableListOf()
                     } += listOf(previous.getValue(firstFlag), nextFlag)
                 }

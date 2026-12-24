@@ -34,7 +34,7 @@ data class Total(
 )
 
 @Serializable
-enum class CombinationKind {
+enum class FeaturePairKind {
     @SerialName("present")
     Present,
 
@@ -46,16 +46,16 @@ enum class CombinationKind {
 }
 
 @Serializable
-data class OpenCombination(
+data class UncoveredFeaturePair(
     val first: String,
     val second: String,
-    val kind: CombinationKind,
+    val kind: FeaturePairKind,
 )
 
-private val emptyShapes = setOf(
-    ShapeName.ABSENT,
-    ShapeName.NONE,
-    ShapeName.DEFAULT,
+private val emptyContents = setOf(
+    FeatureContent.NOTHING,
+    FeatureContent.NONE,
+    FeatureContent.NOT_REDEFINED,
 )
 
 class MergedCoverage(
@@ -103,31 +103,31 @@ class MergedCoverage(
         it.suite
     }.distinct()
 
-    val coveredCombinations = cases.flatMapTo(mutableSetOf()) {
-        it.coverage.combinations.orEmpty()
+    val coveredFeaturePairs = cases.flatMapTo(mutableSetOf()) {
+        it.coverage.featurePairs.orEmpty()
     }
 
-    val openCombinations = library.elements.flatMap { element ->
-        val seen = element.shapes.map(::elementOf).filter {
+    val uncoveredFeaturePairs = library.elements.flatMap { element ->
+        val seen = element.featureContents.map(::elementOf).filter {
             isCovered(it.id, CoverageTime.CompileTime)
         }
-        seen.flatMapIndexed { index, shape ->
+        seen.flatMapIndexed { index, content ->
             seen.drop(index + 1).filter {
-                it.family != shape.family
+                it.family != content.family
             }.map {
-                Combination.of(shape.id, it.id)
+                FeaturePair.of(content.id, it.id)
             }
         }
-    }.toSet().minus(coveredCombinations).map {
-        OpenCombination(it.first, it.second, kindOf(elementOf(it.first), elementOf(it.second)))
+    }.toSet().minus(coveredFeaturePairs).map {
+        UncoveredFeaturePair(it.first, it.second, kindOf(elementOf(it.first), elementOf(it.second)))
     }
 
-    private fun kindOf(first: LibraryElement, second: LibraryElement): CombinationKind {
-        val shapes = listOf(first, second)
+    private fun kindOf(first: LibraryElement, second: LibraryElement): FeaturePairKind {
+        val contents = listOf(first, second)
         return when {
-            shapes.all { casesCovering(it.id, CoverageTime.CompileTime).size * 2 > cases.size } -> CombinationKind.Common
-            shapes.any { it.name in emptyShapes } -> CombinationKind.Empty
-            else -> CombinationKind.Present
+            contents.all { casesCovering(it.id, CoverageTime.CompileTime).size * 2 > cases.size } -> FeaturePairKind.Common
+            contents.any { it.name in emptyContents } -> FeaturePairKind.Empty
+            else -> FeaturePairKind.Present
         }
     }
 
@@ -139,7 +139,7 @@ class MergedCoverage(
         it.coverage.steps?.unknown.orEmpty()
     } - coveredSteps
 
-    val openSteps = cases.flatMapTo(mutableSetOf()) {
+    val uncoveredSteps = cases.flatMapTo(mutableSetOf()) {
         it.coverage.steps?.possible.orEmpty()
     } - coveredSteps - undecidedSteps
 

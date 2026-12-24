@@ -37,40 +37,41 @@ enum class ElementKind {
     @SerialName("property")
     Property,
 
-    @SerialName("statement")
-    Statement,
+    @SerialName("operation")
+    Operation,
 
-    @SerialName("shape")
-    Shape,
+    @SerialName("feature-content")
+    FeatureContent,
 
     @SerialName("branch")
     Branch,
 }
 
 @Serializable
-enum class ShapeAspect {
-    @SerialName("content")
-    Content,
+enum class FeatureRelation {
+    @SerialName("holds")
+    Holds,
 
-    @SerialName("referrers")
-    Referrers,
+    @SerialName("referred-by")
+    ReferredBy,
 
-    @SerialName("holder")
-    Holder,
+    @SerialName("held-by")
+    HeldBy,
 }
 
-object ShapeName {
-    const val ABSENT = "absent"
-    const val DEFAULT = "default"
-    const val WRITTEN = "written"
+object FeatureContent {
+    const val NOTHING = "nothing"
+    const val INSTANCE = "instance"
+    const val NOT_REDEFINED = "not redefined"
+    const val REDEFINED = "redefined"
     const val NONE = "none"
     const val ONE = "one"
     const val SEVERAL = "several"
 }
 
-data class ShapeFamily(
+data class FeatureContentFamily(
     val owner: String?,
-    val aspect: ShapeAspect,
+    val relation: FeatureRelation,
 )
 
 @Serializable
@@ -84,17 +85,17 @@ data class LibraryElement(
     val owner: String? = null,
     val decidedAt: CoverageTime? = null,
     val notMeasured: String? = null,
-    val shapes: List<String> = emptyList(),
-    val aspect: ShapeAspect = ShapeAspect.Content,
+    val featureContents: List<String> = emptyList(),
+    val relation: FeatureRelation = FeatureRelation.Holds,
 ) {
-    val family: ShapeFamily
+    val family: FeatureContentFamily
         get() {
-            return ShapeFamily(owner, aspect)
+            return FeatureContentFamily(owner, relation)
         }
 
     init {
-        require((decidedAt != null) == (kind == ElementKind.Shape || kind == ElementKind.Branch)) {
-            "Only a shape and a branch name the time at which they are decided: $id"
+        require((decidedAt != null) == (kind == ElementKind.FeatureContent || kind == ElementKind.Branch)) {
+            "Only a feature content and a branch name the time at which they are decided: $id"
         }
     }
 
@@ -108,9 +109,9 @@ data class LibraryElement(
             ElementKind.Property,
             -> time != CoverageTime.VerificationTime
             ElementKind.Transition,
-            ElementKind.Statement,
+            ElementKind.Operation,
             -> true
-            ElementKind.Shape,
+            ElementKind.FeatureContent,
             ElementKind.Branch,
             -> time == decidedAt
         }
@@ -131,26 +132,26 @@ data class Library(
 )
 
 @Serializable
-data class Combination(
+data class FeaturePair(
     val first: String,
     val second: String,
 ) {
     init {
         require(first < second) {
-            "A combination names its shapes in order: $first, $second"
+            "A feature pair names its contents in order: $first, $second"
         }
     }
 
     companion object {
-        fun of(shape: String, other: String): Combination {
-            return Combination(minOf(shape, other), maxOf(shape, other))
+        fun of(content: String, other: String): FeaturePair {
+            return FeaturePair(minOf(content, other), maxOf(content, other))
         }
     }
 }
 
 @Serializable
 data class Step(
-    val statement: String,
+    val operation: String,
     val next: String,
 )
 
@@ -167,7 +168,7 @@ data class CaseCoverage(
     val model: String,
     val covered: Map<CoverageTime, Set<String>>,
     val unknown: Set<String> = emptySet(),
-    val combinations: Set<Combination>? = null,
+    val featurePairs: Set<FeaturePair>? = null,
     val steps: StepCoverage? = null,
 )
 

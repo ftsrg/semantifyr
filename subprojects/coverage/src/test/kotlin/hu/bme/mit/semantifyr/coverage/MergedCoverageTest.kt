@@ -19,16 +19,16 @@ class MergedCoverageTest {
         ),
         listOf(
             element("Trigger", ElementKind.Class, notMeasured = "abstract"),
-            element("Machine", ElementKind.Class, shapes = listOf("trigger=absent", "trigger=Timer", "guard=default", "guard=written", "guard=never")),
+            element("Machine", ElementKind.Class, featureContents = listOf("trigger=nothing", "trigger=Timer", "guard=not redefined", "guard=redefined", "guard=never")),
             element("trigger", ElementKind.Feature, "Machine"),
             element("guard", ElementKind.Feature, "Machine"),
-            shape("trigger=absent", "trigger"),
-            shape("trigger=Timer", "trigger"),
-            shape("guard=default", "guard"),
-            shape("guard=written", "guard"),
-            shape("guard=never", "guard"),
-            element("start", ElementKind.Statement, "Machine"),
-            element("stop", ElementKind.Statement, "Machine"),
+            content("trigger=nothing", "trigger"),
+            content("trigger=Timer", "trigger"),
+            content("guard=not redefined", "guard"),
+            content("guard=redefined", "guard"),
+            content("guard=never", "guard"),
+            element("start", ElementKind.Operation, "Machine"),
+            element("stop", ElementKind.Operation, "Machine"),
             LibraryElement("stop:else", ElementKind.Branch, "else", "Machine.semantifyr", 1, 1, "stop", CoverageTime.VerificationTime),
         ),
     )
@@ -38,24 +38,24 @@ class MergedCoverageTest {
         kind: ElementKind,
         owner: String? = null,
         notMeasured: String? = null,
-        shapes: List<String> = emptyList(),
+        featureContents: List<String> = emptyList(),
     ): LibraryElement {
-        return LibraryElement(id, kind, id, "Machine.semantifyr", 1, 1, owner, notMeasured = notMeasured, shapes = shapes)
+        return LibraryElement(id, kind, id, "Machine.semantifyr", 1, 1, owner, notMeasured = notMeasured, featureContents = featureContents)
     }
 
-    private fun shape(id: String, owner: String): LibraryElement {
-        return LibraryElement(id, ElementKind.Shape, id.substringAfter("="), "Machine.semantifyr", 1, 1, owner, CoverageTime.CompileTime)
+    private fun content(id: String, owner: String): LibraryElement {
+        return LibraryElement(id, ElementKind.FeatureContent, id.substringAfter("="), "Machine.semantifyr", 1, 1, owner, CoverageTime.CompileTime)
     }
 
     private fun suiteFile(
         suite: String,
         covered: Map<CoverageTime, Set<String>>,
         unknown: Set<String> = emptySet(),
-        combinations: Set<Combination>? = null,
+        featurePairs: Set<FeaturePair>? = null,
         library: Library = this.library,
         steps: StepCoverage? = null,
     ): SuiteFile {
-        return SuiteFile(Path(suite), Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, combinations, steps)))
+        return SuiteFile(Path(suite), Path(suite, COVERAGE_FILE_NAME), CoverageFile(library, CaseCoverage("Case", "model", covered, unknown, featurePairs, steps)))
     }
 
     @Test
@@ -67,8 +67,8 @@ class MergedCoverageTest {
             ),
         )
 
-        assertThat(statementsAt(merged, CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, Count(2, 0, 2)))
-        assertThat(statementsAt(merged.ofSuite("unit"), CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, Count(1, 0, 2)))
+        assertThat(operationsAt(merged, CoverageTime.Static)).isEqualTo(Total(ElementKind.Operation, CoverageTime.Static, Count(2, 0, 2)))
+        assertThat(operationsAt(merged.ofSuite("unit"), CoverageTime.Static)).isEqualTo(Total(ElementKind.Operation, CoverageTime.Static, Count(1, 0, 2)))
         assertThat(
             merged.casesCovering("stop", CoverageTime.Static).map {
                 it.suite
@@ -76,9 +76,9 @@ class MergedCoverageTest {
         ).containsExactly("corpus")
     }
 
-    private fun statementsAt(merged: MergedCoverage, time: CoverageTime): Total {
+    private fun operationsAt(merged: MergedCoverage, time: CoverageTime): Total {
         return merged.totals().single {
-            it.kind == ElementKind.Statement && it.time == time
+            it.kind == ElementKind.Operation && it.time == time
         }
     }
 
@@ -103,7 +103,7 @@ class MergedCoverageTest {
 
         val merged = MergedCoverage.merge(listOf(undecided, covering))
 
-        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, Count(1, 1, 2)))
+        assertThat(operationsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Operation, CoverageTime.VerificationTime, Count(1, 1, 2)))
     }
 
     @Test
@@ -118,10 +118,10 @@ class MergedCoverageTest {
 
         assertThat(stateOf(merged, "Machine")).isEqualTo(ElementState.Undecided)
         assertThat(stateOf(merged, "start")).isEqualTo(ElementState.Undecided)
-        assertThat(statementsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.CompileTime, Count(1, 1, 2)))
-        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, Count(0, 2, 2)))
+        assertThat(operationsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Operation, CoverageTime.CompileTime, Count(1, 1, 2)))
+        assertThat(operationsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Operation, CoverageTime.VerificationTime, Count(0, 2, 2)))
         assertThat(stateOf(merged, "stop:else")).isEqualTo(ElementState.Undecided)
-        assertThat(stateOf(merged, "trigger=absent")).isEqualTo(ElementState.NotCompiled)
+        assertThat(stateOf(merged, "trigger=nothing")).isEqualTo(ElementState.NotCompiled)
         assertThat(coverageResultOf(merged).gaps.map { it.state }).contains(ElementState.Undecided)
     }
 
@@ -145,7 +145,7 @@ class MergedCoverageTest {
 
         val result = coverageResultOf(merged)
 
-        assertThat(result.openSteps).containsExactly(repeat)
+        assertThat(result.uncoveredSteps).containsExactly(repeat)
         assertThat(result.undecidedSteps).containsExactly(restart)
         assertThat(result.steps).isEqualTo(Count(0, 1, 2))
     }
@@ -165,59 +165,59 @@ class MergedCoverageTest {
 
         assertThat(
             merged.totals().filter {
-                it.kind == ElementKind.Class || it.kind == ElementKind.Shape || it.kind == ElementKind.Branch
+                it.kind == ElementKind.Class || it.kind == ElementKind.FeatureContent || it.kind == ElementKind.Branch
             },
         ).containsExactly(
             Total(ElementKind.Class, CoverageTime.Static, Count(0, 0, 1)),
             Total(ElementKind.Class, CoverageTime.CompileTime, Count(1, 0, 1)),
-            Total(ElementKind.Shape, CoverageTime.CompileTime, Count(0, 0, 5)),
+            Total(ElementKind.FeatureContent, CoverageTime.CompileTime, Count(0, 0, 5)),
         )
     }
 
     @Test
-    fun `an open combination pairs two features of one instance, each shape seen alone`() {
+    fun `an uncovered feature pair joins two features of one instance, each content seen alone`() {
         val merged = MergedCoverage.merge(
             listOf(
                 suiteFile(
                     "unit",
-                    mapOf(CoverageTime.CompileTime to setOf("trigger=absent", "guard=written")),
-                    combinations = setOf(Combination.of("trigger=absent", "guard=written")),
+                    mapOf(CoverageTime.CompileTime to setOf("trigger=nothing", "guard=redefined")),
+                    featurePairs = setOf(FeaturePair.of("trigger=nothing", "guard=redefined")),
                 ),
                 suiteFile(
                     "unit",
-                    mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=default")),
-                    combinations = setOf(Combination.of("trigger=Timer", "guard=default")),
+                    mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=not redefined")),
+                    featurePairs = setOf(FeaturePair.of("trigger=Timer", "guard=not redefined")),
                 ),
             ),
         )
 
-        assertThat(merged.openCombinations).containsExactlyInAnyOrder(
-            OpenCombination("guard=default", "trigger=absent", CombinationKind.Empty),
-            OpenCombination("guard=written", "trigger=Timer", CombinationKind.Present),
+        assertThat(merged.uncoveredFeaturePairs).containsExactlyInAnyOrder(
+            UncoveredFeaturePair("guard=not redefined", "trigger=nothing", FeaturePairKind.Empty),
+            UncoveredFeaturePair("guard=redefined", "trigger=Timer", FeaturePairKind.Present),
         )
     }
 
     @Test
-    fun `a combination of what most cases have, and never together, may be impossible`() {
-        val shapes = setOf("trigger=Timer", "guard=written")
-        val everywhere = suiteFile("unit", mapOf(CoverageTime.CompileTime to shapes), combinations = emptySet())
+    fun `a feature pair of what most cases have, and never together, may be impossible`() {
+        val contents = setOf("trigger=Timer", "guard=redefined")
+        val everywhere = suiteFile("unit", mapOf(CoverageTime.CompileTime to contents), featurePairs = emptySet())
         val elsewhere = suiteFile("unit", mapOf(CoverageTime.CompileTime to emptySet()))
 
-        assertThat(MergedCoverage.merge(listOf(everywhere, everywhere, elsewhere)).openCombinations.single().kind).isEqualTo(CombinationKind.Common)
-        assertThat(MergedCoverage.merge(listOf(everywhere, elsewhere)).openCombinations.single().kind).isEqualTo(CombinationKind.Present)
+        assertThat(MergedCoverage.merge(listOf(everywhere, everywhere, elsewhere)).uncoveredFeaturePairs.single().kind).isEqualTo(FeaturePairKind.Common)
+        assertThat(MergedCoverage.merge(listOf(everywhere, elsewhere)).uncoveredFeaturePairs.single().kind).isEqualTo(FeaturePairKind.Present)
     }
 
     @Test
-    fun `each suite is counted against the combinations open to all`() {
-        val unit = suiteFile("unit", mapOf(CoverageTime.CompileTime to setOf("trigger=absent", "guard=written")), combinations = setOf(Combination.of("trigger=absent", "guard=written")))
-        val corpus = suiteFile("corpus", mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=written")), combinations = emptySet())
+    fun `each suite is counted against the feature pairs uncovered by all`() {
+        val unit = suiteFile("unit", mapOf(CoverageTime.CompileTime to setOf("trigger=nothing", "guard=redefined")), featurePairs = setOf(FeaturePair.of("trigger=nothing", "guard=redefined")))
+        val corpus = suiteFile("corpus", mapOf(CoverageTime.CompileTime to setOf("trigger=Timer", "guard=redefined")), featurePairs = emptySet())
 
         val result = coverageResultOf(MergedCoverage.merge(listOf(unit, corpus)))
 
-        assertThat(result.combinations).isEqualTo(Count(1, 0, 2))
+        assertThat(result.featurePairs).isEqualTo(Count(1, 0, 2))
         assertThat(
             result.suites.map {
-                it.combinations
+                it.featurePairs
             },
         ).containsExactly(Count(1, 0, 2), Count(0, 0, 2))
     }
@@ -228,7 +228,7 @@ class MergedCoverageTest {
             "unit",
             mapOf(
                 CoverageTime.Static to setOf("Machine", "start", "stop"),
-                CoverageTime.CompileTime to setOf("Machine", "start", "guard=written"),
+                CoverageTime.CompileTime to setOf("Machine", "start", "guard=redefined"),
                 CoverageTime.VerificationTime to setOf("start", "stop:else"),
             ),
         )

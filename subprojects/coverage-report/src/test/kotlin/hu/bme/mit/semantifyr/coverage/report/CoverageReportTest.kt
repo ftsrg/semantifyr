@@ -90,19 +90,19 @@ class CoverageReportTest {
     }
 
     @Test
-    suspend fun `a branch and a shape are open where what they belong to is reached`() {
+    suspend fun `a branch and a feature content are open where what they belong to is reached`() {
         val report = reportOf("BurningCase")
 
         assertThat(report.gap(GapKind.Branch)).contains("$LAMPS::Lamp.main:1=else", "$LAMPS::Bulb.burn:1=branch 1").doesNotContain("$LAMPS::Meter.read:1=an element")
-        assertThat(report.gap(GapKind.Shape)).contains("$LAMPS::Lamp.contact=absent", "$LAMPS::Sensor.fuse/referrers=one").doesNotContain("$LAMPS::Chain.bulbs=none")
+        assertThat(report.gap(GapKind.FeatureContent)).contains("$LAMPS::Lamp.contact=nothing", "$LAMPS::Sensor.fuse/referred-by=one").doesNotContain("$LAMPS::Chain.bulbs=none")
     }
 
     @Test
-    suspend fun `an open combination stands at the class of the instances that lack it`() {
+    suspend fun `an uncovered feature pair stands at the class of the instances that lack it`() {
         val report = reportOf("BurningCase", "UnpluggedCase", "MeteringCase")
 
         val lamp = report.gaps.single {
-            it.kind == GapKind.EmptyCombination
+            it.kind == GapKind.EmptyFeaturePair
         }.items.single {
             it.at.id == "$LAMPS::Lamp"
         }
@@ -111,7 +111,7 @@ class CoverageReportTest {
             lamp.elements.map {
                 it.id
             },
-        ).containsExactlyInAnyOrder("$LAMPS::Lamp.contact=absent", "$LAMPS::Lamp.contact=ClosedContact", "$LAMPS::Lamp.bulbs=none", "$LAMPS::Lamp.bulbs=several")
+        ).containsExactlyInAnyOrder("$LAMPS::Lamp.contact=nothing", "$LAMPS::Lamp.contact=ClosedContact", "$LAMPS::Lamp.bulbs=none", "$LAMPS::Lamp.bulbs=several")
     }
 
     @Test
