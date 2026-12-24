@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     "benchmarkImplementation"(project(":benchmark"))
+    "benchmarkRuntimeOnly"(libs.slf4j.log4j)
 
     testImplementation(testFixtures(project(":verifier")))
     testImplementation(libs.kotlinx.coroutines.test)
@@ -46,6 +47,7 @@ tasks.register<JavaExec>("benchmark") {
     classpath = sourceSets["benchmark"].runtimeClasspath
     mainClass = "hu.bme.mit.semantifyr.benchmark.BenchmarkRunnerKt"
     args("CoverageCostBenchmark")
+    systemProperty("log4j2.level", "info")
     systemProperty("benchmark.output", layout.buildDirectory.dir("benchmark").get().asFile.path)
     for ((property, name) in mapOf("benchmark.model" to "benchmarkModel", "benchmark.library" to "benchmarkLibrary", "benchmark.runexec" to "benchmarkRunexec")) {
         providers.gradleProperty(name).orNull?.let {
