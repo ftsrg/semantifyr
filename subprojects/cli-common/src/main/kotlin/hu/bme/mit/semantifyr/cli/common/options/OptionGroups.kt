@@ -159,27 +159,6 @@ class BackendOptionGroup(
         .default(portfolioProvider.defaultPortfolio, defaultForHelp = portfolioProvider.defaultPortfolio.id)
         .help("The portfolio, the strategy for the backend runs; the portfolios command lists them.")
 
-    val timeoutSeconds by option("-t", "--timeout-seconds")
-        .long()
-        .restrictTo(min = 1L)
-        .default(SemantifyrVerifier.DEFAULT_TIMEOUT_SECONDS)
-        .help("Timeout per case, in seconds.")
-
-    val timeout: Duration
-        get() = timeoutSeconds.seconds
-
-    fun checkAvailable(environment: ExecutionEnvironment) {
-        val availability = portfolio.availability(environment)
-        if (availability is AvailabilityReport.Unavailable) {
-            val hints = availability.hints.joinToString("") {
-                "\n  - $it"
-            }
-            throw CommandExit(ExitCode.Errored, "Portfolio '${portfolio.id}' is unavailable: ${availability.reason}$hints")
-        }
-    }
-}
-
-class ThetaOptionGroup : OptionGroup("Theta options") {
     val thetaExecutor by option("--theta-executor")
         .choice(
             ThetaExecutorChoice.entries.associateBy {
@@ -193,12 +172,31 @@ class ThetaOptionGroup : OptionGroup("Theta options") {
         .default(THETA_DEFAULT_IMAGE)
         .help("The Theta image Docker runs.")
 
+    val timeoutSeconds by option("-t", "--timeout-seconds")
+        .long()
+        .restrictTo(min = 1L)
+        .default(SemantifyrVerifier.DEFAULT_TIMEOUT_SECONDS)
+        .help("Timeout per case, in seconds.")
+
+    val timeout: Duration
+        get() = timeoutSeconds.seconds
+
     val resolved by lazy {
         ExecutionEnvironment.builder()
             .put(ThetaExecutorKey) {
                 ThetaXstsExecutor.of(thetaExecutor, thetaDockerImage)
             }
             .build()
+    }
+
+    fun checkAvailable() {
+        val availability = portfolio.availability(resolved)
+        if (availability is AvailabilityReport.Unavailable) {
+            val hints = availability.hints.joinToString("") {
+                "\n  - $it"
+            }
+            throw CommandExit(ExitCode.Errored, "Portfolio '${portfolio.id}' is unavailable: ${availability.reason}$hints")
+        }
     }
 }
 

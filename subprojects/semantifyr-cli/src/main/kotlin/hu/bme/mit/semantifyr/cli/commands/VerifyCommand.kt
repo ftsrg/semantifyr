@@ -14,7 +14,6 @@ import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.options.ArtifactOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.BackendOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.CompilationOptionGroup
-import hu.bme.mit.semantifyr.cli.common.options.ThetaOptionGroup
 import hu.bme.mit.semantifyr.cli.common.options.VerificationCaseSpecificationOptionGroup
 import hu.bme.mit.semantifyr.cli.common.verifyCase
 import hu.bme.mit.semantifyr.cli.common.verifyOutputOption
@@ -39,7 +38,6 @@ class VerifyCommand @Inject constructor(
     private val caseSpecificationOptions by VerificationCaseSpecificationOptionGroup(verificationCaseDiscoverer)
     private val tagOptions by TagOptionGroup()
     private val backendOptions by BackendOptionGroup(portfolioProvider)
-    private val thetaOptions by ThetaOptionGroup()
     private val compilationOptions by CompilationOptionGroup()
     private val artifactOptions by ArtifactOptionGroup()
     private val output by verifyOutputOption()
@@ -51,19 +49,19 @@ class VerifyCommand @Inject constructor(
     override suspend fun run() {
         val portfolio = backendOptions.portfolio
         logger.info {
-            "verify model=$model libraries=$libraries portfolio=${portfolio.id} environment=${thetaOptions.resolved} timeout=${backendOptions.timeout}"
+            "verify model=$model libraries=$libraries portfolio=${portfolio.id} environment=${backendOptions.resolved} timeout=${backendOptions.timeout}"
         }
 
         checkInputs()
         artifactOptions.checkOutputDirectory()
-        backendOptions.checkAvailable(thetaOptions.resolved)
+        backendOptions.checkAvailable()
 
         val semantifyrModelContext = readModelContext()
         val cases = caseSpecificationOptions.collectVerificationCases(semantifyrModelContext, tagOptions.filter)
 
         val verifier = verifierFactory.create(
             portfolio,
-            thetaOptions.resolved,
+            backendOptions.resolved,
             backendOptions.timeout.toJavaDuration(),
             artifactOptions.resolved,
             artifactOptions.resolvedOutputDirectory,

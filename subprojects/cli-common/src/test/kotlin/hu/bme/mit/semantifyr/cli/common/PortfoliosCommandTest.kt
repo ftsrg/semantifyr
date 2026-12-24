@@ -12,8 +12,6 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
 import hu.bme.mit.semantifyr.backends.spin.verification.SpinConfig
-import hu.bme.mit.semantifyr.backends.theta.executor.DockerBasedThetaXstsExecutor
-import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
@@ -36,10 +34,7 @@ class PortfoliosCommandTest {
         override val displayName = "Stated $id"
         override val description = "The $id portfolio of the test."
 
-        var probedIn: ExecutionEnvironment? = null
-
         override fun availability(environment: ExecutionEnvironment): AvailabilityReport {
-            probedIn = environment
             return stated
         }
 
@@ -110,23 +105,5 @@ class PortfoliosCommandTest {
             "    hint: Install Spin.",
             "    hint: Install nuXmv.",
         )
-    }
-
-    @Test
-    suspend fun `each portfolio is probed in the environment the Theta options choose`() {
-        val portfolio = StatedPortfolio("probed", AvailabilityReport.Available, emptyList())
-        val command = PortfoliosCommand(StatedPortfolioProvider(listOf(portfolio)))
-
-        val result = command.test(
-            listOf(
-                "--theta-executor",
-                "docker",
-            ),
-        ) {
-            command.execute(it)
-        }
-
-        assertThat(result.statusCode).describedAs(result.output).isZero()
-        assertThat(portfolio.probedIn?.get(ThetaExecutorKey)).isInstanceOf(DockerBasedThetaXstsExecutor::class.java)
     }
 }

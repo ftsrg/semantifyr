@@ -8,10 +8,9 @@ package hu.bme.mit.semantifyr.cli.common
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
-import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
-import hu.bme.mit.semantifyr.cli.common.options.ThetaOptionGroup
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.portfolios.PortfolioProvider
@@ -22,15 +21,13 @@ class PortfoliosCommand @Inject constructor(
 ) : SuspendingCliktCommand("portfolios") {
     private val logger by loggerFactory()
 
-    private val thetaOptions by ThetaOptionGroup()
-
     override fun help(context: Context): String {
         return "List the portfolios, the strategies for the backend runs, and whether each can run on this machine."
     }
 
     override suspend fun run() {
         logger.debug { "portfolios: enumerating ${portfolioProvider.portfolios.size} portfolios and probing each" }
-        val response = PortfoliosResponse.of(portfolioProvider.portfolios, portfolioProvider.defaultPortfolio, thetaOptions.resolved)
+        val response = PortfoliosResponse.of(portfolioProvider.portfolios, portfolioProvider.defaultPortfolio, ExecutionEnvironment.Empty)
         for (portfolio in response.portfolios) {
             val unavailable = portfolio.unavailable
             val state = if (unavailable == null) "available" else "unavailable: ${unavailable.reason}"
