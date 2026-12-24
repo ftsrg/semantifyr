@@ -165,6 +165,9 @@ class GammaTraceGenerator @Inject constructor(
         steps: List<ReportStep>,
         roles: GammaTraceRoles,
     ): Act? {
+        if (roles.isAbsent(GammaTraceRole.StepDuration)) {
+            return null
+        }
         val elapsed = steps.map {
             durationOf(it, trace.states[it.target], roles)
         }.reduce(Fraction::plus)

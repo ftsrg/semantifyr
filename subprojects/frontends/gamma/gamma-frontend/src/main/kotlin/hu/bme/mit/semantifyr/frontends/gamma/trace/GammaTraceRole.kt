@@ -46,6 +46,12 @@ class GammaTraceRoles(
         }
     }
 
+    fun isAbsent(role: GammaTraceRole): Boolean {
+        return trace.absent.any {
+            role in propertyRoles.getValue(it.property)
+        }
+    }
+
     fun hasRole(call: ReportCall, role: GammaTraceRole): Boolean {
         return role in transitionRoles[call.transition].orEmpty()
     }

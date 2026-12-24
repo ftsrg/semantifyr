@@ -224,6 +224,17 @@ class GammaTraceGeneratorTest {
     }
 
     @Test
+    fun `an observed duration the report marks absent leaves the elapse out`() {
+        val trace = generate(
+            events,
+            absent = listOf(ReportObservation("root", propertyName(GammaTraceRole.StepDuration))),
+            elapsed = Fraction.of(1),
+        )
+
+        assertThat(actTypes(trace.steps.last())).containsExactly(ScheduleAct::class.java)
+    }
+
+    @Test
     fun `a step that passes no time has no elapse`() {
         val trace = generate(events)
 
