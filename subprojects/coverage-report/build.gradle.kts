@@ -20,6 +20,8 @@ dependencies {
 
     implementation(libs.kotlinx.html)
     implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(testFixtures(project(":coverage-recording")))
 }
 
 tasks.processResources {

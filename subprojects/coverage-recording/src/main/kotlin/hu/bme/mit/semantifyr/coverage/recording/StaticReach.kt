@@ -128,9 +128,6 @@ class StaticReach @Inject constructor(
             redefinitionHandler.getRedefinedDeclaration(feature)?.let(::reach)
             subsetHandler.getSupersets(feature).forEach(::reach)
             oppositeHandler.getOppositeFeatures(feature).forEach(::reach)
-            for (declaration in instantiated.toList()) {
-                reachOwnOpposites(declaration)
-            }
         }
 
         private fun instantiate(declaration: ClassDeclaration) {
@@ -146,7 +143,6 @@ class StaticReach @Inject constructor(
                 }.forEach(::reach)
             }
             membersOf(declaration).filter(::holdsOnItsOwn).forEach(::reach)
-            reachOwnOpposites(declaration)
             for (call in calls.toList()) {
                 reachTarget(call, declaration)
             }
@@ -158,16 +154,6 @@ class StaticReach @Inject constructor(
 
         private fun holdsOnItsOwn(feature: FeatureDeclaration): Boolean {
             return feature.expression != null || OxstsUtils.isDerivedByPattern(feature) || instanceTreeCreator.isInstantiated(feature)
-        }
-
-        private fun reachOwnOpposites(declaration: ClassDeclaration) {
-            membersOf(declaration).filter {
-                it !in reached
-            }.filter { feature ->
-                oppositeHandler.getOppositeFeatures(feature).any {
-                    it in reached
-                }
-            }.forEach(::reach)
         }
 
         private fun followReferences(element: EObject) {

@@ -22,6 +22,10 @@ class ClosedContact : Contact {
     }
 }
 
+class Supply
+
+global containment supply: Supply[1]
+
 class Fuse {
     var blown: bool := false
 
@@ -32,6 +36,7 @@ class Fuse {
 
 class Panel {
     contains fuse: Fuse[1]
+    refers guarded: Fuse[1] = fuse
 }
 
 class Sensor {
@@ -57,6 +62,8 @@ class Meter {
 }
 
 class Bulb {
+    container chain: Chain[0..1] opposite bulbs
+
     var hours: int := 0
 
     tran burn() {
@@ -69,7 +76,21 @@ class Bulb {
     }
 }
 
+class Chain {
+    contains bulbs: Bulb[0..*] opposite chain
+
+    redefine tran {
+        inline for choice (bulb in bulbs) {
+            inline bulb.burn()
+        }
+    }
+}
+
 class Lamp {
+    derived refers others: Lamp[0..*] {
+        Lamp(others)
+    }
+
     contains contact: Contact[0..1]
     contains bulbs: Bulb[0..*]
     contains fuse: Fuse[1]
@@ -89,6 +110,10 @@ class Lamp {
                 inline fuse.blow()
             }
         }
+    }
+
+    prop isLit(): bool {
+        return contact.isClosed()
     }
 
     tran neverCalled() {

@@ -11,6 +11,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionE
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.coverage.Combination
+import hu.bme.mit.semantifyr.coverage.ShapeName
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.RedefinitionHandler
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
@@ -124,16 +125,16 @@ class CompilationRecorder(
     ): String? {
         val feature = values.resolve(instance, shaped.feature) ?: return null
         val held = values.of(instance)[feature].orEmpty()
-        if (SEVERAL in shaped.shapes) {
+        if (ShapeName.SEVERAL in shaped.shapes) {
             return shaped.shapes[countShape(held.size)]
         }
         if (held.isEmpty()) {
-            return shaped.shapes[ABSENT] ?: shaped.shapes[DEFAULT]
+            return shaped.shapes[ShapeName.ABSENT] ?: shaped.shapes[ShapeName.DEFAULT]
         }
-        if (DEFAULT in shaped.shapes && catalogue.contains(feature)) {
-            return shaped.shapes[DEFAULT]
+        if (ShapeName.DEFAULT in shaped.shapes && catalogue.contains(feature)) {
+            return shaped.shapes[ShapeName.DEFAULT]
         }
-        return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: shaped.shapes[WRITTEN]
+        return shaped.shapes[catalogue.libraryClassOf(held.first().domain)?.let(catalogue::classNameOf)] ?: shaped.shapes[ShapeName.WRITTEN]
     }
 
     override fun transitionInlined(transition: TransitionDeclaration) {

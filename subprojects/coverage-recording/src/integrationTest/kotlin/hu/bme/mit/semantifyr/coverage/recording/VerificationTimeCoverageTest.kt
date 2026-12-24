@@ -21,6 +21,7 @@ private const val LAMP = "lamps::library::Lamp"
 private const val BULB = "lamps::library::Bulb"
 private const val FUSE = "lamps::library::Fuse"
 private const val COUNTER = "counting::library::Counter"
+private const val CHAIN = "lamps::library::Chain"
 private const val METER = "lamps::library::Meter"
 
 class VerificationTimeCoverageTest {
@@ -30,7 +31,7 @@ class VerificationTimeCoverageTest {
 
     private suspend fun record(case: String, library: String = "lamps"): RecordedVerification {
         assumePortfolioAvailable(Portfolios.SmartFull)
-        return SmallLibrary(directory, library).record(case, Portfolios.SmartFull, CoverageConfiguration(CoverageTime.VerificationTime, recordsSteps = true))
+        return SmallLibrary(directory, library).record(case, Portfolios.SmartFull)
     }
 
     @Test
@@ -78,12 +79,27 @@ class VerificationTimeCoverageTest {
     }
 
     @Test
-    suspend fun `one step after another holds the pairs that some run has`() {
-        val steps = checkNotNull(record("BurningCase").coverage.case.steps)
+    suspend fun `a choice over elements holds its first and its later ones`() {
+        val run = record("ChainCase").coverage.case.covered.getValue(CoverageTime.VerificationTime)
 
-        val burning = Step("$BULB.burn:2", "$BULB.burn:2")
-        assertThat(steps.covered).containsExactly(burning)
-        assertThat(steps.possible).contains(burning, Step("$FUSE.blow:1", "$FUSE.blow:1"))
+        assertThat(run).contains("$CHAIN.main:1=first element", "$CHAIN.main:1=later element")
+    }
+
+    @Test
+    suspend fun `one step after another holds the order that runs have, between connected instances only`() {
+        val steps = checkNotNull(record("RelayingCase", "relay").coverage.case.steps)
+
+        val send = "relay::library::Source.send:1"
+        val receive = "relay::library::Target.receive:1"
+        val touch = "relay::library::Bystander.touch:1"
+        assertThat(steps.covered).containsExactly(Step(send, receive))
+        assertThat(steps.possible).containsExactlyInAnyOrder(
+            Step(send, send),
+            Step(send, receive),
+            Step(receive, send),
+            Step(receive, receive),
+            Step(touch, touch),
+        )
         assertThat(steps.unknown).isEmpty()
     }
 }

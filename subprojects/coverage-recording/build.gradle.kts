@@ -7,7 +7,6 @@
 plugins {
     id("hu.bme.mit.semantifyr.suites")
     kotlin("jvm")
-    kotlin("plugin.serialization")
 }
 
 sourceSets.register("benchmark") {
@@ -32,6 +31,8 @@ dependencies {
 
     "benchmarkImplementation"(project(":benchmark"))
     "benchmarkRuntimeOnly"(libs.slf4j.log4j)
+
+    testFixturesImplementation(testFixtures(project(":verifier")))
 
     testImplementation(testFixtures(project(":verifier")))
     testImplementation(libs.kotlinx.coroutines.test)

@@ -6,238 +6,140 @@
 
 package hu.bme.mit.semantifyr.coverage.report
 
-import hu.bme.mit.semantifyr.coverage.CoverageFile
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.coverage.CoverageTime
-import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.ElementState
-import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.MergedCoverage
-import hu.bme.mit.semantifyr.coverage.ShapeAspect
-import hu.bme.mit.semantifyr.coverage.SuiteFile
+import hu.bme.mit.semantifyr.coverage.RecordedCase
 import hu.bme.mit.semantifyr.coverage.coverageResultOf
 import hu.bme.mit.semantifyr.coverage.readLibrarySource
+import hu.bme.mit.semantifyr.coverage.readSuites
+import hu.bme.mit.semantifyr.coverage.recording.CoverageConfiguration
+import hu.bme.mit.semantifyr.coverage.recording.SmallLibrary
+import hu.bme.mit.semantifyr.coverage.recording.scriptedResult
+import hu.bme.mit.semantifyr.coverage.recording.verdictThenRounds
+import hu.bme.mit.semantifyr.coverage.recording.witnessWithoutBranches
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import kotlin.io.path.Path
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+private const val LAMPS = "lamps::library"
 
 class CoverageReportTest {
 
-    private val report = reportOf(mapOf("unit" to unitCases, "corpus" to corpusCases))
+    @TempDir
+    lateinit var directory: Path
 
-    private fun reportOf(suites: Map<String, List<CoverageFile>>): CoverageReport {
-        val merged = MergedCoverage.merge(
-            suites.flatMap { (suite, files) ->
-                files.map {
-                    SuiteFile(Path(suite), Path(suite), it)
-                }
-            },
-        )
-        return CoverageReport(merged, readLibrarySource(machineLibrary, merged.library))
+    private suspend fun reportOf(vararg cases: String, upTo: CoverageTime = CoverageTime.VerificationTime): CoverageReport {
+        val lamps = SmallLibrary(directory)
+        val files = cases.map {
+            val portfolio = verdictThenRounds(
+                VerificationVerdict.Passed,
+                ::witnessWithoutBranches,
+                {
+                    scriptedResult(VerificationVerdict.Failed)
+                },
+            )
+            lamps.record(it, portfolio, CoverageConfiguration(upTo)).outcome.reportPath.resolveSibling("coverage.json")
+        }
+        val merged = MergedCoverage.merge(readSuites(listOf(files.first().parent.parent)))
+        return CoverageReport(merged, readLibrarySource(lamps.folder, merged.library))
     }
 
-    private fun line(text: String, after: String): SourceLine {
-        return report.files.flatMap {
-            it.lines
-        }.dropWhile {
-            after !in it.text
-        }.first {
+    private fun CoverageReport.line(text: String): SourceLine {
+        return files.single().lines.first {
             text in it.text
         }
     }
 
-    private fun gap(title: String): List<String> {
-        return report.gaps.single {
-            it.title == title
-        }.items.map {
-            it.text
+    private fun CoverageReport.gap(kind: GapKind): List<String> {
+        return gaps.filter {
+            it.kind == kind
+        }.flatMap {
+            it.items
+        }.flatMap { item ->
+            item.elements.map {
+                it.id
+            }
         }
     }
 
     @Test
-    fun `a line has the state its elements reach`() {
-        assertThat(line("active := nothing", after = "tran complete()").state).isEqualTo(ElementState.NotReachable)
-        assertThat(line("count := 0", after = "class Counter").state).isEqualTo(ElementState.NotCompiled)
-        assertThat(line("waited >= delay + 10", after = "class Timer").state).isEqualTo(ElementState.NotRun)
-        assertThat(line("waited := 0", after = "delay + 10").state).isEqualTo(ElementState.Undecided)
-        assertThat(line("return true", after = "class Guard").state).isEqualTo(ElementState.Compiled)
-        assertThat(line("isEnabled()", after = "tran fire()").state).isEqualTo(ElementState.Run)
+    suspend fun `a line has the state its elements reach`() {
+        val report = reportOf("BurningCase")
+
+        assertThat(report.line("tran neverCalled").state).isEqualTo(ElementState.NotReachable)
+        assertThat(report.line("hours := hours + 1").state).isEqualTo(ElementState.NotRun)
+        assertThat(report.line("return true").state).isEqualTo(ElementState.Compiled)
+        assertThat(report.line("inline press()").state).isEqualTo(ElementState.Run)
+        assertThat(report.line("abstract class").state).isNull()
+        assertThat(report.line("SPDX").state).isNull()
+        assertThat(report.line("class Lamp").reachedBy?.cases).hasSize(1)
+        assertThat(report.line("tran neverCalled").reachedBy).isNull()
     }
 
     @Test
-    fun `a line without a measured element has no state`() {
-        assertThat(line("abstract tran start", after = "abstract class").state).isNull()
-        assertThat(line("// a line of comment", after = "tran idle()").state).isNull()
-        assertThat(line("import", after = "package").state).isNull()
+    suspend fun `a gap is told once, at its outermost element`() {
+        val report = reportOf("BurningCase", "MeteringCase")
+
+        assertThat(report.gap(GapKind.Dead)).contains("$LAMPS::Lamp.neverCalled").doesNotContain("$LAMPS::Lamp.neverCalled:2")
+        assertThat(report.gap(GapKind.UnusedClass)).containsExactlyInAnyOrder("$LAMPS::OpenContact", "$LAMPS::Chain")
+        assertThat(report.gap(GapKind.NotCompiled)).containsExactly("$LAMPS::Lamp.main:3")
+        assertThat(report.gap(GapKind.NotRun)).contains("$LAMPS::Meter.read:2", "$LAMPS::Meter.read:4", "$LAMPS::Fuse.blow").doesNotContain("$LAMPS::Meter.read:3", "$LAMPS::Fuse.blow:1")
     }
 
     @Test
-    fun `a line names the cases of the latest time it reaches`() {
-        val reachedBy = line("waited >= delay)", after = "class Timer").reachedBy
+    suspend fun `a branch and a shape are open where what they belong to is reached`() {
+        val report = reportOf("BurningCase")
 
-        assertThat(reachedBy?.verb).isEqualTo("Run")
+        assertThat(report.gap(GapKind.Branch)).contains("$LAMPS::Lamp.main:1=else", "$LAMPS::Bulb.burn:1=branch 1").doesNotContain("$LAMPS::Meter.read:1=an element")
+        assertThat(report.gap(GapKind.Shape)).contains("$LAMPS::Lamp.contact=absent", "$LAMPS::Sensor.fuse/referrers=one").doesNotContain("$LAMPS::Chain.bulbs=none")
+    }
+
+    @Test
+    suspend fun `an open combination stands at the class of the instances that lack it`() {
+        val report = reportOf("BurningCase", "UnpluggedCase", "MeteringCase")
+
+        val lamp = report.gaps.single {
+            it.kind == GapKind.EmptyCombination
+        }.items.single {
+            it.at.id == "$LAMPS::Lamp"
+        }
+
         assertThat(
-            reachedBy?.cases?.map {
-                "${it.suite} ${it.coverage.name.substringAfterLast("::")}"
+            lamp.elements.map {
+                it.id
             },
-        ).containsExactly("unit TimerFiresAfterItsDelay", "corpus CrossingClosesInTime")
+        ).containsExactlyInAnyOrder("$LAMPS::Lamp.contact=absent", "$LAMPS::Lamp.contact=ClosedContact", "$LAMPS::Lamp.bulbs=none", "$LAMPS::Lamp.bulbs=several")
     }
 
     @Test
-    fun `a gap is told once, at its outermost element`() {
-        assertThat(gap("Dead code")).containsExactly("`Machine.complete`, with 2 statements")
-        assertThat(gap("Classes no test uses")).containsExactly("`ClosedGuard`")
-        assertThat(gap("Never compiled")).containsExactly("`Counter`, with 2 statements")
-        assertThat(gap("Never run")).containsExactly("`Timer.consume`")
+    suspend fun `what stopped at an earlier time is undecided`() {
+        val report = reportOf("BurningCase", upTo = CoverageTime.Static)
+        val merged = MergedCoverage(report.merged.library, report.merged.cases + reportOf("MeteringCase").merged.cases)
+
+        assertThat(CoverageReport(merged, emptySources(merged)).gap(GapKind.Undecided)).contains("$LAMPS::Lamp").doesNotContain("$LAMPS::Lamp.neverCalled")
+    }
+
+    private fun emptySources(merged: MergedCoverage): Map<String, List<String>> {
+        return merged.library.files.associate {
+            it.path to emptyList()
+        }
     }
 
     @Test
-    fun `an inner gap of another kind is told apart from the outer one`() {
-        val case = unitCases.first().case
-        val outerNotRun = case.covered + mapOf(
-            CoverageTime.CompileTime to case.covered.getValue(CoverageTime.CompileTime) - "Transition.fire:4",
-            CoverageTime.VerificationTime to case.covered.getValue(CoverageTime.VerificationTime) - setOf("Transition.fire:3", "Transition.fire:4"),
-        )
-        val file = unitCases.first().copy(case = case.copy(covered = outerNotRun))
-
-        val gaps = reportOf(mapOf("unit" to listOf(file))).gaps.associate { group ->
-            group.title to group.items.map {
-                it.source
-            }
+    suspend fun `the page escapes what the files hold, and loads nothing`() {
+        val report = reportOf("BurningCase")
+        val case = report.merged.cases.single()
+        val hostile = MergedCoverage(report.merged.library, listOf(RecordedCase("<img src=x>", case.coverage.copy(name = "</script><script>alert(1)</script>"))))
+        val sources = hostile.library.files.associate {
+            it.path to listOf("<img src=y>")
         }
 
-        assertThat(gaps.getValue("Never run")).contains("if (from != to)")
-        assertThat(gaps.getValue("Never compiled")).contains("machine.active := to")
-    }
+        val page = coveragePage(CoverageReport(hostile, sources), coverageResultOf(hostile))
 
-    @Test
-    fun `a branch is open only where its statement is reached`() {
-        assertThat(gap("Branches never taken")).containsExactly("`none`, in `Machine.init`", "`else`, in `Transition.fire`")
-        assertThat(gap("Undecided")).containsExactly("`Timer.consume`", "`branch 2`, in `Timer.consume`")
-        assertThat(
-            line("if (from != to)", after = "tran fire()").notes.map {
-                it.summary
-            },
-        ).containsExactly("`else` never taken")
-    }
-
-    @Test
-    fun `a feature tells its open combinations in words, for both features`() {
-        val guard = line("contains guard", after = "class Transition").notes.flatMap {
-            it.details
-        }
-        val trigger = line("contains trigger", after = "class Transition").notes.flatMap {
-            it.details
-        }
-
-        assertThat(guard).containsExactlyInAnyOrder("a written `guard`, never with `Signal` or `Timer` as `trigger`")
-        assertThat(trigger).containsExactlyInAnyOrder(
-            "`Signal` as `trigger`, never with a written `guard`",
-            "`Timer` as `trigger`, never with a written `guard`",
-        )
-    }
-
-    @Test
-    fun `a shape seen from outside the instance is told in words, at what declares it`() {
-        val state = machineElements.single { it.id == "State" }
-        val target = machineElements.single { it.id == "Transition.to" }
-        val source = machineElements.single { it.id == "Transition.from" }
-
-        fun referrers(name: String, feature: LibraryElement): LibraryElement {
-            return LibraryElement("${feature.id}/referrers=$name", ElementKind.Shape, name, feature.file, feature.firstLine, feature.lastLine, feature.id, CoverageTime.CompileTime, aspect = ShapeAspect.Referrers)
-        }
-        val shapes = listOf(referrers("none", target), referrers("several", target)) + listOf("Machine.states", "Machine.initial").map {
-            LibraryElement("State/holder=$it", ElementKind.Shape, it, state.file, state.firstLine, state.lastLine, state.id, CoverageTime.CompileTime, aspect = ShapeAspect.Holder)
-        }
-        val seenTwice = referrers("one", source)
-        val elements = machineElements.map { element ->
-            if (element == state) {
-                element.copy(shapes = (shapes + seenTwice).map { it.id })
-            } else {
-                element
-            }
-        } + shapes + seenTwice
-        val file = unitCases.first()
-
-        fun gaps(vararg seen: LibraryElement): Map<String, List<GapItem>> {
-            val compiled = file.case.covered.getValue(CoverageTime.CompileTime) + seen.map { it.id }
-            val case = file.case.copy(covered = file.case.covered + (CoverageTime.CompileTime to compiled))
-            return reportOf(mapOf("unit" to listOf(CoverageFile(file.library.copy(elements = elements), case)))).gaps.associate {
-                it.title to it.items
-            }
-        }
-
-        assertThat(gaps().getValue("Shapes never seen").map { it.text }).contains(
-            "the `to` of no or several `Transition`",
-            "the holder `Machine.states` or `Machine.initial`, for a `State`",
-        )
-        val open = gaps(shapes[1], shapes[2]).values.flatten().single { it.text.startsWith("`State`, ") }
-        assertThat(open.text).isEqualTo("`State`, 1 open")
-        assertThat(open.details).containsExactly("the holder `Machine.states`, never with the `to` of several `Transition`")
-        val openFromOutside = gaps(shapes[1], seenTwice).values.flatten().single { it.text.startsWith("`State`, ") }
-        assertThat(openFromOutside.details).containsExactly("the `from` of one `Transition`, never with the `to` of several `Transition`")
-    }
-
-    @Test
-    fun `an open combination is a missing test before it is an empty feature or an impossible pair`() {
-        val everywhere = setOf("Transition.trigger=absent", "Transition.guard=written")
-        val once = setOf("Transition.trigger=Timer", "Transition.guard=default")
-        val cases = unitCases.mapIndexed { index, file ->
-            val shapes = if (index == 0) {
-                everywhere + once
-            } else {
-                everywhere
-            }
-            file.copy(case = file.case.copy(covered = mapOf(CoverageTime.CompileTime to shapes), combinations = emptySet()))
-        }
-
-        val combinations = reportOf(mapOf("unit" to cases)).gaps.filter {
-            it.title.startsWith("Combinations")
-        }.associate { group ->
-            group.title to group.items.flatMap {
-                it.details
-            }
-        }
-
-        assertThat(combinations).containsExactlyEntriesOf(
-            mapOf(
-                "Combinations never seen" to listOf("a written `guard`, never with `Timer` as `trigger`"),
-                "Combinations with nothing" to listOf("the default `guard`, never with no `trigger`, `Timer` as `trigger`"),
-                "Combinations that may be impossible" to listOf("a written `guard`, never with no `trigger`"),
-            ),
-        )
-    }
-
-    @Test
-    fun `suites stand side by side against the same combinations`() {
-        val result = coverageResultOf(report.merged)
-
-        assertThat(
-            result.suites.map {
-                it.name
-            },
-        ).containsExactly("unit", "corpus")
-        assertThat(
-            result.suites.mapNotNull {
-                it.combinations?.total
-            }.distinct(),
-        ).containsExactly(result.combinations?.total)
-    }
-
-    @Test
-    fun `text from the library and the files is escaped in the page`() {
-        val file = unitCases.first()
-        val hostile = file.copy(case = file.case.copy(name = "</script><script>alert(1)</script>"))
-        val hostileReport = reportOf(mapOf("<img src=x>" to listOf(hostile)))
-
-        val page = coveragePage(hostileReport, coverageResultOf(hostileReport.merged))
-
-        assertThat(page).doesNotContain("<script>alert", "<img src=x>").contains("inline for (transition in transitions)")
-    }
-
-    @Test
-    fun `the page loads nothing`() {
-        val page = coveragePage(report, coverageResultOf(report.merged))
-
+        assertThat(page).contains("&lt;img src=y").doesNotContain("<script>alert", "<img src=x>", "<img src=y>")
         assertThat(Regex("""(src|href)="(?!data:|#)|url\((?!"data:)""").findAll(page).toList()).isEmpty()
     }
 }

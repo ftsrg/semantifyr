@@ -57,3 +57,36 @@ class MeteringCase {
         return AG(meter.reading < 2)
     }
 }
+
+@VerificationCase
+class TwoLampsCase {
+    contains lit: Lamp[1] {
+        redefine contains contact: ClosedContact[1]
+    }
+    contains dark: Lamp[1] {
+        redefine contains contact: OpenContact[1]
+    }
+    contains panel: Panel[1] {
+        redefine refers guarded: Fuse[1] = lit.fuse
+    }
+
+    redefine prop {
+        return AG(lit.isLit())
+    }
+}
+
+@VerificationCase
+class ChainCase {
+    contains chain: Chain[1] {
+        contains left: Bulb[1] subsets bulbs
+        contains right: Bulb[1] subsets bulbs
+    }
+
+    redefine tran {
+        inline chain.main()
+    }
+
+    redefine prop {
+        return AG(chain.left.hours <= 2)
+    }
+}

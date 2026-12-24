@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.coverage.Library
 import hu.bme.mit.semantifyr.coverage.LibraryElement
 import hu.bme.mit.semantifyr.coverage.LibraryFile
 import hu.bme.mit.semantifyr.coverage.ShapeAspect
+import hu.bme.mit.semantifyr.coverage.ShapeName
 import hu.bme.mit.semantifyr.coverage.libraryFileOf
 import hu.bme.mit.semantifyr.coverage.libraryOf
 import hu.bme.mit.semantifyr.oxsts.lang.naming.NamingUtil
@@ -48,12 +49,6 @@ import org.eclipse.xtext.nodemodel.util.NodeModelUtils
 import java.nio.file.Path
 import kotlin.io.path.Path
 
-const val ABSENT = "absent"
-const val DEFAULT = "default"
-const val WRITTEN = "written"
-const val NONE = "none"
-const val ONE = "one"
-const val SEVERAL = "several"
 const val THEN = "then"
 const val ELSE = "else"
 const val AN_ELEMENT = "an element"
@@ -67,9 +62,9 @@ private const val MOST_NAME_LENGTH = 90
 
 fun countShape(count: Int): String {
     return when (count) {
-        0 -> NONE
-        1 -> ONE
-        else -> SEVERAL
+        0 -> ShapeName.NONE
+        1 -> ShapeName.ONE
+        else -> ShapeName.SEVERAL
     }
 }
 
@@ -106,9 +101,7 @@ class LibraryCatalogue(
     private val shapesOfClasses: Map<ClassDeclaration, ClassShapes>,
     val referringFeatures: List<ShapedFeature>,
 ) : AdapterImpl() {
-    private val statements = library.elements.filter {
-        it.kind == ElementKind.Statement
-    }.groupBy({ it.owner }, { it.id })
+    private val blocksOfTransitions = blocks.values.groupBy(Block::transition)
 
     fun contains(element: EObject): Boolean {
         return element in ids
@@ -119,7 +112,7 @@ class LibraryCatalogue(
     }
 
     fun statementsOf(transition: TransitionDeclaration): List<String> {
-        return statements[ids[transition]].orEmpty()
+        return blocksOfTransitions[ids[transition]].orEmpty().flatMap(Block::statements)
     }
 
     fun blockOf(sequence: SequenceOperation): Block? {
@@ -242,13 +235,17 @@ class LibraryCatalogueProvider @Inject constructor(
             root.eAllOfType<ClassDeclaration>()
         }
 
+        private val concreteClasses = classes.filter {
+            !it.isAbstract
+        }
+
         fun catalogue(files: List<LibraryFile>): LibraryCatalogue {
             for ((root, file) in packages) {
                 for (element in root.eAllOfType<NamedElement>()) {
                     addDeclaration(root, element, file)
                 }
             }
-            for (alike in classes.groupBy { it.name }.values) {
+            for (alike in classes.groupBy(ClassDeclaration::getName).values) {
                 alike.associateWithTo(classNames) {
                     if (alike.size == 1) {
                         it.name
@@ -269,11 +266,11 @@ class LibraryCatalogueProvider @Inject constructor(
             val referringFeatures = features.filter {
                 it.kind == FeatureKind.REFERENCE && oppositeHandler.getOppositeFeature(it) == null
             }.map {
-                shaped(it, listOf(NONE, ONE, SEVERAL), ShapeAspect.Referrers)
+                shaped(it, listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL), ShapeAspect.Referrers)
             }
             val classShapes = addClassShapes()
             val holderShapes = addHolderShapes(features)
-            val shapesOfClasses = concreteClasses(classes).associateWith { declaration ->
+            val shapesOfClasses = concreteClasses.associateWith { declaration ->
                 ClassShapes(
                     ownClass = classShapes[declaration],
                     features = shapedFeatures.filter {
@@ -363,14 +360,13 @@ class LibraryCatalogueProvider @Inject constructor(
             return id
         }
 
-        private fun addPart(
-            of: LibraryElement,
+        private fun addBranch(
+            statement: LibraryElement,
             name: String,
-            kind: ElementKind,
             decidedAt: CoverageTime,
         ): String {
-            val id = branchId(of.id, name)
-            elements[id] = LibraryElement(id, kind, name, of.file, of.firstLine, of.lastLine, of.id, decidedAt)
+            val id = branchId(statement.id, name)
+            elements[id] = LibraryElement(id, ElementKind.Branch, name, statement.file, statement.firstLine, statement.lastLine, statement.id, decidedAt)
             return id
         }
 
@@ -384,7 +380,12 @@ class LibraryCatalogueProvider @Inject constructor(
                 it !is SequenceOperation
             }.toList()
             for ((index, statement) in statements.withIndex()) {
-                val id = add(statement, "$transitionId:${index + 1}", ElementKind.Statement, textOf(statement), file, transitionId, neverRunningReasonOrNull(statement))
+                val owner = generateSequence(statement.eContainer()) {
+                    it.eContainer()
+                }.firstNotNullOf {
+                    ids[it]
+                }
+                val id = add(statement, "$transitionId:${index + 1}", ElementKind.Statement, textOf(statement), file, owner, neverRunningReasonOrNull(statement))
                 addBranches(statement, elements.getValue(id), branches)
             }
             for (sequence in transition.eAllOfType<SequenceOperation>()) {
@@ -400,36 +401,33 @@ class LibraryCatalogueProvider @Inject constructor(
             element: LibraryElement,
             branches: MutableMap<SequenceOperation, String>,
         ) {
-            fun addBranch(name: String, time: CoverageTime): String {
-                return addPart(element, name, ElementKind.Branch, time)
-            }
             when (statement) {
                 is IfOperation -> {
-                    branches[statement.body] = addBranch(THEN, CoverageTime.VerificationTime)
-                    val otherwise = addBranch(ELSE, CoverageTime.VerificationTime)
+                    branches[statement.body] = addBranch(element, THEN, CoverageTime.VerificationTime)
+                    val otherwise = addBranch(element, ELSE, CoverageTime.VerificationTime)
                     if (statement.`else` != null) {
                         branches[statement.`else`] = otherwise
                     }
                 }
                 is ChoiceOperation -> {
                     for ((index, branch) in statement.branches.withIndex()) {
-                        branches[branch] = addBranch("branch ${index + 1}", CoverageTime.VerificationTime)
+                        branches[branch] = addBranch(element, "branch ${index + 1}", CoverageTime.VerificationTime)
                     }
                 }
                 is ForOperation -> {
-                    branches[statement.body] = addBranch(AN_ELEMENT, CoverageTime.VerificationTime)
+                    branches[statement.body] = addBranch(element, AN_ELEMENT, CoverageTime.VerificationTime)
                 }
                 is InlineIfOperation -> {
-                    addBranch(THEN, CoverageTime.CompileTime)
-                    addBranch(ELSE, CoverageTime.CompileTime)
+                    addBranch(element, THEN, CoverageTime.CompileTime)
+                    addBranch(element, ELSE, CoverageTime.CompileTime)
                 }
                 is InlineForOperation -> {
-                    for (name in listOf(NONE, ONE, SEVERAL)) {
-                        addBranch(name, CoverageTime.CompileTime)
+                    for (name in listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL)) {
+                        addBranch(element, name, CoverageTime.CompileTime)
                     }
                     if (statement is InlineChoiceFor) {
-                        addBranch(FIRST_ELEMENT, CoverageTime.VerificationTime)
-                        addBranch(LATER_ELEMENT, CoverageTime.VerificationTime)
+                        addBranch(element, FIRST_ELEMENT, CoverageTime.VerificationTime)
+                        addBranch(element, LATER_ELEMENT, CoverageTime.VerificationTime)
                     }
                 }
             }
@@ -447,14 +445,8 @@ class LibraryCatalogueProvider @Inject constructor(
             return firstLine.removeSuffix("{").trim().take(MOST_NAME_LENGTH)
         }
 
-        private fun concreteClasses(declarations: List<ClassDeclaration>): List<ClassDeclaration> {
-            return declarations.filter {
-                !it.isAbstract
-            }
-        }
-
         private fun concreteClassesOf(domain: ClassDeclaration): List<ClassDeclaration> {
-            return concreteClasses(classes).filter {
+            return concreteClasses.filter {
                 inheritanceHandler.isSubDomainOf(it, domain)
             }
         }
@@ -504,9 +496,9 @@ class LibraryCatalogueProvider @Inject constructor(
             val isOptional = range.lowerBound <= 0
             if (range.upperBound > 1) {
                 return if (isOptional) {
-                    listOf(NONE, ONE, SEVERAL)
+                    listOf(ShapeName.NONE, ShapeName.ONE, ShapeName.SEVERAL)
                 } else {
-                    listOf(ONE, SEVERAL)
+                    listOf(ShapeName.ONE, ShapeName.SEVERAL)
                 }
             }
             val fillers = concreteClassesOf(type)
@@ -515,13 +507,13 @@ class LibraryCatalogueProvider @Inject constructor(
                     classNames.getValue(it)
                 }
             } else {
-                listOf(WRITTEN)
+                listOf(ShapeName.WRITTEN)
             }
             val hasDefault = feature.expression != null || feature.innerFeatures.isNotEmpty() ||
                 (feature.kind == FeatureKind.CONTAINMENT && type.isAbstract)
             return when {
-                isOptional -> listOf(ABSENT) + filled
-                hasDefault -> listOf(DEFAULT) + filled
+                isOptional -> listOf(ShapeName.ABSENT) + filled
+                hasDefault -> listOf(ShapeName.DEFAULT) + filled
                 else -> filled
             }
         }

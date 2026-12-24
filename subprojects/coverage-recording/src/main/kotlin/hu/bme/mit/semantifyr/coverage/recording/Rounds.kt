@@ -92,7 +92,9 @@ class Rounds<K>(
     val met = linkedSetOf<K>()
 
     val undecided: Set<K>
-        get() = open.keys
+        get() {
+            return open.keys
+        }
 
     suspend fun run(
         context: FlattenedCompilationContext,

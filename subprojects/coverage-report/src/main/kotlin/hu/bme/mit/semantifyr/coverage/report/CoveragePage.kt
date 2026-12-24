@@ -6,24 +6,21 @@
 
 package hu.bme.mit.semantifyr.coverage.report
 
+import hu.bme.mit.semantifyr.coverage.Count
 import hu.bme.mit.semantifyr.coverage.CoverageResult
 import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.ElementKind
 import hu.bme.mit.semantifyr.coverage.ElementState
-import hu.bme.mit.semantifyr.coverage.PairTotal
 import hu.bme.mit.semantifyr.coverage.Total
 import kotlinx.html.FlowContent
 import kotlinx.html.FlowOrPhrasingContent
 import kotlinx.html.HEAD
-import kotlinx.html.TBODY
-import kotlinx.html.TR
 import kotlinx.html.a
 import kotlinx.html.body
 import kotlinx.html.button
 import kotlinx.html.code
 import kotlinx.html.details
 import kotlinx.html.div
-import kotlinx.html.footer
 import kotlinx.html.h1
 import kotlinx.html.h2
 import kotlinx.html.head
@@ -239,28 +236,25 @@ private fun FlowContent.overview(
         }
         if (recorded < result.cases) {
             p("subtitle") {
-                +"Only $recorded of the ${result.cases} cases recorded ${wordOf(time)}."
+                +"Only $recorded of the ${result.cases} cases recorded ${time.wireName} coverage."
             }
         }
     }
-    val counts = report.gaps.map {
-        it to anchorOf(it)
-    }
     ul("chips") {
-        for ((group, anchor) in counts) {
+        for (group in report.gaps) {
             li {
-                a("#$anchor") {
+                a("#${anchorOf(group)}") {
                     strong {
                         +"${group.count}"
                     }
-                    +" ${group.title.lowercase()}"
+                    +" ${group.kind.title.lowercase()}"
                 }
             }
         }
     }
 }
 
-fun headline(result: CoverageResult): String {
+private fun headline(result: CoverageResult): String {
     val statements = result.totals.lastOrNull {
         it.kind == ElementKind.Statement
     } ?: return "The library has no statement"
@@ -269,23 +263,15 @@ fun headline(result: CoverageResult): String {
         CoverageTime.CompileTime -> "compile"
         CoverageTime.VerificationTime -> "run"
     }
-    return "The tests $reached ${statements.covered} of ${statements.total} statements"
+    return "The tests $reached ${statements.count.covered} of ${statements.count.total} statements"
 }
 
 private fun subtitle(result: CoverageResult): String {
     return "${counted(result.cases, "case")} in ${counted(result.suites.size, "suite")}, library ${result.fingerprint.take(12)}"
 }
 
-private fun wordOf(time: CoverageTime): String {
-    return when (time) {
-        CoverageTime.Static -> "static coverage"
-        CoverageTime.CompileTime -> "compile-time coverage"
-        CoverageTime.VerificationTime -> "verification-time coverage"
-    }
-}
-
 private fun anchorOf(group: GapGroup): String {
-    return group.title.lowercase().replace(' ', '-')
+    return group.kind.title.lowercase().replace(' ', '-')
 }
 
 private fun FlowContent.gapGroups(groups: List<GapGroup>) {
@@ -304,27 +290,23 @@ private fun FlowContent.gapGroups(groups: List<GapGroup>) {
                 open = group.items.size <= 12
                 summary {
                     strong {
-                        +group.title
+                        +group.kind.title
                     }
                     span("count") {
                         +"${group.count}"
                     }
                     span("meaning") {
-                        +group.meaning
+                        +group.kind.meaning
                     }
                 }
                 ul("gaps") {
                     for (item in group.items) {
                         li {
-                            a("#${item.file}:${item.line}") {
-                                +"${item.file.removeSuffix(".semantifyr")}:${item.line}"
+                            a("#${item.at.file}:${item.at.firstLine}") {
+                                +"${item.at.file.substringBeforeLast(".")}:${item.at.firstLine}"
                             }
                             span {
-                                if (item.details.isEmpty()) {
-                                    marked(item.text)
-                                } else {
-                                    lineNote(LineNote(item.text, item.details))
-                                }
+                                lineNote(item.note)
                                 if (item.source != null) {
                                     code("source") {
                                         +item.source
@@ -339,52 +321,68 @@ private fun FlowContent.gapGroups(groups: List<GapGroup>) {
     }
 }
 
+private class CountRow(
+    val name: String,
+    val counts: List<Count?>,
+    val detail: String? = null,
+    val link: String? = null,
+)
+
 private fun FlowContent.totalsTables(result: CoverageResult) {
+    val recorded = columns.map {
+        "Statements ${it.title.lowercase()}"
+    } + "Branches taken" + "Shapes seen"
     section {
         h2 {
             +"Totals"
         }
-        div("scroll") {
-            table("totals") {
-                thead {
-                    tr {
-                        th {
-                            +"What"
-                        }
-                        for (column in columns) {
-                            th {
-                                +column.title
-                            }
-                        }
-                    }
-                }
-                tbody {
-                    for (kind in ElementKind.entries) {
-                        val totals = result.totals.filter {
-                            it.kind == kind
-                        }
-                        if (totals.isNotEmpty()) {
-                            kindRow(plural(kind), totals)
-                        }
-                    }
-                    pairRow("Combinations of shapes", result.combinations, CoverageTime.CompileTime)
-                    pairRow("One step after another", result.steps, CoverageTime.VerificationTime)
-                }
-            }
-        }
-        breakdown(
+        countTable(
+            "What",
+            columns.map {
+                it.title
+            },
+            ElementKind.entries.map { kind ->
+                CountRow(
+                    plural(kind),
+                    columns.map {
+                        countOf(result.totals, kind, it.time)
+                    },
+                )
+            } + CountRow("Combinations of shapes", listOf(null, result.combinations, null)) + CountRow("One step after another", listOf(null, null, result.steps)),
+        )
+        countTable(
             "Suite",
+            recorded + "Combinations seen",
             result.suites.map {
-                BreakdownRow(it.name, null, counted(it.cases, "case"), it.totals, it.combinations)
+                CountRow(it.name, partCounts(it.totals) + it.combinations, counted(it.cases, "case"))
             },
         )
-        breakdown(
+        countTable(
             "File",
+            recorded,
             result.files.map {
-                BreakdownRow(it.path, "#${it.path}", null, it.totals, null)
+                CountRow(it.path, partCounts(it.totals), link = "#${it.path}")
             },
         )
     }
+}
+
+private fun partCounts(totals: List<Total>): List<Count?> {
+    return columns.map {
+        countOf(totals, ElementKind.Statement, it.time)
+    } + countOf(totals, ElementKind.Branch) + countOf(totals, ElementKind.Shape)
+}
+
+private fun countOf(
+    totals: List<Total>,
+    kind: ElementKind,
+    time: CoverageTime? = null,
+): Count? {
+    return totals.filter {
+        it.kind == kind && (time == null || it.time == time)
+    }.map {
+        it.count
+    }.reduceOrNull(Count::plus)
 }
 
 private fun plural(kind: ElementKind): String {
@@ -399,125 +397,37 @@ private fun plural(kind: ElementKind): String {
     }
 }
 
-private fun TBODY.kindRow(
-    name: String,
-    totals: List<Total>,
+private fun FlowContent.countTable(
+    heading: String,
+    titles: List<String>,
+    rows: List<CountRow>,
 ) {
-    tr {
-        th {
-            +name
-        }
-        for (column in columns) {
-            val total = totals.firstOrNull {
-                it.time == column.time
-            }
-            td {
-                if (total != null) {
-                    meter(total.covered, total.unknown, total.total)
-                }
-            }
+    val shownRows = rows.filter {
+        it.counts.any { count ->
+            count != null
         }
     }
-}
-
-private fun TBODY.pairRow(
-    name: String,
-    pairs: PairTotal?,
-    time: CoverageTime,
-) {
-    if (pairs == null) {
-        return
-    }
-    tr {
-        th {
-            +name
-        }
-        for (column in columns) {
-            td {
-                if (column.time == time) {
-                    meter(pairs.covered, pairs.unknown, pairs.total)
-                }
-            }
-        }
-    }
-}
-
-private class BreakdownRow(
-    val name: String,
-    val link: String?,
-    val detail: String?,
-    val totals: List<Total>,
-    val combinations: PairTotal?,
-)
-
-private class BreakdownColumn(
-    val title: String,
-    val totalOf: (BreakdownRow) -> PairTotal?,
-)
-
-private fun BreakdownRow.totalOf(
-    kind: ElementKind,
-    time: CoverageTime?,
-): PairTotal? {
-    val found = totals.filter {
-        it.kind == kind && (time == null || it.time == time)
-    }
-    if (found.isEmpty()) {
-        return null
-    }
-    return PairTotal(
-        found.sumOf {
-            it.covered
-        },
-        found.sumOf {
-            it.unknown
-        },
-        found.sumOf {
-            it.total
-        },
-    )
-}
-
-private fun FlowContent.breakdown(
-    title: String,
-    rows: List<BreakdownRow>,
-) {
-    val possible = columns.map { column ->
-        BreakdownColumn("Statements ${column.title.lowercase()}") {
-            it.totalOf(ElementKind.Statement, column.time)
-        }
-    } + listOf(
-        BreakdownColumn("Branches taken") {
-            it.totalOf(ElementKind.Branch, null)
-        },
-        BreakdownColumn("Shapes seen") {
-            it.totalOf(ElementKind.Shape, null)
-        },
-        BreakdownColumn("Combinations seen") {
-            it.combinations
-        },
-    )
-    val shown = possible.filter { column ->
-        rows.any {
-            column.totalOf(it) != null
+    val shownColumns = titles.indices.filter { index ->
+        shownRows.any {
+            it.counts[index] != null
         }
     }
     div("scroll") {
-        table("breakdown") {
+        table("totals") {
             thead {
                 tr {
                     th {
-                        +title
+                        +heading
                     }
-                    for (column in shown) {
+                    for (index in shownColumns) {
                         th {
-                            +column.title
+                            +titles[index]
                         }
                     }
                 }
             }
             tbody {
-                for (row in rows) {
+                for (row in shownRows) {
                     tr {
                         th {
                             if (row.link == null) {
@@ -533,11 +443,10 @@ private fun FlowContent.breakdown(
                                 }
                             }
                         }
-                        for (column in shown) {
+                        for (index in shownColumns) {
                             td {
-                                val total = column.totalOf(row)
-                                if (total != null) {
-                                    meter(total.covered, total.unknown, total.total)
+                                row.counts[index]?.let {
+                                    meter(it)
                                 }
                             }
                         }
@@ -548,29 +457,29 @@ private fun FlowContent.breakdown(
     }
 }
 
-private fun FlowContent.meter(
-    covered: Int,
-    unknown: Int,
-    total: Int,
-) {
-    val missing = total - covered - unknown
-    div(if (missing > 0) "meter open" else "meter") {
+private fun FlowContent.meter(count: Count) {
+    val style = if (count.covered + count.unknown < count.total) {
+        "meter open"
+    } else {
+        "meter"
+    }
+    div(style) {
         span("figure") {
             strong {
-                +"$covered"
+                +"${count.covered}"
             }
-            +" of $total"
-            if (unknown > 0) {
-                +", $unknown undecided"
+            +" of ${count.total}"
+            if (count.unknown > 0) {
+                +", ${count.unknown} undecided"
             }
         }
         span("track") {
             span("fill") {
-                attributes["style"] = "width:${covered * 100.0 / total}%"
+                attributes["style"] = "width:${count.covered * 100.0 / count.total}%"
             }
-            if (unknown > 0) {
+            if (count.unknown > 0) {
                 span("fill unknown") {
-                    attributes["style"] = "width:${unknown * 100.0 / total}%"
+                    attributes["style"] = "width:${count.unknown * 100.0 / count.total}%"
                 }
             }
         }
@@ -607,9 +516,8 @@ private fun FlowContent.legend(report: CoverageReport) {
     }
 }
 
-private fun classOf(state: ElementState?): String {
+private fun classOf(state: ElementState): String {
     return when (state) {
-        null -> "plain"
         ElementState.NotReachable -> "not-reachable"
         ElementState.NotCompiled -> "not-compiled"
         ElementState.NotRun -> "not-run"
@@ -663,7 +571,12 @@ private fun FlowContent.sourceLine(
     line: SourceLine,
     caseSets: CaseSets,
 ) {
-    div("line ${classOf(line.state)}") {
+    val style = if (line.state == null) {
+        "line"
+    } else {
+        "line ${classOf(line.state)}"
+    }
+    div(style) {
         id = "$path:${line.number}"
         a("#$path:${line.number}", classes = "number") {
             +"${line.number}"

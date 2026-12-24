@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.coverage
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.io.path.name
 
@@ -15,20 +16,54 @@ class RecordedCase(
 )
 
 @Serializable
-data class Total(
-    val kind: ElementKind,
-    val time: CoverageTime,
+data class Count(
     val covered: Int,
     val unknown: Int,
     val total: Int,
+) {
+    operator fun plus(other: Count): Count {
+        return Count(covered + other.covered, unknown + other.unknown, total + other.total)
+    }
+}
+
+@Serializable
+data class Total(
+    val kind: ElementKind,
+    val time: CoverageTime,
+    val count: Count,
+)
+
+@Serializable
+enum class CombinationKind {
+    @SerialName("present")
+    Present,
+
+    @SerialName("empty")
+    Empty,
+
+    @SerialName("common")
+    Common,
+}
+
+@Serializable
+data class OpenCombination(
+    val first: String,
+    val second: String,
+    val kind: CombinationKind,
+)
+
+private val emptyShapes = setOf(
+    ShapeName.ABSENT,
+    ShapeName.NONE,
+    ShapeName.DEFAULT,
 )
 
 class MergedCoverage(
     val library: Library,
     val cases: List<RecordedCase>,
 ) {
-    private val families = library.elements.associate {
-        it.id to it.family
+    private val byId = library.elements.associateBy {
+        it.id
     }
 
     private val covered = CoverageTime.entries.associateWith { time ->
@@ -73,17 +108,28 @@ class MergedCoverage(
     }
 
     val openCombinations = library.elements.flatMap { element ->
-        val seen = element.shapes.filter {
-            isCovered(it, CoverageTime.CompileTime)
+        val seen = element.shapes.map(::elementOf).filter {
+            isCovered(it.id, CoverageTime.CompileTime)
         }
         seen.flatMapIndexed { index, shape ->
             seen.drop(index + 1).filter {
-                families[it] != families[shape]
+                it.family != shape.family
             }.map {
-                Combination.of(shape, it)
+                Combination.of(shape.id, it.id)
             }
         }
-    }.toSet() - coveredCombinations
+    }.toSet().minus(coveredCombinations).map {
+        OpenCombination(it.first, it.second, kindOf(elementOf(it.first), elementOf(it.second)))
+    }
+
+    private fun kindOf(first: LibraryElement, second: LibraryElement): CombinationKind {
+        val shapes = listOf(first, second)
+        return when {
+            shapes.all { casesCovering(it.id, CoverageTime.CompileTime).size * 2 > cases.size } -> CombinationKind.Common
+            shapes.any { it.name in emptyShapes } -> CombinationKind.Empty
+            else -> CombinationKind.Present
+        }
+    }
 
     val coveredSteps = cases.flatMapTo(mutableSetOf()) {
         it.coverage.steps?.covered.orEmpty()
@@ -96,6 +142,16 @@ class MergedCoverage(
     val openSteps = cases.flatMapTo(mutableSetOf()) {
         it.coverage.steps?.possible.orEmpty()
     } - coveredSteps - undecidedSteps
+
+    fun elementOf(id: String): LibraryElement {
+        return byId.getValue(id)
+    }
+
+    fun withOwners(element: LibraryElement): Sequence<LibraryElement> {
+        return generateSequence(element) { inner ->
+            inner.owner?.let(::elementOf)
+        }
+    }
 
     fun isCovered(element: String, time: CoverageTime): Boolean {
         return element in covered.getValue(time)
@@ -129,17 +185,13 @@ class MergedCoverage(
                 if (counted.isEmpty()) {
                     null
                 } else {
-                    Total(
-                        kind,
-                        time,
-                        covered = counted.count {
-                            isCovered(it.id, time)
-                        },
-                        unknown = counted.count {
-                            isUndecided(it.id, time)
-                        },
-                        total = counted.size,
-                    )
+                    val covered = counted.count {
+                        isCovered(it.id, time)
+                    }
+                    val undecided = counted.count {
+                        isUndecided(it.id, time)
+                    }
+                    Total(kind, time, Count(covered, undecided, counted.size))
                 }
             }
         }

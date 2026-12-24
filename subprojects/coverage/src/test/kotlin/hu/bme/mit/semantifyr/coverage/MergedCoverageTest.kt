@@ -67,8 +67,8 @@ class MergedCoverageTest {
             ),
         )
 
-        assertThat(statementsAt(merged, CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, 2, 0, 2))
-        assertThat(statementsAt(merged.ofSuite("unit"), CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, 1, 0, 2))
+        assertThat(statementsAt(merged, CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, Count(2, 0, 2)))
+        assertThat(statementsAt(merged.ofSuite("unit"), CoverageTime.Static)).isEqualTo(Total(ElementKind.Statement, CoverageTime.Static, Count(1, 0, 2)))
         assertThat(
             merged.casesCovering("stop", CoverageTime.Static).map {
                 it.suite
@@ -103,7 +103,7 @@ class MergedCoverageTest {
 
         val merged = MergedCoverage.merge(listOf(undecided, covering))
 
-        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, 1, 1, 2))
+        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, Count(1, 1, 2)))
     }
 
     @Test
@@ -118,8 +118,8 @@ class MergedCoverageTest {
 
         assertThat(stateOf(merged, "Machine")).isEqualTo(ElementState.Undecided)
         assertThat(stateOf(merged, "start")).isEqualTo(ElementState.Undecided)
-        assertThat(statementsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.CompileTime, 1, 1, 2))
-        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, 0, 2, 2))
+        assertThat(statementsAt(merged, CoverageTime.CompileTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.CompileTime, Count(1, 1, 2)))
+        assertThat(statementsAt(merged, CoverageTime.VerificationTime)).isEqualTo(Total(ElementKind.Statement, CoverageTime.VerificationTime, Count(0, 2, 2)))
         assertThat(stateOf(merged, "stop:else")).isEqualTo(ElementState.Undecided)
         assertThat(stateOf(merged, "trigger=absent")).isEqualTo(ElementState.NotCompiled)
         assertThat(coverageResultOf(merged).gaps.map { it.state }).contains(ElementState.Undecided)
@@ -147,7 +147,7 @@ class MergedCoverageTest {
 
         assertThat(result.openSteps).containsExactly(repeat)
         assertThat(result.undecidedSteps).containsExactly(restart)
-        assertThat(result.steps).isEqualTo(PairTotal(0, 1, 2))
+        assertThat(result.steps).isEqualTo(Count(0, 1, 2))
     }
 
     @Test
@@ -168,9 +168,9 @@ class MergedCoverageTest {
                 it.kind == ElementKind.Class || it.kind == ElementKind.Shape || it.kind == ElementKind.Branch
             },
         ).containsExactly(
-            Total(ElementKind.Class, CoverageTime.Static, 0, 0, 1),
-            Total(ElementKind.Class, CoverageTime.CompileTime, 1, 0, 1),
-            Total(ElementKind.Shape, CoverageTime.CompileTime, 0, 0, 5),
+            Total(ElementKind.Class, CoverageTime.Static, Count(0, 0, 1)),
+            Total(ElementKind.Class, CoverageTime.CompileTime, Count(1, 0, 1)),
+            Total(ElementKind.Shape, CoverageTime.CompileTime, Count(0, 0, 5)),
         )
     }
 
@@ -192,8 +192,8 @@ class MergedCoverageTest {
         )
 
         assertThat(merged.openCombinations).containsExactlyInAnyOrder(
-            Combination.of("trigger=absent", "guard=default"),
-            Combination.of("trigger=Timer", "guard=written"),
+            OpenCombination("guard=default", "trigger=absent", CombinationKind.Empty),
+            OpenCombination("guard=written", "trigger=Timer", CombinationKind.Present),
         )
     }
 

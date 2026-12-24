@@ -12,6 +12,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.coverage.COVERAGE_FILE_NAME
 import hu.bme.mit.semantifyr.coverage.CoverageFile
+import hu.bme.mit.semantifyr.coverage.CoverageTime
 import hu.bme.mit.semantifyr.coverage.readCoverageFile
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
@@ -36,45 +37,51 @@ class RecordedVerification(
 class SmallLibrary(
     private val directory: Path,
     private val name: String = "lamps",
+    val injector: Injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration(),
 ) {
-    val injector: Injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
+    val folder = directory.resolve("library")
 
-    fun case(name: String): VerificationCase {
-        val library = directory.resolve("library").createDirectories()
-        copy("library.semantifyr", library.resolve("electric").createDirectories())
-        copy("cases.semantifyr", directory)
+    private val cases by lazy {
+        val library = copy("library.semantifyr", folder.resolve("nested"))
+        val model = copy("cases.semantifyr", directory)
         val context = injector.getInstance(SemantifyrLoader::class.java)
             .startContext()
-            .loadLibraries(library)
-            .loadModel(directory.resolve("cases.semantifyr"))
+            .loadLibraries(library.parent.parent)
+            .loadModel(model)
             .buildAndResolve()
-        return injector.getInstance(VerificationCaseDiscoverer::class.java).discover(context).single {
-            it.classDeclaration.name == name
+        injector.getInstance(VerificationCaseDiscoverer::class.java).discover(context)
+    }
+
+    private fun copy(file: String, target: Path): Path {
+        val content = checkNotNull(javaClass.getResource("/$name/$file")).readText()
+        return target.createDirectories().resolve(file).also {
+            it.writeText(content)
         }
     }
 
-    private fun copy(name: String, target: Path) {
-        val content = checkNotNull(javaClass.getResource("/${this.name}/$name")).readText()
-        target.resolve(name).writeText(content)
+    fun case(name: String): VerificationCase {
+        return cases.single {
+            it.classDeclaration.name == name
+        }
     }
 
     fun verifier(
         portfolio: VerificationPortfolio,
         coverage: CoverageConfiguration?,
-        output: Path = directory.resolve("output"),
         timeout: Duration = 5.minutes,
     ): SemantifyrVerifier {
+        val ordinary = SemantifyrVerifierFactory(injector)
         val factory = if (coverage == null) {
-            SemantifyrVerifierFactory(injector)
+            ordinary
         } else {
-            CoverageRecordingVerifierFactory(injector, coverage, SemantifyrVerifierFactory(injector))
+            CoverageRecordingVerifierFactory(injector, coverage, ordinary)
         }
         return factory.create(
             portfolio,
             ExecutionEnvironment.Empty,
             timeout.toJavaDuration(),
             ArtifactConfig.NONE,
-            output,
+            directory.resolve("output"),
             OptimizationConfig.ALL,
         )
     }
@@ -82,10 +89,13 @@ class SmallLibrary(
     suspend fun record(
         caseName: String,
         portfolio: VerificationPortfolio,
-        coverage: CoverageConfiguration,
+        coverage: CoverageConfiguration = CoverageConfiguration(CoverageTime.VerificationTime, recordsSteps = true),
         timeout: Duration = 5.minutes,
     ): RecordedVerification {
-        val outcome = verifier(portfolio, coverage, timeout = timeout).verify(case(caseName))
+        return recorded(verifier(portfolio, coverage, timeout).verify(case(caseName)))
+    }
+
+    fun recorded(outcome: VerificationOutcome): RecordedVerification {
         return RecordedVerification(outcome, readCoverageFile(outcome.reportPath.resolveSibling(COVERAGE_FILE_NAME)))
     }
 }

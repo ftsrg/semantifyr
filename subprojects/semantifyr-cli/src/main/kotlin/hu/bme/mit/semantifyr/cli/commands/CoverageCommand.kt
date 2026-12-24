@@ -79,7 +79,7 @@ class CoverageCommand : SuspendingCliktCommand("coverage") {
 
     private fun echoTotals(result: CoverageResult) {
         for (total in result.totals) {
-            echo("${total.time.name} ${total.kind.name}: ${total.covered} of ${total.total}")
+            echo("${total.time.name} ${total.kind.name}: ${total.count.covered} of ${total.count.total}")
         }
         val combinations = result.combinations
         if (combinations != null) {

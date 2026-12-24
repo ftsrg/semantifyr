@@ -140,7 +140,7 @@ The same option of `semantifyr-sysml` and `semantifyr-gamma` records what the ca
 semantifyr coverage recorded/unit recorded/corpus --library library --output coverage-report
 ```
 
-Each folder is a suite, named after the folder, and the report compares the suites. `--library` is the folder of the library the cases were recorded with. Files recorded with another version of the library are refused, because their lines would not match. The libraries of the frontends are in the folders `semantifyr-sysml` and `semantifyr-gamma` [unpack](../../backends/artifacts.mdx#folders) them into.
+Each folder is a suite, named after the folder, and the report compares the suites. Two folders of one name are refused, and so is a file given twice. `--library` is the folder of the library the cases were recorded with. Files recorded with another version of the library are refused, because their lines would not match. The libraries of the frontends are in the folders `semantifyr-sysml` and `semantifyr-gamma` [unpack](../../backends/artifacts.mdx#folders) them into.
 
 `index.html` is the report to read. It is one file and needs no server.
 
@@ -162,4 +162,4 @@ A covered line is not a checked one: a case can run a rule whose result its prop
 
 `coverage.json` holds a format `version`, the `library`, and the `case`. The library lists its files with their hashes, a `fingerprint` over them, and its `elements`, each with an identifier, a kind, a name, and its lines. The case lists the identifiers it covers at each recorded time.
 
-The report folder also holds `result.json`, for programs: the totals, the suites, the files, and every gap with its place and its state (`not-reachable`, `not-compiled`, `not-run`, or `undecided`).
+The report folder also holds `result.json`, for programs: the totals, the suites, the files, every gap with its place and its state (`not-reachable`, `not-compiled`, `not-run`, or `undecided`), and every open combination with its kind: `present` when both shapes fill something, `empty` when one of them is nothing or a default, and `common` when both occur in most cases.

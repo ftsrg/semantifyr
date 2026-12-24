@@ -59,6 +59,15 @@ enum class ShapeAspect {
     Holder,
 }
 
+object ShapeName {
+    const val ABSENT = "absent"
+    const val DEFAULT = "default"
+    const val WRITTEN = "written"
+    const val NONE = "none"
+    const val ONE = "one"
+    const val SEVERAL = "several"
+}
+
 data class ShapeFamily(
     val owner: String?,
     val aspect: ShapeAspect,

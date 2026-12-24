@@ -14,19 +14,12 @@ import kotlin.io.path.writeText
 const val COVERAGE_RESULT_VERSION = 1
 
 @Serializable
-data class PairTotal(
-    val covered: Int,
-    val unknown: Int,
-    val total: Int,
-)
-
-@Serializable
 data class SuiteResult(
     val name: String,
     val cases: Int,
     val totals: List<Total>,
-    val combinations: PairTotal?,
-    val steps: PairTotal?,
+    val combinations: Count?,
+    val steps: Count?,
 )
 
 @Serializable
@@ -52,12 +45,12 @@ data class CoverageResult(
     val fingerprint: String,
     val cases: Int,
     val totals: List<Total>,
-    val combinations: PairTotal?,
-    val steps: PairTotal?,
+    val combinations: Count?,
+    val steps: Count?,
     val suites: List<SuiteResult>,
     val files: List<FileResult>,
     val gaps: List<Gap>,
-    val openCombinations: List<Combination>,
+    val openCombinations: List<OpenCombination>,
     val openSteps: List<Step>,
     val undecidedSteps: List<Step>,
 )
@@ -91,7 +84,7 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
                 Gap(element.id, element.kind, element.name, it, element.file, element.firstLine, element.lastLine)
             }
         },
-        openCombinations = merged.openCombinations.toList(),
+        openCombinations = merged.openCombinations,
         openSteps = merged.openSteps.toList(),
         undecidedSteps = merged.undecidedSteps.toList(),
     )
@@ -100,21 +93,21 @@ fun coverageResultOf(merged: MergedCoverage): CoverageResult {
 private fun combinationTotal(
     merged: MergedCoverage,
     suite: MergedCoverage,
-): PairTotal? {
+): Count? {
     if (suite.cases.none { it.coverage.combinations != null }) {
         return null
     }
-    return PairTotal(suite.coveredCombinations.size, 0, merged.coveredCombinations.size + merged.openCombinations.size)
+    return Count(suite.coveredCombinations.size, 0, merged.coveredCombinations.size + merged.openCombinations.size)
 }
 
 private fun stepTotal(
     merged: MergedCoverage,
     suite: MergedCoverage,
-): PairTotal? {
+): Count? {
     if (suite.cases.none { it.coverage.steps != null }) {
         return null
     }
-    return PairTotal(suite.coveredSteps.size, suite.undecidedSteps.size, merged.coveredSteps.size + merged.openSteps.size + merged.undecidedSteps.size)
+    return Count(suite.coveredSteps.size, suite.undecidedSteps.size, merged.coveredSteps.size + merged.openSteps.size + merged.undecidedSteps.size)
 }
 
 fun writeCoverageResult(
