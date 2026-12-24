@@ -208,13 +208,43 @@ public class FeatureValidationTest {
         var parsedPackage = parseHelper.parse("""
             package test
             class Queue {
-                refers capacity: int = limit + 1
+                refers entry: int = capacity
+                refers capacity: int = limit + limit
                 refers limit: int = capacity
             }
             """, CheckMode.ALL);
 
         parsedPackage.assertNoResourceErrors();
-        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@3", OxstsIssueCodes.RECURSIVE_FEATURE + "@4");
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@4", OxstsIssueCodes.RECURSIVE_FEATURE + "@5");
+    }
+
+    @Test
+    void valueReadingAFeatureItSubsetsIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Item { }
+            class Host {
+                refers items: Item[0..*]
+                refers chosen: Item[0..*] subsets items = items
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@5");
+    }
+
+    @Test
+    void valueReadingTheDerivedFeatureOppositeToItIsRejected() {
+        var parsedPackage = parseHelper.parse("""
+            package test
+            class Node {
+                refers next: Node[0..1] opposite previous = previous
+                derived refers previous: Node[0..1] opposite next
+            }
+            """, CheckMode.ALL);
+
+        parsedPackage.assertNoResourceErrors();
+        assertErrors(parsedPackage, OxstsIssueCodes.RECURSIVE_FEATURE + "@3");
     }
 
     @Test
