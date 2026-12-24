@@ -15,7 +15,7 @@ import hu.bme.mit.semantifyr.backend.witness.linearInlinedWitness
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlatteningInfo
 import hu.bme.mit.semantifyr.compiler.pipeline.context.InstanceIdMapping
 import hu.bme.mit.semantifyr.compiler.pipeline.context.RecordField
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ArgumentTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
@@ -86,7 +86,7 @@ class VerificationContextTest {
         private val witness: InlinedWitness? = null,
         private val witnessFailure: WitnessFailedException? = null,
         inlinedOxsts: InlinedOxsts = modelChecking(OxstsFactory.createAG()),
-        transitionCallTraces: TransitionCallTraceMap = TransitionCallTraceMap(emptyMap()),
+        transitionCallTraces: TraceMap = TraceMap(emptyMap()),
         soundness: SoundnessDirection = SoundnessDirection.Exact,
         capabilityChecker: BackendCapabilityChecker = RejectingVariables(),
         flatteningInfo: FlatteningInfo? = null,
@@ -273,7 +273,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     tracer to transitionCallTrace(emptyList()),
                 ),
@@ -306,7 +306,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     tracer to transitionCallTrace(emptyList()),
                 ),
@@ -340,7 +340,7 @@ class VerificationContextTest {
             },
             witness = witness,
             inlinedOxsts = inlinedOxsts,
-            transitionCallTraces = TransitionCallTraceMap(
+            transitionCallTraces = TraceMap(
                 mapOf(
                     OxstsFactory.createVariableDeclaration() to transitionCallTrace(
                         listOf(

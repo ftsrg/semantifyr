@@ -22,7 +22,7 @@ import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutionSpecification
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutor
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinExecutorKey
 import hu.bme.mit.semantifyr.backends.spin.executor.SpinReplaySpecification
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
@@ -52,7 +52,7 @@ class SpinBackendReplayTest {
     private suspend fun verify(
         case: String,
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
         executor: SpinExecutor = ReplayingSpinExecutor(case),
     ): BackendVerificationResult {
@@ -87,7 +87,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `a violated invariant fails with a witness through the violating states`() {
-        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()))
+        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -101,7 +101,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `unchanged values carry over from the declarations and the previous state`() {
-        val result = verify("OneOfSeveralChanges", models.parse(BackendTestModels.SATURATING_ONE_OF_SEVERAL_CHANGES), TransitionCallTraceMap(emptyMap()))
+        val result = verify("OneOfSeveralChanges", models.parse(BackendTestModels.SATURATING_ONE_OF_SEVERAL_CHANGES), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -125,7 +125,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `an unreachable target fails without a witness`() {
-        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness).isNull()
@@ -159,7 +159,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `a step too long for statement merging is searched again without merging`() {
-        val result = verify("MergeLimit", mergeLimitModel(), TransitionCallTraceMap(emptyMap()))
+        val result = verify("MergeLimit", mergeLimitModel(), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -188,7 +188,7 @@ class SpinBackendReplayTest {
             }
         }
 
-        verify("MergeLimit", mergeLimitModel(), TransitionCallTraceMap(emptyMap()), cleanArtifactDirectory("MergeLimitErrorFiles"), executor)
+        verify("MergeLimit", mergeLimitModel(), TraceMap(emptyMap()), cleanArtifactDirectory("MergeLimitErrorFiles"), executor)
 
         assertThat(errorFiles).containsExactly("spin.err", "spin-unmerged.err", "spin-replay.err")
     }
@@ -226,7 +226,7 @@ class SpinBackendReplayTest {
                     }
                 """,
             ),
-            TransitionCallTraceMap(emptyMap()),
+            TraceMap(emptyMap()),
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
@@ -299,7 +299,7 @@ class SpinBackendReplayTest {
 
     @Test
     suspend fun `a search pan stops at its memory bound is Errored with pan's message`() {
-        val result = verify("MemoryBound", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("MemoryBound", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         assertThat(result.message).endsWith("Spin exited with code 0: pan: reached -DMEMLIM bound")

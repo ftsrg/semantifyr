@@ -13,7 +13,7 @@ import hu.bme.mit.semantifyr.backend.scopes.withVerificationScopeBlocking
 import hu.bme.mit.semantifyr.backend.testModel
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalBackend
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -43,7 +43,7 @@ class UppaalCapabilityCheckerTest : UppaalTransformationTestBase() {
     ): List<String> {
         val inlinedOxsts = parse(model, colors)
         return withCapabilityChecker(checkerClass) {
-            it.check(inlinedOxsts, TransitionCallTraceMap(emptyMap()))
+            it.check(inlinedOxsts, TraceMap(emptyMap()))
         }.map {
             it.description
         }

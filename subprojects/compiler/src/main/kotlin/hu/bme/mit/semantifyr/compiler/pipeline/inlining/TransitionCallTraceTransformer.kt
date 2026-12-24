@@ -8,7 +8,7 @@ package hu.bme.mit.semantifyr.compiler.pipeline.inlining
 
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.CompileTimeExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.evaluateTyped
@@ -144,7 +144,7 @@ class TransitionCallTraceTransformer @Inject constructor(
         }
     }
 
-    fun removeUncalledTracers(tracedCalls: List<TracedCall>, propertyObservations: List<PropertyObservation>): TransitionCallTraceMap {
+    fun removeUncalledTracers(tracedCalls: List<TracedCall>, propertyObservations: List<PropertyObservation>): TraceMap {
         val (calledTraces, uncalledTraces) = tracedCalls.partition {
             EcoreUtil.isAncestor(inlinedOxsts, it.tracerAssignment)
         }
@@ -161,8 +161,8 @@ class TransitionCallTraceTransformer @Inject constructor(
         return traceMapOf(calledTraces, propertyObservations)
     }
 
-    private fun traceMapOf(tracedCalls: List<TracedCall>, propertyObservations: List<PropertyObservation>): TransitionCallTraceMap {
-        return TransitionCallTraceMap(
+    private fun traceMapOf(tracedCalls: List<TracedCall>, propertyObservations: List<PropertyObservation>): TraceMap {
+        return TraceMap(
             tracedCalls.associate {
                 it.tracerAssignment.assignedVariable to it.trace
             },

@@ -11,7 +11,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 
-class TransitionCallTraceMap(
+class TraceMap(
     private val traceMap: Map<VariableDeclaration, TransitionCallTrace>,
     val propertyObservations: List<PropertyObservation> = emptyList(),
 ) {

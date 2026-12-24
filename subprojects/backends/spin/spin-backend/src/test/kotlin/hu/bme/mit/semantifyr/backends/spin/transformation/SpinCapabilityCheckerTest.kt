@@ -7,7 +7,7 @@
 package hu.bme.mit.semantifyr.backends.spin.transformation
 
 import hu.bme.mit.semantifyr.backend.testModel
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.expression.InstanceEvaluation
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionCallTrace
 import hu.bme.mit.semantifyr.compiler.pipeline.inlining.TransitionTracerNames
@@ -32,7 +32,7 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
     private fun unsupportedIn(model: String): List<String> {
         val inlinedOxsts = parse(model, colors)
         return withCapabilityChecker {
-            it.check(inlinedOxsts, TransitionCallTraceMap(emptyMap()))
+            it.check(inlinedOxsts, TraceMap(emptyMap()))
         }.map {
             it.description
         }
@@ -130,7 +130,7 @@ class SpinCapabilityCheckerTest : SpinTransformationTestBase() {
         )
 
         val unsupported = withCapabilityChecker {
-            it.check(inlinedOxsts, TransitionCallTraceMap(mapOf(recorded to trace)))
+            it.check(inlinedOxsts, TraceMap(mapOf(recorded to trace)))
         }
 
         assertThat(unsupported).singleElement().satisfies({

@@ -23,7 +23,7 @@ import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutionSpecification
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutor
 import hu.bme.mit.semantifyr.backends.nuxmv.executor.NuxmvExecutorKey
 import hu.bme.mit.semantifyr.backends.nuxmv.trace.NuxmvLogVerdictParser
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
@@ -52,7 +52,7 @@ class NuxmvBackendReplayTest {
     private suspend fun verify(
         case: String,
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
         config: NuxmvConfig = NuxmvConfig.Ic3Invar,
     ): BackendVerificationResult {
@@ -132,7 +132,7 @@ class NuxmvBackendReplayTest {
 
     @Test
     suspend fun `a violated invariant fails with a witness through the violating states`() {
-        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()))
+        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -146,7 +146,7 @@ class NuxmvBackendReplayTest {
 
     @Test
     suspend fun `an unreachable target fails without a witness`() {
-        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness).isNull()
@@ -185,7 +185,7 @@ class NuxmvBackendReplayTest {
                     }
                 """,
             ),
-            TransitionCallTraceMap(emptyMap()),
+            TraceMap(emptyMap()),
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
@@ -219,7 +219,7 @@ class NuxmvBackendReplayTest {
 
     @Test
     suspend fun `a run out of memory is Errored with nuXmv's message`() {
-        val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("OutOfMemory", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         val failure = NuxmvLogVerdictParser().failureLineOf(CapturedToolOutput("nuxmv", "OutOfMemory").lines("nuxmv.err"))

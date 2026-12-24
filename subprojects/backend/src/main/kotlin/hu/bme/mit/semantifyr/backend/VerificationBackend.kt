@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.backend
 import com.google.inject.Injector
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlatteningInfo
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.executor.BackendExecutor
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.executor.ExecutorKey
@@ -26,7 +26,7 @@ data class BackendVerificationRequest(
     val inlinedOxsts: InlinedOxsts,
     val artifactOutputPath: Path,
     val flatteningInfo: FlatteningInfo? = null,
-    val transitionCallTraces: TransitionCallTraceMap,
+    val transitionCallTraces: TraceMap,
     val timeout: Duration = Duration.INFINITE,
 )
 

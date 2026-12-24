@@ -9,7 +9,7 @@ package hu.bme.mit.semantifyr.backend.transformation
 import com.google.inject.Inject
 import hu.bme.mit.semantifyr.backend.UnsupportedConstruct
 import hu.bme.mit.semantifyr.backend.scopes.VerificationScoped
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.ConeOfInfluenceComputation
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.ConeOfInfluenceInfo
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.analyses.IntegerRange
@@ -43,7 +43,7 @@ class IntegerRangeChecker @Inject constructor(
         }
     }
 
-    fun check(inlinedOxsts: InlinedOxsts, transitionCallTraces: TransitionCallTraceMap): List<UnsupportedConstruct> {
+    fun check(inlinedOxsts: InlinedOxsts, transitionCallTraces: TraceMap): List<UnsupportedConstruct> {
         val bounds = boundsOf(inlinedOxsts)
         val cone = coneOf(inlinedOxsts, transitionCallTraces)
 
@@ -63,7 +63,7 @@ class IntegerRangeChecker @Inject constructor(
 
     fun checkArithmetic(
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         declaredRange: (VariableDeclaration) -> IntegerRange,
     ): List<UnsupportedConstruct> {
         val bounds = computeBounds(inlinedOxsts, declaredRange)
@@ -83,7 +83,7 @@ class IntegerRangeChecker @Inject constructor(
         ).compute()
     }
 
-    private fun coneOf(inlinedOxsts: InlinedOxsts, transitionCallTraces: TransitionCallTraceMap): ConeOfInfluenceInfo {
+    private fun coneOf(inlinedOxsts: InlinedOxsts, transitionCallTraces: TraceMap): ConeOfInfluenceInfo {
         return ConeOfInfluenceComputation(inlinedOxsts, MetaConstantExpressionEvaluator(), transitionCallTraces.observedVariables).compute()
     }
 
