@@ -7,6 +7,7 @@ private import ScalarValues::Boolean;
 
 part def SiblingTransition {
     attribute entries : Integer := 0;
+    attribute firstEntries : Integer := 0;
     attribute left : Boolean := false;
 
     exhibit state Behaviour {
@@ -15,7 +16,9 @@ part def SiblingTransition {
             entry assign entries := entries + 1;
             exit assign left := true;
             transition first start then First;
-            state First;
+            state First {
+                entry assign firstEntries := firstEntries + 1;
+            }
             state Second;
             transition first First then Second;
         }
@@ -40,6 +43,13 @@ verification def TransitionBetweenSubstatesFires {
     subject system : SiblingTransition;
     objective {
         require constraint { eventually(isStateActive(system.Behaviour.Outer.Second)) }
+    }
+}
+
+verification def InitialTransitionFiresOnlyInTheDescent {
+    subject system : SiblingTransition;
+    objective {
+        require constraint { mustAlways(system.firstEntries == 1) }
     }
 }
 
@@ -115,5 +125,93 @@ verification def TransitionBetweenCompositesReachesItsTarget {
     subject system : TransitionBetweenComposites;
     objective {
         require constraint { eventually(isStateActive(system.Behaviour.Target.Nested)) }
+    }
+}
+
+part def TransitionIntoADeeperState {
+    attribute sourceLeft : Boolean := false;
+    attribute effectAfterSource : Boolean := false;
+    attribute targetEnteredAfterEffect : Boolean := false;
+    attribute middleEnteredAfterTarget : Boolean := false;
+    attribute nestedEnteredAfterMiddle : Boolean := false;
+
+    exhibit state Behaviour {
+        entry; then Source;
+        state Source {
+            exit assign sourceLeft := true;
+        }
+        state Target {
+            entry assign targetEnteredAfterEffect := effectAfterSource;
+            transition first start then Initial;
+            state Initial;
+            state Middle {
+                entry assign middleEnteredAfterTarget := targetEnteredAfterEffect;
+                transition first start then Unused;
+                state Unused;
+                state Nested {
+                    entry assign nestedEnteredAfterMiddle := middleEnteredAfterTarget;
+                }
+            }
+        }
+        transition first Source do assign effectAfterSource := sourceLeft then Target.Middle.Nested;
+    }
+}
+
+verification def TransitionIntoADeeperStateEntersTopDown {
+    subject system : TransitionIntoADeeperState;
+    objective {
+        require constraint { mustAlways(isStateActive(system.Behaviour.Source) or system.nestedEnteredAfterMiddle) }
+    }
+}
+
+verification def TransitionIntoADeeperStateReachesItsTarget {
+    subject system : TransitionIntoADeeperState;
+    objective {
+        require constraint { eventually(isStateActive(system.Behaviour.Target.Middle.Nested)) }
+    }
+}
+
+part def SelfTransition {
+    attribute left : Boolean := false;
+    attribute repeated : Boolean := false;
+    attribute effectAfterExit : Boolean := false;
+    attribute enteredAfterEffect : Boolean := false;
+    attribute outerLeft : Boolean := false;
+
+    exhibit state Behaviour {
+        entry; then Outer;
+        state Outer {
+            exit assign outerLeft := true;
+            transition first start then Inner;
+            state Inner {
+                entry assign enteredAfterEffect := effectAfterExit;
+                exit assign left := true;
+            }
+            transition first Inner if not repeated do action {
+                assign effectAfterExit := left;
+                assign repeated := true;
+            } then Inner;
+        }
+    }
+}
+
+verification def SelfTransitionLeavesAndEntersItsState {
+    subject system : SelfTransition;
+    objective {
+        require constraint { mustAlways(not system.repeated or system.enteredAfterEffect) }
+    }
+}
+
+verification def SelfTransitionDoesNotLeaveTheEnclosingState {
+    subject system : SelfTransition;
+    objective {
+        require constraint { mustAlways(not system.outerLeft) }
+    }
+}
+
+verification def SelfTransitionFires {
+    subject system : SelfTransition;
+    objective {
+        require constraint { eventually(system.repeated and isStateActive(system.Behaviour.Outer.Inner)) }
     }
 }

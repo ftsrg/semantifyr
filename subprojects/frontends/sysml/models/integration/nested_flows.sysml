@@ -37,7 +37,19 @@ part def Station {
     flow from sender.output to receiver.input;
 }
 
+part def Steps {
+    exhibit state Behaviour {
+        entry; then Start;
+        state Start;
+        state One;
+        state Two;
+        transition first Start then One;
+        transition first One then Two;
+    }
+}
+
 part def Network {
+    part steps : Steps;
     part station : Station;
     part receiver : Receiver;
     flow from station.output to receiver.input;
@@ -57,9 +69,23 @@ verification def FlowFromANestedPartDelivers {
     }
 }
 
-verification def NestedReceiverReactsOnlyAfterItsSender {
+verification def ItemIsNotReceivedInTheStepItIsSentIn {
     subject system : Network;
     objective {
-        require constraint { mustAlways(not isStateActive(system.station.receiver.Behaviour.Received) or isStateActive(system.station.sender.Behaviour.Sent)) }
+        require constraint { mustAlways(not isStateActive(system.steps.Behaviour.One) or (not isStateActive(system.station.receiver.Behaviour.Received) and not isStateActive(system.receiver.Behaviour.Received))) }
+    }
+}
+
+verification def ItemIsSentInTheFirstStep {
+    subject system : Network;
+    objective {
+        require constraint { eventually(isStateActive(system.steps.Behaviour.One) and isStateActive(system.station.sender.Behaviour.Sent)) }
+    }
+}
+
+verification def ItemIsReceivedInTheSecondStep {
+    subject system : Network;
+    objective {
+        require constraint { eventually(isStateActive(system.steps.Behaviour.Two) and isStateActive(system.station.receiver.Behaviour.Received) and isStateActive(system.receiver.Behaviour.Received)) }
     }
 }

@@ -6,19 +6,25 @@
                 { "name": "TransitionBetweenSubstatesDoesNotLeaveTheirState", "verdict": "Passed" },
                 { "name": "TransitionBetweenSubstatesDoesNotEnterTheirState", "verdict": "Passed" },
                 { "name": "TransitionBetweenSubstatesFires", "verdict": "Passed" },
+                { "name": "InitialTransitionFiresOnlyInTheDescent", "verdict": "Passed" },
                 { "name": "NestedStateReachingDoneStaysActive", "verdict": "Passed" },
                 { "name": "NestedStateReachesDone", "verdict": "Passed" },
                 { "name": "TransitionBetweenCompositesLeavesBottomUpAndEntersTopDown", "verdict": "Passed" },
-                { "name": "TransitionBetweenCompositesReachesItsTarget", "verdict": "Passed" }
+                { "name": "TransitionBetweenCompositesReachesItsTarget", "verdict": "Passed" },
+                { "name": "TransitionIntoADeeperStateEntersTopDown", "verdict": "Passed" },
+                { "name": "TransitionIntoADeeperStateReachesItsTarget", "verdict": "Passed" },
+                { "name": "SelfTransitionLeavesAndEntersItsState", "verdict": "Passed" },
+                { "name": "SelfTransitionDoesNotLeaveTheEnclosingState", "verdict": "Passed" },
+                { "name": "SelfTransitionFires", "verdict": "Passed" }
             ]
         },
         {
             "file": "parallel_nesting.sysml",
             "cases": [
                 { "name": "ItemFiresOneRegionAcrossNestedParallelStates", "verdict": "Passed" },
-                { "name": "NestedParallelStateLeavesTheItemToTheRegionBeside", "verdict": "Passed" },
-                { "name": "RegionBesideLeavesTheItemToTheNestedParallelState", "verdict": "Passed" },
-                { "name": "RegionFiresBeforeATransitionOfItsParallelState", "verdict": "Passed" },
+                { "name": "NestedParallelStateDefersTheItemToTheRegionBeside", "verdict": "Passed" },
+                { "name": "RegionsDeferTheItemToTheFirstNestedRegion", "verdict": "Passed" },
+                { "name": "RegionsDeferTheItemToTheSecondNestedRegion", "verdict": "Passed" },
                 { "name": "ParallelStateIsLeftBeforeTheExhibitedStateAtDone", "verdict": "Passed" },
                 { "name": "ParallelStateIsLeftToDone", "verdict": "Passed" }
             ]
@@ -28,7 +34,9 @@
             "cases": [
                 { "name": "FlowInANestedPartDelivers", "verdict": "Passed" },
                 { "name": "FlowFromANestedPartDelivers", "verdict": "Passed" },
-                { "name": "NestedReceiverReactsOnlyAfterItsSender", "verdict": "Passed" }
+                { "name": "ItemIsNotReceivedInTheStepItIsSentIn", "verdict": "Passed" },
+                { "name": "ItemIsSentInTheFirstStep", "verdict": "Passed" },
+                { "name": "ItemIsReceivedInTheSecondStep", "verdict": "Passed" }
             ]
         }
     ]

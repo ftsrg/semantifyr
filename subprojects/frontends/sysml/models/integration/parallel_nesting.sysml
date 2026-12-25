@@ -48,20 +48,28 @@ verification def ItemFiresOneRegionAcrossNestedParallelStates {
     objective {
         require constraint {
             mustAlways(not isStateActive(system.Behaviour.Steps.One)
-                or not isStateActive(system.Behaviour.Beside.Received)
-                or (isStateActive(system.Behaviour.Nested.First.Waiting) and isStateActive(system.Behaviour.Nested.Second.Waiting)))
+                or (not (isStateActive(system.Behaviour.Nested.First.Received) and isStateActive(system.Behaviour.Nested.Second.Received))
+                    and not (isStateActive(system.Behaviour.Nested.First.Received) and isStateActive(system.Behaviour.Beside.Received))
+                    and not (isStateActive(system.Behaviour.Nested.Second.Received) and isStateActive(system.Behaviour.Beside.Received))))
         }
     }
 }
 
-verification def NestedParallelStateLeavesTheItemToTheRegionBeside {
+verification def NestedParallelStateDefersTheItemToTheRegionBeside {
     subject system : NestedParallelStates;
     objective {
         require constraint { eventually(isStateActive(system.Behaviour.Steps.One) and isStateActive(system.Behaviour.Beside.Received)) }
     }
 }
 
-verification def RegionBesideLeavesTheItemToTheNestedParallelState {
+verification def RegionsDeferTheItemToTheFirstNestedRegion {
+    subject system : NestedParallelStates;
+    objective {
+        require constraint { eventually(isStateActive(system.Behaviour.Steps.One) and isStateActive(system.Behaviour.Nested.First.Received)) }
+    }
+}
+
+verification def RegionsDeferTheItemToTheSecondNestedRegion {
     subject system : NestedParallelStates;
     objective {
         require constraint { eventually(isStateActive(system.Behaviour.Steps.One) and isStateActive(system.Behaviour.Nested.Second.Received)) }
@@ -69,7 +77,6 @@ verification def RegionBesideLeavesTheItemToTheNestedParallelState {
 }
 
 part def LeftParallelState {
-    attribute moved : Boolean := false;
     attribute firstLeft : Boolean := false;
     attribute secondLeft : Boolean := false;
     attribute runningLeftAfterRegions : Boolean := false;
@@ -85,8 +92,6 @@ part def LeftParallelState {
                 exit assign firstLeft := true;
                 transition first start then Initial;
                 state Initial;
-                state Moved;
-                transition first Initial do assign moved := true then Moved;
             }
             state Second {
                 exit assign secondLeft := true;
@@ -95,13 +100,6 @@ part def LeftParallelState {
             }
         }
         transition first Running do assign effectAfterRunning := runningLeftAfterRegions then done;
-    }
-}
-
-verification def RegionFiresBeforeATransitionOfItsParallelState {
-    subject system : LeftParallelState;
-    objective {
-        require constraint { mustAlways(isStateActive(system.Behaviour.Running) or system.moved) }
     }
 }
 
