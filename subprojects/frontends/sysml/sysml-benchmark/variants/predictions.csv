@@ -1,0 +1,12 @@
+library,corpus,model,case,verdict,reason
+topdown,semantics,semanticstest,TransitionsHaveBottomUpPriorityTestCase,Failed,"Every EventE that enables the inner transition enables the outer one too, which now fires first, so the inner effect never runs."
+topdown,semantics,semanticstest,InnerDoneReachableWithBottomUpPriorityTestCase,Failed,"InnerDone is entered only by the inner transition, which never fires because the same EventE always enables the outer one."
+topdown,semantics,semanticstest,OuterDoneAlwaysImpliesInnerFiredFirstTestCase,Failed,"The first EventE takes the outer transition from Outer with Inner still active, so OuterDone is active while innerFired is false."
+topdown,nightly,crossroads,TrafficLightAReturnsToNormalAfterInterruptionTestCase,Failed,"When the second Police reaches light A in the step in which its flashing timeout is due, the flashing transition declared in Interrupted fires first and the Police is lost, so A still blinks when the controller gets to TrafficOnA."
+interleaved,semantics,semanticstest,UnacceptedItemIsDroppedTestCase,Failed,"The receiver may react twice and reach Ready before the sender reacts at all, so the message arrives while Ready is active and is accepted."
+interleaved,semantics,semanticstest,ItemAlwaysReachesOneReceiverTestCase,Failed,"The sender may react twice in a row and be in Left while the delivered message still waits for a receiver that has not reacted."
+interleaved,semantics,semanticstest,ItemOverEarlierInterfaceIsNeverAcceptedTestCase,Failed,"The sender and the receiver may react before the requester does, so MessageM is accepted before EventE could replace it at the port."
+interleaved,examples,crossroads,NeverBothGreen,Failed,"Light A may stay green without reacting while the controller goes on through StoppingA to TrafficOnB, and light B then takes its Toggle and turns green."
+interleaved,nightly,crossroads,UnreachableGreenYellow,Failed,"On the step from StoppingB to TrafficOnA both lights get a Toggle, and A turns green before B has left yellow."
+interleaved,nightly,crossroads,UnreachableYellowGreen,Failed,"On the step from StoppingA to TrafficOnB both lights get a Toggle, and B turns green before A has left yellow."
+interleaved,nightly,crossroads,TrafficLightAReturnsToNormalAfterInterruptionTestCase,Failed,"After the second Police the controller may react until TrafficOnA while light A has not yet reacted and is still in Interrupted."
