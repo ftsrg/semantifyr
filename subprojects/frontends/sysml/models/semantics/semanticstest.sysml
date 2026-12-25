@@ -2303,33 +2303,46 @@ verification def EnvironmentKeepsDeliveredItemTestCase {
     }
 }
 
-part def BoundPartModel {
-    port input : PortE;
-    part inner : TransitionDoActionModel;
-    bind input = inner.input;
+part def InnerSenderModel {
+    port output : PortEFOut;
 
     exhibit state Behaviour {
-        entry; then Waiting;
-        state Waiting;
-        state Got;
-        transition first Waiting accept : EventE via input then Got;
+        entry; then Idle;
+        state Idle;
+        state Sent;
+        transition first Idle do send new EventE() via output then Sent;
     }
 }
 
-verification def InnerPartTakesItemAtBoundPortTestCase {
-    subject system : BoundPartModel;
+part def InnerAndOuterSenderModel {
+    port output : PortEFOut;
+    part inner : InnerSenderModel;
+    part receiver : SlotReceiverModel;
+    bind output = inner.output;
+    interface inner.output to receiver.input;
+
+    exhibit state Behaviour {
+        entry; then Idle;
+        state Idle;
+        state Sent;
+        transition first Idle do send new EventF() via output then Sent;
+    }
+}
+
+verification def ItemOfOuterPartIsAcceptedTestCase {
+    subject system : InnerAndOuterSenderModel;
     objective {
         verify requirement {
-            require constraint { eventually(isStateActive(system.inner.Behaviour.S2)) }
+            require constraint { eventually(isStateActive(system.receiver.Behaviour.GotF)) }
         }
     }
 }
 
-verification def OuterPartNeverTakesItemBeforeInnerPartTestCase {
-    subject system : BoundPartModel;
+verification def ItemOfInnerPartIsNeverAcceptedTestCase {
+    subject system : InnerAndOuterSenderModel;
     objective {
         verify requirement {
-            require constraint { mustAlways(not isStateActive(system.Behaviour.Got) or isStateActive(system.inner.Behaviour.S2)) }
+            require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.GotE)) }
         }
     }
 }
