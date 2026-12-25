@@ -304,14 +304,14 @@ abstract class StateEnteredFromOutside : StateArrangement {
 @VerificationCase
 class EnclosingStateIsEnteredBeforeItsSubstate : StateEnteredFromOutside {
     redefine prop {
-        return AG (enclosing.enteredAt < entryAction.ranAt)
+        return AG (0 < enclosing.enteredAt && enclosing.enteredAt < entryAction.ranAt)
     }
 }
 
 @VerificationCase
 class EntryActionRunsBeforeTheDescent : StateEnteredFromOutside {
     redefine prop {
-        return AG (entryAction.ranAt < start.descendedAt)
+        return AG (0 < entryAction.ranAt && entryAction.ranAt < start.descendedAt)
     }
 }
 
@@ -352,14 +352,14 @@ abstract class StateLeftToOutside : StateArrangement {
 @VerificationCase
 class SubstateIsLeftBeforeItsState : StateLeftToOutside {
     redefine prop {
-        return AG (substate.leftAt < exitAction.ranAt)
+        return AG (0 < substate.leftAt && substate.leftAt < exitAction.ranAt)
     }
 }
 
 @VerificationCase
 class StateIsLeftBeforeItsEnclosingState : StateLeftToOutside {
     redefine prop {
-        return AG (exitAction.ranAt < enclosing.leftAt)
+        return AG (0 < exitAction.ranAt && exitAction.ranAt < enclosing.leftAt)
     }
 }
 
@@ -421,7 +421,7 @@ abstract class StateLeftWithItsEnclosingState : StateArrangement {
 @VerificationCase
 class StateIsLeftWithItsEnclosingStateAfterItsSubstate : StateLeftWithItsEnclosingState {
     redefine prop {
-        return AG (substate.leftAt < exitAction.ranAt)
+        return AG (0 < substate.leftAt && substate.leftAt < exitAction.ranAt)
     }
 }
 

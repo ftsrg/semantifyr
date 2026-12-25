@@ -27,7 +27,7 @@ abstract class StartedPart : PartArrangement {
 @VerificationCase
 class StateIsEnteredBeforeSubpartsStart : StartedPart {
     redefine prop {
-        return AG (part.state.enteredAt < part.state.descendedAt && part.state.descendedAt < part.subpart.startedAt)
+        return AG (0 < part.state.enteredAt && part.state.enteredAt < part.state.descendedAt && part.state.descendedAt < part.subpart.startedAt)
     }
 }
 
@@ -41,7 +41,7 @@ class StateIsEnteredAndSubpartsStart : StartedPart {
 @VerificationCase
 class AttributesStartBeforeTheStateIsEntered : StartedPart {
     redefine prop {
-        return AG part.attribute.startedAt < part.state.enteredAt
+        return AG (0 < part.attribute.startedAt && part.attribute.startedAt < part.state.enteredAt)
     }
 }
 
@@ -98,7 +98,7 @@ class PartWithoutAnEnabledTransitionIdles : SteppingPart {
 @VerificationCase
 class SentItemsAreClearedBeforeThePartReacts : SteppingPart {
     redefine prop {
-        return AG (part.port.outgoingClearedAt < part.subpart.reactedAt && (part.state.firedAt == 0 || part.port.outgoingClearedAt < part.state.firedAt))
+        return AG (0 < part.port.outgoingClearedAt && part.port.outgoingClearedAt < part.subpart.reactedAt && (part.state.firedAt == 0 || part.port.outgoingClearedAt < part.state.firedAt))
     }
 }
 

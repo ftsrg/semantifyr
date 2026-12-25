@@ -205,14 +205,14 @@ abstract class ParallelStateEnteredFromOutside : ParallelStateArrangement {
 @VerificationCase
 class EnclosingStateIsEnteredBeforeTheParallelState : ParallelStateEnteredFromOutside {
     redefine prop {
-        return AG enclosing.enteredAt < entryAction.ranAt
+        return AG (0 < enclosing.enteredAt && enclosing.enteredAt < entryAction.ranAt)
     }
 }
 
 @VerificationCase
 class EveryRegionIsEnteredAndDescendsAfterTheEntryAction : ParallelStateEnteredFromOutside {
     redefine prop {
-        return AG (entryAction.ranAt < firstRegion.enteredAt && firstRegion.enteredAt < firstRegion.descendedAt && entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
+        return AG (0 < entryAction.ranAt && entryAction.ranAt < firstRegion.enteredAt && firstRegion.enteredAt < firstRegion.descendedAt && entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
     }
 }
 
@@ -252,7 +252,7 @@ abstract class ParallelStateEnteredThroughARegion : ParallelStateArrangement {
 @VerificationCase
 class SiblingRegionIsEnteredAndDescendsAfterTheEntryAction : ParallelStateEnteredThroughARegion {
     redefine prop {
-        return AG (entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
+        return AG (0 < entryAction.ranAt && entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
     }
 }
 
@@ -280,14 +280,14 @@ abstract class ParallelStateLeftToOutside : ParallelStateArrangement {
 @VerificationCase
 class EveryRegionIsLeftBeforeTheExitAction : ParallelStateLeftToOutside {
     redefine prop {
-        return AG (firstRegion.leftAt < exitAction.ranAt && secondRegion.leftAt < exitAction.ranAt)
+        return AG (0 < firstRegion.leftAt && firstRegion.leftAt < exitAction.ranAt && 0 < secondRegion.leftAt && secondRegion.leftAt < exitAction.ranAt)
     }
 }
 
 @VerificationCase
 class ParallelStateIsLeftBeforeItsEnclosingState : ParallelStateLeftToOutside {
     redefine prop {
-        return AG exitAction.ranAt < enclosing.leftAt
+        return AG (0 < exitAction.ranAt && exitAction.ranAt < enclosing.leftAt)
     }
 }
 
@@ -329,7 +329,7 @@ abstract class ParallelStateLeftThroughARegion : ParallelStateArrangement {
 @VerificationCase
 class SiblingRegionIsLeftBeforeTheExitAction : ParallelStateLeftThroughARegion {
     redefine prop {
-        return AG secondRegion.leftAt < exitAction.ranAt
+        return AG (0 < secondRegion.leftAt && secondRegion.leftAt < exitAction.ranAt)
     }
 }
 
