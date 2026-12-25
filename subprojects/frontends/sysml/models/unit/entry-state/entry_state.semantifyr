@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::entrystate
+
+import semantifyr::sysml::states
+
+abstract class EntryStateArrangement {
+    contains owner: MockOwner {
+        contains first: MockTransition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = done
+        }
+        contains second: MockTransition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = done
+        }
+    }
+}
+
+abstract class Descent : EntryStateArrangement {
+    redefine init {
+        havoc(owner.first.guard.open)
+        havoc(owner.second.guard.open)
+        inline owner.start.enter(owner)
+    }
+}
+
+@VerificationCase
+class FirstOfTwoOpenInitialTransitionsIsTaken : Descent {
+    redefine prop {
+        return EF (owner.first.performed && owner.second.guard.open)
+    }
+}
+
+@VerificationCase
+class SecondOfTwoOpenInitialTransitionsIsTaken : Descent {
+    redefine prop {
+        return EF (owner.second.performed && owner.first.guard.open)
+    }
+}
+
+@VerificationCase
+class DescentWithEveryInitialGuardClosedBlocks : Descent {
+    redefine prop {
+        return AG (owner.first.guard.open || owner.second.guard.open)
+    }
+}
+
+abstract class PerformedInitialTransition : EntryStateArrangement {
+    redefine init {
+        inline owner.start.performOutgoing(owner.first)
+    }
+}
+
+@VerificationCase
+class InitialTransitionIsPerformedWithinItsState : PerformedInitialTransition {
+    redefine prop {
+        return AG owner.first.scope == owner
+    }
+}
+
+@VerificationCase
+class InitialTransitionIsPerformed : PerformedInitialTransition {
+    redefine prop {
+        return EF owner.first.scope == owner
+    }
+}

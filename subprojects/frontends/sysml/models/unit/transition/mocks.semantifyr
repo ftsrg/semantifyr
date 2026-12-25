@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::transition
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+import semantifyr::sysml::triggers
+
+class Log {
+    var calls: int := 0
+
+    tran add(static call: int) {
+        calls := calls * 10 + call
+    }
+}
+
+global containment log: Log
+
+class MockState : StateNode {
+    var active: bool := false
+    var performed: bool := false
+
+    redefine prop isActive(): bool {
+        return active
+    }
+
+    redefine tran exit(static commonState: StateNode) {
+        inline log.add(1)
+    }
+
+    redefine tran enter(static commonState: StateNode) {
+        inline log.add(3)
+    }
+
+    redefine tran performOutgoing(static transition: Transition) {
+        performed := true
+    }
+
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
+    }
+}
+
+class MockAction : Action {
+    redefine tran {
+        inline log.add(2)
+    }
+}
+
+class MockTrigger : AcceptAction {
+    var triggered: bool := false
+    var consumed: bool := false
+    var served: bool := false
+    var restarted: bool := false
+
+    redefine prop isTriggered(): bool {
+        return triggered
+    }
+
+    redefine tran consume() {
+        consumed := true
+    }
+
+    redefine tran sendTimeSignal() {
+        served := true
+    }
+
+    redefine tran initialize() {
+        restarted := true
+    }
+}
+
+class MockGuard : Guard {
+    var open: bool := false
+
+    redefine prop isOpen(): bool {
+        return open
+    }
+}

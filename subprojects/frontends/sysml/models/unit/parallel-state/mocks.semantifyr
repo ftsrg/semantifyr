@@ -1,0 +1,69 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::parallelstate
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+
+class MockState : State {
+    var holding: bool := false
+    var enabled: bool := false
+    var fired: bool := false
+    var deferred: bool := false
+    var served: bool := false
+    var entered: bool := false
+    var left: bool := false
+
+    redefine prop isActive(): bool {
+        return holding
+    }
+
+    redefine prop isInnerStateActive(state: AbstractState): bool {
+        return holding
+    }
+
+    redefine tran fireTransitions() {
+        assume(enabled)
+        fired := true
+    }
+
+    redefine tran assumeNoTransitionEnabled() {
+        assume(!enabled)
+    }
+
+    redefine tran deferTransitions() {
+        deferred := true
+    }
+
+    redefine tran sendTimeSignals() {
+        served := true
+    }
+
+    redefine tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
+        entered := true
+    }
+
+    redefine tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
+        left := true
+    }
+}
+
+class MockAction : Action {
+    var performed: bool := false
+
+    redefine tran {
+        performed := true
+    }
+}
+
+class MockTransition : Transition {
+    var restarted: bool := false
+
+    redefine tran initialize() {
+        restarted := true
+    }
+}

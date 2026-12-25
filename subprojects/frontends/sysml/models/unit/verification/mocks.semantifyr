@@ -1,0 +1,60 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::verification
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::parts
+import semantifyr::sysml::verification
+
+class MockPart : Part {
+    var calls: int := 0
+    var startedAt: int := 0
+    var environmentAt: int := 0
+    var timersAt: int := 0
+    var reactedAt: int := 0
+
+    redefine init {
+        calls := calls + 1
+        startedAt := calls
+    }
+
+    redefine tran havocInputEvents() {
+        assume(environmentAt == 0)
+        calls := calls + 1
+        environmentAt := calls
+    }
+
+    redefine tran sendTimeSignals() {
+        calls := calls + 1
+        timersAt := calls
+    }
+
+    redefine tran executeMainComponent() {
+        calls := calls + 1
+        reactedAt := calls
+    }
+}
+
+class MockExpression : Expression {
+    refers result: bool = true
+
+    redefine prop evaluate(): any {
+        return result
+    }
+
+    redefine prop holds(): bool {
+        return AG result
+    }
+}
+
+class MockConstraint : Constraint {
+    refers result: bool = true
+
+    redefine prop holds(): bool {
+        return AG result
+    }
+}

@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::verification
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::parts
+import semantifyr::sysml::verification
+
+abstract class SteppedCase : VerificationCaseDefinition {
+    redefine contains subject: MockPart
+}
+
+@VerificationCase
+class EnvironmentActsBeforeTheTimers : SteppedCase {
+    redefine prop {
+        return AG (subject.timersAt == 0 || subject.environmentAt < subject.timersAt)
+    }
+}
+
+@VerificationCase
+class TimersActBeforeTheSubject : SteppedCase {
+    redefine prop {
+        return AG (subject.reactedAt == 0 || subject.timersAt < subject.reactedAt)
+    }
+}
+
+@VerificationCase
+class SubjectStartsAndTakesAStep : SteppedCase {
+    redefine prop {
+        return EF (subject.startedAt == 1 && subject.environmentAt > 0 && subject.timersAt > 0 && subject.reactedAt > 0)
+    }
+}

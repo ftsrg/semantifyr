@@ -1,0 +1,204 @@
+{
+    "models": [
+        {
+            "file": "action",
+            "cases": [
+                { "name": "ActionsWithoutSuccessionsRunInDeclarationOrder", "verdict": "Passed" },
+                { "name": "EveryActionRunsOnce", "verdict": "Passed" },
+                { "name": "ActionsRun", "verdict": "Passed" },
+                { "name": "SuccessionOrdersTwoActions", "verdict": "Passed" },
+                { "name": "ActionWithFewerPredecessorsRunsFirst", "verdict": "Passed" },
+                { "name": "EveryOrderedActionRunsOnce", "verdict": "Passed" },
+                { "name": "OrderedActionsRun", "verdict": "Passed" },
+                { "name": "SuccessionToANestedActionOrdersItsAction", "verdict": "Passed" },
+                { "name": "ActionsOfANestedSuccessionRun", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "attribute",
+            "cases": [
+                { "name": "InitialBooleanValueIsTakenAtTheStart", "verdict": "Passed" },
+                { "name": "InitialBooleanValueMayBeAnyValue", "verdict": "Passed" },
+                { "name": "BoundBooleanFollowsItsValue", "verdict": "Passed" },
+                { "name": "BoundBooleanChanges", "verdict": "Passed" },
+                { "name": "DefaultBooleanFollowsItsValue", "verdict": "Passed" },
+                { "name": "DefaultBooleanChanges", "verdict": "Passed" },
+                { "name": "UnvaluedBooleanMayStartTrue", "verdict": "Passed" },
+                { "name": "UnvaluedBooleanMayStartFalse", "verdict": "Passed" },
+                { "name": "UnvaluedBooleanKeepsItsValue", "verdict": "Passed" },
+                { "name": "InitialIntegerValueIsTakenAtTheStart", "verdict": "Passed" },
+                { "name": "InitialIntegerValueMayBeAnyValue", "verdict": "Passed" },
+                { "name": "BoundIntegerFollowsItsValue", "verdict": "Passed" },
+                { "name": "BoundIntegerChanges", "verdict": "Passed" },
+                { "name": "DefaultIntegerFollowsItsValue", "verdict": "Passed" },
+                { "name": "DefaultIntegerChanges", "verdict": "Passed" },
+                { "name": "UnvaluedIntegerMayStartAboveZero", "verdict": "Passed" },
+                { "name": "UnvaluedIntegerMayStartBelowZero", "verdict": "Passed" },
+                { "name": "UnvaluedIntegerKeepsItsValue", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "done-state",
+            "cases": [
+                { "name": "DoneReachedFromOutsideEntersItsStateFirst", "verdict": "Passed" },
+                { "name": "DoneIsReachedFromOutside", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "entry-state",
+            "cases": [
+                { "name": "FirstOfTwoOpenInitialTransitionsIsTaken", "verdict": "Passed" },
+                { "name": "SecondOfTwoOpenInitialTransitionsIsTaken", "verdict": "Passed" },
+                { "name": "DescentWithEveryInitialGuardClosedBlocks", "verdict": "Passed" },
+                { "name": "InitialTransitionIsPerformedWithinItsState", "verdict": "Passed" },
+                { "name": "InitialTransitionIsPerformed", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "expression",
+            "cases": [
+                { "name": "NotHoldsWhenItsOperandDoesNot", "verdict": "Passed" },
+                { "name": "NotCanHold", "verdict": "Passed" },
+                { "name": "NegationOfAFalseConstraintHolds", "verdict": "Passed" },
+                { "name": "DoubleNegationOfAFalseConstraintFails", "verdict": "Failed" },
+                { "name": "NegationOfATrueConstraintFails", "verdict": "Failed" },
+                { "name": "DoubleNegationOfATrueConstraintHolds", "verdict": "Passed" },
+                { "name": "ConstraintWithoutTemporalOperatorFailsLater", "verdict": "Failed" },
+                { "name": "NegatedConstraintFailsAtTheStart", "verdict": "Failed" },
+                { "name": "EventuallyHoldsWhenOneStateDoes", "verdict": "Passed" },
+                { "name": "NegatedEventuallyFailsWhenOneStateHolds", "verdict": "Failed" },
+                { "name": "ConstraintWithoutTemporalOperatorHolds", "verdict": "Passed" },
+                { "name": "NegatedConstraintHolds", "verdict": "Passed" },
+                { "name": "LeftOperandIsBelowTheRight", "verdict": "Passed" },
+                { "name": "OperandsAreEqual", "verdict": "Passed" },
+                { "name": "LeftOperandIsAboveTheRight", "verdict": "Passed" },
+                { "name": "LessThanHoldsBelow", "verdict": "Passed" },
+                { "name": "LessThanOrEqualsHoldsUpToEqual", "verdict": "Passed" },
+                { "name": "GreaterThanHoldsAbove", "verdict": "Passed" },
+                { "name": "GreaterThanOrEqualsHoldsFromEqual", "verdict": "Passed" },
+                { "name": "EqualityHoldsForEqual", "verdict": "Passed" },
+                { "name": "InequalityHoldsForDifferent", "verdict": "Passed" },
+                { "name": "OperandsAreSet", "verdict": "Passed" },
+                { "name": "PlusAdds", "verdict": "Passed" },
+                { "name": "MinusSubtractsTheRightOperand", "verdict": "Passed" },
+                { "name": "MultiplicationMultiplies", "verdict": "Passed" },
+                { "name": "DivisionOfIntegersIsAnInteger", "verdict": "Passed" },
+                { "name": "UnaryPlusKeepsItsOperand", "verdict": "Passed" },
+                { "name": "UnaryMinusNegatesItsOperand", "verdict": "Passed" },
+                { "name": "AndHoldsWhenBothHold", "verdict": "Passed" },
+                { "name": "AndCanHold", "verdict": "Passed" },
+                { "name": "OrHoldsWhenOneHolds", "verdict": "Passed" },
+                { "name": "OrCanFail", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "flow",
+            "cases": [
+                { "name": "FlowMovesNothingWithoutASentItem", "verdict": "Passed" },
+                { "name": "FlowMovesTheSentItem", "verdict": "Passed" },
+                { "name": "FlowLeavesTheItemForOtherFlows", "verdict": "Passed" },
+                { "name": "FlowsRunAfterEverySubpartHasReacted", "verdict": "Passed" },
+                { "name": "FlowsRunAfterTheStateHasReacted", "verdict": "Passed" },
+                { "name": "SubpartsTheStateAndFlowsReact", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "parallel-state",
+            "cases": [
+                { "name": "ExhibitedParallelStateIsActive", "verdict": "Passed" },
+                { "name": "ExhibitedParallelStateBecomesActive", "verdict": "Passed" },
+                { "name": "ExhibitedParallelStateRunsItsEntryAction", "verdict": "Passed" },
+                { "name": "EntryActionOfExhibitedParallelStateRuns", "verdict": "Passed" },
+                { "name": "FirstRegionFiresAndLeavesTheOther", "verdict": "Passed" },
+                { "name": "SecondRegionFiresAndLeavesTheOther", "verdict": "Passed" },
+                { "name": "ParallelStateFiresOnlyWithARegion", "verdict": "Passed" },
+                { "name": "ParallelStateIdlesOnlyWithoutAnEnabledRegion", "verdict": "Passed" },
+                { "name": "ParallelStateIdles", "verdict": "Passed" },
+                { "name": "EveryRegionIsDeferred", "verdict": "Passed" },
+                { "name": "RegionsAreDeferred", "verdict": "Passed" },
+                { "name": "TimersOfEveryRegionAreServed", "verdict": "Passed" },
+                { "name": "TimersOfRegionsAreServed", "verdict": "Passed" },
+                { "name": "ParallelStateActivationRestartsTimers", "verdict": "Passed" },
+                { "name": "ParallelStateTimerIsRestarted", "verdict": "Passed" },
+                { "name": "RegionIsActiveOnlyWithItsParallelState", "verdict": "Passed" },
+                { "name": "RegionIsActive", "verdict": "Passed" },
+                { "name": "EnteringAcrossTheEnclosingStateEntersIt", "verdict": "Passed" },
+                { "name": "EnclosingStateIsEntered", "verdict": "Passed" },
+                { "name": "LeavingAcrossTheEnclosingStateLeavesIt", "verdict": "Passed" },
+                { "name": "EnclosingStateIsLeft", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "part",
+            "cases": [
+                { "name": "StateIsEnteredBeforeSubpartsStart", "verdict": "Passed" },
+                { "name": "StateIsEnteredAndSubpartsStart", "verdict": "Passed" },
+                { "name": "SubpartsReactBeforeTheState", "verdict": "Passed" },
+                { "name": "SubpartsAndTheStateReact", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "port",
+            "cases": [
+                { "name": "LastArrivingItemStays", "verdict": "Passed" },
+                { "name": "ItemsArrive", "verdict": "Passed" },
+                { "name": "DeferredItemIsConsumed", "verdict": "Passed" },
+                { "name": "DeferredItemCanBeConsumed", "verdict": "Passed" },
+                { "name": "RequiredConsumptionIsForgottenAfterTheStep", "verdict": "Passed" },
+                { "name": "EnvironmentMaySendNothing", "verdict": "Passed" },
+                { "name": "EnvironmentMaySendOneItem", "verdict": "Passed" },
+                { "name": "EnvironmentMaySendAnotherItem", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "state",
+            "cases": [
+                { "name": "FirstOfTwoEnabledTransitionsFires", "verdict": "Passed" },
+                { "name": "SecondOfTwoEnabledTransitionsFires", "verdict": "Passed" },
+                { "name": "TimersOfSubstatesAreServed", "verdict": "Passed" },
+                { "name": "TimerOfSubstateIsServed", "verdict": "Passed" },
+                { "name": "TransitionsOfSubstatesAreDeferred", "verdict": "Passed" },
+                { "name": "TransitionOfSubstateIsDeferred", "verdict": "Passed" },
+                { "name": "ActivationRestartsTimers", "verdict": "Passed" },
+                { "name": "TimerIsRestarted", "verdict": "Passed" },
+                { "name": "InactiveStateRunsNoExitAction", "verdict": "Passed" },
+                { "name": "ExitActionRuns", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "transition",
+            "cases": [
+                { "name": "TransitionWithTriggerNeedsOpenGuard", "verdict": "Passed" },
+                { "name": "TransitionFires", "verdict": "Passed" },
+                { "name": "TimerOfInactiveSourceIsNotServed", "verdict": "Passed" },
+                { "name": "TimerIsServed", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "trigger",
+            "cases": [
+                { "name": "TimeSignalIsNotSentBeforeTheWaitIsOver", "verdict": "Passed" },
+                { "name": "TimeSignalIsSent", "verdict": "Passed" },
+                { "name": "SentTimeSignalStays", "verdict": "Passed" },
+                { "name": "TimeSignalIsStillThereInALaterStep", "verdict": "Passed" },
+                { "name": "AcceptWhenIsTriggeredExactlyWhileItsConditionHolds", "verdict": "Passed" },
+                { "name": "AcceptWhenStaysTriggered", "verdict": "Passed" },
+                { "name": "AcceptWhenIsTriggeredNoMore", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "verification",
+            "cases": [
+                { "name": "ObjectiveWithoutVerifyChecksItsOwnConstraint", "verdict": "Passed" },
+                { "name": "ObjectiveWithoutVerifyFailsWithItsOwnConstraint", "verdict": "Failed" },
+                { "name": "ObjectiveChecksTheRequirementItVerifies", "verdict": "Passed" },
+                { "name": "ObjectiveFailsWithTheRequirementItVerifies", "verdict": "Failed" },
+                { "name": "ConstraintHoldsWithItsExpression", "verdict": "Passed" },
+                { "name": "ConstraintFailsWithItsExpression", "verdict": "Failed" },
+                { "name": "EnvironmentActsBeforeTheTimers", "verdict": "Passed" },
+                { "name": "TimersActBeforeTheSubject", "verdict": "Passed" },
+                { "name": "SubjectStartsAndTakesAStep", "verdict": "Passed" }
+            ]
+        }
+    ]
+}

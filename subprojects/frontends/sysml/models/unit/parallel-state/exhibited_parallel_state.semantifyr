@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::parallelstate
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+
+abstract class ExhibitedParallelStateArrangement {
+    contains state: ExhibitedParallelState {
+        redefine contains entryAction: MockAction
+    }
+
+    redefine init {
+        inline state.activate()
+    }
+}
+
+@VerificationCase
+class ExhibitedParallelStateIsActive : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return AG state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedParallelStateBecomesActive : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return EF state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedParallelStateRunsItsEntryAction : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return AG state.entryAction.performed
+    }
+}
+
+@VerificationCase
+class EntryActionOfExhibitedParallelStateRuns : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return EF state.entryAction.performed
+    }
+}

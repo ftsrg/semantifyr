@@ -1,0 +1,86 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::state
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+import semantifyr::sysml::triggers
+
+class MockState : State {
+    var holding: bool := false
+    var enabled: bool := false
+    var fired: bool := false
+    var deferred: bool := false
+    var served: bool := false
+
+    redefine prop isActive(): bool {
+        return holding
+    }
+
+    redefine prop isInnerStateActive(state: AbstractState): bool {
+        return holding
+    }
+
+    redefine tran fireTransitions() {
+        assume(enabled)
+        fired := true
+    }
+
+    redefine tran assumeNoTransitionEnabled() {
+        assume(!enabled)
+    }
+
+    redefine tran deferTransitions() {
+        deferred := true
+    }
+
+    redefine tran sendTimeSignals() {
+        served := true
+    }
+}
+
+class MockAction : Action {
+    var performed: bool := false
+
+    redefine tran {
+        performed := true
+    }
+}
+
+class MockTrigger : AcceptAction {
+    var consumptionRequired: bool := false
+
+    redefine tran requireConsumption() {
+        consumptionRequired := true
+    }
+}
+
+class MockTransition : Transition {
+    redefine contains acceptAction: MockTrigger
+
+    var enabled: bool := false
+    var fired: bool := false
+    var served: bool := false
+    var restarted: bool := false
+
+    redefine prop isEnabled(): bool {
+        return enabled
+    }
+
+    redefine tran fire() {
+        assume(enabled)
+        fired := true
+    }
+
+    redefine tran sendTimeSignal() {
+        served := true
+    }
+
+    redefine tran initialize() {
+        restarted := true
+    }
+}

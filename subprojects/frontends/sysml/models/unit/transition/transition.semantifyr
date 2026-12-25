@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::transition
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+import semantifyr::sysml::triggers
+
+abstract class TransitionArrangement {
+    contains source: MockState
+    contains target: MockState
+    contains transition: Transition {
+        redefine refers from: StateNode = source
+        redefine refers to: StateNode = target
+        redefine contains action: MockAction
+        redefine contains acceptAction: MockTrigger
+        redefine contains guard: MockGuard
+    }
+}
+
+abstract class FiringTransition : TransitionArrangement {
+    redefine init {
+        havoc(source.active)
+        havoc(transition.acceptAction.triggered)
+        havoc(transition.guard.open)
+        inline transition.fire()
+    }
+}
+
+@VerificationCase
+class TransitionWithTriggerNeedsOpenGuard : FiringTransition {
+    redefine prop {
+        return AG transition.guard.open
+    }
+}
+
+@VerificationCase
+class TransitionFires : FiringTransition {
+    redefine prop {
+        return EF source.performed
+    }
+}
+
+abstract class ServedTransition : TransitionArrangement {
+    redefine init {
+        havoc(source.active)
+        inline transition.sendTimeSignal()
+    }
+}
+
+@VerificationCase
+class TimerOfInactiveSourceIsNotServed : ServedTransition {
+    redefine prop {
+        return AG (source.active || !transition.acceptAction.served)
+    }
+}
+
+@VerificationCase
+class TimerIsServed : ServedTransition {
+    redefine prop {
+        return EF transition.acceptAction.served
+    }
+}

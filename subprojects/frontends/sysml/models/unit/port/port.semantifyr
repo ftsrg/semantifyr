@@ -1,0 +1,105 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::port
+
+import semantifyr::sysml::items
+import semantifyr::sysml::ports
+
+abstract class PortArrangement {
+    contains port: NormalPort
+    contains firstItem: Item
+    contains secondItem: Item
+}
+
+abstract class PortWithTwoArrivals : PortArrangement {
+    redefine init {
+        inline port.setIncomingItem(firstItem)
+        inline port.setIncomingItem(secondItem)
+    }
+}
+
+@VerificationCase
+class LastArrivingItemStays : PortWithTwoArrivals {
+    redefine prop {
+        return AG port.incomingItem == secondItem
+    }
+}
+
+@VerificationCase
+class ItemsArrive : PortWithTwoArrivals {
+    redefine prop {
+        return EF port.incomingItem == secondItem
+    }
+}
+
+abstract class PortWithDeferredItem : PortArrangement {
+    redefine init {
+        inline port.requireConsumption()
+        choice {
+            inline port.consumeIncomingItem()
+        } or {
+        }
+        inline port.assumeRequiredConsumption()
+    }
+}
+
+@VerificationCase
+class DeferredItemIsConsumed : PortWithDeferredItem {
+    redefine prop {
+        return AG port.consumed
+    }
+}
+
+@VerificationCase
+class DeferredItemCanBeConsumed : PortWithDeferredItem {
+    redefine prop {
+        return EF port.consumed
+    }
+}
+
+@VerificationCase
+class RequiredConsumptionIsForgottenAfterTheStep : PortArrangement {
+    var finished: bool := false
+
+    redefine init {
+        inline port.requireConsumption()
+        inline port.resetConsumption()
+        inline port.assumeRequiredConsumption()
+        finished := true
+    }
+
+    redefine prop {
+        return EF finished
+    }
+}
+
+abstract class PortToTheEnvironment : PortArrangement {
+    redefine init {
+        inline port.havocIncomingItem()
+    }
+}
+
+@VerificationCase
+class EnvironmentMaySendNothing : PortToTheEnvironment {
+    redefine prop {
+        return EF port.incomingItem == nothing
+    }
+}
+
+@VerificationCase
+class EnvironmentMaySendOneItem : PortToTheEnvironment {
+    redefine prop {
+        return EF port.incomingItem == firstItem
+    }
+}
+
+@VerificationCase
+class EnvironmentMaySendAnotherItem : PortToTheEnvironment {
+    redefine prop {
+        return EF port.incomingItem == secondItem
+    }
+}

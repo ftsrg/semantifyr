@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::action
+
+import semantifyr::sysml::actions
+
+abstract class PerformedComposite {
+    contains composite: CompositeAction {
+        contains first: MockAction subsets subactions
+        contains second: MockAction subsets subactions
+        contains third: MockAction subsets subactions
+    }
+
+    redefine init {
+        inline composite.main()
+    }
+}
+
+@VerificationCase
+class ActionsWithoutSuccessionsRunInDeclarationOrder : PerformedComposite {
+    redefine prop {
+        return AG (composite.first.ranAt < composite.second.ranAt && composite.second.ranAt < composite.third.ranAt)
+    }
+}
+
+@VerificationCase
+class EveryActionRunsOnce : PerformedComposite {
+    redefine prop {
+        return AG (composite.first.runs == 1 && composite.second.runs == 1 && composite.third.runs == 1)
+    }
+}
+
+@VerificationCase
+class ActionsRun : PerformedComposite {
+    redefine prop {
+        return EF (composite.first.ranAt > 0 && composite.second.ranAt > 0 && composite.third.ranAt > 0)
+    }
+}
+
+abstract class PerformedSuccession {
+    contains composite: CompositeAction {
+        contains later: MockAction subsets subactions
+        contains unordered: MockAction subsets subactions
+        contains sooner: MockActionWithSubaction subsets subactions
+        contains succession: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = sooner
+            redefine refers laterOccurrence: Occurrence = later
+        }
+    }
+
+    redefine init {
+        inline composite.main()
+    }
+}
+
+@VerificationCase
+class SuccessionOrdersTwoActions : PerformedSuccession {
+    redefine prop {
+        return AG composite.sooner.ranAt < composite.later.ranAt
+    }
+}
+
+@VerificationCase
+class ActionWithFewerPredecessorsRunsFirst : PerformedSuccession {
+    redefine prop {
+        return AG composite.unordered.ranAt < composite.later.ranAt
+    }
+}
+
+@VerificationCase
+class EveryOrderedActionRunsOnce : PerformedSuccession {
+    redefine prop {
+        return AG (composite.sooner.runs == 1 && composite.unordered.runs == 1 && composite.later.runs == 1)
+    }
+}
+
+@VerificationCase
+class OrderedActionsRun : PerformedSuccession {
+    redefine prop {
+        return EF (composite.sooner.ranAt > 0 && composite.unordered.ranAt > 0 && composite.later.ranAt > 0)
+    }
+}
+
+abstract class PerformedNestedSuccession {
+    contains composite: CompositeAction {
+        contains later: MockAction subsets subactions
+        contains sooner: MockActionWithSubaction subsets subactions
+        contains succession: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = sooner.subaction
+            redefine refers laterOccurrence: Occurrence = later
+        }
+    }
+
+    redefine init {
+        inline composite.main()
+    }
+}
+
+@VerificationCase
+class SuccessionToANestedActionOrdersItsAction : PerformedNestedSuccession {
+    redefine prop {
+        return AG composite.sooner.ranAt < composite.later.ranAt
+    }
+}
+
+@VerificationCase
+class ActionsOfANestedSuccessionRun : PerformedNestedSuccession {
+    redefine prop {
+        return EF (composite.sooner.ranAt > 0 && composite.later.ranAt > 0)
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "models": [
+        {
+            "file": "state_nesting.sysml",
+            "cases": [
+                { "name": "TransitionBetweenSubstatesDoesNotLeaveTheirState", "verdict": "Passed" },
+                { "name": "TransitionBetweenSubstatesDoesNotEnterTheirState", "verdict": "Passed" },
+                { "name": "TransitionBetweenSubstatesFires", "verdict": "Passed" },
+                { "name": "NestedStateReachingDoneStaysActive", "verdict": "Passed" },
+                { "name": "NestedStateReachesDone", "verdict": "Passed" },
+                { "name": "TransitionBetweenCompositesLeavesBottomUpAndEntersTopDown", "verdict": "Passed" },
+                { "name": "TransitionBetweenCompositesReachesItsTarget", "verdict": "Passed" }
+            ]
+        },
+        {
+            "file": "nested_flows.sysml",
+            "cases": [
+                { "name": "FlowInANestedPartDelivers", "verdict": "Passed" },
+                { "name": "FlowFromANestedPartDelivers", "verdict": "Passed" },
+                { "name": "NestedReceiverReactsOnlyAfterItsSender", "verdict": "Passed" }
+            ]
+        }
+    ]
+}

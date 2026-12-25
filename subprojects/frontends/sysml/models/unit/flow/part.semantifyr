@@ -1,0 +1,45 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::flow
+
+import semantifyr::sysml::parts
+
+abstract class PartWithFlow {
+    contains part: Part {
+        contains firstPart: MockPart subsets parts
+        contains secondPart: MockPart subsets parts
+        contains state: MockState subsets exhibitState
+        contains flow: MockFlow subsets flows
+    }
+}
+
+abstract class SteppingPartWithFlow : PartWithFlow {
+    redefine init {
+        inline part.main()
+    }
+}
+
+@VerificationCase
+class FlowsRunAfterEverySubpartHasReacted : SteppingPartWithFlow {
+    redefine prop {
+        return AG (part.flow.firstRanAt > part.firstPart.finishedAt && part.flow.firstRanAt > part.secondPart.finishedAt)
+    }
+}
+
+@VerificationCase
+class FlowsRunAfterTheStateHasReacted : SteppingPartWithFlow {
+    redefine prop {
+        return AG part.flow.firstRanAt > part.state.firedAt
+    }
+}
+
+@VerificationCase
+class SubpartsTheStateAndFlowsReact : SteppingPartWithFlow {
+    redefine prop {
+        return EF (part.firstPart.finishedAt > 0 && part.secondPart.finishedAt > 0 && part.state.firedAt > 0 && part.flow.firstRanAt > 0)
+    }
+}

@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::attribute
+
+import semantifyr::sysml::expressions
+
+class MockInteger : Expression {
+    var result: int := 0
+
+    redefine prop evaluate(): int {
+        return result
+    }
+}
+
+class MockBoolean : Expression {
+    var result: bool := false
+
+    redefine prop evaluate(): bool {
+        return result
+    }
+}

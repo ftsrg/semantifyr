@@ -1,0 +1,199 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::parallelstate
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+
+abstract class ParallelStateArrangement {
+    contains outer: MockState {
+        contains enclosing: MockState subsets states {
+            contains state: ParallelState subsets states {
+                contains firstRegion: MockState subsets states
+                contains secondRegion: MockState subsets states
+            }
+        }
+    }
+    contains outgoing: MockTransition {
+        redefine refers from: StateNode = outer.enclosing.state
+    }
+    refers enclosing: MockState = outer.enclosing
+    refers state: ParallelState = outer.enclosing.state
+    refers firstRegion: MockState = outer.enclosing.state.firstRegion
+    refers secondRegion: MockState = outer.enclosing.state.secondRegion
+}
+
+abstract class FiringParallelState : ParallelStateArrangement {
+    redefine init {
+        havoc(firstRegion.enabled)
+        havoc(secondRegion.enabled)
+        inline state.fireTransitions()
+    }
+}
+
+@VerificationCase
+class FirstRegionFiresAndLeavesTheOther : FiringParallelState {
+    redefine prop {
+        return EF (firstRegion.fired && secondRegion.enabled && secondRegion.deferred)
+    }
+}
+
+@VerificationCase
+class SecondRegionFiresAndLeavesTheOther : FiringParallelState {
+    redefine prop {
+        return EF (secondRegion.fired && firstRegion.enabled && firstRegion.deferred)
+    }
+}
+
+@VerificationCase
+class ParallelStateFiresOnlyWithARegion : FiringParallelState {
+    redefine prop {
+        return AG (firstRegion.fired || secondRegion.fired)
+    }
+}
+
+abstract class IdleParallelState : ParallelStateArrangement {
+    redefine init {
+        havoc(firstRegion.enabled)
+        havoc(secondRegion.enabled)
+        inline state.assumeNoTransitionEnabled()
+    }
+}
+
+@VerificationCase
+class ParallelStateIdlesOnlyWithoutAnEnabledRegion : IdleParallelState {
+    redefine prop {
+        return AG (!firstRegion.enabled && !secondRegion.enabled)
+    }
+}
+
+@VerificationCase
+class ParallelStateIdles : IdleParallelState {
+    redefine prop {
+        return EF (!firstRegion.enabled && !secondRegion.enabled)
+    }
+}
+
+abstract class DeferringParallelState : ParallelStateArrangement {
+    redefine init {
+        inline state.deferTransitions()
+    }
+}
+
+@VerificationCase
+class EveryRegionIsDeferred : DeferringParallelState {
+    redefine prop {
+        return AG (firstRegion.deferred && secondRegion.deferred)
+    }
+}
+
+@VerificationCase
+class RegionsAreDeferred : DeferringParallelState {
+    redefine prop {
+        return EF (firstRegion.deferred && secondRegion.deferred)
+    }
+}
+
+abstract class ServedParallelState : ParallelStateArrangement {
+    redefine init {
+        inline state.sendTimeSignals()
+    }
+}
+
+@VerificationCase
+class TimersOfEveryRegionAreServed : ServedParallelState {
+    redefine prop {
+        return AG (firstRegion.served && secondRegion.served)
+    }
+}
+
+@VerificationCase
+class TimersOfRegionsAreServed : ServedParallelState {
+    redefine prop {
+        return EF (firstRegion.served && secondRegion.served)
+    }
+}
+
+abstract class ActivatedParallelState : ParallelStateArrangement {
+    redefine init {
+        inline state.activate()
+    }
+}
+
+@VerificationCase
+class ParallelStateActivationRestartsTimers : ActivatedParallelState {
+    redefine prop {
+        return AG outgoing.restarted
+    }
+}
+
+@VerificationCase
+class ParallelStateTimerIsRestarted : ActivatedParallelState {
+    redefine prop {
+        return EF outgoing.restarted
+    }
+}
+
+abstract class HeldParallelState : ParallelStateArrangement {
+    redefine init {
+        havoc(enclosing.holding)
+    }
+}
+
+@VerificationCase
+class RegionIsActiveOnlyWithItsParallelState : HeldParallelState {
+    redefine prop {
+        return AG (enclosing.holding || !state.isInnerStateActive(firstRegion))
+    }
+}
+
+@VerificationCase
+class RegionIsActive : HeldParallelState {
+    redefine prop {
+        return EF state.isInnerStateActive(firstRegion)
+    }
+}
+
+abstract class EnteredParallelState : ParallelStateArrangement {
+    redefine init {
+        inline state.enter(outer)
+    }
+}
+
+@VerificationCase
+class EnteringAcrossTheEnclosingStateEntersIt : EnteredParallelState {
+    redefine prop {
+        return AG enclosing.entered
+    }
+}
+
+@VerificationCase
+class EnclosingStateIsEntered : EnteredParallelState {
+    redefine prop {
+        return EF enclosing.entered
+    }
+}
+
+abstract class LeftParallelState : ParallelStateArrangement {
+    redefine init {
+        inline state.exit(outer)
+    }
+}
+
+@VerificationCase
+class LeavingAcrossTheEnclosingStateLeavesIt : LeftParallelState {
+    redefine prop {
+        return AG enclosing.left
+    }
+}
+
+@VerificationCase
+class EnclosingStateIsLeft : LeftParallelState {
+    redefine prop {
+        return EF enclosing.left
+    }
+}

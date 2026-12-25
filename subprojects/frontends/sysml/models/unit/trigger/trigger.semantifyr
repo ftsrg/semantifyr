@@ -1,0 +1,112 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::trigger
+
+import semantifyr::sysml::expressions
+import semantifyr::sysml::triggers
+
+abstract class Wait {
+    contains trigger: AcceptTimeoutAction {
+        redefine refers afterTime: int = 2
+    }
+    var elapsed: clock := 0
+    var early: bool := true
+    var wasTriggered: bool := false
+    var triggered: bool := false
+
+    redefine init {
+        inline trigger.initialize()
+    }
+
+    redefine tran {
+        inline trigger.sendTimeSignal()
+        wasTriggered := triggered
+        triggered := trigger.isTriggered()
+        choice {
+            assume(elapsed <= 1)
+            early := true
+        } or {
+            assume(elapsed >= 2)
+            early := false
+        }
+    }
+}
+
+@VerificationCase
+class TimeSignalIsNotSentBeforeTheWaitIsOver : Wait {
+    redefine prop {
+        return AG (!early || !triggered)
+    }
+}
+
+@VerificationCase
+class TimeSignalIsSent : Wait {
+    redefine prop {
+        return EF triggered
+    }
+}
+
+@VerificationCase
+class SentTimeSignalStays : Wait {
+    redefine prop {
+        return AG (!wasTriggered || triggered)
+    }
+}
+
+@VerificationCase
+class TimeSignalIsStillThereInALaterStep : Wait {
+    redefine prop {
+        return EF (wasTriggered && triggered)
+    }
+}
+
+class MockCondition : Expression {
+    var fulfilled: bool := false
+
+    redefine prop evaluate(): any {
+        return fulfilled
+    }
+}
+
+abstract class WatchedCondition {
+    contains trigger: AcceptWhenAction {
+        redefine contains expression: MockCondition
+    }
+    var wasFulfilled: bool := false
+
+    redefine init {
+        havoc(trigger.expression.fulfilled)
+        inline trigger.initialize()
+    }
+
+    redefine tran {
+        wasFulfilled := trigger.expression.fulfilled
+        havoc(trigger.expression.fulfilled)
+        inline trigger.sendTimeSignal()
+    }
+}
+
+@VerificationCase
+class AcceptWhenIsTriggeredExactlyWhileItsConditionHolds : WatchedCondition {
+    redefine prop {
+        return AG (trigger.isTriggered() == trigger.expression.fulfilled)
+    }
+}
+
+@VerificationCase
+class AcceptWhenStaysTriggered : WatchedCondition {
+    redefine prop {
+        return EF (wasFulfilled && trigger.isTriggered())
+    }
+}
+
+@VerificationCase
+class AcceptWhenIsTriggeredNoMore : WatchedCondition {
+    redefine prop {
+        return EF (wasFulfilled && !trigger.isTriggered())
+    }
+}

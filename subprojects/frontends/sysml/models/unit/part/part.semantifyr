@@ -1,0 +1,57 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::part
+
+import semantifyr::sysml::parts
+
+abstract class PartArrangement {
+    contains part: Part {
+        contains subpart: MockPart subsets parts
+        contains state: MockState subsets exhibitState
+    }
+}
+
+abstract class StartedPart : PartArrangement {
+    redefine init {
+        inline part.init()
+    }
+}
+
+@VerificationCase
+class StateIsEnteredBeforeSubpartsStart : StartedPart {
+    redefine prop {
+        return AG (part.state.enteredAt < part.state.descendedAt && part.state.descendedAt < part.subpart.startedAt)
+    }
+}
+
+@VerificationCase
+class StateIsEnteredAndSubpartsStart : StartedPart {
+    redefine prop {
+        return EF (part.state.enteredAt > 0 && part.state.descendedAt > 0 && part.subpart.startedAt > 0)
+    }
+}
+
+abstract class SteppingPart : PartArrangement {
+    redefine init {
+        havoc(part.state.enabled)
+        inline part.main()
+    }
+}
+
+@VerificationCase
+class SubpartsReactBeforeTheState : SteppingPart {
+    redefine prop {
+        return AG (part.state.firedAt == 0 || part.subpart.reactedAt < part.state.firedAt)
+    }
+}
+
+@VerificationCase
+class SubpartsAndTheStateReact : SteppingPart {
+    redefine prop {
+        return EF (part.subpart.reactedAt > 0 && part.state.firedAt > 0)
+    }
+}

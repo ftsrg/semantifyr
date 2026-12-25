@@ -1,0 +1,39 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::entrystate
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::states
+
+class MockGuard : Guard {
+    var open: bool := false
+
+    redefine prop isOpen(): bool {
+        return open
+    }
+}
+
+class MockTransition : Transition {
+    redefine contains guard: MockGuard
+
+    var performed: bool := false
+    var scope: StateNode[0..1] := nothing
+
+    redefine tran performTransition() {
+        performed := true
+    }
+
+    redefine tran performWithin(static commonState: StateNode) {
+        scope := commonState
+    }
+}
+
+class MockOwner : State {
+    redefine prop isActive(): bool {
+        return true
+    }
+}

@@ -1,0 +1,134 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::attribute
+
+import semantifyr::sysml::attributes
+
+abstract class IntegerAttributeArrangement {
+    contains attribute: IntegerAttribute
+    var first: int := 0
+}
+
+abstract class InitialInteger : IntegerAttributeArrangement {
+    redefine contains attribute: IntegerAttribute {
+        redefine refers isInitial: bool = true
+        redefine contains value: MockInteger
+    }
+
+    redefine init {
+        havoc(attribute.value.result)
+        first := attribute.value.result
+        inline attribute.init()
+    }
+
+    redefine tran {
+        havoc(attribute.value.result)
+    }
+}
+
+@VerificationCase
+class InitialIntegerValueIsTakenAtTheStart : InitialInteger {
+    redefine prop {
+        return AG attribute.evaluate() == first
+    }
+}
+
+@VerificationCase
+class InitialIntegerValueMayBeAnyValue : InitialInteger {
+    redefine prop {
+        return EF (attribute.evaluate() == 7 && attribute.value.result != 7)
+    }
+}
+
+abstract class BoundInteger : IntegerAttributeArrangement {
+    redefine contains attribute: IntegerAttribute {
+        redefine contains value: MockInteger
+    }
+
+    redefine init {
+        havoc(attribute.value.result)
+        first := attribute.value.result
+        inline attribute.init()
+    }
+
+    redefine tran {
+        havoc(attribute.value.result)
+    }
+}
+
+@VerificationCase
+class BoundIntegerFollowsItsValue : BoundInteger {
+    redefine prop {
+        return AG attribute.evaluate() == attribute.value.result
+    }
+}
+
+@VerificationCase
+class BoundIntegerChanges : BoundInteger {
+    redefine prop {
+        return EF attribute.evaluate() != first
+    }
+}
+
+abstract class DefaultInteger : IntegerAttributeArrangement {
+    redefine contains attribute: IntegerAttribute {
+        redefine refers isDefault: bool = true
+        redefine contains value: MockInteger
+    }
+
+    redefine init {
+        havoc(attribute.value.result)
+        first := attribute.value.result
+        inline attribute.init()
+    }
+
+    redefine tran {
+        havoc(attribute.value.result)
+    }
+}
+
+@VerificationCase
+class DefaultIntegerFollowsItsValue : DefaultInteger {
+    redefine prop {
+        return AG attribute.evaluate() == attribute.value.result
+    }
+}
+
+@VerificationCase
+class DefaultIntegerChanges : DefaultInteger {
+    redefine prop {
+        return EF attribute.evaluate() != first
+    }
+}
+
+abstract class UnvaluedInteger : IntegerAttributeArrangement {
+    redefine init {
+        inline attribute.init()
+        first := attribute.evaluate()
+    }
+}
+
+@VerificationCase
+class UnvaluedIntegerMayStartAboveZero : UnvaluedInteger {
+    redefine prop {
+        return EF attribute.evaluate() > 0
+    }
+}
+
+@VerificationCase
+class UnvaluedIntegerMayStartBelowZero : UnvaluedInteger {
+    redefine prop {
+        return EF attribute.evaluate() < 0
+    }
+}
+
+@VerificationCase
+class UnvaluedIntegerKeepsItsValue : UnvaluedInteger {
+    redefine prop {
+        return AG attribute.evaluate() == first
+    }
+}

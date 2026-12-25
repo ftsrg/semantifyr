@@ -1,0 +1,251 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::expression
+
+import semantifyr::sysml::expressions
+
+abstract class ComparedOperands {
+    redefine init {
+        choice {
+            operands.left := 1
+        } or {
+            operands.left := 2
+        } or {
+            operands.left := 3
+        }
+        operands.right := 2
+    }
+}
+
+@VerificationCase
+class LeftOperandIsBelowTheRight : ComparedOperands {
+    redefine prop {
+        return EF operands.left < operands.right
+    }
+}
+
+@VerificationCase
+class OperandsAreEqual : ComparedOperands {
+    redefine prop {
+        return EF operands.left == operands.right
+    }
+}
+
+@VerificationCase
+class LeftOperandIsAboveTheRight : ComparedOperands {
+    redefine prop {
+        return EF operands.left > operands.right
+    }
+}
+
+@VerificationCase
+class LessThanHoldsBelow : ComparedOperands {
+    contains expression: LessThanOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left == 1)
+    }
+}
+
+@VerificationCase
+class LessThanOrEqualsHoldsUpToEqual : ComparedOperands {
+    contains expression: LessThanOrEqualsOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left != 3)
+    }
+}
+
+@VerificationCase
+class GreaterThanHoldsAbove : ComparedOperands {
+    contains expression: GreaterThanOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left == 3)
+    }
+}
+
+@VerificationCase
+class GreaterThanOrEqualsHoldsFromEqual : ComparedOperands {
+    contains expression: GreaterThanOrEqualsOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left != 1)
+    }
+}
+
+@VerificationCase
+class EqualityHoldsForEqual : ComparedOperands {
+    contains expression: EqualityOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left == 2)
+    }
+}
+
+@VerificationCase
+class InequalityHoldsForDifferent : ComparedOperands {
+    contains expression: InequalityOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == (operands.left != 2)
+    }
+}
+
+abstract class ComputedOperands {
+    redefine init {
+        operands.left := 7
+        operands.right := 2
+    }
+}
+
+@VerificationCase
+class OperandsAreSet : ComputedOperands {
+    redefine prop {
+        return EF (operands.left == 7 && operands.right == 2)
+    }
+}
+
+@VerificationCase
+class PlusAdds : ComputedOperands {
+    contains expression: PlusOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == 9
+    }
+}
+
+@VerificationCase
+class MinusSubtractsTheRightOperand : ComputedOperands {
+    contains expression: MinusOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == 5
+    }
+}
+
+@VerificationCase
+class MultiplicationMultiplies : ComputedOperands {
+    contains expression: MultiplicationOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == 14
+    }
+}
+
+@VerificationCase
+class DivisionOfIntegersIsAnInteger : ComputedOperands {
+    contains expression: DivisionOperatorExpression {
+        redefine contains left: MockLeft
+        redefine contains right: MockRight
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == 3
+    }
+}
+
+@VerificationCase
+class UnaryPlusKeepsItsOperand : ComputedOperands {
+    contains expression: UnaryPlusExpression {
+        redefine contains operand: MockLeft
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == 7
+    }
+}
+
+@VerificationCase
+class UnaryMinusNegatesItsOperand : ComputedOperands {
+    contains expression: UnaryMinusExpression {
+        redefine contains operand: MockLeft
+    }
+
+    redefine prop {
+        return AG expression.evaluate() == -7
+    }
+}
+
+abstract class Conjunction {
+    contains expression: AndOperatorExpression {
+        redefine contains left: MockCondition
+        redefine contains right: MockCondition
+    }
+
+    redefine init {
+        havoc(expression.left.result)
+        havoc(expression.right.result)
+    }
+}
+
+@VerificationCase
+class AndHoldsWhenBothHold : Conjunction {
+    redefine prop {
+        return AG expression.evaluate() == (if expression.left.result then expression.right.result else false)
+    }
+}
+
+@VerificationCase
+class AndCanHold : Conjunction {
+    redefine prop {
+        return EF expression.evaluate()
+    }
+}
+
+abstract class Disjunction {
+    contains expression: OrOperatorExpression {
+        redefine contains left: MockCondition
+        redefine contains right: MockCondition
+    }
+
+    redefine init {
+        havoc(expression.left.result)
+        havoc(expression.right.result)
+    }
+}
+
+@VerificationCase
+class OrHoldsWhenOneHolds : Disjunction {
+    redefine prop {
+        return AG expression.evaluate() == (if expression.left.result then true else expression.right.result)
+    }
+}
+
+@VerificationCase
+class OrCanFail : Disjunction {
+    redefine prop {
+        return EF !expression.evaluate()
+    }
+}

@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::flow
+
+import semantifyr::sysml::items
+import semantifyr::sysml::parts
+import semantifyr::sysml::ports
+
+abstract class FlowArrangement {
+    contains item: Item
+    contains sender: MockPort
+    contains receiver: MockPort
+    contains flow: Flow {
+        redefine refers source: Port = sender
+        redefine refers target: Port = receiver
+    }
+
+    redefine init {
+        havoc(sender.sending)
+        sender.outgoingItem := item
+        inline flow.main()
+    }
+}
+
+@VerificationCase
+class FlowMovesNothingWithoutASentItem : FlowArrangement {
+    redefine prop {
+        return AG (sender.sending || receiver.receivedItem == nothing)
+    }
+}
+
+@VerificationCase
+class FlowMovesTheSentItem : FlowArrangement {
+    redefine prop {
+        return EF receiver.receivedItem == item
+    }
+}
+
+@VerificationCase
+class FlowLeavesTheItemForOtherFlows : FlowArrangement {
+    redefine prop {
+        return AG sender.outgoingItem == item
+    }
+}

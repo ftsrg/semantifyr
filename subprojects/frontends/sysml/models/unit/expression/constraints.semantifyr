@@ -1,0 +1,161 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::expression
+
+import semantifyr::sysml::expressions
+
+abstract class Negation {
+    contains expression: UnaryNotExpression {
+        redefine contains operand: MockConstraint
+    }
+}
+
+abstract class ChangingOperand : Negation {
+    redefine init {
+        havoc(expression.operand.result)
+    }
+
+    redefine tran {
+        havoc(expression.operand.result)
+    }
+}
+
+@VerificationCase
+class NotHoldsWhenItsOperandDoesNot : ChangingOperand {
+    redefine prop {
+        return AG expression.evaluate() != expression.operand.result
+    }
+}
+
+@VerificationCase
+class NotCanHold : ChangingOperand {
+    redefine prop {
+        return EF expression.evaluate()
+    }
+}
+
+abstract class FalseOperand : Negation {
+    redefine init {
+        expression.operand.result := false
+    }
+}
+
+@VerificationCase
+class NegationOfAFalseConstraintHolds : FalseOperand {
+    redefine prop {
+        return expression.holds()
+    }
+}
+
+@VerificationCase
+class DoubleNegationOfAFalseConstraintFails : FalseOperand {
+    redefine prop {
+        return expression.negationHolds()
+    }
+}
+
+abstract class TrueOperand : Negation {
+    redefine init {
+        expression.operand.result := true
+    }
+}
+
+@VerificationCase
+class NegationOfATrueConstraintFails : TrueOperand {
+    redefine prop {
+        return expression.holds()
+    }
+}
+
+@VerificationCase
+class DoubleNegationOfATrueConstraintHolds : TrueOperand {
+    redefine prop {
+        return expression.negationHolds()
+    }
+}
+
+class ChangingExpression : Expression {
+    var result: bool := true
+
+    redefine prop evaluate(): any {
+        return result
+    }
+}
+
+abstract class ExpressionTrueAtTheStart {
+    contains expression: ChangingExpression
+
+    redefine tran {
+        havoc(expression.result)
+    }
+}
+
+@VerificationCase
+class ConstraintWithoutTemporalOperatorFailsLater : ExpressionTrueAtTheStart {
+    redefine prop {
+        return expression.holds()
+    }
+}
+
+@VerificationCase
+class NegatedConstraintFailsAtTheStart : ExpressionTrueAtTheStart {
+    redefine prop {
+        return expression.negationHolds()
+    }
+}
+
+@VerificationCase
+class EventuallyHoldsWhenOneStateDoes : ExpressionTrueAtTheStart {
+    contains eventually: Eventually {
+        redefine contains body: MockCondition
+    }
+
+    redefine tran {
+        eventually.body.result := true
+    }
+
+    redefine prop {
+        return eventually.holds()
+    }
+}
+
+@VerificationCase
+class NegatedEventuallyFailsWhenOneStateHolds : ExpressionTrueAtTheStart {
+    contains eventually: Eventually {
+        redefine contains body: MockCondition
+    }
+
+    redefine tran {
+        eventually.body.result := true
+    }
+
+    redefine prop {
+        return eventually.negationHolds()
+    }
+}
+
+abstract class ConstantExpression {
+    contains expression: ChangingExpression
+}
+
+@VerificationCase
+class ConstraintWithoutTemporalOperatorHolds : ConstantExpression {
+    redefine prop {
+        return expression.holds()
+    }
+}
+
+@VerificationCase
+class NegatedConstraintHolds : ConstantExpression {
+    redefine init {
+        expression.result := false
+    }
+
+    redefine prop {
+        return expression.negationHolds()
+    }
+}

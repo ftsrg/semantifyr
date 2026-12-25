@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::donestate
+
+import semantifyr::sysml::states
+
+abstract class DoneStateArrangement {
+    contains outer: MockOwner {
+        contains owner: MockOwner subsets states
+    }
+    refers owner: MockOwner = outer.owner
+}
+
+abstract class DoneReachedFromOutside : DoneStateArrangement {
+    redefine init {
+        inline owner.done.enter(outer)
+    }
+}
+
+@VerificationCase
+class DoneReachedFromOutsideEntersItsStateFirst : DoneReachedFromOutside {
+    redefine prop {
+        return AG (owner.enteredAt == 1 && owner.completedAt == 2)
+    }
+}
+
+@VerificationCase
+class DoneIsReachedFromOutside : DoneReachedFromOutside {
+    redefine prop {
+        return EF (owner.enteredAt > 0 && owner.completedAt > 0)
+    }
+}
