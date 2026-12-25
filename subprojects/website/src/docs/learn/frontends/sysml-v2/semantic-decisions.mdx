@@ -48,7 +48,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 ### Closed Subject {#closed-subject}
 
 - **Standard**: open. A verification case's subject is an input parameter (SysML 7.24.1), and nothing describes its environment.
-- **Semantifyr**: in every step the environment may put any item, or none, on every port of the verified part, whatever items the port declares.
+- **Semantifyr**: in every step the environment may put any item, or none, on every port of the verified part, whatever items the port declares. Its item replaces one an interface delivered to the port, and where it puts none, the delivered item stays.
 - **Other interpretation**: the environment puts only the `in` items a port declares.
 - **Kind**: abstraction, in the library.
 

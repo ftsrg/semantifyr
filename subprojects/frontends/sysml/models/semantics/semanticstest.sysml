@@ -1899,3 +1899,52 @@ verification def ItemOverEarlierInterfaceIsNeverAcceptedTestCase {
         }
     }
 }
+
+// the environment may put any item of the file, so the receiver accepts every one
+part def EveryItemReceiverModel {
+    port input : ~PortMOut;
+
+    exhibit state Behaviour parallel {
+        state Receiving {
+            entry; then Waiting;
+            state Waiting;
+            state Got;
+            transition first Waiting accept : EventE via input then Got;
+            transition first Waiting accept : EventF via input then Got;
+            transition first Waiting accept : EventG via input then Got;
+            transition first Waiting accept : MessageM via input then Got;
+        }
+        state Reacting {
+            entry; then Fresh;
+            state Fresh;
+            state Reacted;
+            transition first Fresh then Reacted;
+        }
+    }
+}
+
+part def BoundReceiverModel {
+    port input : ~PortMOut;
+    part sender : InitSenderModel;
+    part receiver : EveryItemReceiverModel;
+    bind input = receiver.input;
+    interface sender.output to receiver.input;
+}
+
+verification def ReceiverWithBoundPortReactsTestCase {
+    subject system : BoundReceiverModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.receiver.Behaviour.Reacting.Reacted)) }
+        }
+    }
+}
+
+verification def EnvironmentKeepsDeliveredItemTestCase {
+    subject system : BoundReceiverModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.Reacting.Reacted) or isStateActive(system.receiver.Behaviour.Receiving.Got)) }
+        }
+    }
+}

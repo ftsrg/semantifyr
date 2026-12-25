@@ -118,7 +118,9 @@
                 { "name": "ItemReachesOuterReceiverTestCase", "verdict": "Passed" },
                 { "name": "ItemNeverReachesInnerAndOuterReceiverTestCase", "verdict": "Passed" },
                 { "name": "ItemOverLastInterfaceIsAcceptedTestCase", "verdict": "Passed" },
-                { "name": "ItemOverEarlierInterfaceIsNeverAcceptedTestCase", "verdict": "Passed" }
+                { "name": "ItemOverEarlierInterfaceIsNeverAcceptedTestCase", "verdict": "Passed" },
+                { "name": "ReceiverWithBoundPortReactsTestCase", "verdict": "Passed" },
+                { "name": "EnvironmentKeepsDeliveredItemTestCase", "verdict": "Passed" }
             ]
         }
     ]

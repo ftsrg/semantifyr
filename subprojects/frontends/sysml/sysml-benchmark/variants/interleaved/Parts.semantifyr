@@ -23,9 +23,18 @@ class Part {
         }
     }
 
+    // a port with an interface is a sub-part's, whose step empties it, so what it holds is a delivered item
     tran havocInputEvents() {
         inline for (port in ports) {
-            inline port.havocIncomingItem()
+            inline if (hasInterface(port)) {
+                choice {
+                    inline port.havocIncomingItem()
+                    assume(port.hasIncoming())
+                } or {
+                }
+            } else {
+                inline port.havocIncomingItem()
+            }
         }
     }
 
@@ -141,6 +150,10 @@ pred connects(interface: Interface, port: Port) {
     source(interface, port)
 } or {
     target(interface, port)
+}
+
+pred hasInterface(port: Port) {
+    connects(_, port)
 }
 
 pred hasSeveralInterfaces(port: Port) {
