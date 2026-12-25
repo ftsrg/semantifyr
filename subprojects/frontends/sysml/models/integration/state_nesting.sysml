@@ -72,28 +72,33 @@ verification def NestedStateReachesDone {
 }
 
 part def TransitionBetweenComposites {
-    attribute order : Integer := 0;
+    attribute innerLeft : Boolean := false;
+    attribute middleLeftAfterInner : Boolean := false;
+    attribute sourceLeftAfterMiddle : Boolean := false;
+    attribute effectAfterSource : Boolean := false;
+    attribute targetEnteredAfterEffect : Boolean := false;
+    attribute nestedEnteredAfterTarget : Boolean := false;
 
     exhibit state Behaviour {
         entry; then Source;
         state Source {
-            exit assign order := order * 10 + 3;
+            exit assign sourceLeftAfterMiddle := middleLeftAfterInner;
             transition first start then Middle;
             state Middle {
-                exit assign order := order * 10 + 2;
+                exit assign middleLeftAfterInner := innerLeft;
                 transition first start then Inner;
                 state Inner {
-                    exit assign order := order * 10 + 1;
+                    exit assign innerLeft := true;
                 }
-                transition first Inner do assign order := order * 10 + 4 then Target.Nested;
+                transition first Inner do assign effectAfterSource := sourceLeftAfterMiddle then Target.Nested;
             }
         }
         state Target {
-            entry assign order := order * 10 + 5;
+            entry assign targetEnteredAfterEffect := effectAfterSource;
             transition first start then Initial;
             state Initial;
             state Nested {
-                entry assign order := order * 10 + 6;
+                entry assign nestedEnteredAfterTarget := targetEnteredAfterEffect;
             }
         }
     }
@@ -102,7 +107,7 @@ part def TransitionBetweenComposites {
 verification def TransitionBetweenCompositesLeavesBottomUpAndEntersTopDown {
     subject system : TransitionBetweenComposites;
     objective {
-        require constraint { mustAlways(not isStateActive(system.Behaviour.Target) or system.order == 123456) }
+        require constraint { mustAlways(not isStateActive(system.Behaviour.Target) or system.nestedEnteredAfterTarget) }
     }
 }
 

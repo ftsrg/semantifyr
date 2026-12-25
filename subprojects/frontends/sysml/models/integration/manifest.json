@@ -13,6 +13,17 @@
             ]
         },
         {
+            "file": "parallel_nesting.sysml",
+            "cases": [
+                { "name": "ItemFiresOneRegionAcrossNestedParallelStates", "verdict": "Passed" },
+                { "name": "NestedParallelStateLeavesTheItemToTheRegionBeside", "verdict": "Passed" },
+                { "name": "RegionBesideLeavesTheItemToTheNestedParallelState", "verdict": "Passed" },
+                { "name": "RegionFiresBeforeATransitionOfItsParallelState", "verdict": "Passed" },
+                { "name": "ParallelStateIsLeftBeforeTheExhibitedStateAtDone", "verdict": "Passed" },
+                { "name": "ParallelStateIsLeftToDone", "verdict": "Passed" }
+            ]
+        },
+        {
             "file": "nested_flows.sysml",
             "cases": [
                 { "name": "FlowInANestedPartDelivers", "verdict": "Passed" },
