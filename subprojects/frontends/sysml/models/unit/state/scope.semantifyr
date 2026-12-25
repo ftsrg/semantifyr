@@ -78,9 +78,10 @@ abstract class SearchAboveEveryStateOfTheTarget {
             redefine refers to: StateNode = target
         }
     }
+    refers stateOfTheSource: AbstractState = root.enclosing
 
     redefine init {
-        inline root.findCommonState(root.transition, root.enclosing)
+        inline root.findCommonState(root.transition, stateOfTheSource)
     }
 }
 
