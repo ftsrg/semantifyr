@@ -104,7 +104,7 @@ class MutantInstrumenter(
         copies: List<EObject>,
     ) {
         val ofDeclaration = byDeclaration[declaration]
-        if (ofDeclaration == null || belongsToOneMutant(call)) {
+        if (ofDeclaration == null || belongsToOneMutant(call) || isOnlyTraced(call)) {
             return
         }
         val copyOf = mutableMapOf<EObject, EObject>()
@@ -150,6 +150,13 @@ class MutantInstrumenter(
                 is IfOperation -> outer.body === inner && choosesOneMutant(outer.guard)
                 else -> false
             }
+        }
+    }
+
+    // the trace reads a traced property into a variable, which no verdict depends on
+    private fun isOnlyTraced(call: CallSuffixExpression): Boolean {
+        return withContainers(call).any {
+            it is VariableDeclaration && it.eContainer() === inlinedOxsts
         }
     }
 

@@ -33,6 +33,7 @@ private const val GATE = "gates::library::Gate"
 private const val VALVE = "gates::library::Valve"
 private const val CHAIN = "gates::library::Chain"
 private const val WATCH = "gates::library::Watch"
+private const val LOCK = "gates::library::Lock"
 private const val GOAL = "gates::library::Goal"
 
 class MutationTestingTest {
@@ -115,6 +116,16 @@ class MutationTestingTest {
 
         assertThat(mutation.notCompilable).containsExactly("$GOAL.isKept/true", "$GOAL.isKept/false")
         assertThat(mutation.noticed).containsExactly("$GOAL.isAlwaysReached/false", "$GOAL.isReached/false")
+    }
+
+    @Test
+    suspend fun `what only the trace reads has no mutant, and a traced property that a transition reads has them`() {
+        val mutation = mutated("LockTurns", VerificationVerdict.Passed)
+
+        assertThat(mutation.contained).contains("$LOCK.isOpen/true").noneMatch {
+            it.startsWith("$LOCK.isTurned")
+        }
+        assertThat(mutation.noticed).contains("$LOCK.isOpen/true")
     }
 
     @ParameterizedTest

@@ -83,6 +83,25 @@ class Goal {
     }
 }
 
+class Lock {
+    var turned: bool := false
+
+    redefine tran {
+        assume(isOpen())
+        turned := true
+    }
+
+    @Trace
+    prop isOpen(): bool {
+        return !turned
+    }
+
+    @Trace
+    prop isTurned(): bool {
+        return turned
+    }
+}
+
 class Counter {
     refers limit: int = 2
 

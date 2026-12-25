@@ -154,3 +154,16 @@ class GoalIsKept {
         return goal.isKept()
     }
 }
+
+@VerificationCase
+class LockTurns {
+    contains lock: Lock[1]
+
+    redefine tran {
+        inline lock.main()
+    }
+
+    redefine prop {
+        return EF(lock.turned)
+    }
+}
