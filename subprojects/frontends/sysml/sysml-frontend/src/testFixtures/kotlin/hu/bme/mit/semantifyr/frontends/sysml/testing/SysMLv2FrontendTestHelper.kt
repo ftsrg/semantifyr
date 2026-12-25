@@ -151,10 +151,12 @@ class SysMLv2FrontendTestHelper {
 
         val NIGHTLY_ROOT: Path = Path("..", "models", "nightly")
 
+        val UNIT_ROOT: Path = Path("..", "models", "unit")
+
         @JvmStatic
         fun manifestDirectories(): List<Path> {
             return Path("..", "models").walk().filter {
-                it.name == "manifest.json"
+                it.name == "manifest.json" && it.parent != UNIT_ROOT
             }.map {
                 it.parent
             }.sorted().toList()
