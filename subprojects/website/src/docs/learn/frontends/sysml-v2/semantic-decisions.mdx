@@ -45,6 +45,13 @@ A verification case runs the verified part in steps, each after a wait in which 
 - **Other interpretation**: any other order. It shows in a verdict only through a port a part binds to a sub-part's port, where the sub-part takes the item first.
 - **Kind**: abstraction, in the library.
 
+### Order Within the Initialization {#initialization-order}
+
+- **Standard**: open.
+- **Semantifyr**: a part sets its attributes, then enters the state it performs, down to the initial substate, then initializes its sub-parts in textual order, and then its flows move the items its sub-parts sent.
+- **Other interpretation**: any other order, such as the sub-parts first, as within a step. It shows in a verdict only where a part binds its port to a sub-part's port and the entry actions of both send, since the last send wins.
+- **Kind**: abstraction, in the library.
+
 ### Closed Subject {#closed-subject}
 
 - **Standard**: open. A verification case's subject is an input parameter (SysML 7.24.1), and nothing describes its environment.
