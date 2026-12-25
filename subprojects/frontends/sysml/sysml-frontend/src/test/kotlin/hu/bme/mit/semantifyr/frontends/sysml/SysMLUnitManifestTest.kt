@@ -40,13 +40,13 @@ class SysMLUnitManifestTest {
         val declared = SysMLv2FrontendTestHelper.UNIT_ROOT.listDirectoryEntries().filter {
             it.isDirectory()
         }.associate {
-            it.name to declaredCases(it).toSet()
+            it.name to declaredCases(it).sorted()
         }
 
         val listed = CaseManifest.load(SysMLv2FrontendTestHelper.UNIT_ROOT).models.associate { model ->
             model.file to model.cases.map {
                 it.name
-            }.toSet()
+            }.sorted()
         }
 
         assertThat(listed).isEqualTo(declared)
