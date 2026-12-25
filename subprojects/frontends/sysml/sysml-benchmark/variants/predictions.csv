@@ -10,4 +10,4 @@ interleaved,examples,crossroads,NeverBothGreen,Failed,"Light A may stay green wi
 interleaved,nightly,crossroads,UnreachableGreenYellow,Failed,"On the step from StoppingB to TrafficOnA both lights get a Toggle, and A turns green before B has left yellow."
 interleaved,nightly,crossroads,UnreachableYellowGreen,Failed,"On the step from StoppingA to TrafficOnB both lights get a Toggle, and B turns green before A has left yellow."
 interleaved,nightly,crossroads,TrafficLightAReturnsToNormalAfterInterruptionTestCase,Failed,"After the second Police the controller may react until TrafficOnA while light A has not yet reacted and is still in Interrupted."
-interleaved,semantics,semanticstest,OuterPartNeverTakesItemBeforeInnerPartTestCase,Failed,"The outer part may react while the inner part still waits, so it takes the item before the inner part has taken one."
+interleaved,semantics,semanticstest,ItemOfInnerPartIsNeverAcceptedTestCase,Failed,"The inner part may react alone, so its EventE is delivered and accepted before the outer part's EventF could replace it at the port."
