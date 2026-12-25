@@ -1181,6 +1181,47 @@ verification def UnacceptedItemIsDroppedTestCase {
     }
 }
 
+part def GuardedReceiverModel {
+    attribute open : Boolean := false;
+    port input : ~PortMOut;
+
+    exhibit state Behaviour {
+        state Waiting {
+            state Closed;
+            state Open;
+            transition first start then Closed;
+            transition first Closed do action { assign open := true; } then Open;
+        }
+        state Got;
+        transition first start then Waiting;
+        transition first Waiting accept : MessageM via input if open then Got;
+    }
+}
+
+part def GuardedReceiverSystemModel {
+    part sender : InitSenderModel;
+    part receiver : GuardedReceiverModel;
+    interface sender.output to receiver.input;
+}
+
+verification def GuardOpensWhileReceiverWaitsTestCase {
+    subject system : GuardedReceiverSystemModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(system.receiver.open and isStateActive(system.receiver.Behaviour.Waiting)) }
+        }
+    }
+}
+
+verification def ItemArrivedBeforeGuardOpensIsDroppedTestCase {
+    subject system : GuardedReceiverSystemModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.Got)) }
+        }
+    }
+}
+
 verification def ObjectiveConstraintReachableTestCase {
     subject system : EntryActionModel;
     objective {

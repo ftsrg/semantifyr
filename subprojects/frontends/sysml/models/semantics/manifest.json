@@ -71,6 +71,8 @@
                 { "name": "SecondRegionConsumesItemTestCase", "verdict": "Passed" },
                 { "name": "InitSendArrivesTestCase", "verdict": "Passed" },
                 { "name": "UnacceptedItemIsDroppedTestCase", "verdict": "Passed" },
+                { "name": "GuardOpensWhileReceiverWaitsTestCase", "verdict": "Passed" },
+                { "name": "ItemArrivedBeforeGuardOpensIsDroppedTestCase", "verdict": "Passed" },
                 { "name": "ObjectiveConstraintReachableTestCase", "verdict": "Passed" },
                 { "name": "ObjectiveConstraintCheckedViolated", "verdict": "Failed" },
                 { "name": "ExhibitedStateActiveUntilDoneTestCase", "verdict": "Passed" },
