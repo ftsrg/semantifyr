@@ -27,11 +27,10 @@ class MergedMutationTest {
         noticed: Set<String> = emptySet(),
         unnoticed: Set<String> = emptySet(),
         undecided: Set<String> = emptySet(),
-        notCompilable: Set<String> = emptySet(),
         fingerprint: String = library.fingerprint,
         mutants: List<Mutant> = this.mutants,
     ): SuiteFile<MutationFile> {
-        val case = CaseMutation("Case", "model", contained, noticed, unnoticed, undecided, notCompilable)
+        val case = CaseMutation("Case", "model", contained, noticed, unnoticed, undecided)
         return SuiteFile(Path(suite), Path(suite, MUTATION_FILE_NAME), MutationFile(fingerprint, mutants, case))
     }
 
@@ -70,17 +69,6 @@ class MergedMutationTest {
         val states = merged(file("unit", setOf("open"), unnoticed = setOf("open")), file("unit", setOf("open"))).states()
 
         assertThat(states["open"]).isEqualTo(MutantState.Undecided)
-    }
-
-    @Test
-    fun `a mutant that compiles in no case is not counted, and one that does in some case is`() {
-        val merged = merged(
-            file("unit", emptySet(), notCompilable = setOf("lock", "count")),
-            file("unit", setOf("lock"), unnoticed = setOf("lock")),
-        )
-
-        assertThat(merged.notCompilable).containsExactly(mutant("count"))
-        assertThat(merged.count()).isEqualTo(MutantCount(noticed = 0, undecided = 0, contained = 1, total = 4))
     }
 
     @Test

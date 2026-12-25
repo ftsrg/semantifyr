@@ -43,7 +43,6 @@ data class MutantCount(
 class MergedMutation(
     val mutants: List<Mutant>,
     val cases: List<MutatedCase>,
-    val notCompilable: List<Mutant>,
 ) {
     private val contained = union(CaseMutation::contained)
     private val noticed = union(CaseMutation::noticed)
@@ -84,7 +83,6 @@ class MergedMutation(
             cases.filter {
                 it.suite == suite
             },
-            notCompilable,
         )
     }
 
@@ -102,16 +100,7 @@ class MergedMutation(
             val cases = files.map {
                 MutatedCase(it.suite.name, it.file.case)
             }
-            val contained = cases.flatMap {
-                it.mutation.contained
-            }.toSet()
-            val everywhereNotCompilable = cases.flatMap {
-                it.mutation.notCompilable
-            }.toSet() - contained
-            val (notCompilable, mutants) = first.file.mutants.partition {
-                it.id in everywhereNotCompilable
-            }
-            return MergedMutation(mutants, cases, notCompilable)
+            return MergedMutation(first.file.mutants, cases)
         }
     }
 }

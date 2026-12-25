@@ -42,7 +42,8 @@ import org.eclipse.xtext.EcoreUtil2
 const val UNMUTATED = 0
 
 class MutantInstrumenter(
-    private val mutants: List<SourceMutant>,
+    mutants: List<SourceMutant>,
+    private val asked: Set<String>,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
 ) : CompilationInstrumenter {
 
@@ -51,10 +52,9 @@ class MutantInstrumenter(
 
     val selectorValues = linkedMapOf<String, Int>()
 
-    val neverPlaced: Set<String>
-        get() {
-            return idsOf(mutants) - selectorValues.keys
-        }
+    val contained = linkedSetOf<String>()
+
+    override val observesProperties = false
 
     private val byDeclaration = mutants.groupBy(SourceMutant::declaration)
 
@@ -104,7 +104,7 @@ class MutantInstrumenter(
         copies: List<EObject>,
     ) {
         val ofDeclaration = byDeclaration[declaration]
-        if (ofDeclaration == null || belongsToOneMutant(call) || isOnlyTraced(call)) {
+        if (ofDeclaration == null || belongsToOneMutant(call)) {
             return
         }
         val copyOf = mutableMapOf<EObject, EObject>()
@@ -113,7 +113,11 @@ class MutantInstrumenter(
         }
         for (mutant in ofDeclaration) {
             val copy = copyOf.getValue(mutant.source)
-            if (!decidesTheKindOfTheProperty(copy, call)) {
+            if (decidesTheKindOfTheProperty(copy, call)) {
+                continue
+            }
+            contained += mutant.mutant.id
+            if (mutant.mutant.id in asked) {
                 apply(mutant, copy, copyOf)
             }
         }
@@ -150,13 +154,6 @@ class MutantInstrumenter(
                 is IfOperation -> outer.body === inner && choosesOneMutant(outer.guard)
                 else -> false
             }
-        }
-    }
-
-    // the trace reads a traced property into a variable, which no verdict depends on
-    private fun isOnlyTraced(call: CallSuffixExpression): Boolean {
-        return withContainers(call).any {
-            it is VariableDeclaration && it.eContainer() === inlinedOxsts
         }
     }
 

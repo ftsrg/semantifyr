@@ -245,7 +245,7 @@ Some feature pairs cannot occur in any model. The report cannot tell which. The 
 
 What the recording left open is undecided and counted apart: the time ran out, a backend failed, or a case was recorded up to an earlier time only.
 
-A covered line is not a checked one: a case can run a rule whose result its property never observes. Mutation testing finds those.
+A covered line is not a checked one: a case can run a rule whose result its property never observes. Mutation testing finds those. The line of a [`@Trace`](../reference/library-and-output/standard-library.md#trace) property is covered wherever its class has an instance, because the trace reads it without a call, so it says nothing about the tests.
 
 ## Mutation testing
 
@@ -265,7 +265,7 @@ These changes are made to the operations and conditions of the library, never to
 - An operator is replaced: `&&` and `||` by each other, `<` and `<=` by each other, `>` and `>=` by each other, `+` and `-` by each other, `*` by `+`, and `/` by `*`.
 - With `--swaps`, two neighboring operations are swapped. Many of these mutants cannot be noticed, because the order makes no difference.
 
-What the [compiler](../compilation/index.mdx) decides has no mutants: the condition of an `inline if`, the range of an `inline for`, and a condition that decides whether the property is an `AG` or an `EF`. The range of a `for` has none either.
+What the [compiler](../compilation/index.mdx) decides has no mutants: the condition of an `inline if`, the range of an `inline for`, and a condition that decides whether the property is an `AG` or an `EF`. The range of a `for` has none either, and neither has a [`@Trace`](../reference/library-and-output/standard-library.md#trace) property that nothing in the library calls, since no verdict depends on it.
 
 A case is first verified with the library itself. If that gives no trusted verdict, the case is left out and says so. A case that fails can notice mutants as well as one that passes.
 
@@ -299,6 +299,6 @@ The report folder also holds `result.json`, for programs, with more than the pag
 - `cases` and `elementCases`: the cases, and for each covered element the positions in `cases` of those that cover it, at the last time it is covered.
 - `uncoveredFeaturePairs`, each with its kind: `present` when both features hold something, `empty` when one of them holds nothing or is not redefined, and `common` when both parts occur in most cases. `undecidedFeaturePairs` lists the undecided ones.
 - `steps`, `uncoveredSteps`, and `undecidedSteps`, with `--coverage-steps`: which operations run in one step after another.
-- `mutation`, with the files of `mutate`: the `count` for the library and each suite, and each of the `mutants` with its `state`, `noticed`, `unnoticed`, `undecided`, or `not-contained`, the number of cases that contain it, and the positions in `mutation.cases` of those that notice it. `notCompilable` lists the conditions without a mutant in any case, because they decide the kind of a property or only the trace reads them.
+- `mutation`, with the files of `mutate`: the `count` for the library and each suite, and each of the `mutants` with its `state`, `noticed`, `unnoticed`, `undecided`, or `not-contained`, the number of cases that contain it, and the positions in `mutation.cases` of those that notice it.
 
 `mutate` writes a `mutation.json` for each case. It holds a format `version`, the `fingerprint` of the library, its `mutants`, and the `case`. A mutant has an identifier, a kind, the identifier of the operation or property it changes, the changed text, and its lines. The case lists the mutants it has `contained`, `noticed`, `unnoticed`, and `undecided`. A contained mutant in none of the last three had left the run.

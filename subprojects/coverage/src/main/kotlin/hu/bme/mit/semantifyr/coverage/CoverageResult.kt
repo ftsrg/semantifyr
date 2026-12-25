@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 import java.nio.file.Path
 import kotlin.io.path.writeText
 
-private const val COVERAGE_RESULT_VERSION = 1
+private const val COVERAGE_RESULT_VERSION = 2
 
 @Serializable
 data class SuiteResult(

@@ -111,10 +111,12 @@ class MutationTestingTest {
     }
 
     @Test
-    suspend fun `a condition that decides the kind of the property is told apart, and one below it has mutants`() {
+    suspend fun `a condition below the temporal operator has mutants`() {
         val mutation = mutated("GoalIsKept", VerificationVerdict.Passed)
 
-        assertThat(mutation.notCompilable).containsExactly("$GOAL.isKept/true", "$GOAL.isKept/false")
+        assertThat(mutation.contained).noneMatch {
+            it.startsWith("$GOAL.isKept")
+        }
         assertThat(mutation.noticed).containsExactly("$GOAL.isAlwaysReached/false", "$GOAL.isReached/false")
     }
 
@@ -143,7 +145,7 @@ class MutationTestingTest {
         val case = gates.case(caseName)
         val catalogue = gates.injector.getInstance(LibraryCatalogueProvider::class.java).getCatalogue(case.classDeclaration.eResource().resourceSet)
         val mutants = gates.injector.getInstance(LibraryMutantsProvider::class.java).mutantsOf(catalogue, swapsNeighbors = true)
-        val instrumenter = MutantInstrumenter(mutants, gates.injector.getInstance(BuiltinSymbolResolver::class.java))
+        val instrumenter = MutantInstrumenter(mutants, idsOf(mutants), gates.injector.getInstance(BuiltinSymbolResolver::class.java))
         val runner = RoundRunner(gates.injector, Portfolios.SmartFull, ExecutionEnvironment.Empty, 5.minutes, OptimizationConfig.ALL)
 
         val round = runner.run(case, instrumenter, directory.resolve("unmutated"), ProgressContext.Silent) {

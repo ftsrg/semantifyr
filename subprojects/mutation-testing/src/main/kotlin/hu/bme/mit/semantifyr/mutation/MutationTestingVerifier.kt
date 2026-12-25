@@ -85,10 +85,10 @@ class MutationTestingVerifier(
             return outcome
         }
         val mutants = mutantsProvider.mutantsOf(catalogue, configuration.swapsNeighbors)
-        val contained = mutants.filter {
+        val covered = mutants.filter {
             it.mutant.element in recorder.covered
         }
-        val caseMutation = ask(verificationCase, contained, outcome, progressContext)
+        val caseMutation = ask(verificationCase, covered, outcome, progressContext)
         if (!configuration.asksEveryCase) {
             noticedInThisRun += caseMutation.noticed
         }
@@ -103,33 +103,30 @@ class MutationTestingVerifier(
 
     private suspend fun ask(
         case: VerificationCase,
-        contained: List<SourceMutant>,
+        covered: List<SourceMutant>,
         outcome: VerificationOutcome,
         progress: ProgressContext,
     ): CaseMutation {
-        val asked = contained.filterNot {
-            it.mutant.id in noticedInThisRun
-        }
+        val asked = idsOf(covered) - noticedInThisRun
         progress.reportProgress("Asking ${case.qualifiedName} about ${asked.size} mutants")
-        val instrumenter = MutantInstrumenter(asked, builtinSymbolResolver)
+        val instrumenter = MutantInstrumenter(covered, asked, builtinSymbolResolver)
         val rounds = roundRunner.run(case, instrumenter, outcome.reportPath.resolveSibling("mutants"), progress) {
             MutantRounds(it.inlinedOxsts, instrumenter.selector, instrumenter.selectorValues, outcome.report.result.verdict)
         }
-        val notCompilable = if (rounds == null) {
-            emptySet()
+        val contained = if (rounds == null) {
+            idsOf(covered)
         } else {
-            instrumenter.neverPlaced
+            instrumenter.contained
         }
         val noticed = rounds?.noticed.orEmpty()
         val unnoticed = rounds?.unnoticed.orEmpty()
         return CaseMutation(
             name = case.qualifiedName,
             model = case.classDeclaration.eResource().uri.lastSegment(),
-            contained = idsOf(contained) - notCompilable,
+            contained = contained,
             noticed = noticed,
             unnoticed = unnoticed,
-            undecided = idsOf(asked) - noticed - unnoticed - notCompilable,
-            notCompilable = notCompilable,
+            undecided = (asked intersect contained) - noticed - unnoticed,
         )
     }
 }

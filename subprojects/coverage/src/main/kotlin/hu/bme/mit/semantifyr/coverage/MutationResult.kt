@@ -28,7 +28,6 @@ data class MutationResult(
     val count: MutantCount,
     val suites: List<SuiteMutationResult>,
     val mutants: List<MutantResult>,
-    val notCompilable: List<Mutant>,
 )
 
 fun mutationResultOf(mutation: MergedMutation): MutationResult {
@@ -54,6 +53,5 @@ fun mutationResultOf(mutation: MergedMutation): MutationResult {
                 },
             )
         },
-        notCompilable = mutation.notCompilable,
     )
 }

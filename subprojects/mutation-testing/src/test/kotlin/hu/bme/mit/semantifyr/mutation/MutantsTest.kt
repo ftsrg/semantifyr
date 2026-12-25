@@ -34,6 +34,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 private const val GATE = "gates::library::Gate"
+private const val GOAL = "gates::library::Goal"
+private const val LOCK = "gates::library::Lock"
 private const val COUNTER = "gates::library::Counter"
 
 class MutantsTest {
@@ -88,6 +90,61 @@ class MutantsTest {
             "$COUNTER.add:1/operator",
             "$COUNTER.add:2/removed",
         )
+    }
+
+    @Test
+    suspend fun `neither what decides the kind of the property nor what only the trace reads is listed`() {
+        val file = checkNotNull(mutationFileOrNull(gates.mutatingVerifier(verdictThenRounds(VerificationVerdict.Passed, ::failed), directory).verify(gates.case("LockTurns"))))
+
+        val listed = file.mutants.map { it.id }.filter { it.startsWith(GOAL) || it.startsWith("$LOCK.is") }
+        assertThat(listed).containsExactlyInAnyOrder(
+            "$GOAL.isAlwaysReached/true",
+            "$GOAL.isAlwaysReached/false",
+            "$GOAL.isReached/false",
+            "$LOCK.isOpen/true",
+            "$LOCK.isOpen/false",
+        )
+    }
+
+    @Test
+    suspend fun `the rounds observe no property`() {
+        val observed = mutableListOf<Int>()
+        val portfolio = ScriptedPortfolio { run, request ->
+            observed += request.transitionCallTraces.recordedProperties.size
+            scriptedResult(
+                if (run == 1) {
+                    VerificationVerdict.Passed
+                } else {
+                    VerificationVerdict.Failed
+                },
+            )
+        }
+
+        mutated(portfolio, "LockTurns")
+
+        assertThat(observed).containsExactly(2, 0)
+    }
+
+    @Test
+    suspend fun `a mutant that only the trace meets is not contained, noticed before or not`() {
+        for (configuration in listOf(MutationConfiguration(), MutationConfiguration(asksEveryCase = true))) {
+            val factory = mutating(configuration)
+            val portfolio = ScriptedPortfolio { run, _ ->
+                scriptedResult(
+                    if (run == 2) {
+                        VerificationVerdict.Failed
+                    } else {
+                        VerificationVerdict.Passed
+                    },
+                )
+            }
+
+            val turning = mutated(portfolio, "LockTurns", "turns ${configuration.asksEveryCase}", factory)
+            val resting = mutated(portfolio, "LockRests", "rests ${configuration.asksEveryCase}", factory)
+
+            assertThat(turning.noticed).contains("$LOCK.isOpen/true")
+            assertThat(resting.contained).isEmpty()
+        }
     }
 
     @Test

@@ -25,7 +25,7 @@ const val COVERAGE_FILE_VERSION = 1
 
 const val MUTATION_FILE_NAME = "mutation.json"
 
-const val MUTATION_FILE_VERSION = 1
+const val MUTATION_FILE_VERSION = 2
 
 class CoverageException(
     message: String,
@@ -54,7 +54,7 @@ fun readCoverageFile(path: Path): CoverageFile {
 
 fun readMutationFile(path: Path): MutationFile {
     val mutationFile = readVersioned<MutationFile>(path, MUTATION_FILE_VERSION)
-    checkListed(path, mutationFile.case.contained + mutationFile.case.notCompilable, mutationFile.mutants.map(Mutant::id))
+    checkListed(path, mutationFile.case.contained, mutationFile.mutants.map(Mutant::id))
     return mutationFile
 }
 

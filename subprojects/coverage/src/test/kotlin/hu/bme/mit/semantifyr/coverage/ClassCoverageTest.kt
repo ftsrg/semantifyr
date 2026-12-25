@@ -231,7 +231,7 @@ class ClassCoverageTest {
             MutatedCase("unit", CaseMutation("Case", "model", setOf(mutant.id), emptySet(), setOf(mutant.id), emptySet())),
             MutatedCase("corpus", CaseMutation("Case", "model", setOf(mutant.id), setOf(mutant.id), emptySet(), emptySet())),
         )
-        val merged = MergedCoverage(library, listOf(case("unit", emptySet()), case("corpus", emptySet())), mutation = MergedMutation(listOf(mutant), cases, emptyList()))
+        val merged = MergedCoverage(library, listOf(case("unit", emptySet()), case("corpus", emptySet())), mutation = MergedMutation(listOf(mutant), cases))
 
         val byClass = classCoveragesOf(merged).associate {
             it.declaration.name to it.mutants

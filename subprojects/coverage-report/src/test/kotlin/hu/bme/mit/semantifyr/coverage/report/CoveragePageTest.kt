@@ -113,7 +113,7 @@ class CoveragePageTest {
         val contained = mutantOn("inline press()")
         val uncontained = mutantOn("inline fuse.blow()")
         val case = CaseMutation("BurningCase", "cases.semantifyr", setOf(contained.id), emptySet(), setOf(contained.id), emptySet())
-        val mutation = MergedMutation(listOf(contained, uncontained), listOf(MutatedCase(recorded.suites.single(), case)), emptyList())
+        val mutation = MergedMutation(listOf(contained, uncontained), listOf(MutatedCase(recorded.suites.single(), case)))
         val source = SourceCoverage(MergedCoverage(recorded.library, recorded.cases, mutation = mutation))
 
         assertThat(source.lineOrNull(file, lineOf("inline press()"))?.hasUnnoticedMutant).isTrue()

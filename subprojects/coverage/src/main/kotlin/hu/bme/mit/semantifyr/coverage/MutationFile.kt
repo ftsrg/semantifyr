@@ -52,7 +52,6 @@ data class CaseMutation(
     val noticed: Set<String>,
     val unnoticed: Set<String>,
     val undecided: Set<String>,
-    val notCompilable: Set<String> = emptySet(),
 ) {
     init {
         val answers = listOf(noticed, unnoticed, undecided)

@@ -167,3 +167,12 @@ class LockTurns {
         return EF(lock.turned)
     }
 }
+
+@VerificationCase
+class LockRests {
+    contains lock: Lock[1]
+
+    redefine prop {
+        return AG(!lock.turned)
+    }
+}

@@ -39,6 +39,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.TemporalOperator
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import org.eclipse.emf.common.util.Enumerator
 import org.eclipse.emf.ecore.EObject
+import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils
 
 private val symbols = mapOf<Enumerator, String>(
@@ -70,15 +71,20 @@ class LibraryMutantsProvider @Inject constructor(
     private val propertyTypeHandler: PropertyTypeHandler,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val expressionModalityEvaluatorProvider: ExpressionModalityEvaluatorProvider,
+    private val libraryPropertiesProvider: LibraryPropertiesProvider,
 ) {
 
     fun mutantsOf(catalogue: LibraryCatalogue, swapsNeighbors: Boolean): List<SourceMutant> {
         val elements = catalogue.library.elements.associateBy(LibraryElement::id)
+        val onlyTraced = libraryPropertiesProvider.getPropertiesOnlyTraced(catalogue)
+        val temporal = libraryPropertiesProvider.getTemporalProperties(catalogue)
         return catalogue.measuredElements.filter {
-            it is TransitionDeclaration || it is PropertyDeclaration
+            it is TransitionDeclaration || (it is PropertyDeclaration && it !in onlyTraced)
         }.flatMap { declaration ->
             val identified = mutableMapOf<String, Int>()
-            changesOf(declaration, swapsNeighbors).map { change ->
+            changesOf(declaration, swapsNeighbors).filterNot {
+                declaration in temporal && !isBelowTemporalOperator(it.source)
+            }.map { change ->
                 val element = elements.getValue(
                     generateSequence(change.source) {
                         it.eContainer()
@@ -104,6 +110,10 @@ class LibraryMutantsProvider @Inject constructor(
                 SourceMutant(mutant, declaration, change.source)
             }
         }
+    }
+
+    private fun isBelowTemporalOperator(source: EObject): Boolean {
+        return EcoreUtil2.getContainerOfType(source.eContainer(), TemporalOperator::class.java) != null
     }
 
     private class Change(
