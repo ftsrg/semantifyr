@@ -23,6 +23,7 @@ global containment log: Log
 class MockState : StateNode {
     var active: bool := false
     var performed: bool := false
+    var scope: StateNode[0..1] := nothing
 
     redefine prop isActive(): bool {
         return active
@@ -30,10 +31,12 @@ class MockState : StateNode {
 
     redefine tran exit(static commonState: StateNode) {
         inline log.add(1)
+        scope := commonState
     }
 
     redefine tran enter(static commonState: StateNode) {
         inline log.add(3)
+        scope := commonState
     }
 
     redefine tran performOutgoing(static transition: Transition) {

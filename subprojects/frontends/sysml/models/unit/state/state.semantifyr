@@ -19,7 +19,10 @@ abstract class StateArrangement {
                     redefine refers from: StateNode = state
                     redefine refers to: StateNode = target
                 }
-                contains second: MockTransition subsets transitions
+                contains second: MockTransition subsets transitions {
+                    redefine refers from: StateNode = state
+                    redefine refers to: StateNode = target
+                }
                 redefine contains entryAction: MockAction
                 redefine contains exitAction: MockAction
             }
@@ -56,6 +59,20 @@ class FirstOfTwoEnabledTransitionsFires : FiringState {
 class SecondOfTwoEnabledTransitionsFires : FiringState {
     redefine prop {
         return EF (second.fired && first.enabled)
+    }
+}
+
+@VerificationCase
+class EnabledTransitionFiresBesideADisabledOne : FiringState {
+    redefine prop {
+        return EF (first.fired && !second.enabled)
+    }
+}
+
+@VerificationCase
+class OneTransitionFiresInAStep : FiringState {
+    redefine prop {
+        return AG (!first.fired || !second.fired)
     }
 }
 
@@ -191,16 +208,23 @@ class TransitionOfSubstateIsDeferred : DeferringState {
 }
 
 @VerificationCase
-class EnabledTransitionIsLeftOnlyToAConsumer : DeferringState {
+class EnabledTransitionIsDeferredOnlyToAConsumer : DeferringState {
     redefine prop {
         return AG first.enabled == first.acceptAction.consumptionRequired
     }
 }
 
 @VerificationCase
-class EnabledTransitionIsLeft : DeferringState {
+class EnabledTransitionIsDeferred : DeferringState {
     redefine prop {
         return EF first.acceptAction.consumptionRequired
+    }
+}
+
+@VerificationCase
+class DisabledTransitionNeedsNoConsumer : DeferringState {
+    redefine prop {
+        return EF (!first.enabled && !first.acceptAction.consumptionRequired)
     }
 }
 
@@ -271,6 +295,13 @@ class InactiveStateRunsNoExitAction : DeactivatedState {
 class ExitActionRuns : DeactivatedState {
     redefine prop {
         return EF exitAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class InactiveStateStaysAsItIs : DeactivatedState {
+    redefine prop {
+        return EF (!enclosing.holding && exitAction.ranAt == 0 && enclosing.heldState == state)
     }
 }
 
@@ -429,5 +460,27 @@ class StateIsLeftWithItsEnclosingStateAfterItsSubstate : StateLeftWithItsEnclosi
 class StateCanBeLeftWithItsEnclosingState : StateLeftWithItsEnclosingState {
     redefine prop {
         return EF (substate.leftAt > 0 && exitAction.ranAt > 0)
+    }
+}
+
+abstract class SearchAtTheScope : StateArrangement {
+    refers scope: AbstractState = outer.enclosing
+
+    redefine init {
+        inline state.findCommonState(first, scope)
+    }
+}
+
+@VerificationCase
+class TransitionIsPerformedWithinTheCommonState : SearchAtTheScope {
+    redefine prop {
+        return AG first.scope == scope
+    }
+}
+
+@VerificationCase
+class TransitionIsPerformed : SearchAtTheScope {
+    redefine prop {
+        return EF first.scope == scope
     }
 }

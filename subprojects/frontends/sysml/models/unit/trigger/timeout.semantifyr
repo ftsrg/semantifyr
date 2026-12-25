@@ -13,10 +13,11 @@ abstract class Wait {
         redefine refers afterTime: int = 2
     }
     var elapsed: clock := 0
-    var early: bool := true
+    var early: bool := false
     var wasTriggered: bool := false
     var triggered: bool := false
     var late: bool := false
+    var skipped: bool := false
 
     redefine init {
         inline trigger.initialize()
@@ -37,6 +38,9 @@ abstract class Wait {
             early := false
             late := true
         }
+        if (!early && !triggered) {
+            skipped := true
+        }
     }
 }
 
@@ -44,6 +48,13 @@ abstract class Wait {
 class TimeSignalIsNotSentBeforeTheWaitIsOver : Wait {
     redefine prop {
         return AG (!early || !triggered)
+    }
+}
+
+@VerificationCase
+class StepIsTakenBeforeTheWaitIsOver : Wait {
+    redefine prop {
+        return EF early
     }
 }
 
@@ -71,7 +82,7 @@ class TimeSignalIsStillThereInALaterStep : Wait {
 @VerificationCase
 class TimeSignalMayBeSentInALaterStepOfTheInstant : Wait {
     redefine prop {
-        return EF (!early && !triggered)
+        return EF (skipped && triggered)
     }
 }
 
@@ -87,7 +98,7 @@ abstract class RestartedWait {
         redefine refers afterTime: int = 2
     }
     var elapsed: clock := 0
-    var early: bool := true
+    var early: bool := false
     var restarted: bool := false
 
     redefine init {
@@ -105,7 +116,7 @@ abstract class RestartedWait {
         }
         choice {
             elapsed := 0
-            early := true
+            early := false
             restarted := true
             inline trigger.initialize()
         } or {
@@ -117,6 +128,13 @@ abstract class RestartedWait {
 class RestartedWaitStartsAnew : RestartedWait {
     redefine prop {
         return AG (!early || !trigger.isTriggered())
+    }
+}
+
+@VerificationCase
+class StepIsTakenAfterTheRestart : RestartedWait {
+    redefine prop {
+        return EF (restarted && early)
     }
 }
 

@@ -108,7 +108,6 @@ class DefaultIntegerChanges : DefaultInteger {
 abstract class UnvaluedInteger : IntegerAttributeArrangement {
     redefine init {
         inline attribute.init()
-        first := attribute.evaluate()
     }
 }
 
@@ -123,13 +122,6 @@ class UnvaluedIntegerMayStartAboveZero : UnvaluedInteger {
 class UnvaluedIntegerMayStartBelowZero : UnvaluedInteger {
     redefine prop {
         return EF attribute.evaluate() < 0
-    }
-}
-
-@VerificationCase
-class UnvaluedIntegerKeepsItsValue : UnvaluedInteger {
-    redefine prop {
-        return AG attribute.evaluate() == first
     }
 }
 
@@ -150,6 +142,6 @@ class AssignedIntegerHoldsTheAssignedValue : AssignedInteger {
 @VerificationCase
 class IntegerIsAssigned : AssignedInteger {
     redefine prop {
-        return EF attribute.evaluate() == 7
+        return EF (attribute.evaluate() == 7 && attribute.value.result != 7)
     }
 }

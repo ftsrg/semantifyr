@@ -85,7 +85,7 @@ class OrderedActionsRun : PerformedSuccession {
     }
 }
 
-abstract class PerformedNestedSuccession {
+abstract class PerformedSuccessionFromANestedAction {
     contains composite: CompositeAction {
         contains later: MockAction subsets subactions
         contains sooner: MockActionWithSubaction subsets subactions
@@ -101,14 +101,14 @@ abstract class PerformedNestedSuccession {
 }
 
 @VerificationCase
-class SuccessionToANestedActionOrdersItsAction : PerformedNestedSuccession {
+class SuccessionFromANestedActionOrdersItsAction : PerformedSuccessionFromANestedAction {
     redefine prop {
         return AG composite.sooner.ranAt < composite.later.ranAt
     }
 }
 
 @VerificationCase
-class ActionsOfANestedSuccessionRun : PerformedNestedSuccession {
+class ActionsOfASuccessionFromANestedActionRun : PerformedSuccessionFromANestedAction {
     redefine prop {
         return EF (composite.sooner.ranAt > 0 && composite.later.ranAt > 0)
     }
@@ -140,5 +140,34 @@ class StartComesBeforeEveryActionAlike : PerformedSuccessionFromTheStart {
 class ActionsAfterTheStartRun : PerformedSuccessionFromTheStart {
     redefine prop {
         return EF (composite.first.ranAt > 0 && composite.second.ranAt > 0)
+    }
+}
+
+abstract class PerformedSuccessionToANestedAction {
+    contains composite: CompositeAction {
+        contains later: MockActionWithSubaction subsets subactions
+        contains sooner: MockAction subsets subactions
+        contains succession: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = sooner
+            redefine refers laterOccurrence: Occurrence = later.subaction
+        }
+    }
+
+    redefine init {
+        inline composite.main()
+    }
+}
+
+@VerificationCase
+class SuccessionToANestedActionOrdersItsAction : PerformedSuccessionToANestedAction {
+    redefine prop {
+        return AG composite.sooner.ranAt < composite.later.ranAt
+    }
+}
+
+@VerificationCase
+class ActionsOfASuccessionToANestedActionRun : PerformedSuccessionToANestedAction {
+    redefine prop {
+        return EF (composite.sooner.ranAt > 0 && composite.later.ranAt > 0)
     }
 }

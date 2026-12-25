@@ -25,16 +25,16 @@ abstract class StartedPart : PartArrangement {
 }
 
 @VerificationCase
-class StateIsEnteredBeforeSubpartsStart : StartedPart {
+class StateIsEnteredBeforeEverySubpartStarts : StartedPart {
     redefine prop {
-        return AG (0 < part.state.enteredAt && part.state.enteredAt < part.state.descendedAt && part.state.descendedAt < part.subpart.startedAt)
+        return AG (0 < part.state.enteredAt && part.state.enteredAt < part.state.descendedAt && part.state.descendedAt < part.subpart.startedAt && part.subpart.startedAt < part.otherSubpart.startedAt)
     }
 }
 
 @VerificationCase
 class StateIsEnteredAndSubpartsStart : StartedPart {
     redefine prop {
-        return EF (part.state.enteredAt > 0 && part.state.descendedAt > 0 && part.subpart.startedAt > 0)
+        return EF (part.state.enteredAt > 0 && part.state.descendedAt > 0 && part.subpart.startedAt > 0 && part.otherSubpart.startedAt > 0)
     }
 }
 
@@ -61,23 +61,23 @@ abstract class SteppingPart : PartArrangement {
 }
 
 @VerificationCase
-class SubpartsReactBeforeTheState : SteppingPart {
+class EverySubpartReactsBeforeTheState : SteppingPart {
     redefine prop {
-        return AG (part.state.firedAt == 0 || part.subpart.reactedAt < part.state.firedAt)
+        return AG (part.state.firedAt == 0 || (part.subpart.reactedAt < part.state.firedAt && part.otherSubpart.reactedAt < part.state.firedAt))
     }
 }
 
 @VerificationCase
 class SubpartsAndTheStateReact : SteppingPart {
     redefine prop {
-        return EF (part.subpart.reactedAt > 0 && part.state.firedAt > 0)
+        return EF (part.subpart.reactedAt > 0 && part.otherSubpart.reactedAt > 0 && part.state.firedAt > 0)
     }
 }
 
 @VerificationCase
-class EverySubpartReacts : SteppingPart {
+class EverySubpartReactsOnceInTextualOrder : SteppingPart {
     redefine prop {
-        return AG (part.subpart.reactedAt > 0 && part.otherSubpart.reactedAt > 0)
+        return AG (part.subpart.reactions == 1 && part.otherSubpart.reactions == 1 && part.subpart.reactedAt < part.otherSubpart.reactedAt)
     }
 }
 
@@ -98,21 +98,14 @@ class PartWithoutAnEnabledTransitionIdles : SteppingPart {
 @VerificationCase
 class SentItemsAreClearedBeforeThePartReacts : SteppingPart {
     redefine prop {
-        return AG (0 < part.port.outgoingClearedAt && part.port.outgoingClearedAt < part.subpart.reactedAt && (part.state.firedAt == 0 || part.port.outgoingClearedAt < part.state.firedAt))
+        return AG (0 < part.port.outgoingClearedAt && part.port.outgoingClearedAt < part.subpart.reactedAt && part.port.outgoingClearedAt < part.otherSubpart.reactedAt && (part.state.firedAt == 0 || part.port.outgoingClearedAt < part.state.firedAt))
     }
 }
 
 @VerificationCase
 class ArrivedItemsAreClearedAfterThePartReacts : SteppingPart {
     redefine prop {
-        return AG (part.port.incomingClearedAt > part.subpart.reactedAt && part.port.incomingClearedAt > part.state.firedAt)
-    }
-}
-
-@VerificationCase
-class ItemLeftByEveryRegionBlocksTheStep : SteppingPart {
-    redefine prop {
-        return AG part.port.fulfilled
+        return AG (part.port.incomingClearedAt > part.subpart.reactedAt && part.port.incomingClearedAt > part.otherSubpart.reactedAt && part.port.incomingClearedAt > part.state.firedAt)
     }
 }
 

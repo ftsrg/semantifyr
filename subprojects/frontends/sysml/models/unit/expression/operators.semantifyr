@@ -22,27 +22,6 @@ abstract class ComparedOperands {
 }
 
 @VerificationCase
-class LeftOperandIsBelowTheRight : ComparedOperands {
-    redefine prop {
-        return EF operands.left < operands.right
-    }
-}
-
-@VerificationCase
-class OperandsAreEqual : ComparedOperands {
-    redefine prop {
-        return EF operands.left == operands.right
-    }
-}
-
-@VerificationCase
-class LeftOperandIsAboveTheRight : ComparedOperands {
-    redefine prop {
-        return EF operands.left > operands.right
-    }
-}
-
-@VerificationCase
 class LessThanHoldsBelow : ComparedOperands {
     contains expression: LessThanOperatorExpression {
         redefine contains left: MockLeft
@@ -118,13 +97,6 @@ abstract class ComputedOperands {
     redefine init {
         operands.left := 7
         operands.right := 2
-    }
-}
-
-@VerificationCase
-class OperandsAreSet : ComputedOperands {
-    redefine prop {
-        return EF (operands.left == 7 && operands.right == 2)
     }
 }
 

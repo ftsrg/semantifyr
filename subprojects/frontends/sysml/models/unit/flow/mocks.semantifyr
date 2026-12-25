@@ -7,82 +7,16 @@
 package semantifyr::sysml::unit::flow
 
 import semantifyr::sysml::items
-import semantifyr::sysml::parts
 import semantifyr::sysml::ports
-import semantifyr::sysml::states
 
 class MockPort : Port {
-    var sending: bool := false
     var receivedItem: Item[0..1] := nothing
 
     redefine prop hasOutgoing(): bool {
-        return sending
+        return outgoingItem != nothing
     }
 
     redefine tran setIncomingItem(item: Item) {
         receivedItem := item
-    }
-}
-
-class Log {
-    var calls: int := 0
-
-    tran add() {
-        calls := calls + 1
-    }
-}
-
-global containment log: Log
-
-class MockPart : Part {
-    var finishedAt: int := 0
-
-    redefine init {
-        inline log.add()
-        finishedAt := log.calls
-    }
-
-    redefine tran {
-        inline log.add()
-        finishedAt := log.calls
-    }
-}
-
-class MockFlow : Flow {
-    var firstRanAt: int := 0
-
-    redefine tran {
-        inline log.add()
-        if (firstRanAt == 0) {
-            firstRanAt := log.calls
-        }
-    }
-}
-
-class MockState : State {
-    var enteredAt: int := 0
-    var firedAt: int := 0
-
-    redefine prop isActive(): bool {
-        return true
-    }
-
-    redefine tran activate() {
-        inline log.add()
-        enteredAt := log.calls
-    }
-
-    redefine tran activateRecursive() {
-        inline log.add()
-        enteredAt := log.calls
-    }
-
-    redefine tran fireTransitions() {
-        inline log.add()
-        firedAt := log.calls
-    }
-
-    redefine tran assumeNoTransitionEnabled() {
-        assume(false)
     }
 }

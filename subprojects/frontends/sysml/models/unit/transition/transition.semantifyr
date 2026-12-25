@@ -92,9 +92,18 @@ class TimerIsServed : ServedTransition {
     }
 }
 
+@VerificationCase
+class InactiveSourceStaysUnserved : ServedTransition {
+    redefine prop {
+        return EF (!source.active && !transition.acceptAction.served)
+    }
+}
+
 abstract class PerformedTransition : TransitionArrangement {
+    contains scope: MockState
+
     redefine init {
-        inline transition.performWithin(source)
+        inline transition.performWithin(scope)
     }
 }
 
@@ -109,6 +118,20 @@ class ExitThenEffectThenEntry : PerformedTransition {
 class ExitEffectAndEntryRun : PerformedTransition {
     redefine prop {
         return EF log.calls == 123
+    }
+}
+
+@VerificationCase
+class SourceAndTargetAreGivenTheScope : PerformedTransition {
+    redefine prop {
+        return AG (source.scope == scope && target.scope == scope)
+    }
+}
+
+@VerificationCase
+class ScopeIsGiven : PerformedTransition {
+    redefine prop {
+        return EF (source.scope == scope && target.scope == scope)
     }
 }
 

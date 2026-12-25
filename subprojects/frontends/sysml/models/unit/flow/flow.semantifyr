@@ -11,38 +11,63 @@ import semantifyr::sysml::parts
 import semantifyr::sysml::ports
 
 abstract class FlowArrangement {
-    contains item: Item
+    contains firstItem: Item
+    contains secondItem: Item
+    contains arrivedItem: Item
     contains sender: MockPort
     contains receiver: MockPort
     contains flow: Flow {
         redefine refers source: Port = sender
         redefine refers target: Port = receiver
     }
+    var sentItem: Item[0..1] := nothing
 
     redefine init {
-        havoc(sender.sending)
-        sender.outgoingItem := item
+        havoc(sentItem)
+        sender.outgoingItem := sentItem
+        receiver.receivedItem := arrivedItem
         inline flow.main()
-    }
-}
-
-@VerificationCase
-class FlowMovesNothingWithoutASentItem : FlowArrangement {
-    redefine prop {
-        return AG (sender.sending || receiver.receivedItem == nothing)
     }
 }
 
 @VerificationCase
 class FlowMovesTheSentItem : FlowArrangement {
     redefine prop {
-        return EF receiver.receivedItem == item
+        return AG (sentItem == nothing || receiver.receivedItem == sentItem)
+    }
+}
+
+@VerificationCase
+class FlowWithoutASentItemLeavesTheArrivedOne : FlowArrangement {
+    redefine prop {
+        return AG (sentItem != nothing || receiver.receivedItem == arrivedItem)
     }
 }
 
 @VerificationCase
 class FlowLeavesTheItemForOtherFlows : FlowArrangement {
     redefine prop {
-        return AG sender.outgoingItem == item
+        return AG sender.outgoingItem == sentItem
+    }
+}
+
+@VerificationCase
+class FlowMovesOneItem : FlowArrangement {
+    redefine prop {
+        return EF receiver.receivedItem == firstItem
+    }
+}
+
+@VerificationCase
+class FlowMovesAnotherItem : FlowArrangement {
+    redefine prop {
+        return EF receiver.receivedItem == secondItem
+    }
+}
+
+@VerificationCase
+class FlowRunsWithoutASentItem : FlowArrangement {
+    redefine prop {
+        return EF (sentItem == nothing && receiver.receivedItem == arrivedItem)
     }
 }

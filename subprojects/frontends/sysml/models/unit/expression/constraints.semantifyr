@@ -9,13 +9,11 @@ package semantifyr::sysml::unit::expression
 import semantifyr::sysml::expressions
 import semantifyr::sysml::states
 
-abstract class Negation {
+abstract class ChangingOperand {
     contains expression: UnaryNotExpression {
         redefine contains operand: MockConstraint
     }
-}
 
-abstract class ChangingOperand : Negation {
     redefine init {
         havoc(expression.operand.result)
     }
@@ -39,41 +37,45 @@ class NotCanHold : ChangingOperand {
     }
 }
 
-abstract class FalseOperand : Negation {
-    redefine init {
-        expression.operand.result := false
+abstract class OperandWithAHoldingNegation {
+    contains expression: UnaryNotExpression {
+        redefine contains operand: MockConstraint {
+            redefine refers negationHeld: bool = true
+        }
     }
 }
 
 @VerificationCase
-class NegationOfAFalseConstraintHolds : FalseOperand {
+class NotHoldsWhenTheNegationOfItsOperandHolds : OperandWithAHoldingNegation {
     redefine prop {
         return expression.holds()
     }
 }
 
 @VerificationCase
-class DoubleNegationOfAFalseConstraintFails : FalseOperand {
+class NegationOfNotFailsWhenItsOperandFails : OperandWithAHoldingNegation {
     redefine prop {
         return expression.negationHolds()
     }
 }
 
-abstract class TrueOperand : Negation {
-    redefine init {
-        expression.operand.result := true
+abstract class HoldingOperand {
+    contains expression: UnaryNotExpression {
+        redefine contains operand: MockConstraint {
+            redefine refers held: bool = true
+        }
     }
 }
 
 @VerificationCase
-class NegationOfATrueConstraintFails : TrueOperand {
+class NotFailsWhenTheNegationOfItsOperandFails : HoldingOperand {
     redefine prop {
         return expression.holds()
     }
 }
 
 @VerificationCase
-class DoubleNegationOfATrueConstraintHolds : TrueOperand {
+class NegationOfNotHoldsWhenItsOperandHolds : HoldingOperand {
     redefine prop {
         return expression.negationHolds()
     }
@@ -109,31 +111,28 @@ class NegatedConstraintFailsAtTheStart : ExpressionTrueAtTheStart {
     }
 }
 
-@VerificationCase
-class EventuallyHoldsWhenOneStateDoes : ExpressionTrueAtTheStart {
+abstract class ConditionThatMayBecomeTrue {
     contains eventually: Eventually {
         redefine contains body: MockCondition
     }
 
     redefine tran {
-        eventually.body.result := true
+        choice {
+            eventually.body.result := true
+        } or {
+        }
     }
+}
 
+@VerificationCase
+class EventuallyHoldsWhenOneRunReachesTheCondition : ConditionThatMayBecomeTrue {
     redefine prop {
         return eventually.holds()
     }
 }
 
 @VerificationCase
-class NegatedEventuallyFailsWhenOneStateHolds : ExpressionTrueAtTheStart {
-    contains eventually: Eventually {
-        redefine contains body: MockCondition
-    }
-
-    redefine tran {
-        eventually.body.result := true
-    }
-
+class NegatedEventuallyFailsWhenOneRunReachesTheCondition : ConditionThatMayBecomeTrue {
     redefine prop {
         return eventually.negationHolds()
     }
@@ -164,7 +163,7 @@ class NegatedMustAlwaysFailsWhileEveryStateHolds : MustAlwaysOverAConditionTrueA
 }
 
 @VerificationCase
-class MustAlwaysFailsWithOneState : MustAlwaysOverAConditionTrueAtTheStart {
+class MustAlwaysFailsWhenOneStateDoes : MustAlwaysOverAConditionTrueAtTheStart {
     redefine tran {
         havoc(mustAlways.body.result)
     }

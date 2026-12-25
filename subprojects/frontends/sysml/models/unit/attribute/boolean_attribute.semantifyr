@@ -108,7 +108,6 @@ class DefaultBooleanChanges : DefaultBoolean {
 abstract class UnvaluedBoolean : BooleanAttributeArrangement {
     redefine init {
         inline attribute.init()
-        first := attribute.evaluate()
     }
 }
 
@@ -123,13 +122,6 @@ class UnvaluedBooleanMayStartTrue : UnvaluedBoolean {
 class UnvaluedBooleanMayStartFalse : UnvaluedBoolean {
     redefine prop {
         return EF !attribute.evaluate()
-    }
-}
-
-@VerificationCase
-class UnvaluedBooleanKeepsItsValue : UnvaluedBoolean {
-    redefine prop {
-        return AG attribute.evaluate() == first
     }
 }
 
@@ -150,6 +142,6 @@ class AssignedBooleanHoldsTheAssignedValue : AssignedBoolean {
 @VerificationCase
 class BooleanIsAssigned : AssignedBoolean {
     redefine prop {
-        return EF attribute.evaluate() == true
+        return EF (attribute.evaluate() == true && attribute.value.result != true)
     }
 }

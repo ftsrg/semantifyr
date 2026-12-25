@@ -13,23 +13,23 @@ abstract class SteppedCase : VerificationCaseDefinition {
 }
 
 @VerificationCase
-class EnvironmentActsBeforeTheTimers : SteppedCase {
+class EnvironmentActsBeforeTheSubject : SteppedCase {
     redefine prop {
-        return AG (subject.timersAt == 0 || subject.environmentAt < subject.timersAt)
+        return AG (subject.reactedAt == 0 || (0 < subject.environmentAt && subject.environmentAt < subject.reactedAt))
     }
 }
 
 @VerificationCase
 class TimersActBeforeTheSubject : SteppedCase {
     redefine prop {
-        return AG (subject.reactedAt == 0 || subject.timersAt < subject.reactedAt)
+        return AG (subject.reactedAt == 0 || (0 < subject.timersAt && subject.timersAt < subject.reactedAt))
     }
 }
 
 @VerificationCase
 class SubjectStartsAndTakesAStep : SteppedCase {
     redefine prop {
-        return EF (subject.startedAt == 1 && subject.environmentAt > 0 && subject.timersAt > 0 && subject.reactedAt > 0)
+        return EF (subject.started && subject.environmentAt > 0 && subject.timersAt > 0 && subject.reactedAt > 0)
     }
 }
 

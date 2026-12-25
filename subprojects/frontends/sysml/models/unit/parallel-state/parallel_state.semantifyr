@@ -39,16 +39,23 @@ abstract class FiringParallelState : ParallelStateArrangement {
 }
 
 @VerificationCase
-class FirstRegionFiresAndLeavesTheOther : FiringParallelState {
+class FirstRegionFiresAndDefersTheOther : FiringParallelState {
     redefine prop {
         return EF (firstRegion.fired && secondRegion.enabled && secondRegion.deferred)
     }
 }
 
 @VerificationCase
-class SecondRegionFiresAndLeavesTheOther : FiringParallelState {
+class SecondRegionFiresAndDefersTheOther : FiringParallelState {
     redefine prop {
         return EF (secondRegion.fired && firstRegion.enabled && firstRegion.deferred)
+    }
+}
+
+@VerificationCase
+class RegionFiresBesideADisabledOne : FiringParallelState {
+    redefine prop {
+        return EF (firstRegion.fired && !secondRegion.enabled)
     }
 }
 
@@ -183,16 +190,16 @@ abstract class HeldParallelState : ParallelStateArrangement {
 }
 
 @VerificationCase
-class RegionIsActiveOnlyWithItsParallelState : HeldParallelState {
+class RegionsAreActiveExactlyWithTheirParallelState : HeldParallelState {
     redefine prop {
-        return AG (enclosing.holding || !state.isInnerStateActive(firstRegion))
+        return AG (state.isInnerStateActive(firstRegion) == enclosing.holding && state.isInnerStateActive(secondRegion) == enclosing.holding)
     }
 }
 
 @VerificationCase
-class RegionIsActive : HeldParallelState {
+class RegionsAreActive : HeldParallelState {
     redefine prop {
-        return EF state.isInnerStateActive(firstRegion)
+        return EF (state.isInnerStateActive(firstRegion) && state.isInnerStateActive(secondRegion))
     }
 }
 
@@ -264,7 +271,7 @@ class SiblingRegionIsEntered : ParallelStateEnteredThroughARegion {
 }
 
 @VerificationCase
-class RegionOfTheTargetIsLeftToTheTarget : ParallelStateEnteredThroughARegion {
+class RegionOfTheTargetIsNotEnteredByTheParallelState : ParallelStateEnteredThroughARegion {
     redefine prop {
         return AG (firstRegion.enteredAt == 0 && firstRegion.descendedAt == 0)
     }
@@ -356,16 +363,16 @@ abstract class ParallelStateLeftWithItsEnclosingState : ParallelStateArrangement
 }
 
 @VerificationCase
-class RegionsAreLeftWithTheEnclosingState : ParallelStateLeftWithItsEnclosingState {
+class RegionsOfAnActiveParallelStateAreLeftWithTheEnclosingState : ParallelStateLeftWithItsEnclosingState {
     redefine prop {
-        return AG (firstRegion.leftAt > 0 && secondRegion.leftAt > 0)
+        return AG (!enclosing.holding || (firstRegion.leftAt > 0 && secondRegion.leftAt > 0))
     }
 }
 
 @VerificationCase
 class RegionsCanBeLeftWithTheEnclosingState : ParallelStateLeftWithItsEnclosingState {
     redefine prop {
-        return EF (firstRegion.leftAt > 0 && secondRegion.leftAt > 0)
+        return EF (enclosing.holding && firstRegion.leftAt > 0 && secondRegion.leftAt > 0)
     }
 }
 
@@ -387,6 +394,13 @@ class ActiveParallelStateRunsItsExitAction : ParallelStateLeftWithItsEnclosingSt
 class ParallelStateExitActionRuns : ParallelStateLeftWithItsEnclosingState {
     redefine prop {
         return EF exitAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class InactiveParallelStateStaysAsItIs : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return EF (!enclosing.holding && exitAction.ranAt == 0 && enclosing.heldState == state)
     }
 }
 

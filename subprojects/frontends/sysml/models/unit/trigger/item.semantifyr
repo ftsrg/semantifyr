@@ -67,21 +67,21 @@ class ItemIsConsumed : ConsumedItem {
     }
 }
 
-abstract class LeftItem : ItemArrangement {
+abstract class DeferredItem : ItemArrangement {
     redefine init {
         inline trigger.requireConsumption()
     }
 }
 
 @VerificationCase
-class LeftItemMustBeConsumed : LeftItem {
+class DeferredItemMustBeConsumed : DeferredItem {
     redefine prop {
         return AG port.requiredItems == 1
     }
 }
 
 @VerificationCase
-class ItemIsLeft : LeftItem {
+class ItemIsDeferred : DeferredItem {
     redefine prop {
         return EF port.requiredItems == 1
     }
@@ -89,13 +89,13 @@ class ItemIsLeft : LeftItem {
 
 abstract class TransitionWithoutTrigger {
     contains trigger: PlainTrigger
-    var left: bool := false
+    var deferred: bool := false
     var kept: bool := false
 
     redefine init {
         choice {
             inline trigger.requireConsumption()
-            left := true
+            deferred := true
         } or {
             kept := true
         }
@@ -117,9 +117,9 @@ class TransitionWithoutTriggerIsTriggered : TransitionWithoutTrigger {
 }
 
 @VerificationCase
-class TransitionWithoutTriggerIsNeverLeftToAnother : TransitionWithoutTrigger {
+class TransitionWithoutTriggerIsNeverDeferred : TransitionWithoutTrigger {
     redefine prop {
-        return AG !left
+        return AG !deferred
     }
 }
 

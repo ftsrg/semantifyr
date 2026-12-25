@@ -11,31 +11,33 @@ import semantifyr::sysml::parts
 import semantifyr::sysml::verification
 
 class MockPart : Part {
-    var calls: int := 0
-    var startedAt: int := 0
+    var started: bool := false
+    var position: int := 0
     var environmentAt: int := 0
     var timersAt: int := 0
     var reactedAt: int := 0
 
+    tran advance() {
+        position := if position == 3 then 1 else position + 1
+    }
+
     redefine init {
-        calls := calls + 1
-        startedAt := calls
+        started := true
     }
 
     redefine tran havocInputEvents() {
-        assume(environmentAt == 0)
-        calls := calls + 1
-        environmentAt := calls
+        inline advance()
+        environmentAt := position
     }
 
     redefine tran sendTimeSignals() {
-        calls := calls + 1
-        timersAt := calls
+        inline advance()
+        timersAt := position
     }
 
     redefine tran executeMainComponent() {
-        calls := calls + 1
-        reactedAt := calls
+        inline advance()
+        reactedAt := position
     }
 }
 

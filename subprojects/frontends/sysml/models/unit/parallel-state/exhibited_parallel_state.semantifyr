@@ -8,56 +8,45 @@ package semantifyr::sysml::unit::parallelstate
 
 import semantifyr::sysml::states
 
-abstract class ExhibitedParallelStateArrangement {
+abstract class ExhibitedParallelStateThatMayBeEntered {
     contains state: ExhibitedParallelState {
         redefine contains entryAction: MockAction
     }
-}
+    var entered: bool := false
 
-@VerificationCase
-class ExhibitedParallelStateIsInactiveUntilItIsEntered : ExhibitedParallelStateArrangement {
-    redefine prop {
-        return AG !state.isActive()
-    }
-}
-
-@VerificationCase
-class ExhibitedParallelStateCanBeInactive : ExhibitedParallelStateArrangement {
-    redefine prop {
-        return EF !state.isActive()
-    }
-}
-
-abstract class ActivatedExhibitedParallelState : ExhibitedParallelStateArrangement {
     redefine init {
-        inline state.activate()
+        choice {
+            inline state.activate()
+            entered := true
+        } or {
+        }
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateIsActive : ActivatedExhibitedParallelState {
+class ExhibitedParallelStateIsActiveOnceItIsEntered : ExhibitedParallelStateThatMayBeEntered {
     redefine prop {
-        return AG state.isActive()
+        return AG state.isActive() == entered
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateBecomesActive : ActivatedExhibitedParallelState {
+class ExhibitedParallelStateRunsItsEntryActionWhenItIsEntered : ExhibitedParallelStateThatMayBeEntered {
     redefine prop {
-        return EF state.isActive()
+        return AG (state.entryAction.ranAt > 0) == entered
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateRunsItsEntryAction : ActivatedExhibitedParallelState {
+class ExhibitedParallelStateIsEntered : ExhibitedParallelStateThatMayBeEntered {
     redefine prop {
-        return AG state.entryAction.ranAt > 0
+        return EF (entered && state.isActive() && state.entryAction.ranAt > 0)
     }
 }
 
 @VerificationCase
-class EntryActionOfExhibitedParallelStateRuns : ActivatedExhibitedParallelState {
+class ExhibitedParallelStateIsNotEnteredYet : ExhibitedParallelStateThatMayBeEntered {
     redefine prop {
-        return EF state.entryAction.ranAt > 0
+        return EF (!entered && !state.isActive())
     }
 }

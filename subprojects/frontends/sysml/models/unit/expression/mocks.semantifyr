@@ -37,6 +37,9 @@ class MockCondition : Expression {
 }
 
 class MockConstraint : Expression {
+    refers held: bool = false
+    refers negationHeld: bool = false
+
     var result: bool := false
 
     redefine prop evaluate(): any {
@@ -44,11 +47,11 @@ class MockConstraint : Expression {
     }
 
     redefine prop holds(): bool {
-        return AG result
+        return AG held
     }
 
     redefine prop negationHolds(): bool {
-        return AG !result
+        return AG negationHeld
     }
 }
 

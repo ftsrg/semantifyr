@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-package semantifyr::sysml::unit::flow
+package semantifyr::sysml::unit::part
 
 import semantifyr::sysml::parts
 
@@ -19,6 +19,7 @@ abstract class PartWithFlow {
 
 abstract class SteppingPartWithFlow : PartWithFlow {
     redefine init {
+        havoc(part.state.enabled)
         inline part.main()
     }
 }
@@ -26,7 +27,7 @@ abstract class SteppingPartWithFlow : PartWithFlow {
 @VerificationCase
 class FlowsRunAfterEverySubpartHasReacted : SteppingPartWithFlow {
     redefine prop {
-        return AG (part.flow.firstRanAt > part.firstPart.finishedAt && part.flow.firstRanAt > part.secondPart.finishedAt)
+        return AG (part.flow.firstRanAt > part.firstPart.reactedAt && part.flow.firstRanAt > part.secondPart.reactedAt)
     }
 }
 
@@ -40,7 +41,7 @@ class FlowsRunAfterTheStateHasReacted : SteppingPartWithFlow {
 @VerificationCase
 class SubpartsTheStateAndFlowsReact : SteppingPartWithFlow {
     redefine prop {
-        return EF (part.firstPart.finishedAt > 0 && part.secondPart.finishedAt > 0 && part.state.firedAt > 0 && part.flow.firstRanAt > 0)
+        return EF (part.firstPart.reactedAt > 0 && part.secondPart.reactedAt > 0 && part.state.firedAt > 0 && part.flow.firstRanAt > 0)
     }
 }
 
@@ -53,13 +54,13 @@ abstract class StartedPartWithFlow : PartWithFlow {
 @VerificationCase
 class FlowsRunAtTheEndOfTheInitialization : StartedPartWithFlow {
     redefine prop {
-        return AG (part.flow.firstRanAt > part.state.enteredAt && part.flow.firstRanAt > part.firstPart.finishedAt && part.flow.firstRanAt > part.secondPart.finishedAt)
+        return AG (part.flow.firstRanAt > part.state.descendedAt && part.flow.firstRanAt > part.firstPart.startedAt && part.flow.firstRanAt > part.secondPart.startedAt)
     }
 }
 
 @VerificationCase
 class FlowsRunInTheInitialization : StartedPartWithFlow {
     redefine prop {
-        return EF (part.state.enteredAt > 0 && part.firstPart.finishedAt > 0 && part.secondPart.finishedAt > 0 && part.flow.firstRanAt > 0)
+        return EF (part.state.enteredAt > 0 && part.state.descendedAt > 0 && part.firstPart.startedAt > 0 && part.secondPart.startedAt > 0 && part.flow.firstRanAt > 0)
     }
 }
