@@ -56,7 +56,7 @@ class Transition {
 }
 ```
 
-A test of the rule "a closed guard blocks the transition" needs two cases. The invariant states the rule. The reachability case shows that the transition can fire at all, because an invariant also passes when nothing ever happens.
+A test of the rule "a closed guard blocks the transition" needs two cases. The invariant states the rule. The reachability case shows that the transition can fire at all, because an invariant also passes when nothing ever happens. It has to reach the situation the invariant speaks about, and not just some state: beside "an inactive state runs no exit action" stands a case that leaves an inactive state, because the invariant also holds when leaving one is impossible.
 
 ## Mocks
 
