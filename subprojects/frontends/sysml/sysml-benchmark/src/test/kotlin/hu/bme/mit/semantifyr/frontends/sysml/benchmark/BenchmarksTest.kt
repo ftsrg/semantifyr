@@ -38,6 +38,7 @@ class BenchmarksTest {
         repetitions = 1,
         caseTimeLimit = 60.seconds,
         processTimeLimit = 90.seconds,
+        memoryLimitBytes = 4_000_000_000,
         thetaExecutor = ThetaExecutorChoice.Shell,
     )
 
@@ -71,6 +72,23 @@ class BenchmarksTest {
             "parts-8/Passing/all/nuxmv",
             "parts-8/Failing/all/nuxmv",
         )
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    fun `every launcher run is under the memory limit`() {
+        val benchmark = FamilyBenchmark(settings.copy(largestSizes = mapOf(ModelFamily.Parts to SMALLEST_SIZE)), standIn("/stand-in-launcher.sh"))
+        val environment = BenchmarkEnvironment(Runexec.probe(standIn("/runexec/stand-in.sh")), directory.resolve("benchmark"), null)
+        val run = BenchmarkRun<VerificationResult?>("FamilyBenchmark", "2026-12-25T08:00:00Z", mutableMapOf())
+
+        benchmark.measure(environment, run)
+
+        val processes = run.repetitions.flatMap {
+            it.measuredCall?.processes.orEmpty()
+        }
+        assertThat(processes).hasSize(4).allMatch {
+            it.peakMemoryBytes == settings.memoryLimitBytes
+        }
     }
 
     @Test

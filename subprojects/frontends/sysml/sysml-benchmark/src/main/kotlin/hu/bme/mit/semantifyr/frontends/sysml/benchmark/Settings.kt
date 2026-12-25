@@ -41,6 +41,7 @@ data class Settings(
     val repetitions: Int,
     val caseTimeLimit: Duration,
     val processTimeLimit: Duration,
+    val memoryLimitBytes: Long,
     val thetaExecutor: ThetaExecutorChoice,
 ) {
     init {

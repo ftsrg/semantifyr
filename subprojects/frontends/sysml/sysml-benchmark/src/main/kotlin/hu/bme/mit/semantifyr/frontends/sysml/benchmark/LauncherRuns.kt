@@ -109,7 +109,7 @@ class LauncherRuns(
         val translated = directory.resolve("${model.name}.semantifyr")
         val errors = directory.resolve("launcher.err")
         val command = launcherEnvironment + listOf(launcher, "compile", "--output", translated.toString(), copyAlone(model.file, directory).toString())
-        val observation = environment.runexec.run(command, directory, directory.resolve("launcher.out"), errors, settings.processTimeLimit)
+        val observation = environment.runexec.run(command, directory, directory.resolve("launcher.out"), errors, settings.processTimeLimit, settings.memoryLimitBytes)
         check(observation.exitCode == 0) {
             "the launcher does not translate ${model.file}: ${errors.readText()}"
         }
@@ -169,7 +169,7 @@ class LauncherRuns(
         home.resolve(".semantifyr").resolve("sysml-cache").toFile().deleteRecursively()
         val artifacts = processes.directory.resolve("artifacts")
         val errors = processes.directory.resolve("launcher.err")
-        val observation = processes.run(commandOf(cell, verifyCommand, model, artifacts), processes.directory, processes.directory.resolve("launcher.out"), errors)
+        val observation = processes.run(commandOf(cell, verifyCommand, model, artifacts), processes.directory, processes.directory.resolve("launcher.out"), errors, settings.memoryLimitBytes)
         val report = artifacts.walk().firstOrNull {
             it.name == "report.json"
         }?.readText()

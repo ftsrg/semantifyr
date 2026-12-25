@@ -47,6 +47,15 @@ class BenchmarkFileTest {
     }
 
     @Test
+    fun `a process cut at its memory limit is read with another reason than one cut at its time limit`() {
+        val observation = ProcessObservation.parse(recordedRunexecOutput("cut-at-memory-limit"))
+
+        assertThat(observation.terminationReason).isEqualTo("memory")
+        assertThat(observation.exitSignal).isEqualTo(9)
+        assertThat(observation.exitCode).isNull()
+    }
+
+    @Test
     fun `a process runexec could not start is a failed measurement`() {
         assertThatThrownBy {
             ProcessObservation.parse(recordedRunexecOutput("failed-to-start"))

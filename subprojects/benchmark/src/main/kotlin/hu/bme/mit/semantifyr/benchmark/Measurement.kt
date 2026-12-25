@@ -118,12 +118,13 @@ class MeasuredProcesses(
         workingDirectory: Path,
         outputFile: Path,
         errorFile: Path,
+        memoryLimitBytes: Long? = null,
     ): ProcessObservation {
         val timeLeft = deadline?.let {
             -it.elapsedNow()
         }
         try {
-            val observation = runexec.run(command, workingDirectory, outputFile, errorFile, timeLeft)
+            val observation = runexec.run(command, workingDirectory, outputFile, errorFile, timeLeft, memoryLimitBytes)
             observations += observation
             return observation
         } catch (exception: MeasurementFailedException) {

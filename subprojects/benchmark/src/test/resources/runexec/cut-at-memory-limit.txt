@@ -1,0 +1,9 @@
+starttime=2026-12-25T16:19:58.638372+01:00
+terminationreason=memory
+exitsignal=9
+walltime=0.02161205399897881s
+cputime=0.019385s
+memory=49999872B
+pressure-cpu-some=0.00003s
+pressure-io-some=0s
+pressure-memory-some=0.000317s

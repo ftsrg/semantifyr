@@ -74,14 +74,18 @@ class Runexec(
         outputFile: Path,
         errorFile: Path,
         timeLimit: Duration?,
+        memoryLimitBytes: Long? = null,
     ): ProcessObservation {
         val runexecOutput = outputFile.resolveSibling("${outputFile.fileName}.runexec")
         val runexecLog = outputFile.resolveSibling("${outputFile.fileName}.runexec.log")
-        val limitOptions = timeLimit?.let {
+        val timeLimitOptions = timeLimit?.let {
             listOf(
                 "--walltimelimit",
                 ceil(it.toDouble(DurationUnit.SECONDS)).toLong().coerceAtLeast(1).toString(),
             )
+        }.orEmpty()
+        val memoryLimitOptions = memoryLimitBytes?.let {
+            listOf("--memlimit", it.toString())
         }.orEmpty()
         val redirectedCommand = listOf(
             "sh",
@@ -96,7 +100,7 @@ class Runexec(
             "--no-container",
             "--output",
             runexecOutput.absolutePathString(),
-        ) + limitOptions + "--" + redirectedCommand
+        ) + timeLimitOptions + memoryLimitOptions + "--" + redirectedCommand
         val process = ProcessBuilder(runexecCommand)
             .directory(workingDirectory.toFile())
             .redirectError(runexecLog.toFile())
