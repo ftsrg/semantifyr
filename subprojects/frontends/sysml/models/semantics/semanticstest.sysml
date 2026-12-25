@@ -17,6 +17,7 @@ port def PortMOut { out item m : MessageM; }
 port def PortEFOut { out item e : EventE; out item f : EventF; }
 port def PortEOutFIn { out item e : EventE; in item f : EventF; }
 port def PortEM { in item e : EventE; in item m : MessageM; }
+port def PortEFGM { in item e : EventE; in item f : EventF; in item g : EventG; in item m : MessageM; }
 
 part def EntryActionModel {
     attribute entered : Boolean := false;
@@ -2255,7 +2256,7 @@ verification def ItemOverEarlierInterfaceIsNeverAcceptedTestCase {
 
 // the environment may put any item of the file, so the receiver accepts every one
 part def EveryItemReceiverModel {
-    port input : ~PortMOut;
+    port input : PortEFGM;
 
     exhibit state Behaviour parallel {
         state Receiving {
@@ -2277,7 +2278,7 @@ part def EveryItemReceiverModel {
 }
 
 part def BoundReceiverModel {
-    port input : ~PortMOut;
+    port input : PortEFGM;
     part sender : InitSenderModel;
     part receiver : EveryItemReceiverModel;
     bind input = receiver.input;
