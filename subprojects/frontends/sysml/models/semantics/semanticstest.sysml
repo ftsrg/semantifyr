@@ -15,6 +15,8 @@ port def PortE { in item e : EventE; }
 port def PortFG { in item f : EventF; in item g : EventG; }
 port def PortMOut { out item m : MessageM; }
 port def PortEFOut { out item e : EventE; out item f : EventF; }
+port def PortEOutFIn { out item e : EventE; in item f : EventF; }
+port def PortEM { in item e : EventE; in item m : MessageM; }
 
 part def EntryActionModel {
     attribute entered : Boolean := false;
@@ -1755,7 +1757,7 @@ verification def NegatedConstraintWithoutTemporalOperatorFailsLaterViolated {
 }
 
 part def RequesterModel {
-    port server : PortEFOut;
+    port server : PortEOutFIn;
 
     exhibit state Behaviour {
         entry; then Idle;
@@ -1768,7 +1770,7 @@ part def RequesterModel {
 }
 
 part def ResponderModel {
-    port client : ~PortEFOut;
+    port client : ~PortEOutFIn;
 
     exhibit state Behaviour {
         entry; then Idle;
@@ -1903,7 +1905,7 @@ verification def ItemNeverReachesInnerAndOuterReceiverTestCase {
 }
 
 part def EitherItemReceiverModel {
-    port input : ~PortMOut;
+    port input : PortEM;
 
     exhibit state Behaviour {
         entry; then Waiting;
