@@ -25,7 +25,7 @@ The switch is a part with a button, an output and a state machine:
 
 The state machine starts in `Off`. The transition `turnOn` fires when a `Press` arrives on the button while the switch is `Off`; it sends a new `Toggle` through the output and moves to `On`. The transition `turnOff` does the same in the other direction. Naming the transitions is optional, but the names show up in the witness later.
 
-The lamp has an input port that is the conjugate (`~`) of `TogglePort`, so its `toggle` item flows in:
+The lamp has an input port that is the conjugate (`~`) of `TogglePort`, so its `toggle` item comes in:
 
 <LiveEmbed model={room} language="sysml" example="room" show={['Lamp']} />
 
@@ -33,9 +33,9 @@ Finally, the room puts the two parts together:
 
 <LiveEmbed model={room} language="sysml" example="room" show={['Room']} />
 
-The room's own `button` port is bound to the switch's button, and a flow connects the switch's output to the lamp's input.
+The room's own `button` port is bound to the switch's button, and an interface connects the switch's output to the lamp's input.
 
-The model runs in steps. In each step someone may press the button, every state machine fires one enabled transition, and the items sent move along the flows, arriving in the next step. [Semantic Decisions](semantic-decisions.mdx) states the full semantics.
+The model runs in steps. In each step someone may press the button, every state machine fires one enabled transition, and the items sent cross the interfaces, arriving in the next step. [Semantic Decisions](semantic-decisions.mdx) states the full semantics.
 
 ## Requirements and Verification Cases
 

@@ -12,7 +12,7 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 ## Structure
 
 - **Supported:** part and port definitions, part and port usages typed by one of them, with the multiplicity `[1]`, `[0]`, or a literal `[n]`, and the binding of a part's own port to a sub-part's port.
-- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, interfaces, allocations, and messages. The frontend refuses an individual, snapshot, or timeslice part usage.
+- **Not supported:** specialization of definitions, subsetting and redefinition, and connections, allocations, and messages. The frontend refuses an individual, snapshot, or timeslice part usage.
 - **Planned:** packages, the multiplicity `[0..1]`, and usages with more than one typing. Until packages are supported, a model's elements stand at the top level of its file.
 
 ## State Machines
@@ -27,10 +27,10 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 - **Not supported:** `if`, loops, `perform` by reference, and the creation and destruction of parts: `new` of a part definition and `terminate`.
 - **Planned:** actions and `perform` in a part definition, and accept actions and control nodes inside an action.
 
-## Items, Ports, and Flows
+## Items, Ports, and Interfaces
 
-- **Supported:** item definitions, sent with `send new X() via p`, accepted with `accept X via p`, and carried by flows between sub-parts' ports.
-- **Not supported:** a send or an accept without `via`, a send with `to`, and a send of anything but `new X()`.
+- **Supported:** item definitions, sent with `send new X() via p`, accepted with `accept X via p`, and carried in both directions by an interface between the ports of two sub-parts, `interface a.p to b.q`. An interface may be typed by an interface definition of two port ends.
+- **Not supported:** flows and succession flows, which carry no item sent through a port ([Items, Ports and Interfaces](semantic-decisions.mdx#items-ports-and-interfaces)), an interface with more than two ends, a multiplicity, or a body, an interface definition that holds more than its two ends, a send or an accept without `via`, a send with `to`, and a send of anything but `new X()`.
 - **Planned:** item payloads: attributes of an item definition, and `new X(...)` with arguments.
 
 ## Time

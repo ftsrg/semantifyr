@@ -36,7 +36,7 @@ const DOORS = [
   {
     language: 'sysml',
     title: 'SysML v2',
-    text: 'Build and verify SysML v2 models, including state machines, communicating parts, items, and item flows.',
+    text: 'Build and verify SysML v2 models, including state machines, communicating parts, items, and interfaces.',
     part: 'SysML v2',
   },
   {

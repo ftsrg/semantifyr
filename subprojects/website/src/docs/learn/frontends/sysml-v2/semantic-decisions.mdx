@@ -22,7 +22,7 @@ Where the standard fixes the meaning and Semantifyr follows, the opening of a se
 
 ## The Step and Composition
 
-A verification case runs the verified part in steps, each after a wait in which [time](#time-model) passes. In each step the environment may put an item on every port of the verified part, every part and every region of a parallel state with an enabled transition fires one, and the flows move the items sent in the step to their receiving ports. A reaction takes no time. Initialization builds the part tree, sets the initial values of the attributes and enters the state each part performs; no transition fires and no input arrives during it.
+A verification case runs the verified part in steps, each after a wait in which [time](#time-model) passes. In each step the environment may put an item on every port of the verified part, every part and every region of a parallel state with an enabled transition fires one, and the interfaces carry the items sent in the step to the ports at their other ends. A reaction takes no time. Initialization builds the part tree, sets the initial values of the attributes and enters the state each part performs; no transition fires and no input arrives during it.
 
 ### Lock-Step Composition {#lock-step}
 
@@ -41,7 +41,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 ### Order Within the Step {#step-order}
 
 - **Standard**: open.
-- **Semantifyr**: a part's sub-parts react first, in textual order, then its exhibited state, then its flows move the items sent in the step.
+- **Semantifyr**: a part's sub-parts react first, in textual order, then its exhibited state. Once every part has reacted, the interfaces carry the items sent in the step.
 - **Other interpretation**: any other order. It shows in a verdict only through a port a part binds to a sub-part's port, where the sub-part takes the item first.
 - **Kind**: abstraction, in the library.
 
@@ -181,9 +181,9 @@ The initial transitions of a state are its transitions from `start` or from its 
 - **Other interpretation**: children that interleave, so that successions between their nested actions are kept where whole children cannot keep them.
 - **Kind**: abstraction, in the library.
 
-## Items, Ports and Flows
+## Items, Ports and Interfaces
 
-A send puts its item on the outgoing slot of the port its `via` names (SysML 7.17.7), and a binding of a part's own port to a sub-part's port makes the two one port (SysML 8.4.9.3, KerML 8.4.4.6.2).
+A send puts its item on the outgoing slot of the port its `via` names (SysML 7.17.7). An interface between that port and another carries the item to the other port, whichever end sent it (SysML 7.14.2, 8.4.8.1), where an accept via that port takes it. Nothing but an interface carries an item sent through a port (SysML 7.14.2), so an item sent through a port without one reaches no part, and the frontend refuses a flow, which would deliver no such item (KerML 9.2.7, SysML 8.4.13.6). A binding of a part's own port to a sub-part's port makes the two one port (SysML 8.4.9.3, KerML 8.4.4.6.2).
 
 ### Items Are Signals {#item-signals}
 
@@ -192,38 +192,24 @@ A send puts its item on the outgoing slot of the port its `via` names (SysML 7.1
 - **Other interpretation**: items with payloads and identities of their own.
 - **Kind**: abstraction, in the frontend.
 
-### Flow Delivery {#flow-delivery}
+### Several Interfaces on One Port {#several-interfaces}
 
-- **Standard**: fixed. A send through a port is targeted across interfaces and not across other connections (SysML 7.14.2, 7.17.7, 8.4.8.1); a flow produces a flow transfer, which no accept action accepts (KerML 9.2.7, SysML 8.4.12.2, 8.4.13.6).
-- **Semantifyr**: a flow from a sub-part's port to a sub-part's port moves the item sent through its source port to its target port at the end of the step, where an accept via the target port takes it.
-- **Other interpretation**: the standard's, under which a flow delivers no sent item and an interface does.
-- **Kind**: abstraction, in the library.
-
-### Succession Flows {#succession-flow}
-
-- **Standard**: fixed. The source of a succession flow completes before its transfer starts, and the transfer before the target starts (SysML 7.16.1).
-- **Semantifyr**: a `succession flow` delivers as any other flow does, and its succession is not read.
-- **Other interpretation**: the standard's.
-- **Kind**: abstraction, in the library.
-
-### Fan-Out and Fan-In {#fan-out-fan-in}
-
-- **Standard**: constrained. A flow transfer moves its payload by default (`isMove`, KerML 9.2.7).
-- **Semantifyr**: two flows from one port both copy the item; of two flows into one port, the last in textual order wins.
-- **Other interpretation**: the item moves along one flow only.
+- **Standard**: constrained. An item sent through a port with several interfaces targets exactly one of the ports at their other ends, and which one is not determined (SysML 7.14.2, 8.4.8.1).
+- **Semantifyr**: the choice is nondeterministic, so a verdict covers every receiver, and exactly one port gets the item.
+- **Other interpretation**: a fixed choice, as the port of the interface declared first.
 - **Kind**: abstraction, in the library.
 
 ### Delivery Delay {#delivery-delay}
 
 - **Standard**: constrained. Whether a transfer takes time is open (`isInstant`, KerML 9.2.7).
-- **Semantifyr**: an item sent in a step is accepted in the next step. The flows run once at the end of initialization, so the items sent by entry actions during it arrive in the first step; an item from the environment arrives in the step it is put.
+- **Semantifyr**: an item sent in a step is accepted in the next step. The interfaces deliver once at the end of initialization, so the items sent by entry actions during it arrive in the first step; an item from the environment arrives in the step it is put.
 - **Other interpretation**: delivery in the same step.
 - **Kind**: abstraction, in the library.
 
 ### One Slot per Direction {#one-slot}
 
 - **Standard**: constrained. Transfers are accepted earliest first (KerML 9.2.11), and their arrival order is open.
-- **Semantifyr**: a port has one incoming and one outgoing slot, and the last write of the step wins: the last send on the sending port, the last flow in textual order on the receiving one.
+- **Semantifyr**: a port has one incoming and one outgoing slot, and the last write of the step wins: the last send on the sending port, the last interface in textual order on the receiving one.
 - **Other interpretation**: each send its own transfer, the earliest accepted.
 - **Kind**: abstraction, in the library.
 
@@ -241,12 +227,12 @@ A send puts its item on the outgoing slot of the port its `via` names (SysML 7.1
 - **Other interpretation**: every region takes the item.
 - **Kind**: abstraction, in the library.
 
-### Untyped Ports and Flows {#port-typing}
+### Untyped Ports {#port-typing}
 
-- **Standard**: fixed. Port features are directed, conjugation reverses them, and transfers run from `out` features to matching `in` features (SysML 7.12.1, 7.12.3, 8.4.8.1); a `flow of X` carries `X` and its specializations.
-- **Semantifyr**: a port has one incoming and one outgoing slot, its `in` and `out` item usages merged. A port's item types, its conjugation and a flow's item type are not read, so an item of another type crosses a `flow of X`, a port admits an item its definition does not declare, and a send against a conjugated port's direction is admitted.
-- **Other interpretation**: the standard's typed ports and flows, which exclude these runs.
-- **Kind**: abstraction for the merged slots and deviation for the conjugation, in the library; deviation for the item types, in the frontend.
+- **Standard**: fixed. Port features are directed, conjugation reverses them, and transfers run from `out` features to matching `in` features (SysML 7.12.1, 7.12.3, 8.4.8.1); an interface connects ports of the definitions its interface definition gives its ends (SysML 7.14.2).
+- **Semantifyr**: a port has one incoming and one outgoing slot, its `in` and `out` item usages merged. A port's item types, its conjugation and the ends of an interface definition are not read, so a port admits an item its definition does not declare, a send against a conjugated port's direction is admitted, and an interface connects ports of other definitions than its ends.
+- **Other interpretation**: the standard's typed ports and interfaces, which exclude these runs.
+- **Kind**: abstraction for the merged slots and deviation for the conjugation, in the library; deviation for the item types and the ends of an interface definition, in the frontend.
 
 ### Item Specialization {#item-specialization}
 
@@ -353,6 +339,6 @@ An abstraction narrows the runs a verdict covers, and a deviation changes them:
 - A passed `mustAlways` or a failed `eventually` holds over the runs the library keeps; a run the standard admits outside them may break it.
 - A passed `eventually` or a failed `mustAlways` rests on one run, which the standard admits too, unless a deviation is involved.
 
-The deviations are [a part's plain state](#plain-state), [the item types and the conjugation of ports and flows](#port-typing), [item specialization](#item-specialization), [deadlines](#deadline), [integer division](#integer-division), and the [`fifo` variant](#fifo-queue).
+The deviations are [a part's plain state](#plain-state), [the item types and the conjugation of ports and the ends of an interface definition](#port-typing), [item specialization](#item-specialization), [deadlines](#deadline), [integer division](#integer-division), and the [`fifo` variant](#fifo-queue).
 
 For example, `mustAlways(not isStateActive(S) or entered)`, where the entry action of `S` sets `entered`, passes because [the entry action completes in the step that activates `S`](#entry-observation); the standard has `S` active while its entry action runs, and that run breaks the invariant.
