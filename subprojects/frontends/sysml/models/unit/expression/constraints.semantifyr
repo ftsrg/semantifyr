@@ -7,6 +7,7 @@
 package semantifyr::sysml::unit::expression
 
 import semantifyr::sysml::expressions
+import semantifyr::sysml::states
 
 abstract class Negation {
     contains expression: UnaryNotExpression {
@@ -135,6 +136,67 @@ class NegatedEventuallyFailsWhenOneStateHolds : ExpressionTrueAtTheStart {
 
     redefine prop {
         return eventually.negationHolds()
+    }
+}
+
+abstract class MustAlwaysOverAConditionTrueAtTheStart {
+    contains mustAlways: MustAlways {
+        redefine contains body: MockCondition
+    }
+
+    redefine init {
+        mustAlways.body.result := true
+    }
+}
+
+@VerificationCase
+class MustAlwaysHoldsWhileEveryStateDoes : MustAlwaysOverAConditionTrueAtTheStart {
+    redefine prop {
+        return mustAlways.holds()
+    }
+}
+
+@VerificationCase
+class NegatedMustAlwaysFailsWhileEveryStateHolds : MustAlwaysOverAConditionTrueAtTheStart {
+    redefine prop {
+        return mustAlways.negationHolds()
+    }
+}
+
+@VerificationCase
+class MustAlwaysFailsWithOneState : MustAlwaysOverAConditionTrueAtTheStart {
+    redefine tran {
+        havoc(mustAlways.body.result)
+    }
+
+    redefine prop {
+        return mustAlways.holds()
+    }
+}
+
+abstract class ObservedState {
+    contains state: MockState
+    contains expression: IsStateActiveExpression {
+        redefine refers state: AbstractState = observed
+    }
+    refers observed: AbstractState = state
+
+    redefine init {
+        havoc(state.active)
+    }
+}
+
+@VerificationCase
+class IsStateActiveReadsTheState : ObservedState {
+    redefine prop {
+        return AG expression.evaluate() == state.active
+    }
+}
+
+@VerificationCase
+class ObservedStateIsActive : ObservedState {
+    redefine prop {
+        return EF expression.evaluate()
     }
 }
 

@@ -1,0 +1,98 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::action
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::attributes
+import semantifyr::sysml::items
+import semantifyr::sysml::ports
+
+abstract class PerformedSend {
+    contains port: MockPort
+    contains item: Item
+    contains otherItem: Item
+    contains action: SendItemAction {
+        redefine refers viaPort: Port = port
+        redefine refers payload: Item = item
+    }
+
+    redefine init {
+        inline action.main()
+    }
+}
+
+@VerificationCase
+class SendPutsItsItemOnThePort : PerformedSend {
+    redefine prop {
+        return AG port.sentItem == item
+    }
+}
+
+@VerificationCase
+class ItemIsSent : PerformedSend {
+    redefine prop {
+        return EF port.sentItem == item
+    }
+}
+
+abstract class PerformedAssignment {
+    contains target: MockAttribute
+    contains action: AssignmentAction {
+        redefine refers attribute: Attribute = target
+        redefine contains expression: MockInteger
+    }
+
+    redefine init {
+        havoc(action.expression.result)
+        inline action.main()
+    }
+}
+
+@VerificationCase
+class AssignmentWritesTheValueOfItsExpression : PerformedAssignment {
+    redefine prop {
+        return AG target.assignedValue == action.expression.result
+    }
+}
+
+@VerificationCase
+class AssignmentWritesAnyValue : PerformedAssignment {
+    redefine prop {
+        return EF target.assignedValue == 7
+    }
+}
+
+abstract class EvaluatedGuard {
+    contains guard: Guard {
+        redefine contains expression: MockCondition
+    }
+
+    redefine init {
+        havoc(guard.expression.result)
+    }
+}
+
+@VerificationCase
+class GuardIsOpenExactlyWhileItsExpressionHolds : EvaluatedGuard {
+    redefine prop {
+        return AG guard.isOpen() == guard.expression.result
+    }
+}
+
+@VerificationCase
+class GuardIsOpen : EvaluatedGuard {
+    redefine prop {
+        return EF guard.isOpen()
+    }
+}
+
+@VerificationCase
+class GuardIsClosed : EvaluatedGuard {
+    redefine prop {
+        return EF !guard.isOpen()
+    }
+}

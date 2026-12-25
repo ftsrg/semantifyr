@@ -103,3 +103,111 @@ class EnvironmentMaySendAnotherItem : PortToTheEnvironment {
         return EF port.incomingItem == secondItem
     }
 }
+
+abstract class PortWithTwoSends : PortArrangement {
+    redefine init {
+        inline port.setOutgoingItem(firstItem)
+        inline port.setOutgoingItem(secondItem)
+    }
+}
+
+@VerificationCase
+class LastSentItemStays : PortWithTwoSends {
+    redefine prop {
+        return AG (port.hasOutgoing() && port.outgoingItem == secondItem)
+    }
+}
+
+@VerificationCase
+class ItemsAreSent : PortWithTwoSends {
+    redefine prop {
+        return EF (port.hasOutgoing() && port.outgoingItem == secondItem)
+    }
+}
+
+abstract class PortWithAnArrival : PortArrangement {
+    redefine init {
+        inline port.setIncomingItem(firstItem)
+    }
+}
+
+@VerificationCase
+class OnlyTheArrivedItemCanBeConsumed : PortWithAnArrival {
+    redefine prop {
+        return AG (port.canConsume(firstItem) && !port.canConsume(secondItem))
+    }
+}
+
+@VerificationCase
+class ArrivedItemCanBeConsumed : PortWithAnArrival {
+    redefine prop {
+        return EF port.canConsume(firstItem)
+    }
+}
+
+abstract class PortWithAConsumedItem : PortWithAnArrival {
+    redefine init {
+        inline port.setIncomingItem(firstItem)
+        inline port.consumeIncomingItem()
+    }
+}
+
+@VerificationCase
+class ConsumedItemCannotBeConsumedAgain : PortWithAConsumedItem {
+    redefine prop {
+        return AG !port.canConsume(firstItem)
+    }
+}
+
+@VerificationCase
+class ItemWasConsumed : PortWithAConsumedItem {
+    redefine prop {
+        return EF port.consumed
+    }
+}
+
+abstract class PortInTheNextStep : PortArrangement {
+    redefine init {
+        inline port.setIncomingItem(firstItem)
+        inline port.consumeIncomingItem()
+        inline port.resetConsumption()
+        inline port.setIncomingItem(secondItem)
+    }
+}
+
+@VerificationCase
+class ConsumptionIsForgottenAfterTheStep : PortInTheNextStep {
+    redefine prop {
+        return AG port.canConsume(secondItem)
+    }
+}
+
+@VerificationCase
+class NextItemCanBeConsumed : PortInTheNextStep {
+    redefine prop {
+        return EF port.canConsume(secondItem)
+    }
+}
+
+abstract class ClearedPort : PortArrangement {
+    redefine init {
+        inline port.setIncomingItem(firstItem)
+        inline port.setOutgoingItem(firstItem)
+        inline port.resetIncomingItem()
+        inline port.resetOutgoingItem()
+    }
+}
+
+@VerificationCase
+class ClearedPortHoldsNoItem : ClearedPort {
+    redefine prop {
+        return AG (port.incomingItem == nothing && !port.hasOutgoing())
+    }
+}
+
+@VerificationCase
+class PortIsCleared : ClearedPort {
+    redefine prop {
+        return EF (port.incomingItem == nothing && !port.hasOutgoing())
+    }
+}

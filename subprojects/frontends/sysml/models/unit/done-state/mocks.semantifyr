@@ -12,6 +12,7 @@ class MockOwner : State {
     var calls: int := 0
     var enteredAt: int := 0
     var completedAt: int := 0
+    var searchedFrom: AbstractState[0..1] := nothing
 
     redefine prop isActive(): bool {
         return true
@@ -25,5 +26,17 @@ class MockOwner : State {
     redefine tran complete() {
         calls := calls + 1
         completedAt := calls
+    }
+
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
+        searchedFrom := candidate
+    }
+}
+
+class MockTransition : Transition {
+    var scope: StateNode[0..1] := nothing
+
+    redefine tran performWithin(static commonState: StateNode) {
+        scope := commonState
     }
 }

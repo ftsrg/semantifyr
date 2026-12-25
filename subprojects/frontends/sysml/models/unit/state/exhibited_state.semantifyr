@@ -1,0 +1,85 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::state
+
+import semantifyr::sysml::states
+
+abstract class ExhibitedStateArrangement {
+    contains state: ExhibitedState {
+        redefine contains entryAction: MockAction
+        redefine contains exitAction: MockAction
+    }
+}
+
+abstract class ActivatedExhibitedState : ExhibitedStateArrangement {
+    redefine init {
+        inline state.activate()
+    }
+}
+
+@VerificationCase
+class ExhibitedStateIsActive : ActivatedExhibitedState {
+    redefine prop {
+        return AG state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedStateBecomesActive : ActivatedExhibitedState {
+    redefine prop {
+        return EF state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedStateRunsItsEntryAction : ActivatedExhibitedState {
+    redefine prop {
+        return AG state.entryAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class EntryActionOfExhibitedStateRuns : ActivatedExhibitedState {
+    redefine prop {
+        return EF state.entryAction.ranAt > 0
+    }
+}
+
+abstract class CompletedExhibitedState : ExhibitedStateArrangement {
+    redefine init {
+        state.performing := true
+        inline state.complete()
+    }
+}
+
+@VerificationCase
+class CompletedExhibitedStateIsInactive : CompletedExhibitedState {
+    redefine prop {
+        return AG !state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedStateBecomesInactive : CompletedExhibitedState {
+    redefine prop {
+        return EF !state.isActive()
+    }
+}
+
+@VerificationCase
+class CompletedExhibitedStateRunsItsExitAction : CompletedExhibitedState {
+    redefine prop {
+        return AG state.exitAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class ExitActionOfExhibitedStateRuns : CompletedExhibitedState {
+    redefine prop {
+        return EF state.exitAction.ranAt > 0
+    }
+}

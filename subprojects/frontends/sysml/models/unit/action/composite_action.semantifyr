@@ -113,3 +113,32 @@ class ActionsOfANestedSuccessionRun : PerformedNestedSuccession {
         return EF (composite.sooner.ranAt > 0 && composite.later.ranAt > 0)
     }
 }
+
+abstract class PerformedSuccessionFromTheStart {
+    contains composite: CompositeAction {
+        contains first: MockAction subsets subactions
+        contains second: MockAction subsets subactions
+        contains succession: Succession subsets successions {
+            redefine refers earlierOccurrence: Occurrence = start
+            redefine refers laterOccurrence: Occurrence = first
+        }
+    }
+
+    redefine init {
+        inline composite.main()
+    }
+}
+
+@VerificationCase
+class StartComesBeforeEveryActionAlike : PerformedSuccessionFromTheStart {
+    redefine prop {
+        return AG composite.first.ranAt < composite.second.ranAt
+    }
+}
+
+@VerificationCase
+class ActionsAfterTheStartRun : PerformedSuccessionFromTheStart {
+    redefine prop {
+        return EF (composite.first.ranAt > 0 && composite.second.ranAt > 0)
+    }
+}

@@ -6,8 +6,6 @@
 
 package semantifyr::sysml::unit::verification
 
-import semantifyr::sysml::expressions
-import semantifyr::sysml::parts
 import semantifyr::sysml::verification
 
 abstract class SteppedCase : VerificationCaseDefinition {
@@ -32,5 +30,17 @@ class TimersActBeforeTheSubject : SteppedCase {
 class SubjectStartsAndTakesAStep : SteppedCase {
     redefine prop {
         return EF (subject.startedAt == 1 && subject.environmentAt > 0 && subject.timersAt > 0 && subject.reactedAt > 0)
+    }
+}
+
+@VerificationCase
+class CaseHoldsWithItsObjective : SteppedCase {
+    redefine contains objective: MockRequirement
+}
+
+@VerificationCase
+class CaseFailsWithItsObjective : SteppedCase {
+    redefine contains objective: MockRequirement {
+        redefine refers result: bool = false
     }
 }

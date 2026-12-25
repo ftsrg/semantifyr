@@ -6,7 +6,6 @@
 
 package semantifyr::sysml::unit::parallelstate
 
-import semantifyr::sysml::actions
 import semantifyr::sysml::states
 
 abstract class ParallelStateArrangement {
@@ -15,6 +14,8 @@ abstract class ParallelStateArrangement {
             contains state: ParallelState subsets states {
                 contains firstRegion: MockState subsets states
                 contains secondRegion: MockState subsets states
+                redefine contains entryAction: MockAction
+                redefine contains exitAction: MockAction
             }
         }
     }
@@ -25,6 +26,8 @@ abstract class ParallelStateArrangement {
     refers state: ParallelState = outer.enclosing.state
     refers firstRegion: MockState = outer.enclosing.state.firstRegion
     refers secondRegion: MockState = outer.enclosing.state.secondRegion
+    refers entryAction: MockAction = outer.enclosing.state.entryAction
+    refers exitAction: MockAction = outer.enclosing.state.exitAction
 }
 
 abstract class FiringParallelState : ParallelStateArrangement {
@@ -46,6 +49,13 @@ class FirstRegionFiresAndLeavesTheOther : FiringParallelState {
 class SecondRegionFiresAndLeavesTheOther : FiringParallelState {
     redefine prop {
         return EF (secondRegion.fired && firstRegion.enabled && firstRegion.deferred)
+    }
+}
+
+@VerificationCase
+class BothRegionsFireInOneStep : FiringParallelState {
+    redefine prop {
+        return EF (firstRegion.fired && secondRegion.fired)
     }
 }
 
@@ -138,6 +148,34 @@ class ParallelStateTimerIsRestarted : ActivatedParallelState {
     }
 }
 
+@VerificationCase
+class ParallelStateActivationRunsTheEntryAction : ActivatedParallelState {
+    redefine prop {
+        return AG entryAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class ParallelStateEntryActionRuns : ActivatedParallelState {
+    redefine prop {
+        return EF entryAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class ActivatedParallelStateIsHeldByItsEnclosingState : ActivatedParallelState {
+    redefine prop {
+        return AG enclosing.heldState == state
+    }
+}
+
+@VerificationCase
+class ParallelStateIsHeld : ActivatedParallelState {
+    redefine prop {
+        return EF enclosing.heldState == state
+    }
+}
+
 abstract class HeldParallelState : ParallelStateArrangement {
     redefine init {
         havoc(enclosing.holding)
@@ -158,42 +196,210 @@ class RegionIsActive : HeldParallelState {
     }
 }
 
-abstract class EnteredParallelState : ParallelStateArrangement {
+abstract class ParallelStateEnteredFromOutside : ParallelStateArrangement {
     redefine init {
         inline state.enter(outer)
     }
 }
 
 @VerificationCase
-class EnteringAcrossTheEnclosingStateEntersIt : EnteredParallelState {
+class EnclosingStateIsEnteredBeforeTheParallelState : ParallelStateEnteredFromOutside {
     redefine prop {
-        return AG enclosing.entered
+        return AG enclosing.enteredAt < entryAction.ranAt
     }
 }
 
 @VerificationCase
-class EnclosingStateIsEntered : EnteredParallelState {
+class EveryRegionIsEnteredAndDescendsAfterTheEntryAction : ParallelStateEnteredFromOutside {
     redefine prop {
-        return EF enclosing.entered
+        return AG (entryAction.ranAt < firstRegion.enteredAt && firstRegion.enteredAt < firstRegion.descendedAt && entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
     }
 }
 
-abstract class LeftParallelState : ParallelStateArrangement {
+@VerificationCase
+class EnclosingStateParallelStateAndRegionsAreEntered : ParallelStateEnteredFromOutside {
+    redefine prop {
+        return EF (enclosing.enteredAt > 0 && entryAction.ranAt > 0 && firstRegion.descendedAt > 0 && secondRegion.descendedAt > 0)
+    }
+}
+
+abstract class ParallelStateEnteredFromItsEnclosingState : ParallelStateArrangement {
     redefine init {
+        inline state.enter(enclosing)
+    }
+}
+
+@VerificationCase
+class ScopeAboveAParallelStateIsNotEntered : ParallelStateEnteredFromItsEnclosingState {
+    redefine prop {
+        return AG enclosing.enteredAt == 0
+    }
+}
+
+@VerificationCase
+class ParallelStateBelowTheScopeIsEntered : ParallelStateEnteredFromItsEnclosingState {
+    redefine prop {
+        return EF entryAction.ranAt > 0
+    }
+}
+
+abstract class ParallelStateEnteredThroughARegion : ParallelStateArrangement {
+    redefine init {
+        inline state.enterRecursive(enclosing, firstRegion)
+    }
+}
+
+@VerificationCase
+class SiblingRegionIsEnteredAndDescendsAfterTheEntryAction : ParallelStateEnteredThroughARegion {
+    redefine prop {
+        return AG (entryAction.ranAt < secondRegion.enteredAt && secondRegion.enteredAt < secondRegion.descendedAt)
+    }
+}
+
+@VerificationCase
+class SiblingRegionIsEntered : ParallelStateEnteredThroughARegion {
+    redefine prop {
+        return EF secondRegion.descendedAt > 0
+    }
+}
+
+@VerificationCase
+class RegionOfTheTargetIsLeftToTheTarget : ParallelStateEnteredThroughARegion {
+    redefine prop {
+        return AG (firstRegion.enteredAt == 0 && firstRegion.descendedAt == 0)
+    }
+}
+
+abstract class ParallelStateLeftToOutside : ParallelStateArrangement {
+    redefine init {
+        enclosing.holding := true
         inline state.exit(outer)
     }
 }
 
 @VerificationCase
-class LeavingAcrossTheEnclosingStateLeavesIt : LeftParallelState {
+class EveryRegionIsLeftBeforeTheExitAction : ParallelStateLeftToOutside {
     redefine prop {
-        return AG enclosing.left
+        return AG (firstRegion.leftAt < exitAction.ranAt && secondRegion.leftAt < exitAction.ranAt)
     }
 }
 
 @VerificationCase
-class EnclosingStateIsLeft : LeftParallelState {
+class ParallelStateIsLeftBeforeItsEnclosingState : ParallelStateLeftToOutside {
     redefine prop {
-        return EF enclosing.left
+        return AG exitAction.ranAt < enclosing.leftAt
+    }
+}
+
+@VerificationCase
+class RegionsParallelStateAndEnclosingStateAreLeft : ParallelStateLeftToOutside {
+    redefine prop {
+        return EF (firstRegion.leftAt > 0 && secondRegion.leftAt > 0 && exitAction.ranAt > 0 && enclosing.leftAt > 0)
+    }
+}
+
+abstract class ParallelStateLeftToItsEnclosingState : ParallelStateArrangement {
+    redefine init {
+        enclosing.holding := true
+        inline state.exit(enclosing)
+    }
+}
+
+@VerificationCase
+class ScopeAboveAParallelStateIsNotLeft : ParallelStateLeftToItsEnclosingState {
+    redefine prop {
+        return AG enclosing.leftAt == 0
+    }
+}
+
+@VerificationCase
+class ParallelStateBelowTheScopeIsLeft : ParallelStateLeftToItsEnclosingState {
+    redefine prop {
+        return EF exitAction.ranAt > 0
+    }
+}
+
+abstract class ParallelStateLeftThroughARegion : ParallelStateArrangement {
+    redefine init {
+        enclosing.holding := true
+        inline state.exitRecursive(enclosing, firstRegion)
+    }
+}
+
+@VerificationCase
+class SiblingRegionIsLeftBeforeTheExitAction : ParallelStateLeftThroughARegion {
+    redefine prop {
+        return AG secondRegion.leftAt < exitAction.ranAt
+    }
+}
+
+@VerificationCase
+class SiblingRegionIsLeft : ParallelStateLeftThroughARegion {
+    redefine prop {
+        return EF (secondRegion.leftAt > 0 && exitAction.ranAt > 0)
+    }
+}
+
+@VerificationCase
+class RegionOfTheSourceIsNotLeftTwice : ParallelStateLeftThroughARegion {
+    redefine prop {
+        return AG firstRegion.leftAt == 0
+    }
+}
+
+abstract class ParallelStateLeftWithItsEnclosingState : ParallelStateArrangement {
+    redefine init {
+        enclosing.heldState := state
+        havoc(enclosing.holding)
+        inline state.deactivateRecursive(true)
+    }
+}
+
+@VerificationCase
+class RegionsAreLeftWithTheEnclosingState : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return AG (firstRegion.leftAt > 0 && secondRegion.leftAt > 0)
+    }
+}
+
+@VerificationCase
+class RegionsCanBeLeftWithTheEnclosingState : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return EF (firstRegion.leftAt > 0 && secondRegion.leftAt > 0)
+    }
+}
+
+@VerificationCase
+class InactiveParallelStateRunsNoExitAction : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return AG (enclosing.holding || exitAction.ranAt == 0)
+    }
+}
+
+@VerificationCase
+class ActiveParallelStateRunsItsExitAction : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return AG (!enclosing.holding || exitAction.ranAt > firstRegion.leftAt && exitAction.ranAt > secondRegion.leftAt)
+    }
+}
+
+@VerificationCase
+class ParallelStateExitActionRuns : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return EF exitAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class LeftParallelStateIsHeldNoMore : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return AG (!enclosing.holding || enclosing.heldState == nothing)
+    }
+}
+
+@VerificationCase
+class ParallelStateIsHeldNoMore : ParallelStateLeftWithItsEnclosingState {
+    redefine prop {
+        return EF enclosing.heldState == nothing
     }
 }

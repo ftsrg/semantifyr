@@ -6,12 +6,11 @@
 
 package semantifyr::sysml::unit::donestate
 
-import semantifyr::sysml::states
-
 abstract class DoneStateArrangement {
     contains outer: MockOwner {
         contains owner: MockOwner subsets states
     }
+    contains transition: MockTransition
     refers owner: MockOwner = outer.owner
 }
 
@@ -32,5 +31,65 @@ class DoneReachedFromOutsideEntersItsStateFirst : DoneReachedFromOutside {
 class DoneIsReachedFromOutside : DoneReachedFromOutside {
     redefine prop {
         return EF (owner.enteredAt > 0 && owner.completedAt > 0)
+    }
+}
+
+abstract class DoneReachedFromInside : DoneStateArrangement {
+    redefine init {
+        inline owner.done.enter(owner)
+    }
+}
+
+@VerificationCase
+class DoneReachedFromInsideOnlyCompletesItsState : DoneReachedFromInside {
+    redefine prop {
+        return AG (owner.enteredAt == 0 && owner.completedAt == 1)
+    }
+}
+
+@VerificationCase
+class DoneIsReachedFromInside : DoneReachedFromInside {
+    redefine prop {
+        return EF (owner.enteredAt == 0 && owner.completedAt == 1)
+    }
+}
+
+abstract class ScopeOfATransitionFromInside : DoneStateArrangement {
+    redefine init {
+        inline owner.done.findCommonState(transition, owner)
+    }
+}
+
+@VerificationCase
+class TransitionToDoneIsPerformedWithinItsState : ScopeOfATransitionFromInside {
+    redefine prop {
+        return AG transition.scope == owner
+    }
+}
+
+@VerificationCase
+class TransitionToDoneIsPerformed : ScopeOfATransitionFromInside {
+    redefine prop {
+        return EF transition.scope == owner
+    }
+}
+
+abstract class ScopeOfATransitionFromOutside : DoneStateArrangement {
+    redefine init {
+        inline owner.done.findCommonState(transition, outer)
+    }
+}
+
+@VerificationCase
+class ScopeOfATransitionToDoneIsSearchedAboveItsState : ScopeOfATransitionFromOutside {
+    redefine prop {
+        return AG owner.searchedFrom == outer
+    }
+}
+
+@VerificationCase
+class ScopeAboveTheStateIsSearched : ScopeOfATransitionFromOutside {
+    redefine prop {
+        return EF owner.searchedFrom == outer
     }
 }

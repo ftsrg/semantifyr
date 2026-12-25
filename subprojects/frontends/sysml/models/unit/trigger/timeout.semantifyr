@@ -6,7 +6,6 @@
 
 package semantifyr::sysml::unit::trigger
 
-import semantifyr::sysml::expressions
 import semantifyr::sysml::triggers
 
 abstract class Wait {
@@ -17,6 +16,7 @@ abstract class Wait {
     var early: bool := true
     var wasTriggered: bool := false
     var triggered: bool := false
+    var late: bool := false
 
     redefine init {
         inline trigger.initialize()
@@ -32,6 +32,10 @@ abstract class Wait {
         } or {
             assume(elapsed >= 2)
             early := false
+        } or {
+            assume(elapsed >= 3)
+            early := false
+            late := true
         }
     }
 }
@@ -64,49 +68,61 @@ class TimeSignalIsStillThereInALaterStep : Wait {
     }
 }
 
-class MockCondition : Expression {
-    var fulfilled: bool := false
-
-    redefine prop evaluate(): any {
-        return fulfilled
+@VerificationCase
+class TimeSignalMayBeSentInALaterStepOfTheInstant : Wait {
+    redefine prop {
+        return EF (!early && !triggered)
     }
 }
 
-abstract class WatchedCondition {
-    contains trigger: AcceptWhenAction {
-        redefine contains expression: MockCondition
+@VerificationCase
+class TimePassesOnAfterTheTimeSignal : Wait {
+    redefine prop {
+        return EF (late && triggered)
     }
-    var wasFulfilled: bool := false
+}
+
+abstract class RestartedWait {
+    contains trigger: AcceptTimeoutAction {
+        redefine refers afterTime: int = 2
+    }
+    var elapsed: clock := 0
+    var early: bool := true
+    var restarted: bool := false
 
     redefine init {
-        havoc(trigger.expression.fulfilled)
         inline trigger.initialize()
     }
 
     redefine tran {
-        wasFulfilled := trigger.expression.fulfilled
-        havoc(trigger.expression.fulfilled)
         inline trigger.sendTimeSignal()
+        choice {
+            assume(elapsed <= 1)
+            early := true
+        } or {
+            assume(elapsed >= 2)
+            early := false
+        }
+        choice {
+            elapsed := 0
+            early := true
+            restarted := true
+            inline trigger.initialize()
+        } or {
+        }
     }
 }
 
 @VerificationCase
-class AcceptWhenIsTriggeredExactlyWhileItsConditionHolds : WatchedCondition {
+class RestartedWaitStartsAnew : RestartedWait {
     redefine prop {
-        return AG (trigger.isTriggered() == trigger.expression.fulfilled)
+        return AG (!early || !trigger.isTriggered())
     }
 }
 
 @VerificationCase
-class AcceptWhenStaysTriggered : WatchedCondition {
+class RestartedWaitEnds : RestartedWait {
     redefine prop {
-        return EF (wasFulfilled && trigger.isTriggered())
-    }
-}
-
-@VerificationCase
-class AcceptWhenIsTriggeredNoMore : WatchedCondition {
-    redefine prop {
-        return EF (wasFulfilled && !trigger.isTriggered())
+        return EF (restarted && trigger.isTriggered())
     }
 }

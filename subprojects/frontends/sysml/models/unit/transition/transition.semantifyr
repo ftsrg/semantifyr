@@ -6,9 +6,7 @@
 
 package semantifyr::sysml::unit::transition
 
-import semantifyr::sysml::actions
 import semantifyr::sysml::states
-import semantifyr::sysml::triggers
 
 abstract class TransitionArrangement {
     contains source: MockState
@@ -39,6 +37,27 @@ class TransitionWithTriggerNeedsOpenGuard : FiringTransition {
 }
 
 @VerificationCase
+class TransitionNeedsItsTrigger : FiringTransition {
+    redefine prop {
+        return AG transition.acceptAction.triggered
+    }
+}
+
+@VerificationCase
+class TransitionNeedsAnActiveSource : FiringTransition {
+    redefine prop {
+        return AG source.active
+    }
+}
+
+@VerificationCase
+class FiringConsumesTheTrigger : FiringTransition {
+    redefine prop {
+        return AG transition.acceptAction.consumed
+    }
+}
+
+@VerificationCase
 class TransitionFires : FiringTransition {
     redefine prop {
         return EF source.performed
@@ -60,8 +79,82 @@ class TimerOfInactiveSourceIsNotServed : ServedTransition {
 }
 
 @VerificationCase
+class TimerOfActiveSourceIsServed : ServedTransition {
+    redefine prop {
+        return AG (!source.active || transition.acceptAction.served)
+    }
+}
+
+@VerificationCase
 class TimerIsServed : ServedTransition {
     redefine prop {
         return EF transition.acceptAction.served
+    }
+}
+
+abstract class PerformedTransition : TransitionArrangement {
+    redefine init {
+        inline transition.performWithin(source)
+    }
+}
+
+@VerificationCase
+class ExitThenEffectThenEntry : PerformedTransition {
+    redefine prop {
+        return AG log.calls == 123
+    }
+}
+
+@VerificationCase
+class ExitEffectAndEntryRun : PerformedTransition {
+    redefine prop {
+        return EF log.calls == 123
+    }
+}
+
+abstract class InitializedTransition : TransitionArrangement {
+    redefine init {
+        inline transition.initialize()
+    }
+}
+
+@VerificationCase
+class InitializingATransitionRestartsItsTrigger : InitializedTransition {
+    redefine prop {
+        return AG transition.acceptAction.restarted
+    }
+}
+
+@VerificationCase
+class TriggerIsRestarted : InitializedTransition {
+    redefine prop {
+        return EF transition.acceptAction.restarted
+    }
+}
+
+abstract class TransitionWithoutGuard {
+    contains source: MockState
+    contains transition: Transition {
+        redefine refers from: StateNode = source
+        redefine contains acceptAction: MockTrigger
+    }
+
+    redefine init {
+        source.active := true
+        transition.acceptAction.triggered := true
+    }
+}
+
+@VerificationCase
+class TransitionWithoutGuardIsEnabled : TransitionWithoutGuard {
+    redefine prop {
+        return AG transition.isEnabled()
+    }
+}
+
+@VerificationCase
+class TransitionWithoutGuardCanBeEnabled : TransitionWithoutGuard {
+    redefine prop {
+        return EF transition.isEnabled()
     }
 }

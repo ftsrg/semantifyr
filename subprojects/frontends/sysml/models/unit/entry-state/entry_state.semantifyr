@@ -44,6 +44,20 @@ class SecondOfTwoOpenInitialTransitionsIsTaken : Descent {
 }
 
 @VerificationCase
+class DescentTakesOnlyAnOpenInitialTransition : Descent {
+    redefine prop {
+        return AG ((!owner.first.performed || owner.first.guard.open) && (!owner.second.performed || owner.second.guard.open))
+    }
+}
+
+@VerificationCase
+class DescentTakesOneInitialTransition : Descent {
+    redefine prop {
+        return AG owner.first.performed != owner.second.performed
+    }
+}
+
+@VerificationCase
 class DescentWithEveryInitialGuardClosedBlocks : Descent {
     redefine prop {
         return AG (owner.first.guard.open || owner.second.guard.open)
@@ -67,5 +81,19 @@ class InitialTransitionIsPerformedWithinItsState : PerformedInitialTransition {
 class InitialTransitionIsPerformed : PerformedInitialTransition {
     redefine prop {
         return EF owner.first.scope == owner
+    }
+}
+
+@VerificationCase
+class EntryStateIsNeverActive : EntryStateArrangement {
+    redefine prop {
+        return AG !owner.start.isActive()
+    }
+}
+
+@VerificationCase
+class EntryStateExists : EntryStateArrangement {
+    redefine prop {
+        return EF !owner.start.isActive()
     }
 }

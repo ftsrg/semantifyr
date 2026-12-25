@@ -58,3 +58,11 @@ class MockConstraint : Constraint {
         return AG result
     }
 }
+
+class MockRequirement : Requirement {
+    refers result: bool = true
+
+    redefine prop holds(): bool {
+        return AG result
+    }
+}

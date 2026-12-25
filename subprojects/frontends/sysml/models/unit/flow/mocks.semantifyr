@@ -60,10 +60,21 @@ class MockFlow : Flow {
 }
 
 class MockState : State {
+    var enteredAt: int := 0
     var firedAt: int := 0
 
     redefine prop isActive(): bool {
         return true
+    }
+
+    redefine tran activate() {
+        inline log.add()
+        enteredAt := log.calls
+    }
+
+    redefine tran activateRecursive() {
+        inline log.add()
+        enteredAt := log.calls
     }
 
     redefine tran fireTransitions() {

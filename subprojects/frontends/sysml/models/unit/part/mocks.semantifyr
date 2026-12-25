@@ -6,7 +6,9 @@
 
 package semantifyr::sysml::unit::part
 
+import semantifyr::sysml::attributes
 import semantifyr::sysml::parts
+import semantifyr::sysml::ports
 import semantifyr::sysml::states
 
 class Log {
@@ -22,6 +24,7 @@ global containment log: Log
 class MockPart : Part {
     var startedAt: int := 0
     var reactedAt: int := 0
+    var served: bool := false
 
     redefine init {
         inline log.add()
@@ -32,6 +35,10 @@ class MockPart : Part {
         inline log.add()
         reactedAt := log.calls
     }
+
+    redefine tran sendTimeSignals() {
+        served := true
+    }
 }
 
 class MockState : State {
@@ -39,6 +46,7 @@ class MockState : State {
     var descendedAt: int := 0
     var enabled: bool := false
     var firedAt: int := 0
+    var served: bool := false
 
     redefine prop isActive(): bool {
         return enteredAt > 0
@@ -62,5 +70,59 @@ class MockState : State {
 
     redefine tran assumeNoTransitionEnabled() {
         assume(!enabled)
+    }
+
+    redefine tran sendTimeSignals() {
+        served := true
+    }
+}
+
+class MockAttribute : Attribute {
+    var startedAt: int := 0
+
+    redefine init {
+        inline log.add()
+        startedAt := log.calls
+    }
+
+    redefine prop evaluate(): int {
+        return 0
+    }
+
+    redefine tran set(value: any) {
+    }
+}
+
+class MockPort : Port {
+    var offered: bool := false
+    var fulfilled: bool := false
+    var checkedAt: int := 0
+    var forgottenAt: int := 0
+    var incomingClearedAt: int := 0
+    var outgoingClearedAt: int := 0
+
+    redefine tran havocIncomingItem() {
+        offered := true
+    }
+
+    redefine tran assumeRequiredConsumption() {
+        assume(fulfilled)
+        inline log.add()
+        checkedAt := log.calls
+    }
+
+    redefine tran resetConsumption() {
+        inline log.add()
+        forgottenAt := log.calls
+    }
+
+    redefine tran resetIncomingItem() {
+        inline log.add()
+        incomingClearedAt := log.calls
+    }
+
+    redefine tran resetOutgoingItem() {
+        inline log.add()
+        outgoingClearedAt := log.calls
     }
 }

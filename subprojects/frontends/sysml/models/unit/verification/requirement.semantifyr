@@ -6,7 +6,6 @@
 
 package semantifyr::sysml::unit::verification
 
-import semantifyr::sysml::expressions
 import semantifyr::sysml::verification
 
 abstract class RequirementCase {

@@ -198,6 +198,32 @@ class UnaryMinusNegatesItsOperand : ComputedOperands {
     }
 }
 
+abstract class Literals {
+    contains trueLiteral: LiteralBooleanExpression {
+        redefine refers value: bool = true
+    }
+    contains falseLiteral: LiteralBooleanExpression {
+        redefine refers value: bool = false
+    }
+    contains integerLiteral: LiteralIntegerExpression {
+        redefine refers value: int = 7
+    }
+}
+
+@VerificationCase
+class LiteralsHaveTheirValues : Literals {
+    redefine prop {
+        return AG (trueLiteral.evaluate() && !falseLiteral.evaluate() && integerLiteral.evaluate() == 7)
+    }
+}
+
+@VerificationCase
+class LiteralsCanBeRead : Literals {
+    redefine prop {
+        return EF (trueLiteral.evaluate() && !falseLiteral.evaluate() && integerLiteral.evaluate() == 7)
+    }
+}
+
 abstract class Conjunction {
     contains expression: AndOperatorExpression {
         redefine contains left: MockCondition

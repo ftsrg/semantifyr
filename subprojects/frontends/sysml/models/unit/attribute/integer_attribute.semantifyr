@@ -132,3 +132,24 @@ class UnvaluedIntegerKeepsItsValue : UnvaluedInteger {
         return AG attribute.evaluate() == first
     }
 }
+
+abstract class AssignedInteger : InitialInteger {
+    redefine tran {
+        inline attribute.set(7)
+        first := 7
+    }
+}
+
+@VerificationCase
+class AssignedIntegerHoldsTheAssignedValue : AssignedInteger {
+    redefine prop {
+        return AG attribute.evaluate() == first
+    }
+}
+
+@VerificationCase
+class IntegerIsAssigned : AssignedInteger {
+    redefine prop {
+        return EF attribute.evaluate() == 7
+    }
+}

@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::trigger
+
+import semantifyr::sysml::triggers
+
+abstract class WatchedCondition {
+    contains trigger: AcceptWhenAction {
+        redefine contains expression: MockCondition
+    }
+    var wasFulfilled: bool := false
+
+    redefine init {
+        havoc(trigger.expression.fulfilled)
+        inline trigger.initialize()
+    }
+
+    redefine tran {
+        wasFulfilled := trigger.expression.fulfilled
+        havoc(trigger.expression.fulfilled)
+        inline trigger.sendTimeSignal()
+    }
+}
+
+@VerificationCase
+class AcceptWhenIsTriggeredExactlyWhileItsConditionHolds : WatchedCondition {
+    redefine prop {
+        return AG (trigger.isTriggered() == trigger.expression.fulfilled)
+    }
+}
+
+@VerificationCase
+class AcceptWhenStaysTriggered : WatchedCondition {
+    redefine prop {
+        return EF (wasFulfilled && trigger.isTriggered())
+    }
+}
+
+@VerificationCase
+class AcceptWhenIsTriggeredNoMore : WatchedCondition {
+    redefine prop {
+        return EF (wasFulfilled && !trigger.isTriggered())
+    }
+}

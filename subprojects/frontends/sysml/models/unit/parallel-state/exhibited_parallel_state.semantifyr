@@ -6,43 +6,58 @@
 
 package semantifyr::sysml::unit::parallelstate
 
-import semantifyr::sysml::actions
 import semantifyr::sysml::states
 
 abstract class ExhibitedParallelStateArrangement {
     contains state: ExhibitedParallelState {
         redefine contains entryAction: MockAction
     }
+}
 
+@VerificationCase
+class ExhibitedParallelStateIsInactiveUntilItIsEntered : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return AG !state.isActive()
+    }
+}
+
+@VerificationCase
+class ExhibitedParallelStateCanBeInactive : ExhibitedParallelStateArrangement {
+    redefine prop {
+        return EF !state.isActive()
+    }
+}
+
+abstract class ActivatedExhibitedParallelState : ExhibitedParallelStateArrangement {
     redefine init {
         inline state.activate()
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateIsActive : ExhibitedParallelStateArrangement {
+class ExhibitedParallelStateIsActive : ActivatedExhibitedParallelState {
     redefine prop {
         return AG state.isActive()
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateBecomesActive : ExhibitedParallelStateArrangement {
+class ExhibitedParallelStateBecomesActive : ActivatedExhibitedParallelState {
     redefine prop {
         return EF state.isActive()
     }
 }
 
 @VerificationCase
-class ExhibitedParallelStateRunsItsEntryAction : ExhibitedParallelStateArrangement {
+class ExhibitedParallelStateRunsItsEntryAction : ActivatedExhibitedParallelState {
     redefine prop {
-        return AG state.entryAction.performed
+        return AG state.entryAction.ranAt > 0
     }
 }
 
 @VerificationCase
-class EntryActionOfExhibitedParallelStateRuns : ExhibitedParallelStateArrangement {
+class EntryActionOfExhibitedParallelStateRuns : ActivatedExhibitedParallelState {
     redefine prop {
-        return EF state.entryAction.performed
+        return EF state.entryAction.ranAt > 0
     }
 }

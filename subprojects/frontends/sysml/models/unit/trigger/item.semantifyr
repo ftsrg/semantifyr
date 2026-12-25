@@ -1,0 +1,131 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::unit::trigger
+
+import semantifyr::sysml::items
+import semantifyr::sysml::ports
+import semantifyr::sysml::triggers
+
+abstract class ItemArrangement {
+    contains port: MockPort
+    contains acceptedItem: Item
+    contains otherItem: Item
+    contains trigger: AcceptItemAction {
+        redefine refers viaPort: Port = port
+        redefine refers payload: Item = acceptedItem
+    }
+}
+
+abstract class OfferedItem : ItemArrangement {
+    redefine init {
+        havoc(port.offeredItem)
+    }
+}
+
+@VerificationCase
+class AcceptIsTriggeredByItsItemOnly : OfferedItem {
+    redefine prop {
+        return AG trigger.isTriggered() == (port.offeredItem == acceptedItem)
+    }
+}
+
+@VerificationCase
+class AcceptIsTriggered : OfferedItem {
+    redefine prop {
+        return EF trigger.isTriggered()
+    }
+}
+
+@VerificationCase
+class AcceptIsNotTriggeredByAnotherItem : OfferedItem {
+    redefine prop {
+        return EF (!trigger.isTriggered() && port.offeredItem == otherItem)
+    }
+}
+
+abstract class ConsumedItem : ItemArrangement {
+    redefine init {
+        inline trigger.consume()
+    }
+}
+
+@VerificationCase
+class AcceptConsumesTheItem : ConsumedItem {
+    redefine prop {
+        return AG port.acceptedItems == 1
+    }
+}
+
+@VerificationCase
+class ItemIsConsumed : ConsumedItem {
+    redefine prop {
+        return EF port.acceptedItems == 1
+    }
+}
+
+abstract class LeftItem : ItemArrangement {
+    redefine init {
+        inline trigger.requireConsumption()
+    }
+}
+
+@VerificationCase
+class LeftItemMustBeConsumed : LeftItem {
+    redefine prop {
+        return AG port.requiredItems == 1
+    }
+}
+
+@VerificationCase
+class ItemIsLeft : LeftItem {
+    redefine prop {
+        return EF port.requiredItems == 1
+    }
+}
+
+abstract class TransitionWithoutTrigger {
+    contains trigger: PlainTrigger
+    var left: bool := false
+    var kept: bool := false
+
+    redefine init {
+        choice {
+            inline trigger.requireConsumption()
+            left := true
+        } or {
+            kept := true
+        }
+    }
+}
+
+@VerificationCase
+class TransitionWithoutTriggerIsAlwaysTriggered : TransitionWithoutTrigger {
+    redefine prop {
+        return AG trigger.isTriggered()
+    }
+}
+
+@VerificationCase
+class TransitionWithoutTriggerIsTriggered : TransitionWithoutTrigger {
+    redefine prop {
+        return EF trigger.isTriggered()
+    }
+}
+
+@VerificationCase
+class TransitionWithoutTriggerIsNeverLeftToAnother : TransitionWithoutTrigger {
+    redefine prop {
+        return AG !left
+    }
+}
+
+@VerificationCase
+class TransitionWithoutTriggerIsKept : TransitionWithoutTrigger {
+    redefine prop {
+        return EF kept
+    }
+}

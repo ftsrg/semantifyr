@@ -6,29 +6,41 @@
 
 package semantifyr::sysml::unit::state
 
-import semantifyr::sysml::actions
 import semantifyr::sysml::states
 
 abstract class StateArrangement {
-    contains enclosing: MockState {
-        contains state: State subsets states {
-            contains substate: MockState subsets states
-            contains first: MockTransition subsets transitions {
-                redefine refers from: StateNode = state
+    contains outer: MockState {
+        contains enclosing: MockState subsets states {
+            contains state: State subsets states {
+                redefine contains start: MockStart
+                contains substate: MockState subsets states
+                contains otherSubstate: MockState subsets states
+                contains first: MockTransition subsets transitions {
+                    redefine refers from: StateNode = state
+                    redefine refers to: StateNode = target
+                }
+                contains second: MockTransition subsets transitions
+                redefine contains entryAction: MockAction
+                redefine contains exitAction: MockAction
             }
-            contains second: MockTransition subsets transitions
-            redefine contains entryAction: MockAction
-            redefine contains exitAction: MockAction
         }
+        contains target: MockState subsets states
     }
-    refers state: State = enclosing.state
+    refers enclosing: MockState = outer.enclosing
+    refers state: State = outer.enclosing.state
+    refers substate: MockState = outer.enclosing.state.substate
+    refers first: MockTransition = outer.enclosing.state.first
+    refers second: MockTransition = outer.enclosing.state.second
+    refers entryAction: MockAction = outer.enclosing.state.entryAction
+    refers exitAction: MockAction = outer.enclosing.state.exitAction
+    refers start: MockStart = outer.enclosing.state.start
 }
 
 abstract class FiringState : StateArrangement {
     redefine init {
-        havoc(enclosing.state.substate.enabled)
-        havoc(enclosing.state.first.enabled)
-        havoc(enclosing.state.second.enabled)
+        havoc(substate.enabled)
+        havoc(first.enabled)
+        havoc(second.enabled)
         inline state.fireTransitions()
     }
 }
@@ -36,14 +48,90 @@ abstract class FiringState : StateArrangement {
 @VerificationCase
 class FirstOfTwoEnabledTransitionsFires : FiringState {
     redefine prop {
-        return EF (enclosing.state.first.fired && enclosing.state.second.enabled)
+        return EF (first.fired && second.enabled)
     }
 }
 
 @VerificationCase
 class SecondOfTwoEnabledTransitionsFires : FiringState {
     redefine prop {
-        return EF (enclosing.state.second.fired && enclosing.state.first.enabled)
+        return EF (second.fired && first.enabled)
+    }
+}
+
+@VerificationCase
+class TransitionWaitsForEnabledSubstates : FiringState {
+    redefine prop {
+        return AG (!substate.enabled || (!first.fired && !second.fired))
+    }
+}
+
+@VerificationCase
+class SubstateFiresBeforeItsState : FiringState {
+    redefine prop {
+        return EF (substate.fired && first.enabled)
+    }
+}
+
+abstract class LeafState {
+    contains enclosing: MockState {
+        contains leaf: State subsets states
+    }
+    var fired: bool := false
+    var idled: bool := false
+
+    redefine init {
+        choice {
+            inline enclosing.leaf.fireTransitions()
+            fired := true
+        } or {
+            inline enclosing.leaf.assumeNoTransitionEnabled()
+            idled := true
+        }
+    }
+}
+
+@VerificationCase
+class StateWithoutTransitionsNeverFires : LeafState {
+    redefine prop {
+        return AG !fired
+    }
+}
+
+@VerificationCase
+class StateWithoutTransitionsIdles : LeafState {
+    redefine prop {
+        return EF idled
+    }
+}
+
+abstract class IdleState : StateArrangement {
+    redefine init {
+        havoc(substate.enabled)
+        havoc(first.enabled)
+        havoc(second.enabled)
+        inline state.assumeNoTransitionEnabled()
+    }
+}
+
+@VerificationCase
+class StateIdlesOnlyWithoutAnEnabledTransition : IdleState {
+    redefine prop {
+        return AG (!first.enabled && !second.enabled)
+    }
+}
+
+@VerificationCase
+class StateIdlesOnlyWithoutAnEnabledSubstate : IdleState {
+    redefine prop {
+        return AG !substate.enabled
+    }
+}
+
+@VerificationCase
+class StateIdles : IdleState {
+    redefine prop {
+        return EF (!first.enabled && !second.enabled && !substate.enabled)
     }
 }
 
@@ -56,19 +144,34 @@ abstract class ServedState : StateArrangement {
 @VerificationCase
 class TimersOfSubstatesAreServed : ServedState {
     redefine prop {
-        return AG enclosing.state.substate.served
+        return AG substate.served
     }
 }
 
 @VerificationCase
 class TimerOfSubstateIsServed : ServedState {
     redefine prop {
-        return EF enclosing.state.substate.served
+        return EF substate.served
+    }
+}
+
+@VerificationCase
+class TimersOfAStateAreServed : ServedState {
+    redefine prop {
+        return AG (first.served && second.served)
+    }
+}
+
+@VerificationCase
+class TimerOfAStateIsServed : ServedState {
+    redefine prop {
+        return EF (first.served && second.served)
     }
 }
 
 abstract class DeferringState : StateArrangement {
     redefine init {
+        havoc(first.enabled)
         inline state.deferTransitions()
     }
 }
@@ -76,14 +179,28 @@ abstract class DeferringState : StateArrangement {
 @VerificationCase
 class TransitionsOfSubstatesAreDeferred : DeferringState {
     redefine prop {
-        return AG enclosing.state.substate.deferred
+        return AG substate.deferred
     }
 }
 
 @VerificationCase
 class TransitionOfSubstateIsDeferred : DeferringState {
     redefine prop {
-        return EF enclosing.state.substate.deferred
+        return EF substate.deferred
+    }
+}
+
+@VerificationCase
+class EnabledTransitionIsLeftOnlyToAConsumer : DeferringState {
+    redefine prop {
+        return AG first.enabled == first.acceptAction.consumptionRequired
+    }
+}
+
+@VerificationCase
+class EnabledTransitionIsLeft : DeferringState {
+    redefine prop {
+        return EF first.acceptAction.consumptionRequired
     }
 }
 
@@ -96,19 +213,48 @@ abstract class ActivatedState : StateArrangement {
 @VerificationCase
 class ActivationRestartsTimers : ActivatedState {
     redefine prop {
-        return AG enclosing.state.first.restarted
+        return AG first.restarted
     }
 }
 
 @VerificationCase
 class TimerIsRestarted : ActivatedState {
     redefine prop {
-        return EF enclosing.state.first.restarted
+        return EF first.restarted
+    }
+}
+
+@VerificationCase
+class ActivationRunsTheEntryAction : ActivatedState {
+    redefine prop {
+        return AG entryAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class EntryActionRuns : ActivatedState {
+    redefine prop {
+        return EF entryAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class ActivatedStateIsHeldByItsEnclosingState : ActivatedState {
+    redefine prop {
+        return AG enclosing.heldState == state
+    }
+}
+
+@VerificationCase
+class StateIsHeld : ActivatedState {
+    redefine prop {
+        return EF enclosing.heldState == state
     }
 }
 
 abstract class DeactivatedState : StateArrangement {
     redefine init {
+        enclosing.heldState := state
         havoc(enclosing.holding)
         inline state.deactivate()
     }
@@ -117,13 +263,171 @@ abstract class DeactivatedState : StateArrangement {
 @VerificationCase
 class InactiveStateRunsNoExitAction : DeactivatedState {
     redefine prop {
-        return AG (enclosing.holding || !enclosing.state.exitAction.performed)
+        return AG (enclosing.holding || exitAction.ranAt == 0)
     }
 }
 
 @VerificationCase
 class ExitActionRuns : DeactivatedState {
     redefine prop {
-        return EF enclosing.state.exitAction.performed
+        return EF exitAction.ranAt > 0
+    }
+}
+
+@VerificationCase
+class ActiveStateRunsItsExitAction : DeactivatedState {
+    redefine prop {
+        return AG (!enclosing.holding || exitAction.ranAt > 0)
+    }
+}
+
+@VerificationCase
+class LeftStateIsHeldNoMore : DeactivatedState {
+    redefine prop {
+        return AG (!enclosing.holding || enclosing.heldState == nothing)
+    }
+}
+
+@VerificationCase
+class StateIsHeldNoMore : DeactivatedState {
+    redefine prop {
+        return EF enclosing.heldState == nothing
+    }
+}
+
+abstract class StateEnteredFromOutside : StateArrangement {
+    redefine init {
+        inline state.enter(outer)
+    }
+}
+
+@VerificationCase
+class EnclosingStateIsEnteredBeforeItsSubstate : StateEnteredFromOutside {
+    redefine prop {
+        return AG (enclosing.enteredAt < entryAction.ranAt)
+    }
+}
+
+@VerificationCase
+class EntryActionRunsBeforeTheDescent : StateEnteredFromOutside {
+    redefine prop {
+        return AG (entryAction.ranAt < start.descendedAt)
+    }
+}
+
+@VerificationCase
+class EnclosingStateAndSubstateAreEntered : StateEnteredFromOutside {
+    redefine prop {
+        return EF (enclosing.enteredAt > 0 && entryAction.ranAt > 0 && start.descendedAt > 0)
+    }
+}
+
+abstract class StateEnteredFromItsEnclosingState : StateArrangement {
+    redefine init {
+        inline state.enter(enclosing)
+    }
+}
+
+@VerificationCase
+class ScopeOfATransitionIsNotEntered : StateEnteredFromItsEnclosingState {
+    redefine prop {
+        return AG enclosing.enteredAt == 0
+    }
+}
+
+@VerificationCase
+class SubstateOfTheScopeIsEntered : StateEnteredFromItsEnclosingState {
+    redefine prop {
+        return EF entryAction.ranAt > 0
+    }
+}
+
+abstract class StateLeftToOutside : StateArrangement {
+    redefine init {
+        enclosing.holding := true
+        inline state.exit(outer)
+    }
+}
+
+@VerificationCase
+class SubstateIsLeftBeforeItsState : StateLeftToOutside {
+    redefine prop {
+        return AG (substate.leftAt < exitAction.ranAt)
+    }
+}
+
+@VerificationCase
+class StateIsLeftBeforeItsEnclosingState : StateLeftToOutside {
+    redefine prop {
+        return AG (exitAction.ranAt < enclosing.leftAt)
+    }
+}
+
+@VerificationCase
+class SubstateStateAndEnclosingStateAreLeft : StateLeftToOutside {
+    redefine prop {
+        return EF (substate.leftAt > 0 && exitAction.ranAt > 0 && enclosing.leftAt > 0)
+    }
+}
+
+abstract class StateLeftToItsEnclosingState : StateArrangement {
+    redefine init {
+        enclosing.holding := true
+        inline state.exit(enclosing)
+    }
+}
+
+@VerificationCase
+class ScopeOfATransitionIsNotLeft : StateLeftToItsEnclosingState {
+    redefine prop {
+        return AG enclosing.leftAt == 0
+    }
+}
+
+@VerificationCase
+class SubstateOfTheScopeIsLeft : StateLeftToItsEnclosingState {
+    redefine prop {
+        return EF exitAction.ranAt > 0
+    }
+}
+
+abstract class StateWithActiveSubstate : StateArrangement {
+    redefine init {
+        inline state.setActiveState(substate)
+    }
+}
+
+@VerificationCase
+class OnlyTheHeldSubstateIsActive : StateWithActiveSubstate {
+    redefine prop {
+        return AG (state.isInnerStateActive(substate) && !state.isInnerStateActive(outer.enclosing.state.otherSubstate))
+    }
+}
+
+@VerificationCase
+class HeldSubstateIsActive : StateWithActiveSubstate {
+    redefine prop {
+        return EF state.isInnerStateActive(substate)
+    }
+}
+
+abstract class StateLeftWithItsEnclosingState : StateArrangement {
+    redefine init {
+        enclosing.holding := true
+        inline state.deactivateRecursive(true)
+    }
+}
+
+@VerificationCase
+class StateIsLeftWithItsEnclosingStateAfterItsSubstate : StateLeftWithItsEnclosingState {
+    redefine prop {
+        return AG (substate.leftAt < exitAction.ranAt)
+    }
+}
+
+@VerificationCase
+class StateCanBeLeftWithItsEnclosingState : StateLeftWithItsEnclosingState {
+    redefine prop {
+        return EF (substate.leftAt > 0 && exitAction.ranAt > 0)
     }
 }

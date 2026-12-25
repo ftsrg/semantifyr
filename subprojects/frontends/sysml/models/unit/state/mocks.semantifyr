@@ -10,12 +10,35 @@ import semantifyr::sysml::actions
 import semantifyr::sysml::states
 import semantifyr::sysml::triggers
 
+class Log {
+    var calls: int := 0
+
+    tran add() {
+        calls := calls + 1
+    }
+}
+
+global containment log: Log
+
+class MockStart : EntryState {
+    var descendedAt: int := 0
+
+    redefine tran enter(static commonState: StateNode) {
+        inline log.add()
+        descendedAt := log.calls
+    }
+}
+
 class MockState : State {
     var holding: bool := false
     var enabled: bool := false
     var fired: bool := false
     var deferred: bool := false
     var served: bool := false
+    var heldState: AbstractState[0..1] := nothing
+    var searchedFrom: AbstractState[0..1] := nothing
+    var enteredAt: int := 0
+    var leftAt: int := 0
 
     redefine prop isActive(): bool {
         return holding
@@ -41,13 +64,37 @@ class MockState : State {
     redefine tran sendTimeSignals() {
         served := true
     }
+
+    redefine tran setActiveState(state: AbstractState[0..1]) {
+        heldState := state
+    }
+
+    redefine tran enterRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
+        inline log.add()
+        enteredAt := log.calls
+    }
+
+    redefine tran exitRecursive(static commonState: StateNode, static child: AbstractState[0..1]) {
+        inline log.add()
+        leftAt := log.calls
+    }
+
+    redefine tran deactivateRecursive(static deactivate: bool) {
+        inline log.add()
+        leftAt := log.calls
+    }
+
+    redefine tran findCommonState(transition: Transition, static candidate: AbstractState[0..1]) {
+        searchedFrom := candidate
+    }
 }
 
 class MockAction : Action {
-    var performed: bool := false
+    var ranAt: int := 0
 
     redefine tran {
-        performed := true
+        inline log.add()
+        ranAt := log.calls
     }
 }
 
@@ -66,6 +113,7 @@ class MockTransition : Transition {
     var fired: bool := false
     var served: bool := false
     var restarted: bool := false
+    var scope: StateNode[0..1] := nothing
 
     redefine prop isEnabled(): bool {
         return enabled
@@ -82,5 +130,9 @@ class MockTransition : Transition {
 
     redefine tran initialize() {
         restarted := true
+    }
+
+    redefine tran performWithin(static commonState: StateNode) {
+        scope := commonState
     }
 }

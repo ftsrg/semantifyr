@@ -132,3 +132,24 @@ class UnvaluedBooleanKeepsItsValue : UnvaluedBoolean {
         return AG attribute.evaluate() == first
     }
 }
+
+abstract class AssignedBoolean : InitialBoolean {
+    redefine tran {
+        inline attribute.set(true)
+        first := true
+    }
+}
+
+@VerificationCase
+class AssignedBooleanHoldsTheAssignedValue : AssignedBoolean {
+    redefine prop {
+        return AG attribute.evaluate() == first
+    }
+}
+
+@VerificationCase
+class BooleanIsAssigned : AssignedBoolean {
+    redefine prop {
+        return EF attribute.evaluate() == true
+    }
+}

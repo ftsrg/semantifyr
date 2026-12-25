@@ -11,6 +11,9 @@ import semantifyr::sysml::parts
 abstract class PartArrangement {
     contains part: Part {
         contains subpart: MockPart subsets parts
+        contains otherSubpart: MockPart subsets parts
+        contains attribute: MockAttribute subsets attributes
+        contains port: MockPort subsets ports
         contains state: MockState subsets exhibitState
     }
 }
@@ -35,9 +38,24 @@ class StateIsEnteredAndSubpartsStart : StartedPart {
     }
 }
 
+@VerificationCase
+class AttributesStartBeforeTheStateIsEntered : StartedPart {
+    redefine prop {
+        return AG part.attribute.startedAt < part.state.enteredAt
+    }
+}
+
+@VerificationCase
+class AttributesStart : StartedPart {
+    redefine prop {
+        return EF part.attribute.startedAt > 0
+    }
+}
+
 abstract class SteppingPart : PartArrangement {
     redefine init {
         havoc(part.state.enabled)
+        havoc(part.port.fulfilled)
         inline part.main()
     }
 }
@@ -53,5 +71,171 @@ class SubpartsReactBeforeTheState : SteppingPart {
 class SubpartsAndTheStateReact : SteppingPart {
     redefine prop {
         return EF (part.subpart.reactedAt > 0 && part.state.firedAt > 0)
+    }
+}
+
+@VerificationCase
+class EverySubpartReacts : SteppingPart {
+    redefine prop {
+        return AG (part.subpart.reactedAt > 0 && part.otherSubpart.reactedAt > 0)
+    }
+}
+
+@VerificationCase
+class PartWithAnEnabledTransitionFires : SteppingPart {
+    redefine prop {
+        return AG part.state.enabled == (part.state.firedAt > 0)
+    }
+}
+
+@VerificationCase
+class PartWithoutAnEnabledTransitionIdles : SteppingPart {
+    redefine prop {
+        return EF part.state.firedAt == 0
+    }
+}
+
+@VerificationCase
+class SentItemsAreClearedBeforeThePartReacts : SteppingPart {
+    redefine prop {
+        return AG (part.port.outgoingClearedAt < part.subpart.reactedAt && (part.state.firedAt == 0 || part.port.outgoingClearedAt < part.state.firedAt))
+    }
+}
+
+@VerificationCase
+class ArrivedItemsAreClearedAfterThePartReacts : SteppingPart {
+    redefine prop {
+        return AG (part.port.incomingClearedAt > part.subpart.reactedAt && part.port.incomingClearedAt > part.state.firedAt)
+    }
+}
+
+@VerificationCase
+class ItemLeftByEveryRegionBlocksTheStep : SteppingPart {
+    redefine prop {
+        return AG part.port.fulfilled
+    }
+}
+
+@VerificationCase
+class ConsumptionIsCheckedBeforeItIsForgotten : SteppingPart {
+    redefine prop {
+        return AG (part.state.firedAt < part.port.checkedAt && part.port.checkedAt < part.port.forgottenAt)
+    }
+}
+
+@VerificationCase
+class PortIsClearedAndChecked : SteppingPart {
+    redefine prop {
+        return EF (part.port.outgoingClearedAt > 0 && part.port.checkedAt > 0 && part.port.forgottenAt > 0 && part.port.incomingClearedAt > 0)
+    }
+}
+
+abstract class ServedPart : PartArrangement {
+    redefine init {
+        inline part.sendTimeSignals()
+    }
+}
+
+@VerificationCase
+class TimersOfEverySubpartAreServed : ServedPart {
+    redefine prop {
+        return AG (part.subpart.served && part.otherSubpart.served)
+    }
+}
+
+@VerificationCase
+class TimersOfSubpartsAreServed : ServedPart {
+    redefine prop {
+        return EF (part.subpart.served && part.otherSubpart.served)
+    }
+}
+
+@VerificationCase
+class TimersOfTheStateAreServed : ServedPart {
+    redefine prop {
+        return AG part.state.served
+    }
+}
+
+@VerificationCase
+class TimerOfTheStateIsServed : ServedPart {
+    redefine prop {
+        return EF part.state.served
+    }
+}
+
+abstract class PartWithNestedPort {
+    contains part: Part {
+        contains port: MockPort subsets ports
+        contains subpart: MockPart subsets parts {
+            contains port: MockPort subsets ports
+        }
+    }
+
+    redefine init {
+        inline part.havocInputEvents()
+    }
+}
+
+@VerificationCase
+class EnvironmentReachesOnlyTheOwnPorts : PartWithNestedPort {
+    redefine prop {
+        return AG (part.port.offered && !part.subpart.port.offered)
+    }
+}
+
+@VerificationCase
+class EnvironmentReachesThePort : PartWithNestedPort {
+    redefine prop {
+        return EF part.port.offered
+    }
+}
+
+abstract class PartWithBothStates {
+    contains part: Part {
+        contains plainState: MockState subsets ownedStates
+        contains exhibitedState: MockState subsets exhibitState
+    }
+
+    redefine init {
+        inline part.init()
+    }
+}
+
+@VerificationCase
+class ExhibitedStateIsPerformedAndNotThePlainOne : PartWithBothStates {
+    redefine prop {
+        return AG (part.exhibitedState.isActive() && !part.plainState.isActive())
+    }
+}
+
+@VerificationCase
+class ExhibitedStateIsPerformed : PartWithBothStates {
+    redefine prop {
+        return EF part.exhibitedState.isActive()
+    }
+}
+
+abstract class PartWithAPlainState {
+    contains part: Part {
+        contains plainState: MockState subsets ownedStates
+    }
+
+    redefine init {
+        inline part.init()
+    }
+}
+
+@VerificationCase
+class PlainStateIsPerformedWhereNoneIsExhibited : PartWithAPlainState {
+    redefine prop {
+        return AG part.plainState.isActive()
+    }
+}
+
+@VerificationCase
+class PlainStateIsPerformed : PartWithAPlainState {
+    redefine prop {
+        return EF part.plainState.isActive()
     }
 }

@@ -7,6 +7,10 @@
 package semantifyr::sysml::unit::action
 
 import semantifyr::sysml::actions
+import semantifyr::sysml::attributes
+import semantifyr::sysml::expressions
+import semantifyr::sysml::items
+import semantifyr::sysml::ports
 
 class Log {
     var calls: int := 0
@@ -31,4 +35,40 @@ class MockAction : Action {
 
 class MockActionWithSubaction : MockAction {
     contains subaction: MockAction
+}
+
+class MockPort : Port {
+    var sentItem: Item[0..1] := nothing
+
+    redefine tran setOutgoingItem(item: Item) {
+        sentItem := item
+    }
+}
+
+class MockAttribute : Attribute {
+    var assignedValue: int := 0
+
+    redefine prop evaluate(): int {
+        return 0
+    }
+
+    redefine tran set(value: int) {
+        assignedValue := value
+    }
+}
+
+class MockInteger : Expression {
+    var result: int := 0
+
+    redefine prop evaluate(): int {
+        return result
+    }
+}
+
+class MockCondition : Expression {
+    var result: bool := false
+
+    redefine prop evaluate(): bool {
+        return result
+    }
 }

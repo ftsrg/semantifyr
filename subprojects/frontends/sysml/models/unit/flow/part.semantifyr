@@ -43,3 +43,23 @@ class SubpartsTheStateAndFlowsReact : SteppingPartWithFlow {
         return EF (part.firstPart.finishedAt > 0 && part.secondPart.finishedAt > 0 && part.state.firedAt > 0 && part.flow.firstRanAt > 0)
     }
 }
+
+abstract class StartedPartWithFlow : PartWithFlow {
+    redefine init {
+        inline part.init()
+    }
+}
+
+@VerificationCase
+class FlowsRunAtTheEndOfTheInitialization : StartedPartWithFlow {
+    redefine prop {
+        return AG (part.flow.firstRanAt > part.state.enteredAt && part.flow.firstRanAt > part.firstPart.finishedAt && part.flow.firstRanAt > part.secondPart.finishedAt)
+    }
+}
+
+@VerificationCase
+class FlowsRunInTheInitialization : StartedPartWithFlow {
+    redefine prop {
+        return EF (part.state.enteredAt > 0 && part.firstPart.finishedAt > 0 && part.secondPart.finishedAt > 0 && part.flow.firstRanAt > 0)
+    }
+}
