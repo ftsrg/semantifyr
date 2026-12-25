@@ -1,0 +1,19 @@
+{
+    "models": [
+        {
+            "file": "window.sysml",
+            "cases": [
+                { "name": "ReceiverReady", "verdict": "Passed" },
+                { "name": "SignalAcceptedOnceReady", "verdict": "Failed" },
+                { "name": "SignalAcceptedAfterPause", "verdict": "Failed" }
+            ]
+        },
+        {
+            "file": "interleaved.sysml",
+            "cases": [
+                { "name": "QuestionAnswered", "verdict": "Passed" },
+                { "name": "AnswerHeard", "verdict": "Failed" }
+            ]
+        }
+    ]
+}

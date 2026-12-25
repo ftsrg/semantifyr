@@ -1,0 +1,72 @@
+package semantifyr::sysml::verification
+
+import semantifyr::sysml::parts
+import semantifyr::sysml::states
+import semantifyr::sysml::expressions
+import semantifyr::sysml::traces
+
+class Constraint {
+    contains requiredConstraints: Expression[0..*]
+
+    // the mapper emits at most one required constraint
+    refers requiredConstraint: Expression[0..1] = requiredConstraints
+
+    prop holds(): bool {
+        return requiredConstraint.holds()
+    }
+}
+
+class Requirement : Constraint {
+    contains verifiedRequirements: Constraint[0..*]
+
+    refers verifiedRequirement: Constraint[0..1] = verifiedRequirements
+
+    // a case without verify checks its objective's own constraint
+    redefine prop holds(): bool {
+        return if verifiedRequirement == nothing then requiredConstraint.holds() else verifiedRequirement.holds()
+    }
+}
+
+class VerificationCaseDefinition {
+    contains subject: Part
+    contains objective: Requirement
+
+    // the duration of one unit of the model's times, which the mapper computes from every `after`
+    refers timeUnit: string = "1 [s]"
+
+    @Trace
+    @TimeUnit
+    prop observedTimeUnit(): string {
+        return timeUnit
+    }
+
+    @Trace
+    @StepEnd
+    prop endsStep(): bool {
+        return true
+    }
+
+    derived refers reactingParts: Part[0..*] {
+        performs(reactingParts, _)
+    }
+
+    redefine init {
+        inline subject.init()
+        inline subject.deliverItems()
+        inline subject.assumeItemsDelivered()
+    }
+
+    redefine tran {
+        inline subject.havocInputEvents()
+        inline subject.sendTimeSignals()
+        inline for choice (part in reactingParts) {
+            inline part.main()
+        }
+        inline subject.deliverItems()
+        inline subject.assumeItemsDelivered()
+    }
+
+    redefine prop {
+        return objective.holds()
+    }
+}

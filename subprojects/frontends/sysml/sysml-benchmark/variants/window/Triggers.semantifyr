@@ -1,0 +1,111 @@
+/*
+ * SPDX-FileCopyrightText: 2025 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::triggers
+
+import semantifyr::sysml::attributes
+import semantifyr::sysml::expressions
+import semantifyr::sysml::ports
+import semantifyr::sysml::items
+import semantifyr::sysml::actions
+
+abstract class AcceptAction {
+    prop isTriggered(): bool {
+        return true // should be abstract, but no good way to specify defaults atm
+    }
+
+    tran sendTimeSignal() {
+    }
+
+    tran assumeIsTriggered() {
+        assume(isTriggered())
+    }
+
+    tran initialize() {
+    }
+
+    tran consume() {
+    }
+
+    tran requireConsumption() {
+        assume(false)
+    }
+}
+
+class AcceptItemAction : AcceptAction {
+    refers viaPort: Port
+    refers payload: Item
+
+    derived refers atSamePort: AcceptItemAction[0..*] {
+        viaPort(self, port)
+        viaPort(atSamePort, port)
+    }
+
+    // the payload was the last item to arrive at the port while the source state was active, and no transition has accepted it
+    var pending: bool := false
+
+    // runs in every step in which the source state is active, once its items have arrived
+    redefine tran sendTimeSignal() {
+        if (viaPort.hasIncoming()) {
+            pending := viaPort.hasIncomingItem(payload)
+        }
+    }
+
+    redefine prop isTriggered(): bool {
+        return pending
+    }
+
+    redefine tran initialize() {
+        pending := false
+    }
+
+    redefine tran consume() {
+        inline viaPort.consumeIncomingItem()
+        inline for (acceptAction in atSamePort) {
+            acceptAction.pending := false
+        }
+    }
+
+    redefine tran requireConsumption() {
+        inline viaPort.requireConsumption()
+    }
+}
+
+class AcceptTimeoutAction : AcceptAction {
+    refers afterTime: int = 1
+
+    var waited: clock := 0
+    var signalSent: bool := false
+
+    // the time signal is sent the moment the wait reaches afterTime, and no step passes that moment while it is unsent
+    redefine tran sendTimeSignal() {
+        if (!signalSent) {
+            assume(waited <= afterTime)
+            choice {
+                assume(waited >= afterTime)
+                signalSent := true
+            } or {
+            }
+        }
+    }
+
+    redefine prop isTriggered(): bool {
+        return signalSent
+    }
+
+    redefine tran initialize() {
+        waited := 0
+        signalSent := false
+    }
+}
+
+class AcceptWhenAction : AcceptAction {
+    contains expression: Expression
+
+    redefine prop isTriggered(): bool {
+        return expression.evaluate() as bool
+    }
+}

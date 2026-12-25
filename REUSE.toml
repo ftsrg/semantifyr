@@ -11,6 +11,7 @@ path = [
     ".nvmrc",
     "subprojects/frontends/*/models/examples/**",
     "subprojects/frontends/*/models/libraries/**",
+    "subprojects/frontends/sysml/sysml-benchmark/variants/**",
     "subprojects/frontends/sysml/*/src/*/resources/**/*.trace.sysml",
     "subprojects/frontends/sysml/*/src/*/resources/**/*.witness.semantifyr",
     "subprojects/website/models/examples/**",

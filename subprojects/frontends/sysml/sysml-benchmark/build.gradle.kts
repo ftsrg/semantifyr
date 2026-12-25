@@ -35,8 +35,32 @@ testing {
     }
 }
 
+val librariesDirectory = layout.projectDirectory.dir("../models/libraries")
+
+val evaluatedLibraries = tasks.register<Sync>("evaluatedLibraries") {
+    into(layout.buildDirectory.dir("libraries"))
+    from(librariesDirectory) {
+        include("default/**", "topdown/**")
+    }
+    // a file of the variant comes first and replaces the one of the default library
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    listOf(
+        "window",
+        "interleaved",
+    ).forEach { library ->
+        into(library) {
+            from("variants/$library", librariesDirectory.dir("default"))
+        }
+    }
+}
+
 tasks.withType<Test>().configureEach {
     withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
+}
+
+tasks.named<Test>("integrationTest") {
+    inputs.files(evaluatedLibraries).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("models").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register<JavaExec>("benchmark") {
