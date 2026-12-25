@@ -260,6 +260,35 @@ verification def OuterDoneAlwaysImpliesInnerFiredFirstTestCase {
     }
 }
 
+part def TransitionChoiceModel {
+    exhibit state Behaviour {
+        entry; then S1;
+        state S1;
+        state S2;
+        state S3;
+        transition first S1 then S2;
+        transition first S1 then S3;
+    }
+}
+
+verification def FirstOfTwoEnabledTransitionsFiresTestCase {
+    subject system : TransitionChoiceModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.S2)) }
+        }
+    }
+}
+
+verification def SecondOfTwoEnabledTransitionsFiresTestCase {
+    subject system : TransitionChoiceModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.S3)) }
+        }
+    }
+}
+
 part def ParallelRegionsModel {
     port input : PortFG;
 
@@ -366,6 +395,41 @@ verification def SimultaneousDeadlinesFireInDifferentStepsTestCase {
     }
 }
 
+part def TimeoutStartModel {
+    exhibit state Behaviour parallel {
+        state Short {
+            entry; then Waiting;
+            state Waiting;
+            state Done;
+            transition first Waiting accept after 1 [s] then Done;
+        }
+        state Long {
+            entry; then Waiting;
+            state Waiting;
+            state Done;
+            transition first Waiting accept after 2 [s] then Done;
+        }
+    }
+}
+
+verification def ShortTimeoutFiresBeforeLongTestCase {
+    subject system : TimeoutStartModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.Short.Done) and isStateActive(system.Behaviour.Long.Waiting)) }
+        }
+    }
+}
+
+verification def LongTimeoutNeverFiresBeforeShortTestCase {
+    subject system : TimeoutStartModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not (isStateActive(system.Behaviour.Short.Waiting) and isStateActive(system.Behaviour.Long.Done))) }
+        }
+    }
+}
+
 part def GuardedTransitionModel {
     attribute counter : Integer := 0;
 
@@ -408,6 +472,37 @@ verification def DoneNotReachableBeforeGuardSatisfiedTestCase {
     objective {
         verify requirement {
             require constraint { mustAlways(not (isStateActive(system.Behaviour.Done) and system.counter < 3)) }
+        }
+    }
+}
+
+part def SelfTransitionModel {
+    attribute fired : Boolean := false;
+    attribute exited : Boolean := false;
+
+    exhibit state Behaviour {
+        entry; then Working;
+        state Working {
+            exit assign exited := true;
+        }
+        transition first Working do assign fired := true then Working;
+    }
+}
+
+verification def SelfTransitionFiresTestCase {
+    subject system : SelfTransitionModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(system.fired) }
+        }
+    }
+}
+
+verification def SelfTransitionExitsItsStateTestCase {
+    subject system : SelfTransitionModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not system.fired or system.exited) }
         }
     }
 }
@@ -467,6 +562,19 @@ verification def ReceivedFlagAlwaysSetWhenGotIsActiveTestCase {
     objective {
         verify requirement {
             require constraint { mustAlways(not (isStateActive(system.receiver.Behaviour.Got) and system.receiver.received == false)) }
+        }
+    }
+}
+
+part def SenderWithoutInterfaceModel {
+    part sender : SenderPartModel;
+}
+
+verification def SendWithoutInterfaceCompletesTestCase {
+    subject system : SenderWithoutInterfaceModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.sender.Behaviour.Sent)) }
         }
     }
 }
@@ -871,6 +979,42 @@ verification def GuardedSpontaneousDoneNotReachableBeforeThresholdTestCase {
     }
 }
 
+part def PassingConditionModel {
+    attribute counter : Integer := 0;
+
+    exhibit state Behaviour parallel {
+        state Counting {
+            entry; then Running;
+            state Running;
+            transition first Running if counter < 2 do assign counter := counter + 1 then Running;
+        }
+        state Watching {
+            entry; then Waiting;
+            state Waiting;
+            state Fired;
+            transition first Waiting accept when counter == 1 if counter == 2 then Fired;
+        }
+    }
+}
+
+verification def GuardOpensAfterConditionPassedTestCase {
+    subject system : PassingConditionModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(system.counter == 2) }
+        }
+    }
+}
+
+verification def PassedConditionNeverFiresTestCase {
+    subject system : PassingConditionModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.Behaviour.Watching.Fired)) }
+        }
+    }
+}
+
 // A transition from a state inside one region of a parallel state to a state outside it leaves the whole parallel state, as the keep-alive timeouts of orion_protocol do.
 part def ParallelStateRegionExitModel {
     attribute parallelExited : Boolean := false;
@@ -1127,6 +1271,80 @@ verification def SecondRegionConsumesItemTestCase {
     }
 }
 
+part def CompetingRegionsModel {
+    port input : PortE;
+
+    exhibit state Behaviour parallel {
+        state R1 {
+            entry; then A;
+            state A;
+            state B;
+            transition first A accept : EventE via input then B;
+        }
+        state R2 {
+            entry; then C;
+            state C;
+            state D;
+            transition first C accept : EventE via input then D;
+        }
+    }
+}
+
+verification def FirstRegionTakesItemBeforeSecondTestCase {
+    subject system : CompetingRegionsModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.R1.B) and isStateActive(system.Behaviour.R2.C)) }
+        }
+    }
+}
+
+verification def SecondRegionTakesItemBeforeFirstTestCase {
+    subject system : CompetingRegionsModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.R1.A) and isStateActive(system.Behaviour.R2.D)) }
+        }
+    }
+}
+
+part def RegionOrderModel {
+    attribute written : Boolean := false;
+
+    exhibit state Behaviour parallel {
+        state R1 {
+            entry; then A;
+            state A;
+            state B;
+            transition first A do assign written := true then B;
+        }
+        state R2 {
+            entry; then C;
+            state C;
+            state D;
+            transition first C if written then D;
+        }
+    }
+}
+
+verification def LaterRegionReactsToEarlierRegionTestCase {
+    subject system : RegionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.R2.D)) }
+        }
+    }
+}
+
+verification def LaterRegionReactsInSameStepTestCase {
+    subject system : RegionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not (isStateActive(system.Behaviour.R1.B) and isStateActive(system.Behaviour.R2.C))) }
+        }
+    }
+}
+
 part def InitSenderModel {
     port output : PortMOut;
 
@@ -1296,6 +1514,35 @@ verification def ExhibitedStateStaysActiveViolated {
     }
 }
 
+part def NestedDoneModel {
+    exhibit state Behaviour {
+        entry; then Nested;
+        state Nested {
+            entry; then Working;
+            state Working;
+            transition first Working then done;
+        }
+    }
+}
+
+verification def NestedStateReachesDoneTestCase {
+    subject system : NestedDoneModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(not isStateActive(system.Behaviour.Nested.Working)) }
+        }
+    }
+}
+
+verification def NestedStateStaysActiveAfterDoneTestCase {
+    subject system : NestedDoneModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(isStateActive(system.Behaviour.Nested)) }
+        }
+    }
+}
+
 part def CrossRegionEntryModel {
     port input : PortE;
     attribute order : Integer := 0;
@@ -1452,6 +1699,36 @@ verification def InitialValueHoldsViolated {
     }
 }
 
+part def IncrementModel {
+    attribute level : Integer;
+    attribute before : Integer := 0;
+
+    exhibit state Behaviour {
+        entry; then Idle;
+        state Idle;
+        state Incremented;
+        transition first Idle do action { assign before := level; assign level := level + 1; } then Incremented;
+    }
+}
+
+verification def AnyIntegerIsIncrementedTestCase {
+    subject system : IncrementModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.Incremented)) }
+        }
+    }
+}
+
+verification def IncrementedIntegerIsLargerTestCase {
+    subject system : IncrementModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.Behaviour.Incremented) or system.level > system.before) }
+        }
+    }
+}
+
 part def DoubleSenderModel {
     port output : PortEFOut;
 
@@ -1571,6 +1848,39 @@ verification def EntryTransitionsEnterClosedGuardUnreachable {
     objective {
         verify requirement {
             require constraint { eventually(isStateActive(system.Behaviour.Device.Off)) }
+        }
+    }
+}
+
+part def OpenEntryTransitionsModel {
+    attribute isInitOn : Boolean := true;
+
+    exhibit state Behaviour {
+        entry; then Device;
+        state Device {
+            entry;
+            if isInitOn then On;
+            if isInitOn then Standby;
+            state On;
+            state Standby;
+        }
+    }
+}
+
+verification def EntryTransitionsEnterFirstOpenGuardTestCase {
+    subject system : OpenEntryTransitionsModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.Device.On)) }
+        }
+    }
+}
+
+verification def EntryTransitionsEnterSecondOpenGuardTestCase {
+    subject system : OpenEntryTransitionsModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Behaviour.Device.Standby)) }
         }
     }
 }
@@ -1988,6 +2298,37 @@ verification def EnvironmentKeepsDeliveredItemTestCase {
     objective {
         verify requirement {
             require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.Reacting.Reacted) or isStateActive(system.receiver.Behaviour.Receiving.Got)) }
+        }
+    }
+}
+
+part def BoundPartModel {
+    port input : PortE;
+    part inner : TransitionDoActionModel;
+    bind input = inner.input;
+
+    exhibit state Behaviour {
+        entry; then Waiting;
+        state Waiting;
+        state Got;
+        transition first Waiting accept : EventE via input then Got;
+    }
+}
+
+verification def InnerPartTakesItemAtBoundPortTestCase {
+    subject system : BoundPartModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.inner.Behaviour.S2)) }
+        }
+    }
+}
+
+verification def OuterPartNeverTakesItemAtBoundPortTestCase {
+    subject system : BoundPartModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.Behaviour.Got)) }
         }
     }
 }
