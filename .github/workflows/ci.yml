@@ -73,7 +73,7 @@ jobs:
           path: subprojects/website/build/docusaurus
           retention-days: 90
       - name: Upload semantifyr-cli
-        if: ${{ runner.os == 'Linux' && inputs.publish }}
+        if: ${{ runner.os == 'Linux' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: semantifyr-cli
@@ -162,7 +162,13 @@ jobs:
         uses: ./.github/actions/frontend-tests
         with:
           frontend: sysml
+      - name: Run the unit tests of the semantic library
+        run: corpus-check --launcher "$SEMANTIFYR" --corpus subprojects/frontends/sysml/models/unit --timeout-seconds 120 -- --library subprojects/frontends/sysml/models/libraries/default
+      - name: Run the integration tests of the semantic library
+        if: ${{ !cancelled() }}
+        run: corpus-check --launcher "$LAUNCHER" --corpus subprojects/frontends/sysml/models/integration --timeout-seconds 120
       - name: Run the frontend tests
+        if: ${{ !cancelled() }}
         run: corpus-check --launcher "$LAUNCHER" --corpus subprojects/frontends/sysml/models/semantics --timeout-seconds 120
 
   ui-tests:

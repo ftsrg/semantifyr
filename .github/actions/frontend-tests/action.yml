@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EPL-2.0
 
 name: frontend-tests
-description: Puts corpus-check on the PATH and the frontend's launcher in LAUNCHER.
+description: Puts corpus-check on the PATH, the frontend's launcher in LAUNCHER, and the one of the Semantifyr Language in SEMANTIFYR.
 inputs:
   frontend:
     description: The frontend, gamma or sysml.
@@ -17,10 +17,15 @@ runs:
         gradle: 'false'
     - name: Install the backends
       uses: ./.github/actions/backends
-    - name: Download the launcher
+    - name: Download the frontend's launcher
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: ${{ inputs.frontend }}-cli
+        path: ${{ runner.temp }}/downloads
+    - name: Download the launcher of the Semantifyr Language
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: semantifyr-cli
         path: ${{ runner.temp }}/downloads
     - name: Download the frontend test harness
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -37,5 +42,7 @@ runs:
         tar -xzf downloads/frontend-tests.tar.gz -C frontend-tests
         unzip -q frontend-tests/corpus-check/build/distributions/corpus-check-*.zip -d harness
         unzip -q downloads/semantifyr-"$FRONTEND"-*.zip -d launcher
+        unzip -q downloads/semantifyr-[0-9]*.zip -d launcher
         echo "$RUNNER_TEMP"/harness/corpus-check-*/bin >> "$GITHUB_PATH"
         echo "LAUNCHER=$(echo "$RUNNER_TEMP"/launcher/semantifyr-"$FRONTEND"-*/bin/semantifyr-"$FRONTEND")" >> "$GITHUB_ENV"
+        echo "SEMANTIFYR=$(echo "$RUNNER_TEMP"/launcher/semantifyr-[0-9]*/bin/semantifyr)" >> "$GITHUB_ENV"
