@@ -1707,7 +1707,7 @@ part def IncrementModel {
         entry; then Idle;
         state Idle;
         state Incremented;
-        transition first Idle do action { assign before := level; assign level := level + 1; } then Incremented;
+        transition first Idle do action { assign before := level; then assign level := level + 1; } then Incremented;
     }
 }
 
