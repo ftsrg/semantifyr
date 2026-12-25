@@ -2325,11 +2325,11 @@ verification def InnerPartTakesItemAtBoundPortTestCase {
     }
 }
 
-verification def OuterPartNeverTakesItemAtBoundPortTestCase {
+verification def OuterPartNeverTakesItemBeforeInnerPartTestCase {
     subject system : BoundPartModel;
     objective {
         verify requirement {
-            require constraint { mustAlways(not isStateActive(system.Behaviour.Got)) }
+            require constraint { mustAlways(not isStateActive(system.Behaviour.Got) or isStateActive(system.inner.Behaviour.S2)) }
         }
     }
 }
