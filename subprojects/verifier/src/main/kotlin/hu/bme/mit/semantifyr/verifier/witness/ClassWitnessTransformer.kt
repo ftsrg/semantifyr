@@ -36,8 +36,8 @@ class ClassWitnessTransformer @Inject constructor(
             val realVariableValues = nonTracerValues.filter {
                 it.variable in compilation.flatteningInfo.variableHolders
             }
-            val recordedArguments = nonTracerValues.filter {
-                it.variable in compilation.transitionCallTraces.argumentVariables
+            val recordedValues = nonTracerValues.filter {
+                it.variable in compilation.transitionCallTraces.recordedVariables
             }.associate {
                 it.variable to backAnnotateInstancePointers(it.variable, it.value)
             }
@@ -56,7 +56,7 @@ class ClassWitnessTransformer @Inject constructor(
                     ClassWitnessClockValue(locate(it.variable, compilation), it.value)
                 },
                 witnessState.elapsed,
-                recordedArguments,
+                recordedValues,
             )
         }
 
@@ -137,6 +137,7 @@ class ClassWitnessTransformer @Inject constructor(
         return ClassWitness(
             initializedState,
             transitionStates,
+            inlinedWitness.absentVariables,
         )
     }
 

@@ -98,6 +98,25 @@ async Replacing [
     channel [ sender.signals ] -o)- [ receiver.signals ]
 }
 
+adapter QueueWithoutCapacity of component receiver : Receiver {
+    when any / run
+    queue none (priority = 2, capacity = 0) {
+        signals.first
+    }
+    queue messages (priority = 1, capacity = 1) {
+        signals.second
+    }
+}
+
+async WithoutCapacity [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : QueueWithoutCapacity
+    bind control -> sender.control
+    channel [ sender.signals ] -o)- [ receiver.signals ]
+}
+
 verification case MessagesAreReceivedInTheirOrder of Ordered {
     EF state receiver -> receiver.Main.FirstThenSecond
 }
@@ -119,5 +138,13 @@ verification case AFullQueueDiscardingTheOldestKeepsTheNewestMessage of Replacin
 }
 
 verification case AFullQueueDiscardingTheOldestKeepingItUnreachable of Replacing {
+    EF state receiver -> receiver.Main.GotFirst
+}
+
+verification case AQueueBelowOneWithoutCapacityIsServed of WithoutCapacity {
+    EF state receiver -> receiver.Main.GotSecond
+}
+
+verification case AQueueWithoutCapacityHoldingAMessageUnreachable of WithoutCapacity {
     EF state receiver -> receiver.Main.GotFirst
 }

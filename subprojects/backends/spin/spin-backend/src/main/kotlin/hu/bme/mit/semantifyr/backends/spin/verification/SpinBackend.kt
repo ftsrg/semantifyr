@@ -14,6 +14,7 @@ import com.google.inject.assistedinject.FactoryModuleBuilder
 import hu.bme.mit.semantifyr.backend.BackendCapabilityChecker
 import hu.bme.mit.semantifyr.backend.BackendVerificationRequest
 import hu.bme.mit.semantifyr.backend.BackendVerificationResult
+import hu.bme.mit.semantifyr.backend.EncodedModel
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationContext
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
@@ -97,10 +98,10 @@ class SpinVerificationContext @AssistedInject constructor(
 
     private val artifactManager = SpinArtifactManager(request.artifactOutputPath)
 
-    override suspend fun prepare(): SpinArtifacts {
+    override suspend fun prepare(model: EncodedModel): SpinArtifacts {
         currentCoroutineContext().ensureActive()
         logger.info { "[$backendId] generating Promela model" }
-        val artifacts = spinModelTransformer.transform(request.inlinedOxsts)
+        val artifacts = spinModelTransformer.transform(model.inlinedOxsts)
         currentCoroutineContext().ensureActive()
         artifactManager.modelFile.apply {
             parentFile?.mkdirs()
@@ -108,7 +109,7 @@ class SpinVerificationContext @AssistedInject constructor(
         return artifacts
     }
 
-    override suspend fun run(artifacts: SpinArtifacts): SpinVerdict? {
+    override suspend fun run(model: EncodedModel, artifacts: SpinArtifacts): SpinVerdict? {
         var logFile = artifactManager.logFile
         var errorFile = artifactManager.errorFile
         var exitCode = search(artifacts, statementMerging = true, logFile, errorFile)
@@ -214,7 +215,11 @@ class SpinVerificationContext @AssistedInject constructor(
         }
     }
 
-    override suspend fun buildWitness(rawVerdict: SpinVerdict?, artifacts: SpinArtifacts): InlinedWitness? {
+    override suspend fun buildWitness(
+        model: EncodedModel,
+        rawVerdict: SpinVerdict?,
+        artifacts: SpinArtifacts,
+    ): InlinedWitness? {
         if (rawVerdict != SpinVerdict.False || !artifactManager.trailFile.exists()) {
             return null
         }
@@ -235,7 +240,7 @@ class SpinVerificationContext @AssistedInject constructor(
         }
         val trace = spinTraceParser.parse(artifactManager.replayLogFile) ?: return null
         logger.info { "[$backendId] parsed Spin trace with ${trace.states.size} state(s); building witness" }
-        val witness = spinInlinedOxstsWitnessTransformer.transform(request.inlinedOxsts, trace, artifacts.addedNames)
+        val witness = spinInlinedOxstsWitnessTransformer.transform(model.inlinedOxsts, trace, artifacts.addedNames)
         return artifacts.wholeDelay?.restore(witness) ?: witness
     }
 

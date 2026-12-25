@@ -28,8 +28,8 @@ export const counterexample: ReportTrace = {
     variables: [],
     initial: { state: 0, calls: [] },
     states: [
-        { values: { 'root.lamp.on': false, 'root.lamp.brightness': 0 } },
-        { values: { 'root.lamp.on': true, 'root.lamp.brightness': 2 } },
+        { values: { 'root.lamp.on': false, 'root.lamp.brightness': 0 }, properties: [] },
+        { values: { 'root.lamp.on': true, 'root.lamp.brightness': 2 }, properties: [] },
     ],
     steps: [
         {
@@ -39,6 +39,8 @@ export const counterexample: ReportTrace = {
             calls: [{ self: 'root.lamp', transition: 'lamp::Lamp::toggle', arguments: { brightness: 2 }, calls: [] }],
         },
     ],
+    constants: [],
+    absent: [],
 };
 
 function reportOf(verdict: ReportVerdict, trace: ReportTrace | null, message: string | null): VerificationReport {

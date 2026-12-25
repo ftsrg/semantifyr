@@ -30,6 +30,7 @@ class OxstsInliner @Inject constructor(
     private val operationCallInlinerProvider: OperationCallInliner.Factory,
     private val expressionCallInlinerProvider: ExpressionCallInliner.Factory,
     private val transitionCallTraceTransformer: TransitionCallTraceTransformer,
+    private val propertyObservationRecorder: PropertyObservationRecorder,
     private val propertyExpressionNormalizationPass: PropertyExpressionNormalizationPass,
     private val clockBoundChecker: ClockBoundChecker,
     private val witnessTimeScaler: WitnessTimeScaler,
@@ -56,6 +57,9 @@ class OxstsInliner @Inject constructor(
         logger.debug { "Inlining property expression" }
         inlineExpressionCalls(instanceTree.rootInstance, inlinedOxsts.property, localInstanceDomains, variableCasts)
 
+        logger.debug { "Recording observed properties" }
+        val propertyObservations = propertyObservationRecorder.record(instanceTree.rootInstance, localInstanceDomains, variableCasts)
+
         clockBoundChecker.check(inlinedOxsts)
         castValueChecker.checkVariableCasts(variableCasts, inlinedOxsts, instanceTree.rootInstance)
         witnessTimeScaler.scale(inlinedOxsts, witnessComparisons)
@@ -67,7 +71,7 @@ class OxstsInliner @Inject constructor(
         val phaseOptimization = inlinedPhaseOptimizer.optimize(instantiatedContext)
 
         logger.debug { "Finalizing transition call tracer state" }
-        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers(tracedCalls)
+        val transitionCallTraces = transitionCallTraceTransformer.removeUncalledTracers(tracedCalls, propertyObservations)
 
         logger.debug { "Normalizing property expression" }
         val normalization = propertyExpressionNormalizationPass.normalize(inlinedOxsts)

@@ -12,6 +12,7 @@ import semantifyr::gamma::components
 import semantifyr::gamma::triggers
 import semantifyr::gamma::actions
 import semantifyr::gamma::events
+import semantifyr::gamma::traces
 
 enum RegionSchedule {
     TopDown,
@@ -48,6 +49,8 @@ class TransitionScheduler {
 
 class Statechart : Component {
     contains regions: Region[0..*] opposite parentStatechart
+    contains transitions: Transition[0..*] opposite statechart
+    contains entryTransitions: EntryTransition[0..*]
     contains variables: Variable[0..*]
 
     refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
@@ -104,7 +107,9 @@ class Statechart : Component {
 }
 
 class Region {
+    contains initialStates: InitialState[0..*]
     contains states: State[0..*] opposite parentRegion
+    contains shallowHistory: ShallowHistory[0..1] opposite parentRegion
     container parentStatechart: Statechart[0..1] opposite regions
     container parentState: State[0..1] opposite regions
 
@@ -112,13 +117,20 @@ class Region {
         Anything::children+(statechart, self)
     }
 
-    contains abstractTransitions: AbstractTransition[0..*] opposite parentRegion
-    contains transitions: Transition[0..*] subsets abstractTransitions
-    contains entryTransitions: EntryTransition[0..*] subsets abstractTransitions
-    contains shallowHistory: ShallowHistory[0..1] opposite parentRegion
+    derived refers transitions: Transition[0..*] opposite parentRegion
+    derived refers initialTransitions: EntryTransition[0..*] {
+        initialStates(self, initialState)
+        EntryTransition::from(initialTransitions, initialState)
+    }
 
     @Control
     var activeState: states[0..1] := nothing
+
+    @Trace
+    @ActiveState
+    prop observedState(): State[0..1] {
+        return activeState
+    }
 
     tran restore() {
         activeState := nothing
@@ -133,13 +145,11 @@ class Region {
     }
 
     tran activateRecursive() {
-        inline if (entryTransitions == nothing) {
+        inline for (transition in initialTransitions) {
+            inline transition.main()
+        } else {
             inline for (history in shallowHistory) {
                 inline history.enterRegion()
-            }
-        } else {
-            inline for (transition in entryTransitions) {
-                inline transition.main()
             }
         }
     }
@@ -243,7 +253,13 @@ class Region {
     }
 }
 
-abstract class TransitionTarget {
+abstract class StateNode {
+    derived refers entryTransitions: EntryTransition[0..*] opposite from
+}
+
+class InitialState : StateNode
+
+abstract class TransitionTarget : StateNode {
     abstract tran receive(static transition: Transition)
 
     abstract tran enterFrom(static top: State)
@@ -373,8 +389,6 @@ class Guard {
 }
 
 abstract class AbstractTransition {
-    container parentRegion: Region[1] opposite abstractTransitions
-
     abstract prop isEnabled(): bool
 
     abstract tran fire()
@@ -386,6 +400,7 @@ abstract class AbstractTransition {
 }
 
 class EntryTransition : AbstractTransition {
+    refers from: StateNode[1] opposite entryTransitions
     refers to: State[1]
 
     contains actions: Action[0..*]
@@ -403,12 +418,13 @@ class EntryTransition : AbstractTransition {
 }
 
 class Transition : AbstractTransition {
+    container statechart: Statechart[1] opposite transitions
     refers from: State[1]
     refers to: TransitionTarget[1]
-    derived refers statechart: Statechart {
-        Anything::children+(statechart, self)
-    }
     refers priority: int = 0
+
+    // a priority is compared among the transitions that leave the states of one region
+    refers parentRegion: Region[1] opposite transitions = from.parentRegion
 
     contains trigger: Trigger[1]
     contains guard: Guard[1] { // default guard is true
@@ -442,6 +458,7 @@ class Transition : AbstractTransition {
     }
 
     @Trace
+    @FiredTransition
     redefine tran fire() {
         inline to.receive(self)
     }
@@ -467,8 +484,6 @@ class ShallowHistory : TransitionTarget {
     container parentRegion: Region[1] opposite shallowHistory
     refers parentState: State[0..1] = parentRegion.parentState
 
-    refers to: State[1]
-
     @Control
     var lastState: State[0..1] := nothing
 
@@ -478,7 +493,9 @@ class ShallowHistory : TransitionTarget {
 
     tran enterRegion() {
         if (lastState == nothing) {
-            inline to.enter()
+            inline for (transition in entryTransitions) {
+                inline transition.main()
+            }
         } else {
             inline for (state in parentRegion.states) {
                 if (lastState == state) {

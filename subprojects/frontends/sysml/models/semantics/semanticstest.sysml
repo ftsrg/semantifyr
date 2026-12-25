@@ -1531,3 +1531,199 @@ verification def EntryTransitionsEnterClosedGuardUnreachable {
         }
     }
 }
+
+part def ActionOrderModel {
+    attribute successionOrder : Integer := 0;
+    attribute nestedOrder : Integer := 0;
+    attribute declarationOrder : Integer := 0;
+
+    exhibit state Behaviour {
+        entry; then Running;
+        state Running {
+            entry action {
+                action successions {
+                    action last assign successionOrder := successionOrder * 10 + 3;
+                    first middle then last;
+                    first last then done;
+                    action middle assign successionOrder := successionOrder * 10 + 2;
+                    first foremost then middle;
+                    action foremost assign successionOrder := successionOrder * 10 + 1;
+                    first start then foremost;
+                }
+                action nested {
+                    action later assign nestedOrder := nestedOrder * 10 + 3;
+                    action sooner {
+                        action one assign nestedOrder := nestedOrder * 10 + 1;
+                        action two assign nestedOrder := nestedOrder * 10 + 2;
+                    }
+                    first sooner.one then later;
+                }
+                action declarations {
+                    action following assign declarationOrder := declarationOrder * 10 + 4;
+                    action one assign declarationOrder := declarationOrder * 10 + 1;
+                    action two assign declarationOrder := declarationOrder * 10 + 2;
+                    action three assign declarationOrder := declarationOrder * 10 + 3;
+                    first two then following;
+                }
+            }
+        }
+    }
+}
+
+verification def SuccessionsOrderActionsTestCase {
+    subject system : ActionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(system.successionOrder == 123) }
+        }
+    }
+}
+
+verification def SuccessionToNestedActionOrdersItsActionTestCase {
+    subject system : ActionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(system.nestedOrder == 123) }
+        }
+    }
+}
+
+verification def ActionsOfOneRankRunInDeclarationOrderTestCase {
+    subject system : ActionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(system.declarationOrder == 1234) }
+        }
+    }
+}
+
+verification def OrderedActionsCompleteTestCase {
+    subject system : ActionOrderModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(system.successionOrder == 123 and system.nestedOrder == 123 and system.declarationOrder == 1234) }
+        }
+    }
+}
+
+part def PlainStateModel {
+    state Supervising {
+        entry; then Watching;
+        state Watching;
+    }
+}
+
+part def ExhibitingStateModel :> PlainStateModel {
+    exhibit state Working {
+        entry; then Busy;
+        state Busy;
+    }
+}
+
+verification def PlainStateIsPerformedWhereNoneIsExhibitedTestCase {
+    subject system : PlainStateModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Supervising.Watching)) }
+        }
+    }
+}
+
+verification def ExhibitedStateIsPerformedBesideInheritedPlainStateTestCase {
+    subject system : ExhibitingStateModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.Working.Busy)) }
+        }
+    }
+}
+
+verification def PlainStateBesideExhibitedStateIsNeverActiveTestCase {
+    subject system : ExhibitingStateModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.Supervising) and not isStateActive(system.Supervising.Watching)) }
+        }
+    }
+}
+
+part def AttributeValueModel {
+    attribute counter : Integer default := 1;
+    attribute doubled : Integer default counter * 2;
+
+    exhibit state Behaviour {
+        entry; then Counting;
+        state Counting;
+        transition first Counting if counter < 3 do assign counter := counter + 1 then Counting;
+    }
+}
+
+verification def DefaultValueHoldsForGoodTestCase {
+    subject system : AttributeValueModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(system.doubled == system.counter * 2) }
+        }
+    }
+}
+
+verification def DefaultInitialValueChangesTestCase {
+    subject system : AttributeValueModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(system.counter == 3 and system.doubled == 6) }
+        }
+    }
+}
+
+part def ToggleModel {
+    attribute on : Boolean := false;
+
+    exhibit state Behaviour {
+        entry; then Toggling;
+        state Toggling;
+        transition first Toggling do assign on := not on then Toggling;
+    }
+}
+
+verification def ConstraintWithoutTemporalOperatorHoldsAlwaysTestCase {
+    subject system : ToggleModel;
+    objective {
+        verify requirement {
+            require constraint { system.on or not system.on }
+        }
+    }
+}
+
+verification def ConstraintWithoutTemporalOperatorFailsLaterViolated {
+    subject system : ToggleModel;
+    objective {
+        verify requirement {
+            require constraint { system.on == false }
+        }
+    }
+}
+
+verification def NegatedConstraintWithoutTemporalOperatorFailsLaterViolated {
+    subject system : ToggleModel;
+    objective {
+        verify requirement {
+            require constraint { not system.on }
+        }
+    }
+}
+
+part def SuccessionFlowModel {
+    part sender : SenderPartModel;
+    part receiver : ReceiverPartModel;
+    succession flow from sender.output to receiver.input;
+}
+
+verification def SuccessionFlowDeliversAsAFlowTestCase {
+    subject system : SuccessionFlowModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.receiver.Behaviour.Got)) }
+        }
+    }
+}

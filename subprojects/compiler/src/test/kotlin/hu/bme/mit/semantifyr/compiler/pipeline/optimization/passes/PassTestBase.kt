@@ -13,7 +13,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.CompilationRequest
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.context.CreatedCompilationContext
 import hu.bme.mit.semantifyr.compiler.pipeline.context.InlinedCompilationContext
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.Analysis
@@ -52,7 +52,7 @@ abstract class PassTestBase {
         val inlined = parseHelper.parse(source.normalizedFixtureSource())
         val classDeclaration = inlined.classDeclaration ?: error("InlinedOxsts fixture must reference a class declaration (use 'inlined oxsts of semantifyr::Anything')")
         val tree = SingleRootInstanceTree(classDeclaration)
-        val context = CreatedCompilationContext(inlined).instantiated(tree).inlined(TransitionCallTraceMap(emptyMap()), emptyMap(), OptimizationStats())
+        val context = CreatedCompilationContext(inlined).instantiated(tree).inlined(TraceMap(emptyMap()), emptyMap(), OptimizationStats())
         return CompiledFixture(context, inlined)
     }
 

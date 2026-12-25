@@ -19,61 +19,62 @@
     "result": {
         "metadata": {
             "backendId": "theta:cegar-expl",
-            "startedAt": "2026-11-20T07:27:32.458087349Z"
+            "startedAt": "2026-12-24T15:10:11.587976517Z"
         },
         "verdict": "Passed",
-        "soundness": "UnderApproximating",
+        "soundness": "Exact",
         "isTrusted": true,
         "metrics": {
-            "totalDuration": "PT3.682959014S",
+            "totalDuration": "PT5.200149366S",
             "backend": {
-                "preparationDuration": "PT0.355559863S",
-                "verificationDuration": "PT3.152907082S",
-                "backAnnotationDuration": "PT0.090620654S"
+                "preparationDuration": "PT0.447351899S",
+                "verificationDuration": "PT4.544615128S",
+                "backAnnotationDuration": "PT0.087120752S"
             },
             "verifier": {
-                "compilationDuration": "PT1.793970384S",
+                "compilationDuration": "PT2.559987701S",
                 "compilation": {
-                    "createDuration": "PT0.107990747S",
-                    "instantiationDuration": "PT0.059084855S",
-                    "inliningDuration": "PT1.290880892S",
-                    "flatteningDuration": "PT0.336013890S",
+                    "createDuration": "PT0.072589133S",
+                    "instantiationDuration": "PT0.060844062S",
+                    "patternsDuration": "PT0.834035698S",
+                    "inliningDuration": "PT1.309107165S",
+                    "flatteningDuration": "PT0.283411643S",
                     "inliningOptimization": {
-                        "duration": "PT0.077372492S",
+                        "duration": "PT0.083276315S",
                         "passes": [
                             {
                                 "name": "OperationCallInlining",
-                                "duration": "PT0.041078480S",
-                                "runs": 1367,
-                                "firings": 325
+                                "duration": "PT0.040709149S",
+                                "runs": 1370,
+                                "firings": 330
                             },
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.018400675S",
+                                "duration": "PT0.019443335S",
                                 "runs": 3,
                                 "firings": 2
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.008580643S",
+                                "duration": "PT0.011093027S",
                                 "runs": 3,
                                 "firings": 2
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.004239384S",
+                                "duration": "PT0.005691480S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.004602661S",
+                                "duration": "PT0.006040822S",
                                 "runs": 3,
                                 "firings": 2
                             },
                             {
                                 "name": "PropertyExpressionNormalization",
-                                "duration": "PT0.000049335S",
+                                "duration": "PT0.000018691S",
                                 "runs": 1,
                                 "firings": 0
                             }
@@ -81,77 +82,82 @@
                         "analyses": []
                     },
                     "flatteningOptimization": {
-                        "duration": "PT0.164864664S",
+                        "duration": "PT0.130515924S",
                         "passes": [
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.004674690S",
-                                "runs": 3,
-                                "firings": 1
+                                "duration": "PT0.001778092S",
+                                "runs": 2,
+                                "firings": 0
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.001127313S",
-                                "runs": 3,
+                                "duration": "PT0.000758635S",
+                                "runs": 2,
                                 "firings": 0
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.001001137S",
-                                "runs": 3,
+                                "duration": "PT0.000631374S",
+                                "runs": 2,
                                 "firings": 0
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.001317336S",
-                                "runs": 3,
+                                "duration": "PT0.000615135S",
+                                "runs": 2,
                                 "firings": 0
                             },
                             {
                                 "name": "ConstantVariableSubstitutionPass",
-                                "duration": "PT0.027840054S",
-                                "runs": 3,
-                                "firings": 1
-                            },
-                            {
-                                "name": "CopyPropagationPass",
-                                "duration": "PT0.069840837S",
-                                "runs": 3,
+                                "duration": "PT0.009853269S",
+                                "runs": 2,
                                 "firings": 0
                             },
                             {
+                                "name": "CopyPropagationPass",
+                                "duration": "PT0.054178905S",
+                                "runs": 2,
+                                "firings": 1
+                            },
+                            {
                                 "name": "DeadStoreEliminationPass",
-                                "duration": "PT0.004581600S",
-                                "runs": 3,
+                                "duration": "PT0.027472551S",
+                                "runs": 2,
                                 "firings": 1
                             },
                             {
                                 "name": "DeadCodeRemovalPass",
-                                "duration": "PT0.028667226S",
-                                "runs": 3,
+                                "duration": "PT0.024232277S",
+                                "runs": 2,
                                 "firings": 0
                             },
                             {
                                 "name": "VariableLivenessPass",
-                                "duration": "PT0.025165867S",
-                                "runs": 3,
+                                "duration": "PT0.010763915S",
+                                "runs": 2,
                                 "firings": 1
                             }
                         ],
                         "analyses": [
                             {
                                 "name": "ConstantValueAnalysis",
-                                "duration": "PT0.016560033S",
+                                "duration": "PT0.009288245S",
                                 "computations": 2
                             },
                             {
                                 "name": "ReachingDefinitionsAnalysis",
-                                "duration": "PT0.068830002S",
-                                "computations": 2
+                                "duration": "PT0.078569294S",
+                                "computations": 3
                             },
                             {
                                 "name": "ConeOfInfluenceAnalysis",
-                                "duration": "PT0.026158547S",
+                                "duration": "PT0.022944779S",
+                                "computations": 2
+                            },
+                            {
+                                "name": "LivenessAnalysis",
+                                "duration": "PT0.008582850S",
                                 "computations": 2
                             }
                         ]
@@ -159,21 +165,21 @@
                     "inputSize": {
                         "variables": 0,
                         "operations": 0,
-                        "expressions": 200
+                        "expressions": 227
                     },
                     "inlinedSize": {
                         "variables": 56,
-                        "operations": 550,
-                        "expressions": 5074
+                        "operations": 598,
+                        "expressions": 4903
                     },
                     "flattenedSize": {
-                        "variables": 77,
-                        "operations": 517,
-                        "expressions": 1366
+                        "variables": 86,
+                        "operations": 569,
+                        "expressions": 1350
                     }
                 },
-                "backAnnotationDuration": "PT0.017976226S",
-                "portfolioDuration": "PT3.678053535S"
+                "backAnnotationDuration": "PT0.018769669S",
+                "portfolioDuration": "PT5.195982467S"
             }
         },
         "message": null
@@ -190,6 +196,12 @@
                             "name": "semantifyr::gamma::events::Event"
                         }
                     }
+                ],
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::RaisedEvent",
+                        "arguments": {}
+                    }
                 ]
             },
             {
@@ -202,16 +214,36 @@
                             "name": "semantifyr::gamma::events::Event"
                         }
                     }
+                ],
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::ReceivedEvent",
+                        "arguments": {}
+                    }
                 ]
             },
             {
                 "transition": "semantifyr::gamma::statecharts::Transition::fire",
-                "parameters": []
+                "parameters": [],
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::FiredTransition",
+                        "arguments": {}
+                    }
+                ]
             }
         ],
         "variables": [
             {
-                "variable": "root.component._controller._longToggleTimeout.isSet",
+                "variable": "root.component._controller._shortToggleTimeout.expired",
+                "type": {
+                    "kind": "datatype",
+                    "name": "semantifyr::bool"
+                },
+                "slot": null
+            },
+            {
+                "variable": "root.component._controller._longToggleTimeout.expired",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::bool"
@@ -227,7 +259,7 @@
                 "slot": null
             },
             {
-                "variable": "root.component._trafficLightA._blinkingTimeout.isSet",
+                "variable": "root.component._trafficLightA._blinkingTimeout.expired",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::bool"
@@ -243,7 +275,7 @@
                 "slot": null
             },
             {
-                "variable": "root.component._trafficLightB._blinkingTimeout.isSet",
+                "variable": "root.component._trafficLightB._blinkingTimeout.expired",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::bool"
@@ -427,11 +459,12 @@
         "states": [
             {
                 "values": {
-                    "root.component._controller._longToggleTimeout.isSet": false,
+                    "root.component._controller._shortToggleTimeout.expired": false,
+                    "root.component._controller._longToggleTimeout.expired": true,
                     "root.component._controller._Main.activeState": "root.component._controller._Main._Operating",
-                    "root.component._trafficLightA._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightA._blinkingTimeout.expired": true,
                     "root.component._trafficLightA._Main.activeState": "root.component._trafficLightA._Main._Normal",
-                    "root.component._trafficLightB._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightB._blinkingTimeout.expired": true,
                     "root.component._trafficLightB._Main.activeState": "root.component._trafficLightB._Main._Normal",
                     "root.component._controller._control.interface._police.isRaised": false,
                     "root.component._controller._controlA.interface._police.isRaised": false,
@@ -451,15 +484,58 @@
                     "root.component._controller._longToggleTimeout.clock": 0,
                     "root.component._trafficLightA._blinkingTimeout.clock": 0,
                     "root.component._trafficLightB._blinkingTimeout.clock": 0
-                }
+                },
+                "properties": [
+                    {
+                        "self": "root.component._controller._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._controller._Main._Operating._OperatingRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating._OperatingRegion._BothYellow"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal._NormalRegion._Yellow"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal._NormalRegion._Yellow"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    }
+                ]
             },
             {
                 "values": {
-                    "root.component._controller._longToggleTimeout.isSet": true,
+                    "root.component._controller._shortToggleTimeout.expired": true,
+                    "root.component._controller._longToggleTimeout.expired": false,
                     "root.component._controller._Main.activeState": "root.component._controller._Main._Operating",
-                    "root.component._trafficLightA._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightA._blinkingTimeout.expired": true,
                     "root.component._trafficLightA._Main.activeState": "root.component._trafficLightA._Main._Normal",
-                    "root.component._trafficLightB._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightB._blinkingTimeout.expired": true,
                     "root.component._trafficLightB._Main.activeState": "root.component._trafficLightB._Main._Normal",
                     "root.component._controller._control.interface._police.isRaised": false,
                     "root.component._controller._controlA.interface._police.isRaised": false,
@@ -479,15 +555,58 @@
                     "root.component._controller._longToggleTimeout.clock": 0,
                     "root.component._trafficLightA._blinkingTimeout.clock": 1,
                     "root.component._trafficLightB._blinkingTimeout.clock": 1
-                }
+                },
+                "properties": [
+                    {
+                        "self": "root.component._controller._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._controller._Main._Operating._OperatingRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating._OperatingRegion._BothRed"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal._NormalRegion._Yellow"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal._NormalRegion._Yellow"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    }
+                ]
             },
             {
                 "values": {
-                    "root.component._controller._longToggleTimeout.isSet": true,
+                    "root.component._controller._shortToggleTimeout.expired": true,
+                    "root.component._controller._longToggleTimeout.expired": false,
                     "root.component._controller._Main.activeState": "root.component._controller._Main._Operating",
-                    "root.component._trafficLightA._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightA._blinkingTimeout.expired": true,
                     "root.component._trafficLightA._Main.activeState": "root.component._trafficLightA._Main._Normal",
-                    "root.component._trafficLightB._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightB._blinkingTimeout.expired": true,
                     "root.component._trafficLightB._Main.activeState": "root.component._trafficLightB._Main._Normal",
                     "root.component._controller._control.interface._police.isRaised": false,
                     "root.component._controller._controlA.interface._police.isRaised": false,
@@ -507,15 +626,58 @@
                     "root.component._controller._longToggleTimeout.clock": 0,
                     "root.component._trafficLightA._blinkingTimeout.clock": 3,
                     "root.component._trafficLightB._blinkingTimeout.clock": 3
-                }
+                },
+                "properties": [
+                    {
+                        "self": "root.component._controller._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._controller._Main._Operating._OperatingRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Operating._OperatingRegion._TrafficOnA"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal._NormalRegion._Red"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal._NormalRegion._Red"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    }
+                ]
             },
             {
                 "values": {
-                    "root.component._controller._longToggleTimeout.isSet": true,
+                    "root.component._controller._shortToggleTimeout.expired": true,
+                    "root.component._controller._longToggleTimeout.expired": false,
                     "root.component._controller._Main.activeState": "root.component._controller._Main._Interrupted",
-                    "root.component._trafficLightA._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightA._blinkingTimeout.expired": true,
                     "root.component._trafficLightA._Main.activeState": "root.component._trafficLightA._Main._Normal",
-                    "root.component._trafficLightB._blinkingTimeout.isSet": false,
+                    "root.component._trafficLightB._blinkingTimeout.expired": true,
                     "root.component._trafficLightB._Main.activeState": "root.component._trafficLightB._Main._Normal",
                     "root.component._controller._control.interface._police.isRaised": false,
                     "root.component._controller._controlA.interface._police.isRaised": true,
@@ -535,7 +697,49 @@
                     "root.component._controller._longToggleTimeout.clock": 0,
                     "root.component._trafficLightA._blinkingTimeout.clock": 3,
                     "root.component._trafficLightB._blinkingTimeout.clock": 3
-                }
+                },
+                "properties": [
+                    {
+                        "self": "root.component._controller._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._controller._Main._Interrupted"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal"
+                    },
+                    {
+                        "self": "root.component._controller._Main._Operating._OperatingRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightA._Main._Normal._NormalRegion._Green"
+                    },
+                    {
+                        "self": "root.component._trafficLightA._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Normal._NormalRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": "root.component._trafficLightB._Main._Normal._NormalRegion._Red"
+                    },
+                    {
+                        "self": "root.component._trafficLightB._Main._Interrupted._InterruptedRegion",
+                        "property": "semantifyr::gamma::statecharts::Region::observedState",
+                        "value": null
+                    }
+                ]
             }
         ],
         "steps": [
@@ -553,7 +757,7 @@
                         "calls": []
                     },
                     {
-                        "self": "root.component._controller._Main._Operating._OperatingRegion.transition_BothYellow_to_BothRed",
+                        "self": "root.component._controller.transition_BothYellow_to_BothRed",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -591,7 +795,7 @@
                         "calls": []
                     },
                     {
-                        "self": "root.component._controller._Main._Operating._OperatingRegion.transition_BothRed_to_TrafficOnA",
+                        "self": "root.component._controller.transition_BothRed_to_TrafficOnA",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -606,7 +810,7 @@
                         ]
                     },
                     {
-                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion.transition_Yellow_to_Red",
+                        "self": "root.component._trafficLightA.transition_Yellow_to_Red",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -621,7 +825,7 @@
                         ]
                     },
                     {
-                        "self": "root.component._trafficLightB._Main._Normal._NormalRegion.transition_Yellow_to_Red",
+                        "self": "root.component._trafficLightB.transition_Yellow_to_Red",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -659,7 +863,7 @@
                         "calls": []
                     },
                     {
-                        "self": "root.component._controller._Main.transition_Operating_to_Interrupted",
+                        "self": "root.component._controller.transition_Operating_to_Interrupted",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -682,7 +886,7 @@
                         ]
                     },
                     {
-                        "self": "root.component._trafficLightA._Main._Normal._NormalRegion.transition_Red_to_Green",
+                        "self": "root.component._trafficLightA.transition_Red_to_Green",
                         "transition": "semantifyr::gamma::statecharts::Transition::fire",
                         "arguments": {},
                         "calls": [
@@ -698,6 +902,60 @@
                     }
                 ]
             }
-        ]
+        ],
+        "properties": [
+            {
+                "property": "semantifyr::gamma::verification::GammaVerificationCase::timeUnit",
+                "type": {
+                    "kind": "datatype",
+                    "name": "semantifyr::int"
+                },
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::TimeUnit",
+                        "arguments": {}
+                    }
+                ]
+            },
+            {
+                "property": "semantifyr::gamma::verification::GammaVerificationCase::endsStep",
+                "type": {
+                    "kind": "datatype",
+                    "name": "semantifyr::bool"
+                },
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::StepEnd",
+                        "arguments": {}
+                    }
+                ]
+            },
+            {
+                "property": "semantifyr::gamma::statecharts::Region::observedState",
+                "type": {
+                    "kind": "class",
+                    "name": "semantifyr::gamma::statecharts::State"
+                },
+                "annotations": [
+                    {
+                        "annotation": "semantifyr::gamma::traces::ActiveState",
+                        "arguments": {}
+                    }
+                ]
+            }
+        ],
+        "constants": [
+            {
+                "self": "root",
+                "property": "semantifyr::gamma::verification::GammaVerificationCase::timeUnit",
+                "value": 1000
+            },
+            {
+                "self": "root",
+                "property": "semantifyr::gamma::verification::GammaVerificationCase::endsStep",
+                "value": true
+            }
+        ],
+        "absent": []
     }
 }

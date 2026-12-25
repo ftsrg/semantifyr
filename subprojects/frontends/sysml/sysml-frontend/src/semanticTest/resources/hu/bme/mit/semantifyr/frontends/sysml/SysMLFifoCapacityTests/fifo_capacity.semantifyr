@@ -34,7 +34,7 @@ class ConjugatedFeed : ConjugatedPort
 
 class Producer : Part {
     contains output: Feed subsets ports
-    contains Behaviour: ExhibitedState redefines exhibitState {
+    contains Behaviour: ExhibitedState subsets exhibitState {
         contains Idle: State subsets states
         contains SentOldest: State subsets states
         contains SentMiddle: State subsets states
@@ -72,7 +72,7 @@ class Producer : Part {
 
 class Consumer : Part {
     contains input: ConjugatedFeed subsets ports
-    contains Behaviour: ExhibitedState redefines exhibitState {
+    contains Behaviour: ExhibitedState subsets exhibitState {
         contains Idle: State subsets states
         contains FirstWait: State subsets states
         contains SecondWait: State subsets states

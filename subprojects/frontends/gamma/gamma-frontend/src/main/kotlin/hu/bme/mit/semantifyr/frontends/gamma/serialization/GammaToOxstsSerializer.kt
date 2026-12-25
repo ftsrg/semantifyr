@@ -8,6 +8,8 @@ package hu.bme.mit.semantifyr.frontends.gamma.serialization
 
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.AG
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Action
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.AnyPortEventReference
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.AnyTrigger
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ArithmeticBinaryOperator
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ArithmeticOp
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ArithmeticUnaryOperator
@@ -20,16 +22,22 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.BooleanOperator
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.BooleanType
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.CascadeComponentDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Channel
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ClockDeclaration
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ClockTickReference
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComparisonOp
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComparisonOperator
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComponentDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ComponentInstance
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.CompositeComponentDeclaration
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ControlFunction
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ControlSpecification
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.DirectReferenceExpression
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.DiscardStrategy
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EF
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EventDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EventDirection
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EventParameterReferenceExpression
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EventPassing
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.EventTrigger
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Expression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.FieldDeclaration
@@ -44,12 +52,16 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.InterfaceDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.LiteralBoolean
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.LiteralExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.LiteralInteger
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.MessageQueue
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.MessageReference
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.MessageTrigger
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.NamedElement
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.NegationOperator
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ParameterDeclaration
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Persistency
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortBinding
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortDeclaration
+import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.PortEventReference
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RaiseEventAct
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RaiseEventAction
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RealizationMode
@@ -58,7 +70,6 @@ import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RecordLiteralExpression
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.RecordType
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.Region
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ScheduledAsynchronousCompositeComponentDeclaration
-import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.SchedulingConstraint
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.SchedulingOrder
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.SetTimeoutAction
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.ShallowHistoryState
@@ -143,6 +154,7 @@ class GammaToOxstsSerializer(
 
         appendIndent("class $PARAMETER_CLASS$recordName : Parameter") {
             appendLine("var value: $qualifiedRecord := ${defaultValue(recordType)}")
+            appendLine("var queued: $qualifiedRecord[slots] := [${defaultValue(recordType)}, ...]")
             appendLine()
             appendIndent("redefine prop evaluate(): $qualifiedRecord") {
                 appendLine("return value")
@@ -159,35 +171,31 @@ class GammaToOxstsSerializer(
             appendIndent("redefine tran havoc()") {
                 appendLine("havoc(value)")
             }
-        }
-
-        appendIndent("class $STORED_CLASS$recordName : StoredParameter") {
-            appendLine("var values: $qualifiedRecord[capacity] := [${defaultValue(recordType)}, ...]")
             appendLine()
-            appendIndent("redefine tran store(index: int, value: $qualifiedRecord)") {
-                appendLine("values[index] := value")
+            appendIndent("redefine prop head(): $qualifiedRecord") {
+                appendLine("return queued[0]")
             }
             appendLine()
-            appendIndent("redefine tran storeArbitrary(index: int)") {
+            appendIndent("redefine tran store(slot: int, value: $qualifiedRecord)") {
+                appendLine("queued[slot] := value")
+            }
+            appendLine()
+            appendIndent("redefine tran storeArbitrary(slot: int)") {
                 appendLine("var value: $qualifiedRecord := ${defaultValue(recordType)}")
                 appendLine("havoc(value)")
-                appendLine("values[index] := value")
-            }
-            appendLine()
-            appendIndent("redefine tran deliver()") {
-                appendLine("inline parameter.set(values[0])")
+                appendLine("queued[slot] := value")
             }
             appendLine()
             appendIndent("redefine tran shift()") {
-                appendIndent("inline for (index in 0..<capacity - 1)") {
-                    appendLine("values[index] := values[index + 1]")
+                appendIndent("inline for (slot in 0..<slots - 1)") {
+                    appendLine("queued[slot] := queued[slot + 1]")
                 }
-                appendLine("values[capacity - 1] := ${defaultValue(recordType)}")
+                appendLine("queued[slots - 1] := ${defaultValue(recordType)}")
             }
             appendLine()
             appendIndent("redefine tran clear()") {
-                appendIndent("inline for (index in 0..<capacity)") {
-                    appendLine("values[index] := ${defaultValue(recordType)}")
+                appendIndent("inline for (slot in 0..<slots)") {
+                    appendLine("queued[slot] := ${defaultValue(recordType)}")
                 }
             }
         }
@@ -363,36 +371,24 @@ class GammaToOxstsSerializer(
         }
     }
 
-    private fun storedParameterClassName(type: Type): String {
-        return when (val resolved = GammaUtils.resolveType(type)) {
-            is IntegerType -> "StoredInteger"
-            is BooleanType -> "StoredBoolean"
-            is RecordType -> recordClassName(STORED_CLASS, resolved.eContainer() as TypeDeclaration)
-            else -> error("Unknown type: $type")
-        }
-    }
-
     private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration) {
         for (event in interfaceDeclaration.events) {
             serializeDeclarations(event)
         }
-        val parents = interfaceDeclaration.parents
-        if (parents.size == 1) {
-            appendIndent("class ${markName(interfaceDeclaration.name)} : ${qualifiedClassName(parents.single())}") {
-                for (event in GammaUtils.getAllEvents(parents.single())) {
-                    declareEvent(interfaceDeclaration, event)
-                }
-                for (event in interfaceDeclaration.events) {
-                    serialize(interfaceDeclaration, event)
-                }
-            }
-            return
+        val events = GammaUtils.getAllEvents(interfaceDeclaration)
+        val parent = interfaceDeclaration.parents.singleOrNull()
+        val superclass = if (parent != null) {
+            qualifiedClassName(parent)
+        } else {
+            "Interface"
         }
-        val inheritedEvents = GammaUtils.getAllEvents(interfaceDeclaration) - interfaceDeclaration.events.toSet()
-        val events = inheritedEvents + interfaceDeclaration.events
-        appendIndent("class ${markName(interfaceDeclaration.name)} : Interface") {
-            for (event in events) {
-                serialize(interfaceDeclaration, event)
+        appendIndent("class ${markName(interfaceDeclaration.name)} : $superclass") {
+            for ((index, event) in events.withIndex()) {
+                if (parent != null && event !in interfaceDeclaration.events) {
+                    declareEvent(interfaceDeclaration, event)
+                } else {
+                    serialize(interfaceDeclaration, event, index)
+                }
             }
         }
     }
@@ -420,17 +416,15 @@ class GammaToOxstsSerializer(
     }
 
     private fun IndentingStringBuilder.serializeDeclarations(event: EventDeclaration) {
-        for (half in eventHalves(event)) {
-            appendLine("global containment ${declarationName(event, half)}: EventDeclaration")
-        }
+        appendLine("global containment ${declarationName(event)}: EventDeclaration")
         for (parameter in event.parameters) {
             appendLine("global containment ${declarationName(parameter)}: ParameterDeclaration")
         }
     }
 
-    private fun declarationName(event: EventDeclaration, half: EventHalf): String {
+    private fun declarationName(event: EventDeclaration): String {
         val interfaceDeclaration = event.eContainer() as InterfaceDeclaration
-        return nameMap.declareGenerated(gammaPackageOf(event), event, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${half.name}")
+        return nameMap.declareGenerated(gammaPackageOf(event), event, "$DECLARATION_GLOBAL${markName(interfaceDeclaration.name)}_${markName(event.name)}")
     }
 
     private fun declarationName(parameter: ParameterDeclaration): String {
@@ -443,217 +437,226 @@ class GammaToOxstsSerializer(
         return "${markQualifiedName(gammaPackageOf(element).name)}::$name"
     }
 
-    private fun IndentingStringBuilder.serialize(interfaceDeclaration: InterfaceDeclaration, event: EventDeclaration) {
+    private fun declarationReference(event: EventDeclaration): String {
+        return qualifiedName(event, declarationName(event))
+    }
+
+    private fun declarationReference(parameter: ParameterDeclaration): String {
+        return qualifiedName(parameter, declarationName(parameter))
+    }
+
+    private fun IndentingStringBuilder.serialize(
+        interfaceDeclaration: InterfaceDeclaration,
+        event: EventDeclaration,
+        index: Int,
+    ) {
         for (half in eventHalves(event)) {
             val name = nameMap.declare(interfaceDeclaration, event, half.name)
             appendIndent("contains $name: Event subsets ${half.subsets}") {
-                appendLine("redefine refers declaration: EventDeclaration = ${qualifiedName(event, declarationName(event, half))}")
+                appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(event)}")
+                appendLine("redefine refers index: int = $index")
                 if (event.persistency == Persistency.PERSISTENT) {
                     appendLine("redefine refers persistent: bool = true")
                 }
-                for (parameter in event.parameters) {
-                    serialize(event, parameter)
+                for ((parameterIndex, parameter) in event.parameters.withIndex()) {
+                    serialize(event, parameter, parameterIndex)
                 }
             }
         }
     }
 
-    private fun IndentingStringBuilder.serialize(event: EventDeclaration, parameter: ParameterDeclaration) {
+    private fun IndentingStringBuilder.serialize(
+        event: EventDeclaration,
+        parameter: ParameterDeclaration,
+        index: Int,
+    ) {
         val name = nameMap.declare(event, parameter, markName(parameter.name))
         appendIndent("contains $name: ${parameterClassName(parameter.type)} subsets parameters") {
-            appendLine("redefine refers declaration: ParameterDeclaration = ${qualifiedName(parameter, declarationName(parameter))}")
+            appendLine("redefine refers declaration: ParameterDeclaration = ${declarationReference(parameter)}")
+            appendLine("redefine refers index: int = $index")
         }
     }
 
     private fun IndentingStringBuilder.serialize(component: ComponentDeclaration) = when (component) {
-        is SyncComponentDeclaration -> serializeComposite(component, "SyncComponent")
-        is CascadeComponentDeclaration -> serializeComposite(component, "CascadeComponent")
-        is AsynchronousCompositeComponentDeclaration -> serializeAsynchronousComposite(component, "AsynchronousCompositeComponent")
-        is ScheduledAsynchronousCompositeComponentDeclaration -> serializeAsynchronousComposite(component, "ScheduledAsynchronousCompositeComponent")
-        is AsynchronousAdapterDeclaration -> serializeAdapter(component)
-        is StatechartDeclaration -> serializeStatechartAndAdapter(component)
-        else -> error("Unknown component type: $component")
+        is SyncComponentDeclaration -> {
+            serializeComposite(component, "SyncComponent")
+        }
+        is CascadeComponentDeclaration -> {
+            serializeComposite(component, "CascadeComponent")
+        }
+        is AsynchronousCompositeComponentDeclaration -> {
+            serializeComposite(component, "AsynchronousCompositeComponent")
+        }
+        is ScheduledAsynchronousCompositeComponentDeclaration -> {
+            serializeComposite(component, "ScheduledAsynchronousCompositeComponent")
+        }
+        is AsynchronousAdapterDeclaration -> {
+            serialize(component)
+        }
+        is StatechartDeclaration -> {
+            serializeWithAdapter(component)
+        }
+        else -> {
+            error("Unknown component type: $component")
+        }
     }
 
-    private fun IndentingStringBuilder.serializeStatechartAndAdapter(statechart: StatechartDeclaration) {
+    private fun IndentingStringBuilder.serializeWithAdapter(statechart: StatechartDeclaration) {
         serialize(statechart)
         if (statechart.isAsynchronous) {
-            serializeAdapter(statechart)
+            serializeDefaultAdapter(statechart)
         }
+    }
+
+    private fun IndentingStringBuilder.serializeDefaultAdapter(statechart: StatechartDeclaration) {
+        nameMap.declare(statechart, statechart, WRAPPED_FEATURE)
+        appendIndent("class ${defaultAdapterClassName(statechart)} : DefaultAdapter") {
+            appendLine("redefine contains wrapped: ${qualifiedClassName(statechart)}")
+            if (statechart.capacity != null) {
+                appendLine("redefine refers queueCapacity: int = ${capacity(statechart.capacity)}")
+            }
+        }
+    }
+
+    private fun defaultAdapterClassName(statechart: StatechartDeclaration): String {
+        return "$ADAPTER_CLASS${statechart.name}"
+    }
+
+    private fun capacity(expression: Expression): Int {
+        return GammaUtils.evaluateInteger(expression) ?: error("The capacity of a queue is not a constant")
     }
 
     private fun componentClassName(component: ComponentDeclaration): String {
         if (component is StatechartDeclaration && component.isAsynchronous) {
-            return qualifiedName(component, adapterClassName(component))
+            return qualifiedName(component, defaultAdapterClassName(component))
         }
         return qualifiedClassName(component)
     }
 
-    private fun adapterClassName(component: ComponentDeclaration): String {
-        if (component is AsynchronousAdapterDeclaration) {
-            return markName(component.name)
-        }
-        return "$ADAPTER_CLASS${component.name}"
-    }
-
-    private fun queueFeatureName(adapter: ComponentDeclaration, queue: QueueMapping): String {
-        if (queue.element is StatechartDeclaration) {
-            return nameMap.declare(adapter, queue.element, "$QUEUE_FEATURE${queue.name}")
-        }
-        return nameMap.declare(adapter, queue.element, markName(queue.name))
-    }
-
-    private fun adapterPortPath(adapter: ComponentDeclaration, port: PortDeclaration): String {
-        if (adapter is AsynchronousAdapterDeclaration) {
-            if (port in adapter.ports) {
-                return markName(port.name)
-            }
-            return "${markName(adapter.wrappedComponent.name)}.${markName(port.name)}"
-        }
-        return "$WRAPPED_FEATURE.${markName(port.name)}"
-    }
-
-    private fun environmentalFlag(queue: QueueMapping): String {
-        return "$ENVIRONMENTAL_FLAG${queue.name}"
-    }
-
-    private fun IndentingStringBuilder.serializeAdapter(component: ComponentDeclaration) {
-        val mapping = AsynchronousMapping.adapterOf(component)
-        val wrappedFeature = if (component is AsynchronousAdapterDeclaration) {
-            val wrapped = component.wrappedComponent
-            nameMap.declareTyped(component, wrapped, markName(wrapped.name), wrapped.component)
-        } else {
-            nameMap.declare(component, component, WRAPPED_FEATURE)
-        }
-        appendIndent("class ${adapterClassName(component)} : AsynchronousAdapter") {
-            if (component is AsynchronousAdapterDeclaration) {
-                appendLine("contains $wrappedFeature: ${componentClassName(mapping.wrappedComponent)} redefines wrapped")
-                for (port in component.ports) {
-                    serialize(port)
-                }
-            } else {
-                appendLine("redefine contains wrapped: ${qualifiedClassName(component)}")
+    private fun IndentingStringBuilder.serialize(adapter: AsynchronousAdapterDeclaration) {
+        val wrapped = adapter.wrappedComponent
+        val wrappedFeature = nameMap.declareTyped(adapter, wrapped, markName(wrapped.name), wrapped.component)
+        appendIndent("class ${markName(adapter.name)} : AsynchronousAdapter") {
+            appendLine("contains $wrappedFeature: ${componentClassName(wrapped.component)} redefines wrapped")
+            for (port in adapter.ports) {
+                serialize(port)
             }
 
-            for (port in mapping.wrappedComponent.ports) {
-                val name = nameMap.declare(component, port, markName(port.name))
+            for (port in wrapped.component.ports) {
+                val name = nameMap.declare(adapter, port, markName(port.name))
                 appendLine("refers $name: Port subsets ports = $wrappedFeature.$name")
             }
 
-            for (clock in mapping.clocks) {
-                val name = nameMap.declare(component, clock.clock, markName(clock.clock.name))
-                appendIndent("contains $name: Clock subsets clocks") {
-                    appendLine("redefine refers rate: int = ${GammaTime.inUnit(clock.rate, clock.unit, timeUnitMilliseconds)}")
-                }
+            for (clock in adapter.clocks) {
+                serialize(clock)
             }
 
-            for ((position, queue) in mapping.queues.withIndex()) {
-                serializeQueueFeature(component, wrappedFeature, queue, position)
+            for ((position, queue) in adapter.messageQueues.withIndex()) {
+                serialize(queue, position)
+            }
+
+            for ((index, specification) in adapter.controlSpecifications.withIndex()) {
+                serialize(specification, index)
             }
         }
     }
 
-    private fun IndentingStringBuilder.serializeQueueFeature(
-        adapter: ComponentDeclaration,
-        wrappedFeature: String,
-        queue: QueueMapping,
-        position: Int,
-    ) {
-        val flag = environmentalFlag(queue)
-        val messageNames = storedMessageNames(queue)
-        appendLine("refers $flag: bool = ${!queue.storesClocks && queue.portMessages.isNotEmpty()}")
-        appendIndent("contains ${queueFeatureName(adapter, queue)}: MessageQueue subsets queues") {
-            appendLine("redefine refers capacity: int = ${queue.capacity}")
-            appendLine("redefine refers priority: int = ${queue.priority}")
+    private fun IndentingStringBuilder.serialize(clock: ClockDeclaration) {
+        val name = nameMap.declare(clock.eContainer(), clock, markName(clock.name))
+        val rate = GammaUtils.evaluateInteger(clock.value) ?: error("The rate of clock '${clock.name}' is not a constant")
+        appendIndent("contains $name: Clock subsets clocks") {
+            appendLine("redefine refers rate: int = ${GammaTime.inUnit(rate, clock.unit, timeUnitMilliseconds)}")
+        }
+    }
+
+    private fun IndentingStringBuilder.serialize(queue: MessageQueue, position: Int) {
+        val name = nameMap.declare(queue.eContainer(), queue, markName(queue.name))
+        appendIndent("contains $name: MessageQueue subsets queues") {
             appendLine("redefine refers position: int = $position")
-            appendLine("redefine refers rank: int = ${queue.rank}")
-            appendLine("redefine refers environmental: bool = $flag")
-            if (queue.discardsOldest) {
-                appendLine("redefine refers discardsOldest: bool = true")
-            }
-            for (message in queue.messages) {
-                serializeStoredMessage(adapter, wrappedFeature, message, messageNames.getValue(message.identifier))
+            appendLine("redefine refers priority: int = ${queue.priority}")
+            appendLine("redefine refers capacity: int = ${capacity(queue.capacity)}")
+            appendLine("redefine refers discardStrategy: DiscardStrategy = DiscardStrategy::${getDiscardStrategy(queue.discardStrategy)}")
+            for ((passingPosition, passing) in queue.eventPassings.withIndex()) {
+                serialize(passing, passingPosition)
             }
         }
     }
 
-    private fun IndentingStringBuilder.serializeStoredMessage(
-        adapter: ComponentDeclaration,
-        wrappedFeature: String,
-        message: QueuedMessage,
-        name: String,
-    ) {
-        appendIndent("contains $name: StoredMessage subsets ${controlFeature(message.control)}") {
-            if (message.port != null && message.event != null) {
-                val portPath = adapterPortPath(adapter, message.port)
-                val sourcePath = inputEventPath(message.port, message.event, portPath)
-                appendLine("redefine refers port: Port = $portPath")
-                appendLine("redefine refers source: Event = $sourcePath")
-                if (message.targetPort != null && message.targetEvent != null) {
-                    val eventPath = inputEventPath(message.targetPort, message.targetEvent, "$wrappedFeature.${markName(message.targetPort.name)}")
-                    appendLine("redefine refers event: Event = $eventPath")
-                    for ((index, parameter) in message.event.parameters.withIndex()) {
-                        val target = message.targetEvent.parameters[index]
-                        appendIndent("contains ${markName(parameter.name)}: ${storedParameterClassName(parameter.type)} subsets parameters") {
-                            appendLine("redefine refers declaration: ParameterDeclaration = $sourcePath.${markName(parameter.name)}.declaration")
-                            appendLine("redefine refers parameter: Parameter = $eventPath.${markName(target.name)}")
-                        }
+    private fun IndentingStringBuilder.serialize(passing: EventPassing, position: Int) {
+        appendIndent("contains $EVENT_PASSING$position: EventPassing subsets passings") {
+            appendLine("redefine refers position: int = $position")
+            serialize(passing.source, "source")
+            if (passing.target != null) {
+                serialize(passing.target, "target")
+            }
+        }
+    }
+
+    private fun IndentingStringBuilder.serialize(specification: ControlSpecification, index: Int) {
+        appendIndent("contains $CONTROL_SPECIFICATION$index: ControlSpecification subsets controlSpecifications") {
+            when (val trigger = specification.trigger) {
+                is AnyTrigger -> {
+                    appendLine("redefine contains trigger: AnyTrigger")
+                }
+                is MessageTrigger -> {
+                    appendIndent("redefine contains trigger: MessageTrigger") {
+                        serialize(trigger.reference, "reference")
                     }
                 }
+                else -> {
+                    error("Unknown control trigger type: $trigger")
+                }
             }
-            if (message.clock != null) {
-                appendLine("redefine refers clock: Clock = ${markName(message.clock.name)}")
+            appendLine("redefine refers controlFunction: ControlFunction = ControlFunction::${getControlFunction(specification.controlFunction)}")
+        }
+    }
+
+    private fun IndentingStringBuilder.serialize(reference: MessageReference, redefines: String) {
+        when (reference) {
+            is PortEventReference -> {
+                appendIndent("redefine contains $redefines: PortEventReference") {
+                    appendLine("redefine refers port: Port = ${markName(reference.port.name)}")
+                    appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(reference.event)}")
+                }
+            }
+            is AnyPortEventReference -> {
+                appendIndent("redefine contains $redefines: AnyPortEventReference") {
+                    appendLine("redefine refers port: Port = ${markName(reference.port.name)}")
+                }
+            }
+            is ClockTickReference -> {
+                appendIndent("redefine contains $redefines: ClockTickReference") {
+                    appendLine("redefine refers clock: Clock = ${markName(reference.clock.name)}")
+                }
+            }
+            else -> {
+                error("Unknown message reference type: $reference")
             }
         }
     }
 
-    private fun controlFeature(control: MessageControl): String {
-        return when (control) {
-            MessageControl.NONE -> "messages"
-            MessageControl.RUN -> "runningMessages"
-            MessageControl.RESET -> "resettingMessages"
-            MessageControl.CLEAR_QUEUE -> "clearingMessages"
-            MessageControl.CLEAR_QUEUES -> "clearingAllMessages"
-            MessageControl.CLEAR_OTHER_QUEUES -> "clearingOtherMessages"
+    private fun getDiscardStrategy(discardStrategy: DiscardStrategy): String {
+        return when (discardStrategy) {
+            DiscardStrategy.INCOMING -> "Incoming"
+            DiscardStrategy.OLDEST -> "Oldest"
         }
     }
 
-    private fun storedMessageNames(queue: QueueMapping): Map<Int, String> {
-        val taken = mutableSetOf<String>()
-        val names = mutableMapOf<Int, String>()
-        for (message in queue.messages) {
-            val derived = if (message.clock != null) {
-                "$TICK_MESSAGE${message.clock.name}"
-            } else {
-                "$STORED_MESSAGE${message.port!!.name}_${message.event!!.name}"
-            }
-            var name = derived
-            var number = 2
-            while (!taken.add(name)) {
-                name = "${derived}_$number"
-                number++
-            }
-            names[message.identifier] = name
+    private fun getControlFunction(controlFunction: ControlFunction): String {
+        return when (controlFunction) {
+            ControlFunction.RUN_ONCE -> "RunOnce"
+            ControlFunction.RUN_TO_COMPLETION -> error("The full-step control function is refused")
+            ControlFunction.RESET -> "Reset"
+            ControlFunction.RESET_MESSAGE_QUEUE -> "ResetMessageQueue"
+            ControlFunction.RESET_MESSAGE_QUEUES -> "ResetMessageQueues"
+            ControlFunction.RESET_OTHER_MESSAGE_QUEUES -> "ResetOtherMessageQueues"
         }
-        return names
     }
 
-    private fun IndentingStringBuilder.serializeAsynchronousComposite(component: CompositeComponentDeclaration, superclass: String) {
-        val dispatches = AsynchronousMapping.dispatchesOf(component)
-        val dispatchNames = mutableMapOf<DispatchMapping, String>()
-        val taken = mutableSetOf<String>()
-        for (dispatch in dispatches) {
-            val derived = "$DISPATCH_FEATURE${component.name}_${dispatch.sourceInstance.name}_${dispatch.sourcePort.name}_${dispatch.event.name}_to_${dispatch.targetInstance.name}_${dispatch.targetPort.name}"
-            var name = derived
-            var number = 2
-            while (!taken.add(name)) {
-                name = "${derived}_$number"
-                number++
-            }
-            dispatchNames[dispatch] = name
-        }
-
+    private fun IndentingStringBuilder.serializeComposite(component: CompositeComponentDeclaration, superclass: String) {
         appendIndent("class ${markName(component.name)} : $superclass") {
+            serializeSchedulingConstraint(component)
+
             val boundPorts = component.bindings.map {
                 it.port
             }.toSet()
@@ -665,91 +668,14 @@ class GammaToOxstsSerializer(
                 serialize(portBinding)
             }
 
+            val instanceFeature = if (GammaUtils.isAsynchronous(component)) {
+                "adapters"
+            } else {
+                "components"
+            }
             for (instance in component.components) {
-                serializeAdapterInstance(component, instance)
-            }
-
-            for (dispatch in dispatches) {
-                serializeDispatchFeature(dispatch, dispatchNames.getValue(dispatch))
-            }
-
-            if (component is ScheduledAsynchronousCompositeComponentDeclaration) {
-                serializeAsynchronousExecutionSteps(component)
-            }
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeAdapterInstance(composite: CompositeComponentDeclaration, instance: ComponentInstance) {
-        val name = nameMap.declareTyped(composite, instance, markName(instance.name), instance.component)
-        val settings = mutableListOf<String>()
-        val scheduleCount = AsynchronousMapping.scheduleCount(composite, instance)
-        if (scheduleCount != 1) {
-            settings += "redefine refers scheduleCount: int = $scheduleCount"
-        }
-        for (queue in AsynchronousMapping.adapterOf(instance.component).queues) {
-            val environmental = queue.portMessages.isNotEmpty() && queue.portMessages.all {
-                AsynchronousMapping.isBound(composite, instance, it.port!!)
-            }
-            settings += "redefine refers ${environmentalFlag(queue)}: bool = $environmental"
-        }
-        appendIndent("contains $name: ${componentClassName(instance.component)} subsets adapters") {
-            for (setting in settings) {
-                appendLine(setting)
-            }
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeDispatchFeature(dispatch: DispatchMapping, name: String) {
-        val source = markName(dispatch.sourceInstance.name)
-        val target = markName(dispatch.targetInstance.name)
-        val eventPath = outputEventPath(dispatch.sourcePort, dispatch.event, "$source.${adapterPortPath(dispatch.sourceInstance.component, dispatch.sourcePort)}")
-        val queuePath = "$target.${queueFeatureName(dispatch.targetInstance.component, dispatch.queue)}"
-        val message = storedMessageNames(dispatch.queue).getValue(dispatch.message.identifier)
-        appendIndent("contains $name: MessageDispatch subsets dispatches") {
-            appendLine("redefine refers source: AsynchronousAdapter = $source")
-            appendLine("redefine refers event: Event = $eventPath")
-            appendLine("redefine refers message: StoredMessage = $queuePath.$message")
-            if (!dispatch.resetsSource) {
-                appendLine("redefine refers resetsSource: bool = false")
-            }
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeAsynchronousExecutionSteps(component: ScheduledAsynchronousCompositeComponentDeclaration) {
-        val executionList = component.executionList.ifEmpty {
-            component.components
-        }
-        val taken = mutableSetOf<String>()
-        for (instance in executionList) {
-            val derived = "$EXECUTION_STEP${markName(instance.name)}"
-            var name = derived
-            var number = 2
-            while (!taken.add(name)) {
-                name = "${derived}_$number"
-                number++
-            }
-            appendIndent("contains $name: AsynchronousExecutionStep subsets executionSteps") {
-                appendLine("redefine refers adapter: AsynchronousAdapter = ${markName(instance.name)}")
-            }
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeComposite(component: CompositeComponentDeclaration, superclass: String) {
-        appendIndent("class ${markName(component.name)} : $superclass") {
-            val unboundPorts = mutableSetOf<PortDeclaration>()
-            unboundPorts += component.ports
-            unboundPorts -= component.bindings.map { it.port }.toSet()
-
-            for (port in unboundPorts) {
-                serialize(port)
-            }
-
-            for (portBinding in component.bindings) {
-                serialize(portBinding)
-            }
-
-            for (instance in component.components) {
-                serialize(instance)
+                val name = nameMap.declareTyped(component, instance, markName(instance.name), instance.component)
+                appendLine("contains $name: ${componentClassName(instance.component)} subsets $instanceFeature")
             }
 
             for (channel in component.channels) {
@@ -757,27 +683,32 @@ class GammaToOxstsSerializer(
             }
 
             if (component is CascadeComponentDeclaration) {
-                serializeExecutionSteps(component)
+                serializeExecutionList(component.executionList, "ExecutionStep", "component: Component")
+            }
+            if (component is ScheduledAsynchronousCompositeComponentDeclaration) {
+                serializeExecutionList(component.executionList, "AsynchronousExecutionStep", "adapter: AsynchronousAdapter")
             }
         }
     }
 
-    private fun IndentingStringBuilder.serializeExecutionSteps(component: CascadeComponentDeclaration) {
-        val executionList = component.executionList.ifEmpty {
-            component.components
+    private fun IndentingStringBuilder.serializeExecutionList(
+        executionList: List<ComponentInstance>,
+        stepClass: String,
+        instanceFeature: String,
+    ) {
+        for ((position, instance) in executionList.withIndex()) {
+            appendIndent("contains $EXECUTION_STEP$position: $stepClass subsets executionSteps") {
+                appendLine("redefine refers $instanceFeature = ${markName(instance.name)}")
+            }
         }
-        val taken = mutableSetOf<String>()
-        for (instance in executionList) {
-            val derived = "$EXECUTION_STEP${markName(instance.name)}"
-            var name = derived
-            var number = 2
-            while (!taken.add(name)) {
-                name = "${derived}_$number"
-                number++
-            }
-            appendIndent("contains $name: ExecutionStep subsets executionSteps") {
-                appendLine("redefine refers component: Component = ${markName(instance.name)}")
-            }
+    }
+
+    private fun IndentingStringBuilder.serializeSchedulingConstraint(component: ComponentDeclaration) {
+        // the validator lets a component hold one constraint
+        val constraint = component.schedulingConstraints.firstOrNull() ?: return
+        appendIndent("contains $SCHEDULING_CONSTRAINT: SchedulingConstraint subsets schedulingConstraint") {
+            appendLine("redefine refers minimumPeriod: int = ${inUnit(constraint.minimumPeriod)}")
+            appendLine("redefine refers maximumPeriod: int = ${inUnit(constraint.maximumPeriod)}")
         }
     }
 
@@ -801,11 +732,6 @@ class GammaToOxstsSerializer(
         appendLine("refers $name: Port subsets ports = ${instancePortPath(portBinding.boundPort)}")
     }
 
-    private fun IndentingStringBuilder.serialize(instance: ComponentInstance) {
-        val name = nameMap.declareTyped(instance.eContainer(), instance, markName(instance.name), instance.component)
-        appendLine("contains $name: ${componentClassName(instance.component)} subsets components")
-    }
-
     private fun IndentingStringBuilder.serialize(channel: Channel) {
         val name = nameMap.declareGenerated(channel.eContainer(), channel, deriveName(channel))
         appendIndent("contains $name: Channel subsets channels") {
@@ -815,7 +741,12 @@ class GammaToOxstsSerializer(
     }
 
     private fun instancePortPath(reference: InstancePortReference): String {
-        return "${markName(reference.instance.name)}.${markName(reference.port.name)}"
+        val path = mutableListOf(markName(reference.instance.name))
+        if (isAsynchronousStatechart(reference.instance.component)) {
+            path += WRAPPED_FEATURE
+        }
+        path += markName(reference.port.name)
+        return path.joinToString(".")
     }
 
     private fun qualifiedClassName(element: NamedElement): String {
@@ -850,6 +781,8 @@ class GammaToOxstsSerializer(
             appendLine("redefine refers transitionPriority: TransitionPriority = TransitionPriority::${getTransitionPriority(statechart.transitionPriority)}")
             appendLine("redefine refers guardEvaluation: GuardEvaluation = GuardEvaluation::${getGuardEvaluation(statechart.guardEvaluation)}")
 
+            serializeSchedulingConstraint(statechart)
+
             for (port in statechart.ports) {
                 serialize(port)
             }
@@ -864,6 +797,10 @@ class GammaToOxstsSerializer(
 
             for (region in statechart.regions) {
                 serialize(region)
+            }
+
+            for (transition in statechart.transitions) {
+                serialize(statechart, transition)
             }
         }
     }
@@ -921,16 +858,16 @@ class GammaToOxstsSerializer(
     private fun IndentingStringBuilder.serialize(region: Region) {
         val name = nameMap.declare(region.eContainer(), region, markName(region.name))
         appendIndent("contains $name: Region subsets regions") {
+            for (initialState in region.stateNodes.filterIsInstance<InitialState>()) {
+                appendLine("contains ${initialStateName(initialState)}: InitialState subsets initialStates")
+            }
+
             for (state in region.stateNodes.filterIsInstance<State>()) {
                 serialize(state)
             }
 
             for (history in region.stateNodes.filterIsInstance<ShallowHistoryState>()) {
                 serialize(history)
-            }
-
-            for (transition in transitionsOf(region)) {
-                serialize(region, transition)
             }
         }
     }
@@ -952,61 +889,45 @@ class GammaToOxstsSerializer(
         }
     }
 
+    private fun initialStateName(initialState: InitialState): String {
+        return nameMap.declareGenerated(initialState.eContainer(), initialState, "$INITIAL_STATE${initialState.name}")
+    }
+
     private fun IndentingStringBuilder.serialize(history: ShallowHistoryState) {
         val name = nameMap.declare(history.eContainer(), history, markName(history.name))
-        val statechart = EcoreUtil2.getContainerOfType(history, StatechartDeclaration::class.java)
-        val target = statechart.transitions.single {
-            it.from == history
-        }.to
-        appendIndent("contains $name: ShallowHistory subsets shallowHistory") {
-            appendLine("redefine refers to: State = ${markName(target.name)}")
+        appendLine("contains $name: ShallowHistory subsets shallowHistory")
+    }
+
+    private fun IndentingStringBuilder.serialize(statechart: StatechartDeclaration, transition: Transition) {
+        if (transition.from is State) {
+            serializeStateTransition(statechart, transition)
+        } else {
+            serializeEntryTransition(statechart, transition)
         }
     }
 
-    private fun transitionsOf(region: Region): List<Transition> {
-        val statechart = EcoreUtil2.getContainerOfType(region, StatechartDeclaration::class.java)
-        return statechart.transitions.filter {
-            it.from.eContainer() == region
-        }
-    }
-
-    private fun IndentingStringBuilder.serialize(region: Region, transition: Transition) {
-        when (transition.from) {
-            is InitialState -> serializeEntryTransition(region, transition)
-            is ShallowHistoryState -> Unit
-            else -> serializeStateTransition(region, transition)
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeEntryTransition(region: Region, transition: Transition) {
-        val name = nameMap.declareGenerated(region, transition, "entry_to_${transition.to.name}")
+    private fun IndentingStringBuilder.serializeEntryTransition(statechart: StatechartDeclaration, transition: Transition) {
+        val name = nameMap.declareGenerated(statechart, transition, "entry_to_${transition.to.name}")
         appendIndent("contains $name: EntryTransition subsets entryTransitions") {
-            appendLine("redefine refers to: State = ${markName(transition.to.name)}")
+            appendLine("redefine refers from: StateNode = ${statePath(transition.from)}")
+            appendLine("redefine refers to: State = ${statePath(transition.to)}")
             for (action in transition.actions) {
                 serialize(action, "actions")
             }
         }
     }
 
-    private fun IndentingStringBuilder.serializeStateTransition(region: Region, transition: Transition) {
-        val name = if (transition.name != null) {
-            nameMap.declare(region, transition, markName(transition.name))
+    private fun IndentingStringBuilder.serializeStateTransition(statechart: StatechartDeclaration, transition: Transition) {
+        val derivedName = if (transition.name != null) {
+            markName(transition.name)
         } else {
-            nameMap.declareGenerated(region, transition, deriveName(region, transition))
+            deriveName(statechart, transition)
         }
+        val name = nameMap.declareGenerated(statechart, transition, derivedName)
         appendIndent("contains $name: Transition subsets transitions") {
-            appendLine("redefine refers from: State = ${markName(transition.from.name)}")
-            val targetType = if (transition.to is ShallowHistoryState) {
-                "ShallowHistory"
-            } else {
-                "State"
-            }
-            appendLine("redefine refers to: $targetType = ${targetPath(transition).joinToString(".")}")
-
-            val statechart = EcoreUtil2.getContainerOfType(transition, StatechartDeclaration::class.java)
-            if (statechart.transitionPriority == TransitionPriority.VALUE_BASED && transition.priority != 0) {
-                appendLine("redefine refers priority: int = ${transition.priority}")
-            }
+            appendLine("redefine refers from: State = ${statePath(transition.from)}")
+            appendLine("redefine refers to: TransitionTarget = ${statePath(transition.to)}")
+            appendLine("redefine refers priority: int = ${transition.priority}")
 
             if (transition.guard != null) {
                 appendIndent("redefine contains guard: Guard") {
@@ -1024,73 +945,26 @@ class GammaToOxstsSerializer(
         }
     }
 
+    private fun statePath(stateNode: StateNode): String {
+        val name = if (stateNode is InitialState) {
+            initialStateName(stateNode)
+        } else {
+            markName(stateNode.name)
+        }
+        return (containmentPath(stateNode.eContainer()) + name).joinToString(".")
+    }
+
     private fun IndentingStringBuilder.serialize(trigger: Trigger) = when (trigger) {
         is EventTrigger -> serialize(trigger)
         is TimeoutTrigger -> serialize(trigger)
         else -> error("Unknown trigger type: $trigger")
     }
 
-    private fun targetPath(transition: Transition): List<String> {
-        val sourceRegions = ancestorRegions(transition.from)
-        val path = mutableListOf(markName(transition.to.name))
-        var region = transition.to.eContainer() as Region
-        while (region !in sourceRegions) {
-            val state = region.eContainer() as State
-            path.add(0, markName(region.name))
-            path.add(0, markName(state.name))
-            region = state.eContainer() as Region
-        }
-        return path
-    }
-
-    private fun ancestorRegions(stateNode: StateNode): Set<Region> {
-        val regions = mutableSetOf<Region>()
-        var current: EObject = stateNode.eContainer()
-        while (current is Region) {
-            regions += current
-            current = current.eContainer()
-            if (current is State) {
-                current = current.eContainer()
-            }
-        }
-        return regions
-    }
-
     private fun IndentingStringBuilder.serialize(trigger: EventTrigger) {
         appendIndent("redefine contains trigger: EventTrigger") {
             appendLine("redefine refers port: Port = ${memberReference(trigger.port)}")
-            appendLine("redefine refers event: Event = ${inputEventPath(trigger.port, trigger.event)}")
+            appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(trigger.event)}")
         }
-    }
-
-    private fun inputEventPath(
-        port: PortDeclaration,
-        event: EventDeclaration,
-        portReference: String = memberReference(port),
-    ): String {
-        return eventPath(portReference, event, port.realizationMode == RealizationMode.PROVIDED)
-    }
-
-    private fun outputEventPath(
-        port: PortDeclaration,
-        event: EventDeclaration,
-        portReference: String = memberReference(port),
-    ): String {
-        return eventPath(portReference, event, port.realizationMode == RealizationMode.REQUIRED)
-    }
-
-    private fun eventPath(
-        portReference: String,
-        event: EventDeclaration,
-        inputHalf: Boolean,
-    ): String {
-        val halves = eventHalves(event)
-        val half = if (halves.size == 1 || inputHalf) {
-            halves.first()
-        } else {
-            halves.last()
-        }
-        return "$portReference.interface.${half.name}"
     }
 
     private fun IndentingStringBuilder.serialize(trigger: TimeoutTrigger) {
@@ -1120,10 +994,9 @@ class GammaToOxstsSerializer(
         return "channel_${provided}_to_$required"
     }
 
-    private fun deriveName(region: Region, transition: Transition): String {
+    private fun deriveName(statechart: StatechartDeclaration, transition: Transition): String {
         val base = "transition_${transition.from.name}_to_${transition.to.name}"
-        val siblings = transitionsOf(region)
-        val collides = siblings.any {
+        val collides = statechart.transitions.any {
             it !== transition && it.name == null && it.from == transition.from && it.to == transition.to
         }
         if (!collides || transition.trigger == null) {
@@ -1162,14 +1035,13 @@ class GammaToOxstsSerializer(
         subsets: String,
     ) {
         val name = nameMap.declareGenerated(action.eContainer(), action, deriveName(action, subsets))
-        val eventPath = outputEventPath(action.port, action.event)
         appendIndent("contains $name: RaiseEventAction subsets $subsets") {
             appendLine("redefine refers port: Port = ${memberReference(action.port)}")
-            appendLine("redefine refers event: Event = $eventPath")
+            appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(action.event)}")
             for ((index, argument) in action.arguments.withIndex()) {
                 val parameter = action.event.parameters[index]
                 appendIndent("contains argument_${parameter.name}: Argument subsets arguments") {
-                    appendLine("redefine refers parameter: Parameter = $eventPath.${markName(parameter.name)}")
+                    appendLine("redefine refers declaration: ParameterDeclaration = ${declarationReference(parameter)}")
                     serialize(argument, "expression")
                 }
             }
@@ -1236,19 +1108,8 @@ class GammaToOxstsSerializer(
             val component = verificationCase.component
             nameMap.declareTyped(verificationCase, component, CASE_COMPONENT, component)
             appendLine("redefine contains $CASE_COMPONENT: ${componentClassName(component)}")
-            // the validator lets a component hold one constraint
-            component.schedulingConstraints.firstOrNull()?.let {
-                serialize(it)
-            }
-
+            appendLine("redefine refers timeUnitMilliseconds: int = $timeUnitMilliseconds")
             serialize(verificationCase.expression, "propertyExpression")
-        }
-    }
-
-    private fun IndentingStringBuilder.serialize(constraint: SchedulingConstraint) {
-        appendIndent("contains $SCHEDULING_CONSTRAINT: SchedulingConstraint subsets schedulingConstraint") {
-            appendLine("redefine refers minimumPeriod: int = ${inUnit(constraint.minimumPeriod)}")
-            appendLine("redefine refers maximumPeriod: int = ${inUnit(constraint.maximumPeriod)}")
         }
     }
 
@@ -1436,21 +1297,10 @@ class GammaToOxstsSerializer(
         expression: RaiseEventAct,
         redefines: String,
     ) {
-        val path = instancePath(expression).toMutableList()
-        var component = GammaUtils.getReferencedComponent(expression)
-        var port = expression.port
-        while (component is CompositeComponentDeclaration) {
-            val binding = component.bindings.firstOrNull {
-                it.port == port
-            } ?: break
-            path += markName(binding.boundPort.instance.name)
-            component = binding.boundPort.instance.component
-            port = binding.boundPort.port
-        }
-        val portPath = (path + markName(port.name)).joinToString(".")
+        val path = instancePath(expression) + markName(expression.port.name)
         appendIndent("redefine contains $redefines: IsEventRaisedExpression") {
-            appendLine("redefine refers port: Port = $portPath")
-            appendLine("redefine refers event: Event = ${outputEventPath(port, expression.event, portPath)}")
+            appendLine("redefine refers port: Port = ${path.joinToString(".")}")
+            appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(expression.event)}")
         }
     }
 
@@ -1458,9 +1308,9 @@ class GammaToOxstsSerializer(
         expression: EventParameterReferenceExpression,
         redefines: String,
     ) {
-        val eventPath = inputEventPath(expression.port, expression.event)
         appendIndent("redefine contains $redefines: ParameterExpression") {
-            appendLine("redefine refers parameter: Parameter = $eventPath.${markName(expression.parameter.name)}")
+            appendLine("redefine refers port: Port = ${memberReference(expression.port)}")
+            appendLine("redefine refers declaration: ParameterDeclaration = ${declarationReference(expression.parameter)}")
         }
     }
 
@@ -1542,17 +1392,14 @@ class GammaToOxstsSerializer(
         private const val PARAMETER_CLASS = "parameter"
         private const val VARIABLE_CLASS = "variable"
         private const val ACCESS_CLASS = "access"
-        private const val EXECUTION_STEP = "execute"
+        private const val EXECUTION_STEP = "execute_"
         private const val INPUT_HALF = "input"
         private const val OUTPUT_HALF = "output"
         private const val WRAPPED_FEATURE = "wrapped"
         private const val ADAPTER_CLASS = "adapter_"
-        private const val QUEUE_FEATURE = "queue_"
-        private const val STORED_CLASS = "stored"
-        private const val STORED_MESSAGE = "message_"
-        private const val TICK_MESSAGE = "tick_"
-        private const val DISPATCH_FEATURE = "dispatch_"
-        private const val ENVIRONMENTAL_FLAG = "environmental_"
+        private const val INITIAL_STATE = "initial_"
+        private const val EVENT_PASSING = "passing_"
+        private const val CONTROL_SPECIFICATION = "control_"
         private const val DECLARATION_GLOBAL = "declaration_"
     }
 }

@@ -1,0 +1,137 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package EventPassings
+
+interface Go {
+    in event go
+}
+
+interface Orders {
+    out event turn(angle : integer, distance : integer)
+}
+
+interface MoreOrders extends Orders {
+    out event wait(duration : integer, cause : integer)
+}
+
+interface Moves {
+    in event rotate(first : integer, second : integer)
+    in event rest(first : integer, second : integer)
+}
+
+@Asynchronous
+statechart Sender capacity (1) [
+    port control : provides Go,
+    port orders : provides MoreOrders
+] {
+    region Main {
+        initial MainInitial
+        state Idle
+        state Turned
+        state Waited
+    }
+
+    transition from MainInitial to Idle
+    transition from Idle to Turned when control.go / raise orders.turn(3, 5);
+    transition from Turned to Waited when control.go / raise orders.wait(7, 9);
+}
+
+statechart Receiver [
+    port moves : provides Moves
+] {
+    var first : integer := 0
+    var second : integer := 0
+
+    region Main {
+        initial MainInitial
+        state Waiting
+        state Rotated
+        state Rested
+    }
+
+    transition from MainInitial to Waiting
+    transition from Waiting to Rotated when moves.rotate / first := moves.rotate::first; second := moves.rotate::second;
+    transition from Waiting to Rested when moves.rest / first := moves.rest::first; second := moves.rest::second;
+}
+
+adapter PassingOne of component receiver : Receiver [
+    port orders : requires MoreOrders
+] {
+    when any / run
+    queue messages (priority = 1, capacity = 1) {
+        orders.wait -> moves.rotate
+    }
+}
+
+adapter PassingAny of component receiver : Receiver [
+    port orders : requires MoreOrders
+] {
+    when any / run
+    queue messages (priority = 1, capacity = 1) {
+        orders.any -> moves.any
+    }
+}
+
+adapter PassingNothing of component receiver : Receiver [
+    port start : provides Go
+] {
+    when start.go / run
+    queue messages (priority = 1, capacity = 1) {
+        moves.any, start.go
+    }
+}
+
+adapter NeverRunning of component receiver : Receiver [
+    port start : provides Go
+] {
+    when start.go / run
+    queue messages (priority = 1, capacity = 1) {
+        moves.any
+    }
+}
+
+async One [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : PassingOne
+    bind control -> sender.control
+    channel [ sender.orders ] -o)- [ receiver.orders ]
+}
+
+async Any [
+    port control : provides Go
+] {
+    component sender : Sender
+    component receiver : PassingAny
+    bind control -> sender.control
+    channel [ sender.orders ] -o)- [ receiver.orders ]
+}
+
+verification case APassedEventBringsItsArgumentsInTheirOrder of One {
+    EF (state receiver -> receiver.Main.Rotated and variable receiver -> receiver.first = 7 and variable receiver -> receiver.second = 9)
+}
+
+verification case AnEventNoPassingNamesDeliveredUnreachable of One {
+    EF (state receiver -> receiver.Main.Rotated and not variable receiver -> receiver.first = 7)
+}
+
+verification case PortsPairTheirEventsInOrderTheInheritedOnesFirst of Any {
+    EF (state receiver -> receiver.Main.Rotated and variable receiver -> receiver.first = 3)
+}
+
+verification case PortsPairingTheirEventsInAnotherOrderUnreachable of Any {
+    EF (state receiver -> receiver.Main.Rested and variable receiver -> receiver.first = 3)
+}
+
+verification case AMessageOfTheAdaptersOwnPortRunsTheComponent of PassingNothing {
+    EF state receiver.Main.Rotated
+}
+
+verification case AComponentRunByAnUnstoredMessageUnreachable of NeverRunning {
+    EF state receiver.Main.Rotated
+}

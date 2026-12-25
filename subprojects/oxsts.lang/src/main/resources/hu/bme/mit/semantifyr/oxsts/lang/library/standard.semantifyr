@@ -96,13 +96,14 @@ pred siblings(instance: Anything, sibling: Anything) {
 enum DeclarationKind {
     Class,
     Transition,
+    Property,
     ContainmentFeature,
     Variable,
     Annotation,
 }
 
 /*
- * Names the one kind of declaration an annotation may be written on; written on another, the annotation is an error. An annotation without a target may be written on any declaration.
+ * Names a kind of declaration an annotation may be written on; written on a declaration of no kind its targets name, the annotation is an error. An annotation without a target may be written on any declaration.
  */
 @Target(DeclarationKind::Annotation)
 annotation Target(kind: DeclarationKind)
@@ -126,9 +127,10 @@ annotation Tag(category: string)
 annotation Control
 
 /*
- * Marks a transition whose calls the trace lists, each in the step it fired in, with its receiver's path from the root instance, such as `root.kitchen.lamp`, and its arguments' values. No argument of a call to a traced transition may be a record.
+ * Marks a transition whose calls the trace lists, each in the step it fired in, with its receiver's path from the root instance, such as `root.kitchen.lamp`, and its arguments' values, or a named property without parameters whose value the trace lists for every instance of its class in every state, once when the compiler knows it. No argument of a call to a traced transition may be a record; a traced property returns one value, never a record, and reads no clock. The trace carries the other annotations of a traced transition or property, and of the declarations it redefines, without reading them.
  */
 @Target(DeclarationKind::Transition)
+@Target(DeclarationKind::Property)
 annotation Trace
 
 /*

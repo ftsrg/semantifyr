@@ -22,26 +22,30 @@ global containment global_Signal: Signal[1]
 class ExhibitedMachine : Part {
     contains input: NormalPort subsets ports
     contains entered: BooleanAttribute subsets attributes {
-        redefine contains initialValue: LiteralBooleanExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralBooleanExpression {
             redefine refers value: bool = false
         }
     }
     contains finished: BooleanAttribute subsets attributes {
-        redefine contains initialValue: LiteralBooleanExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralBooleanExpression {
             redefine refers value: bool = false
         }
     }
     contains enteredBeforeRunning: BooleanAttribute subsets attributes {
-        redefine contains initialValue: LiteralBooleanExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralBooleanExpression {
             redefine refers value: bool = false
         }
     }
     contains exited: BooleanAttribute subsets attributes {
-        redefine contains initialValue: LiteralBooleanExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralBooleanExpression {
             redefine refers value: bool = false
         }
     }
-    contains Behaviour: ExhibitedState redefines exhibitState {
+    contains Behaviour: ExhibitedState subsets exhibitState {
         redefine contains entryAction: AssignmentAction {
             redefine refers attribute: Attribute = entered
             redefine contains expression: LiteralBooleanExpression {
@@ -182,11 +186,12 @@ class ExhibitedStateExitActionRunsAtDoneTestCase : VerificationCaseDefinition {
 class RegionEntryMachine : Part {
     contains input: NormalPort subsets ports
     contains order: IntegerAttribute subsets attributes {
-        redefine contains initialValue: LiteralIntegerExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralIntegerExpression {
             redefine refers value: int = 0
         }
     }
-    contains Behaviour: ExhibitedState redefines exhibitState {
+    contains Behaviour: ExhibitedState subsets exhibitState {
         contains Idle: State subsets states
         contains Running: ParallelState subsets states {
             redefine contains entryAction: AppendDigitAction {
@@ -316,12 +321,13 @@ class RegionEntryRunsEntriesInOrderTestCase : VerificationCaseDefinition {
 
 class DerivedMachine : Part {
     contains counter: IntegerAttribute subsets attributes {
-        redefine contains initialValue: LiteralIntegerExpression {
+        redefine refers isInitial: bool = true
+        redefine contains value: LiteralIntegerExpression {
             redefine refers value: int = 0
         }
     }
-    contains doubled: DerivedAttribute subsets attributes {
-        redefine contains expression: MultiplicationOperatorExpression {
+    contains doubled: IntegerAttribute subsets attributes {
+        redefine contains value: MultiplicationOperatorExpression {
             redefine contains left: AttributeReferenceExpression {
                 redefine refers attribute: Attribute = counter
             }
@@ -330,7 +336,7 @@ class DerivedMachine : Part {
             }
         }
     }
-    contains Behaviour: ExhibitedState redefines exhibitState {
+    contains Behaviour: ExhibitedState subsets exhibitState {
         contains Counting: State subsets states
         contains enterCounting: Transition subsets transitions {
             redefine refers from: StateNode = start

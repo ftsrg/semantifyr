@@ -13,7 +13,7 @@ import hu.bme.mit.semantifyr.backend.scopes.withVerificationScopeBlocking
 import hu.bme.mit.semantifyr.backend.testModel
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvBackend
 import hu.bme.mit.semantifyr.backends.nuxmv.verification.NuxmvConfig
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -36,14 +36,14 @@ class NuxmvCapabilityCheckerTest : NuxmvTransformationTestBase() {
 
     private fun unsupportedIn(model: String): List<String> {
         val inlinedOxsts = parse(model, colors)
-        return capabilityChecker().check(inlinedOxsts, TransitionCallTraceMap(emptyMap())).map {
+        return capabilityChecker().check(inlinedOxsts, TraceMap(emptyMap())).map {
             it.description
         }
     }
 
     private fun unsupportedByBdd(body: String): List<String> {
         val inlinedOxsts = parse("inlined oxsts of semantifyr::Anything\n${body.trimIndent()}", colors)
-        return bddCapabilityChecker().check(inlinedOxsts, TransitionCallTraceMap(emptyMap())).map {
+        return bddCapabilityChecker().check(inlinedOxsts, TraceMap(emptyMap())).map {
             it.description
         }
     }

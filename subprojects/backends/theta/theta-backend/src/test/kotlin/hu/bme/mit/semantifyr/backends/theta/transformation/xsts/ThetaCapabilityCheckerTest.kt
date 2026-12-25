@@ -13,7 +13,7 @@ import hu.bme.mit.semantifyr.backend.scopes.withVerificationScopeBlocking
 import hu.bme.mit.semantifyr.backend.testModel
 import hu.bme.mit.semantifyr.backends.theta.ThetaBackend
 import hu.bme.mit.semantifyr.backends.theta.ThetaConfig
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ForOperation
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -42,7 +42,7 @@ class ThetaCapabilityCheckerTest : ThetaTransformationTestBase() {
 
     private fun unsupportedIn(model: String, type: Class<out ThetaCapabilityChecker> = ThetaCapabilityChecker::class.java): List<String> {
         val inlinedOxsts = parse(model, colors, notes)
-        return capabilityChecker(type).check(inlinedOxsts, TransitionCallTraceMap(emptyMap())).map {
+        return capabilityChecker(type).check(inlinedOxsts, TraceMap(emptyMap())).map {
             it.description
         }
     }
@@ -197,7 +197,7 @@ class ThetaCapabilityCheckerTest : ThetaTransformationTestBase() {
         )
 
         val refusals = ThetaConfig.entries.associateWith { config ->
-            checkerOf(config).check(loops, TransitionCallTraceMap(emptyMap())).map {
+            checkerOf(config).check(loops, TraceMap(emptyMap())).map {
                 "${(it.element as ForOperation).loopVariable.name}: ${it.description}"
             }
         }

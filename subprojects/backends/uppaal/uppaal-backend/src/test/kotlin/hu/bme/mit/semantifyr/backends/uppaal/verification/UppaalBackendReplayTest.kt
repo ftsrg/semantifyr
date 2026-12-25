@@ -23,7 +23,7 @@ import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutionSpecificati
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutor
 import hu.bme.mit.semantifyr.backends.uppaal.executor.UppaalExecutorKey
 import hu.bme.mit.semantifyr.backends.uppaal.trace.UppaalLogVerdictParser
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
@@ -52,7 +52,7 @@ class UppaalBackendReplayTest {
     private suspend fun verify(
         case: String,
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
     ): BackendVerificationResult {
         val environment = ExecutionEnvironment.builder().put(UppaalExecutorKey) {
@@ -122,7 +122,7 @@ class UppaalBackendReplayTest {
 
     @Test
     suspend fun `a violated invariant fails with a witness through the violating states`() {
-        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()))
+        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -136,7 +136,7 @@ class UppaalBackendReplayTest {
 
     @Test
     suspend fun `an unreachable target fails without a witness`() {
-        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness).isNull()
@@ -175,7 +175,7 @@ class UppaalBackendReplayTest {
                     }
                 """,
             ),
-            TransitionCallTraceMap(emptyMap()),
+            TraceMap(emptyMap()),
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)
@@ -204,7 +204,7 @@ class UppaalBackendReplayTest {
                 }
             """,
         )
-        val request = BackendVerificationRequest(inlinedOxsts, artifactDirectory, transitionCallTraces = TransitionCallTraceMap(emptyMap()))
+        val request = BackendVerificationRequest(inlinedOxsts, artifactDirectory, transitionCallTraces = TraceMap(emptyMap()))
 
         val result = UppaalBackend().verify(injector, UppaalConfig.OverApproximation, request, environment)
 
@@ -277,7 +277,7 @@ class UppaalBackendReplayTest {
                     }
                 """,
             ),
-            TransitionCallTraceMap(emptyMap()),
+            TraceMap(emptyMap()),
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)

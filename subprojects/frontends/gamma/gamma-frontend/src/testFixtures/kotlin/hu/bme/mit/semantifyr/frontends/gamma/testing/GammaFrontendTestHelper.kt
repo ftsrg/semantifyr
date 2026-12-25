@@ -28,7 +28,13 @@ import hu.bme.mit.semantifyr.portfolios.Portfolios
 import hu.bme.mit.semantifyr.verifier.assertVerdict
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import java.nio.file.Path
+import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.Path
+import kotlin.io.path.copyToRecursively
+import kotlin.io.path.createParentDirectories
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -71,8 +77,9 @@ class GammaFrontendTestHelper {
         timeout: Duration = 30.minutes,
         artifacts: ArtifactConfig = ArtifactConfig.ALL,
         environment: ExecutionEnvironment = ExecutionEnvironment.Empty,
+        libraryPath: Path? = null,
     ): GammaFrontend {
-        return GammaFrontend.Builder()
+        val builder = GammaFrontend.Builder()
             .variant(variant)
             .gammaInjector(gammaInjector)
             .oxstsInjector(oxstsInjector)
@@ -81,7 +88,10 @@ class GammaFrontendTestHelper {
             .timeout(timeout)
             .artifacts(artifacts)
             .outputDirectory(outputDirectory)
-            .build()
+        if (libraryPath != null) {
+            builder.libraryPaths(listOf(libraryPath))
+        }
+        return builder.build()
     }
 
     suspend fun checkVerificationCase(
@@ -107,6 +117,24 @@ class GammaFrontendTestHelper {
 
     fun clockTestAnalysis(): ClockTestAnalysis {
         return oxstsInjector.getInstance(ClockTestAnalysis::class.java)
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    fun writeLibraryVariant(
+        libraryPath: Path,
+        file: String,
+        original: String,
+        replacement: String,
+    ): Path {
+        libraryPath.deleteRecursively()
+        GammaCorpus.library.copyToRecursively(libraryPath.createParentDirectories(), followLinks = false)
+        val variedFile = libraryPath.resolve(file)
+        val text = variedFile.readText().replace("\r\n", "\n")
+        require(text.split(original).size == 2) {
+            "'$file' does not hold what the variant replaces exactly once"
+        }
+        variedFile.writeText(text.replace(original, replacement))
+        return libraryPath
     }
 
     companion object {

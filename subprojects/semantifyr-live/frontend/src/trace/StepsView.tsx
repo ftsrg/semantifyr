@@ -48,6 +48,15 @@ export function StepsView({ trace, verdict, expandedStep, expandStep }: TraceVie
               </div>
             )
           })}
+          {states.absent.map((path) => {
+            return (
+              <div key={path} className="step-start-line">
+                <Variable path={path} />
+                {' '}
+                <span className="step-absent" title="The backend could not hold this value">absent</span>
+              </div>
+            )
+          })}
         </div>
       </div>
       {states.steps.map(({ elapsed, variables }, index) => {

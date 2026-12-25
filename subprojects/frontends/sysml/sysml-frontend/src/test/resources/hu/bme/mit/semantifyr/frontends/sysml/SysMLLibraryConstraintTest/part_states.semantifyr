@@ -39,3 +39,20 @@ class TwoExhibitedStatesCase : VerificationCaseDefinition {
         }
     }
 }
+
+class TwoPlainStatesMachine : Part {
+    contains Behaviour: ExhibitedState subsets ownedStates
+    contains Monitor: ExhibitedState subsets ownedStates
+}
+
+@VerificationCase
+class TwoPlainStatesCase : VerificationCaseDefinition {
+    contains system: TwoPlainStatesMachine[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: MustAlways subsets requiredConstraints {
+            redefine contains body: IsStateActiveExpression {
+                redefine refers state: AbstractState = system.Behaviour
+            }
+        }
+    }
+}

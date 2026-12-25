@@ -1,0 +1,38 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::verification::observed_lamp
+
+class Lamp {
+    var level: int := 0
+
+    @Trace
+    prop lit(): bool {
+        return level > 0
+    }
+
+    @Trace
+    prop wattage(): int {
+        return 60
+    }
+
+    tran brighten() {
+        level := 1
+    }
+}
+
+@VerificationCase
+class LampLights {
+    contains lamp: Lamp
+
+    redefine tran {
+        inline lamp.brighten()
+    }
+
+    redefine prop {
+        return EF (lamp.level == 1)
+    }
+}

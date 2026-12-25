@@ -82,5 +82,29 @@ package LampLitOnlyWhileSwitchOnViolatedTrace {
 - The verification usage `witness` redefines the subject to `Run` and binds the verdict: `fail` for a run that breaks `mustAlways`, `pass` for one that reaches what `eventually` asks for.
 - `Run` specializes the system definition, so its values are the system lives the run is a prefix of.
 - The timeline is `init`, then for each step K a `dwellK` for the time that passed before it, if any, and a `stepK` when a transition fired in it, each a `timeslice`, ordered by `succession`.
+- `init` and each `stepK` end in a snapshot, `done`, that states the values of attributes: after the initialization all of them, after a step those it changed. An attribute bound with `=` or `default` is left out, since its value follows from the others, and so is a value the [backend](../../backends/index.mdx#observed-values) of the run cannot hold.
 - An entered state is an occurrence of its state inside the occurrence of its owner, numbered within that owner (`off1`, `off2`).
 - A fired transition is a transition usage in the occurrence of the state that declares it, with its source occurrence, the model's trigger and guard, the sends of its effect, and its target occurrence.
+
+The snapshot at the end of a step that sets the attribute `counter` of a part `Machine` to 2:
+
+```sysmlv2
+snapshot :>> done : Machine {
+    assert constraint { counter == 2 }
+}
+```
+
+## What the Library Marks
+
+The trace is generated from what the [semantic library](semantic-decisions.mdx) marks in a run, and from nothing else of it. The library declares an [annotation](../../language/reference/library-and-output/annotations.md#annotations-in-the-trace) for every meaning the trace shows, in its package `semantifyr::sysml::traces`, and puts them on the transitions and properties it observes with `@Trace`:
+
+- `@ActiveState`: a property of a state that says whether the state is active.
+- `@StateEntry`: a call that enters a state. An active state entered again gets a new occurrence.
+- `@TransitionFiring`: a call that fires a transition.
+- `@ItemSend`: a call by which a send action sends its item.
+- `@AttributeValue`: a property that gives the value of an attribute, or `nothing` where the trace leaves it out.
+- `@TimeUnit`: a property that gives the [duration the clocks count](semantic-decisions.mdx#time-unit), such as `0.5 [s]`.
+- `@StepEnd`: a boolean property that says whether a step of the SysML v2 model ends in the state. A library that takes several steps for one marks only the last, and the trace joins them.
+- `@StepDuration`: a property that gives the time that passed in a step, in time units, for a library that does not measure it with clocks. The library of record does not use it.
+
+A variant that encodes its states, steps, or time in another way marks them the same way, and its runs are shown without a change of the frontend. An annotation the trace does not know is passed over.

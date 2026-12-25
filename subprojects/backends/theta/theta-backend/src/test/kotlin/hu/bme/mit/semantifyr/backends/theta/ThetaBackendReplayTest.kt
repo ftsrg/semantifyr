@@ -22,7 +22,7 @@ import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutionSpecification
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaExecutorKey
 import hu.bme.mit.semantifyr.backends.theta.executor.ThetaXstsExecutor
 import hu.bme.mit.semantifyr.backends.theta.trace.ThetaLogVerdictParser
-import hu.bme.mit.semantifyr.compiler.pipeline.context.TransitionCallTraceMap
+import hu.bme.mit.semantifyr.compiler.pipeline.context.TraceMap
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
@@ -56,7 +56,7 @@ class ThetaBackendReplayTest {
     private suspend fun verify(
         case: String,
         inlinedOxsts: InlinedOxsts,
-        transitionCallTraces: TransitionCallTraceMap,
+        transitionCallTraces: TraceMap,
         artifactDirectory: Path = cleanArtifactDirectory(case),
         config: ThetaConfig = ThetaConfig.CegarExpl,
     ): BackendVerificationResult {
@@ -91,7 +91,7 @@ class ThetaBackendReplayTest {
 
     @Test
     suspend fun `a violated invariant fails with a witness through the violating states`() {
-        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()))
+        val result = verify("CounterExceedsBound", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -105,7 +105,7 @@ class ThetaBackendReplayTest {
 
     @Test
     suspend fun `witness values keep the declaration order`() {
-        val result = verify("OneOfSeveralChanges", models.parse(BackendTestModels.SATURATING_ONE_OF_SEVERAL_CHANGES), TransitionCallTraceMap(emptyMap()))
+        val result = verify("OneOfSeveralChanges", models.parse(BackendTestModels.SATURATING_ONE_OF_SEVERAL_CHANGES), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         val witness = result.inlinedWitness!!
@@ -138,7 +138,7 @@ class ThetaBackendReplayTest {
             """,
         )
 
-        val result = verify("StatelessViolation", statelessViolation, TransitionCallTraceMap(emptyMap()))
+        val result = verify("StatelessViolation", statelessViolation, TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness!!.initializedState.values).isEmpty()
@@ -162,7 +162,7 @@ class ThetaBackendReplayTest {
             """,
         )
 
-        val result = verify("BoundedInitialViolation", initialViolation, TransitionCallTraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
+        val result = verify("BoundedInitialViolation", initialViolation, TraceMap(emptyMap()), config = ThetaConfig.BoundedBmc)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Errored)
         val failure = ThetaLogVerdictParser().failureLineOf(CapturedToolOutput("theta", "BoundedInitialViolation").lines("theta.out"))
@@ -211,7 +211,7 @@ class ThetaBackendReplayTest {
 
     @Test
     suspend fun `a violation found by Horn solving fails without a witness and is not trusted`() {
-        val result = verify("HornViolation", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TransitionCallTraceMap(emptyMap()), config = ThetaConfig.Chc)
+        val result = verify("HornViolation", models.parse(BackendTestModels.SATURATING_COUNTER_EXCEEDS_BOUND), TraceMap(emptyMap()), config = ThetaConfig.Chc)
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness).isNull()
@@ -221,7 +221,7 @@ class ThetaBackendReplayTest {
 
     @Test
     suspend fun `an unreachable target fails without a witness`() {
-        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TransitionCallTraceMap(emptyMap()))
+        val result = verify("UnreachableTarget", models.parse(BackendTestModels.UNREACHABLE_TARGET), TraceMap(emptyMap()))
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.Failed)
         assertThat(result.inlinedWitness).isNull()
@@ -260,7 +260,7 @@ class ThetaBackendReplayTest {
                     }
                 """,
             ),
-            TransitionCallTraceMap(emptyMap()),
+            TraceMap(emptyMap()),
         )
 
         assertThat(result.verdict).isEqualTo(VerificationVerdict.NotSupported)

@@ -161,10 +161,13 @@ class GammaToOxstsSerializerTest {
         )
         assertThat(lines).containsSequence(
             "contains _main: Region subsets regions {",
+            "contains initial_regions: InitialState subsets initialStates",
             "contains _class: State subsets states {",
             "}",
+            "}",
             "contains entry_to_class: EntryTransition subsets entryTransitions {",
-            "redefine refers to: State = _class",
+            "redefine refers from: StateNode = _main.initial_regions",
+            "redefine refers to: State = _main._class",
         )
     }
 
@@ -211,7 +214,7 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `an interface contains its events of their direction, each bound to a global declaration of its own`() {
+    fun `an interface contains its events of their direction, each with its position and a global declaration of its own`() {
         val lines = oxstsLines(
             """
                 package test
@@ -230,9 +233,11 @@ class GammaToOxstsSerializerTest {
             "class _Control : Interface {",
             "contains _start: Event subsets inputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Control__start",
+            "redefine refers index: int = 0",
             "}",
             "contains _done: Event subsets outputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
+            "redefine refers index: int = 1",
             "}",
             "}",
         )
@@ -297,19 +302,13 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a written priority is emitted under value-based priority only`() {
+    fun `a written priority is emitted whatever the statechart's priority is`() {
         val transition = "transition (2) from Idle to Busy when control.start"
         val valueBased = statechartLines(transition, annotation = "@TransitionPriority = value-based")
-        val orderBased = statechartLines(transition, annotation = "@TransitionPriority = order-based")
+        val off = statechartLines(transition)
 
-        assertThat(valueBased).contains("redefine refers transitionPriority: TransitionPriority = TransitionPriority::ValueBased")
-        assertThat(valueBased).containsSequence(
-            "redefine refers to: State = _Busy",
-            "redefine refers priority: int = 2",
-        )
-        assertThat(orderBased).noneMatch {
-            it.startsWith("redefine refers priority")
-        }
+        assertThat(valueBased).contains("redefine refers priority: int = 2")
+        assertThat(off).contains("redefine refers priority: int = 2")
     }
 
     @Test
@@ -390,18 +389,20 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a region contains its states and its entry transition`() {
+    fun `a region contains its state nodes and the statechart its transitions`() {
         val lines = statechartLines("")
 
         assertThat(lines).containsSequence(
             "contains _Main: Region subsets regions {",
+            "contains initial_MainInitial: InitialState subsets initialStates",
             "contains _Idle: State subsets states {",
             "}",
             "contains _Busy: State subsets states {",
             "}",
-            "contains entry_to_Idle: EntryTransition subsets entryTransitions {",
-            "redefine refers to: State = _Idle",
             "}",
+            "contains entry_to_Idle: EntryTransition subsets entryTransitions {",
+            "redefine refers from: StateNode = _Main.initial_MainInitial",
+            "redefine refers to: State = _Main._Idle",
             "}",
         )
     }
@@ -420,7 +421,7 @@ class GammaToOxstsSerializerTest {
             "}",
             "contains exit_raise_control_done: RaiseEventAction subsets exitActions {",
             "redefine refers port: Port = _control",
-            "redefine refers event: Event = _control.interface._done",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
             "}",
             "}",
         )
@@ -450,10 +451,8 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "contains _Outer: State subsets states {",
             "contains _Inner: Region subsets regions {",
+            "contains initial_InnerInitial: InitialState subsets initialStates",
             "contains _Nested: State subsets states {",
-            "}",
-            "contains entry_to_Nested: EntryTransition subsets entryTransitions {",
-            "redefine refers to: State = _Nested",
             "}",
             "}",
             "}",
@@ -508,27 +507,26 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "contains transition_Idle_to_Busy: Transition subsets transitions {",
-            "redefine refers from: State = _Idle",
-            "redefine refers to: State = _Busy",
+            "redefine refers from: State = _Main._Idle",
+            "redefine refers to: TransitionTarget = _Main._Busy",
+            "redefine refers priority: int = 0",
             "}",
         )
     }
 
     @Test
-    fun `a transition across regions lies in its source's region and names its target from the lowest region holding both`() {
+    fun `the transitions of every region are in the order the statechart declares them`() {
         val lines = oxstsLines(model("CrossRegionTransitions.gamma"))
 
-        assertThat(lines).containsSequence(
+        assertThat(lines).containsSubsequence(
+            "class _Machine : Statechart {",
             "contains transition_Outside_to_Second: Transition subsets transitions {",
-            "redefine refers from: State = _Outside",
-            "redefine refers to: State = _Parent._Left._Second",
-        )
-        assertThat(lines).containsSequence(
+            "redefine refers from: State = _Main._Outside",
+            "redefine refers to: TransitionTarget = _Main._Parent._Left._Second",
             "contains transition_First_to_Outside: Transition subsets transitions {",
-            "redefine refers from: State = _First",
-            "redefine refers to: State = _Outside",
+            "redefine refers from: State = _Main._Parent._Left._First",
+            "redefine refers to: TransitionTarget = _Main._Outside",
         )
-        assertThat(lines.indexOf("contains transition_First_to_Outside: Transition subsets transitions {")).isLessThan(lines.indexOf("contains transition_Outside_to_Second: Transition subsets transitions {"))
     }
 
     @Test
@@ -536,10 +534,9 @@ class GammaToOxstsSerializerTest {
         val lines = statechartLines("transition from Idle to Busy when control.start")
 
         assertThat(lines).containsSequence(
-            "redefine refers to: State = _Busy",
             "redefine contains trigger: EventTrigger {",
             "redefine refers port: Port = _control",
-            "redefine refers event: Event = _control.interface._start",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__start",
             "}",
         )
     }
@@ -549,7 +546,6 @@ class GammaToOxstsSerializerTest {
         val lines = statechartLines("transition from Busy to Idle when timeout delay")
 
         assertThat(lines).containsSequence(
-            "redefine refers to: State = _Idle",
             "redefine contains trigger: TimeoutTrigger {",
             "redefine refers timeout: Timeout = _delay",
             "}",
@@ -561,7 +557,6 @@ class GammaToOxstsSerializerTest {
         val lines = statechartLines("transition from Idle to Busy [ count < 3 ]")
 
         assertThat(lines).containsSequence(
-            "redefine refers to: State = _Busy",
             "redefine contains guard: Guard {",
             "redefine contains expression: LessThanOperatorExpression {",
             "redefine contains left: VariableExpression {",
@@ -582,7 +577,7 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "contains raise_control_done: RaiseEventAction subsets actions {",
             "redefine refers port: Port = _control",
-            "redefine refers event: Event = _control.interface._done",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
             "}",
         )
     }
@@ -754,6 +749,7 @@ class GammaToOxstsSerializerTest {
             "@VerificationCase",
             "class _LeaderIdleReachable : GammaVerificationCase {",
             "redefine contains component: _test::_System",
+            "redefine refers timeUnitMilliseconds: int = 1",
             "redefine contains propertyExpression: Eventually {",
             "redefine contains body: IsStateActiveExpression {",
             "redefine refers state: State = component._leader._Main._Idle",
@@ -787,52 +783,20 @@ class GammaToOxstsSerializerTest {
         return oxstsLines(model("SchedulingConstraints.gamma"))
     }
 
-    private fun caseLines(lines: List<String>, name: String): List<String> {
-        val caseLines = lines.dropWhile {
-            it != "class $name : GammaVerificationCase {"
-        }
-        assertThat(caseLines).describedAs(name).isNotEmpty
-        return caseLines.takeWhile {
-            !it.startsWith("redefine contains propertyExpression:")
-        }
-    }
-
     @Test
-    fun `the scheduling constraint of the component a case names reaches that case in the model's time unit`() {
+    fun `a scheduling constraint is contained by the component that declares it, in the model's time unit`() {
         val lines = constrainedLines()
 
-        assertThat(caseLines(lines, "_MachineIdleReachable")).containsSequence(
+        assertThat(lines).containsSequence(
             "contains scheduling: SchedulingConstraint subsets schedulingConstraint {",
             "redefine refers minimumPeriod: int = 1",
             "redefine refers maximumPeriod: int = 2",
             "}",
         )
-    }
-
-    @Test
-    fun `the scheduling constraint of a part of a composite or of the component under an adapter reaches no case`() {
-        val lines = constrainedLines()
-
-        assertThat(caseLines(lines, "_SystemIdleReachable")).noneMatch {
-            it.contains("SchedulingConstraint")
+        val caseLines = lines.dropWhile {
+            !it.endsWith(": GammaVerificationCase {")
         }
-        assertThat(caseLines(lines, "_BufferedIdleReachable")).noneMatch {
-            it.contains("SchedulingConstraint")
-        }
-    }
-
-    @Test
-    fun `a case of a component without a scheduling constraint holds none, so time passes freely`() {
-        val lines = systemLines(
-            system,
-            """
-                verification case LeaderIdleReachable of System {
-                    EF state leader.Main.Idle
-                }
-            """.trimIndent(),
-        )
-
-        assertThat(lines).noneMatch {
+        assertThat(caseLines).isNotEmpty.noneMatch {
             it.contains("SchedulingConstraint")
         }
     }
@@ -858,21 +822,16 @@ class GammaToOxstsSerializerTest {
     private val historyStatechart = model("History.gamma")
 
     @Test
-    fun `a shallow history node is contained in its region with its transition's target beside the entry transition`() {
+    fun `a shallow history node is contained in its region and its transition in the statechart`() {
         val lines = oxstsLines(historyStatechart)
 
+        assertThat(lines).contains("contains _History: ShallowHistory subsets shallowHistory")
         assertThat(lines).containsSequence(
-            "contains _History: ShallowHistory subsets shallowHistory {",
-            "redefine refers to: State = _Second",
+            "contains entry_to_Second: EntryTransition subsets entryTransitions {",
+            "redefine refers from: StateNode = _Main._Working._Progress._History",
+            "redefine refers to: State = _Main._Working._Progress._Second",
             "}",
-            "contains entry_to_First: EntryTransition subsets entryTransitions {",
-            "redefine refers to: State = _First",
-            "}",
-            "contains transition_First_to_Second: Transition subsets transitions {",
         )
-        assertThat(lines).noneMatch {
-            it.contains("transition_History_to_Second")
-        }
     }
 
     @Test
@@ -881,8 +840,8 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "contains transition_Paused_to_History: Transition subsets transitions {",
-            "redefine refers from: State = _Paused",
-            "redefine refers to: ShallowHistory = _Working._Progress._History",
+            "redefine refers from: State = _Main._Paused",
+            "redefine refers to: TransitionTarget = _Main._Working._Progress._History",
         )
     }
 
@@ -897,31 +856,26 @@ class GammaToOxstsSerializerTest {
             "refers _control: Port subsets ports = _first._control",
             "contains _first: _test::_Worker subsets components",
             "contains _second: _test::_Worker subsets components",
-            "contains execute_first: ExecutionStep subsets executionSteps {",
+            "contains execute_0: ExecutionStep subsets executionSteps {",
             "redefine refers component: Component = _first",
             "}",
-            "contains execute_second: ExecutionStep subsets executionSteps {",
+            "contains execute_1: ExecutionStep subsets executionSteps {",
             "redefine refers component: Component = _second",
             "}",
-            "contains execute_first_2: ExecutionStep subsets executionSteps {",
+            "contains execute_2: ExecutionStep subsets executionSteps {",
             "redefine refers component: Component = _first",
             "}",
         )
     }
 
     @Test
-    fun `a cascade composite without an execution list executes its instances in declaration order`() {
+    fun `a cascade composite without an execution list contains no execution step`() {
         val lines = oxstsLines(cascadeSystem)
 
         assertThat(lines).containsSequence(
             "class _Declared : CascadeComponent {",
             "contains _first: _test::_Worker subsets components",
             "contains _second: _test::_Worker subsets components",
-            "contains execute_first: ExecutionStep subsets executionSteps {",
-            "redefine refers component: Component = _first",
-            "}",
-            "contains execute_second: ExecutionStep subsets executionSteps {",
-            "redefine refers component: Component = _second",
             "}",
         )
     }
@@ -929,7 +883,7 @@ class GammaToOxstsSerializerTest {
     private val parameterStatechart = model("Parameters.gamma")
 
     @Test
-    fun `an event contains one parameter per declared parameter of its type, each bound to a global declaration of its own`() {
+    fun `an event contains one parameter per declared parameter of its type, each with its position and a global declaration of its own`() {
         val lines = oxstsLines(parameterStatechart)
 
         assertThat(lines).containsSequence(
@@ -940,15 +894,18 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "contains _sample: Event subsets inputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__sample",
+            "redefine refers index: int = 0",
             "contains _value: IntegerParameter subsets parameters {",
             "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__value",
+            "redefine refers index: int = 0",
             "}",
             "contains _valid: BooleanParameter subsets parameters {",
             "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__valid",
+            "redefine refers index: int = 1",
             "}",
             "}",
         )
-        assertThat(lines).containsSequence(
+        assertThat(lines).containsSubsequence(
             "contains _moved: Event subsets inputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__moved",
             "contains _position: _test::parameter_Point subsets parameters {",
@@ -959,7 +916,7 @@ class GammaToOxstsSerializerTest {
     fun `a persistent event redefines its persistency`() {
         val lines = oxstsLines(parameterStatechart)
 
-        assertThat(lines).containsSequence(
+        assertThat(lines).containsSubsequence(
             "contains _level: Event subsets inputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__level",
             "redefine refers persistent: bool = true",
@@ -974,7 +931,8 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "redefine contains guard: Guard {",
             "redefine contains expression: ParameterExpression {",
-            "redefine refers parameter: Parameter = _measure.interface._sample._valid",
+            "redefine refers port: Port = _measure",
+            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__valid",
             "}",
             "}",
         )
@@ -982,7 +940,8 @@ class GammaToOxstsSerializerTest {
             "contains assign_kept: AssignmentAction subsets actions {",
             "redefine refers variable: Variable = _kept",
             "redefine contains expression: ParameterExpression {",
-            "redefine refers parameter: Parameter = _measure.interface._sample._value",
+            "redefine refers port: Port = _measure",
+            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__value",
             "}",
             "}",
         )
@@ -995,9 +954,9 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSequence(
             "contains raise_measure_reading: RaiseEventAction subsets actions {",
             "redefine refers port: Port = _measure",
-            "redefine refers event: Event = _measure.interface._reading",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__reading",
             "contains argument_value: Argument subsets arguments {",
-            "redefine refers parameter: Parameter = _measure.interface._reading._value",
+            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__reading__value",
             "redefine contains expression: PlusOperatorExpression {",
         )
     }
@@ -1023,12 +982,13 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a record type has a parameter class holding the record`() {
+    fun `a record type has a parameter class holding the record and its queued ones`() {
         val lines = oxstsLines(recordStatechart)
 
         assertThat(lines).containsSequence(
             "class parameter_Point : Parameter {",
             "var value: _test::_Point := _test::_Point { _x = 0 }",
+            "var queued: _test::_Point[slots] := [_test::_Point { _x = 0 }, ...]",
             "",
             "redefine prop evaluate(): _test::_Point {",
             "return value",
@@ -1044,6 +1004,33 @@ class GammaToOxstsSerializerTest {
             "",
             "redefine tran havoc() {",
             "havoc(value)",
+            "}",
+            "",
+            "redefine prop head(): _test::_Point {",
+            "return queued[0]",
+            "}",
+            "",
+            "redefine tran store(slot: int, value: _test::_Point) {",
+            "queued[slot] := value",
+            "}",
+            "",
+            "redefine tran storeArbitrary(slot: int) {",
+            "var value: _test::_Point := _test::_Point { _x = 0 }",
+            "havoc(value)",
+            "queued[slot] := value",
+            "}",
+            "",
+            "redefine tran shift() {",
+            "inline for (slot in 0..<slots - 1) {",
+            "queued[slot] := queued[slot + 1]",
+            "}",
+            "queued[slots - 1] := _test::_Point { _x = 0 }",
+            "}",
+            "",
+            "redefine tran clear() {",
+            "inline for (slot in 0..<slots) {",
+            "queued[slot] := _test::_Point { _x = 0 }",
+            "}",
             "}",
             "}",
         )
@@ -1182,7 +1169,7 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `an interface with one parent extends the parent's class`() {
+    fun `an interface with one parent extends the parent's class, its events after the parent's`() {
         val lines = oxstsLines(
             """
                 package test
@@ -1199,6 +1186,7 @@ class GammaToOxstsSerializerTest {
             "class _Reply : _test::_Greeting {",
             "contains _welcome: Event subsets outputEvents {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Reply__welcome",
+            "redefine refers index: int = 1",
             "}",
             "}",
         )
@@ -1235,63 +1223,31 @@ class GammaToOxstsSerializerTest {
     private val inoutStatechart = model("InoutEvents.gamma")
 
     @Test
-    fun `an inout event is an input and an output event with a global declaration each`() {
+    fun `an inout event is an input and an output event of one global declaration`() {
         val lines = oxstsLines(inoutStatechart)
 
         assertThat(lines).containsSequence(
             "class _Duplex : Interface {",
             "contains input_ping: Event subsets inputEvents {",
-            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex_input_ping",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex__ping",
+            "redefine refers index: int = 0",
             "}",
             "contains output_ping: Event subsets outputEvents {",
-            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex_output_ping",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex__ping",
+            "redefine refers index: int = 0",
             "}",
             "}",
         )
     }
 
     @Test
-    fun `a provided port receives the input half of an inout event and raises its output half`() {
-        val lines = oxstsLines(inoutStatechart)
-        val caller = lines.subList(lines.indexOf("class _Caller : Statechart {"), lines.indexOf("class _Callee : Statechart {"))
-
-        assertThat(caller).containsSequence(
-            "contains raise_line_ping: RaiseEventAction subsets actions {",
-            "redefine refers port: Port = _line",
-            "redefine refers event: Event = _line.interface.output_ping",
-        )
-        assertThat(caller).containsSequence(
-            "redefine contains trigger: EventTrigger {",
-            "redefine refers port: Port = _line",
-            "redefine refers event: Event = _line.interface.input_ping",
-        )
-    }
-
-    @Test
-    fun `a required port receives the output half of an inout event and raises its input half`() {
-        val lines = oxstsLines(inoutStatechart)
-        val callee = lines.subList(lines.indexOf("class _Callee : Statechart {"), lines.size)
-
-        assertThat(callee).containsSequence(
-            "contains raise_line_ping: RaiseEventAction subsets actions {",
-            "redefine refers port: Port = _line",
-            "redefine refers event: Event = _line.interface.input_ping",
-        )
-        assertThat(callee).containsSequence(
-            "redefine contains trigger: EventTrigger {",
-            "redefine refers port: Port = _line",
-            "redefine refers event: Event = _line.interface.output_ping",
-        )
-    }
-
-    @Test
-    fun `a raise atom on a bound port of a composite names the event on the instance port the binding reaches`() {
+    fun `a raise atom on a bound port of a composite names the port of the composite`() {
         val lines = oxstsLines(model("BoundPortRaise.gamma"))
 
         assertThat(lines).containsSequence(
             "redefine contains body: IsEventRaisedExpression {",
-            "redefine refers port: Port = component._machine._control",
-            "redefine refers event: Event = component._machine._control.interface._done",
+            "redefine refers port: Port = component._output",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
             "}",
         )
     }
@@ -1306,7 +1262,7 @@ class GammaToOxstsSerializerTest {
             "}",
             "contains raise_Error_error: RaiseEventAction subsets actions {",
             "redefine refers port: Port = (statechart as _test::_Monitor)._Error",
-            "redefine refers event: Event = (statechart as _test::_Monitor)._Error.interface._error",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Alarm__error",
             "}",
         )
     }
@@ -1336,7 +1292,7 @@ class GammaToOxstsSerializerTest {
             "redefine contains propertyExpression: Eventually {",
             "redefine contains body: IsEventRaisedExpression {",
             "redefine refers port: Port = component._machine._control",
-            "redefine refers event: Event = component._machine._control.interface._done",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
             "}",
             "}",
         )
@@ -1347,231 +1303,130 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a queue is an instance of the library's queue holding one stored message per event with a stored parameter per parameter`() {
+    fun `a queue holds its event passings as written with their positions`() {
         val lines = asynchronousLines()
 
         assertThat(lines).containsSequence(
             "contains _high: MessageQueue subsets queues {",
-            "redefine refers capacity: int = 1",
-            "redefine refers priority: int = 2",
             "redefine refers position: int = 1",
-            "redefine refers rank: int = 0",
-            "redefine refers environmental: bool = environmental_high",
-            "contains message_signals_first: StoredMessage subsets messages {",
-            "redefine refers port: Port = _receiver._signals",
-            "redefine refers source: Event = _receiver._signals.interface._first",
-            "redefine refers event: Event = _receiver._signals.interface._first",
-            "contains _value: StoredInteger subsets parameters {",
-            "redefine refers declaration: ParameterDeclaration = _receiver._signals.interface._first._value.declaration",
-            "redefine refers parameter: Parameter = _receiver._signals.interface._first._value",
-            "}",
-            "}",
-            "contains message_signals_second: StoredMessage subsets messages {",
-        )
-    }
-
-    @Test
-    fun `stored messages whose port and event names join alike are numbered in model order`() {
-        val lines = oxstsLines(
-            """
-                package test
-                interface Wide {
-                    in event b_c
-                }
-                interface Narrow {
-                    in event c
-                }
-                @Asynchronous
-                statechart Receiver [
-                    port a : provides Wide,
-                    port a_b : provides Narrow
-                ] {
-                }
-            """.trimIndent(),
-        )
-
-        assertThat(lines).containsSequence(
-            "contains message_a_b_c: StoredMessage subsets runningMessages {",
-            "redefine refers port: Port = wrapped._a",
-        )
-        assertThat(lines).containsSequence(
-            "contains message_a_b_c_2: StoredMessage subsets runningMessages {",
-            "redefine refers port: Port = wrapped._a_b",
-        )
-    }
-
-    @Test
-    fun `the mapper writes no queue or dispatch class`() {
-        val lines = asynchronousLines()
-
-        assertThat(lines).noneMatch {
-            it.startsWith("class queue_") || it.startsWith("class dispatch_") || it.contains(": MessageQueue {") || it.contains(": MessageDispatch {")
-        }
-    }
-
-    @Test
-    fun `queues are ranked by descending priority and a clock tick runs the component`() {
-        val lines = asynchronousLines()
-
-        assertThat(lines).containsSequence(
-            "contains _low: MessageQueue subsets queues {",
-            "redefine refers capacity: int = 2",
-            "redefine refers priority: int = 1",
+            "redefine refers priority: int = 2",
+            "redefine refers capacity: int = 1",
+            "redefine refers discardStrategy: DiscardStrategy = DiscardStrategy::Incoming",
+            "contains passing_0: EventPassing subsets passings {",
             "redefine refers position: int = 0",
-            "redefine refers rank: int = 1",
-        )
-        assertThat(lines).containsSequence(
-            "contains _high: MessageQueue subsets queues {",
-            "redefine refers capacity: int = 1",
-            "redefine refers priority: int = 2",
-            "redefine refers position: int = 1",
-            "redefine refers rank: int = 0",
-        )
-        assertThat(lines).containsSequence(
-            "contains tick_ticker: StoredMessage subsets runningMessages {",
-            "redefine refers clock: Clock = _ticker",
+            "redefine contains source: AnyPortEventReference {",
+            "redefine refers port: Port = _signals",
+            "}",
+            "}",
             "}",
         )
     }
 
     @Test
-    fun `a reset message resets the wrapped component in place of a run and a queue reset replaces both`() {
-        val lines = oxstsLines(model("ResetMessages.gamma"))
-
-        assertThat(lines).contains(
-            "contains message_signals_first: StoredMessage subsets runningMessages {",
-            "contains message_signals_second: StoredMessage subsets resettingMessages {",
-            "contains message_signals_third: StoredMessage subsets clearingMessages {",
-        )
-    }
-
-    @Test
-    fun `a queue discarding the oldest message binds it`() {
+    fun `an event passing holds its source and its target as written`() {
         val lines = oxstsLines(
             """
                 package test
                 interface Signals {
-                    in event first(value : integer)
+                    in event first
+                    in event second
                 }
                 statechart Receiver [
                     port signals : provides Signals
                 ] {
                 }
                 adapter Buffered of component receiver : Receiver {
+                    clock ticker (rate = 1 s)
                     when any / run
-                    queue messages (priority = 1, capacity = 2, discard = oldest) {
-                        signals.any
+                    queue messages (priority = 1, capacity = 1, discard = oldest) {
+                        signals.first -> signals.second, ticker
                     }
                 }
             """.trimIndent(),
         )
 
         assertThat(lines).containsSequence(
-            "contains _messages: MessageQueue subsets queues {",
-            "redefine refers capacity: int = 2",
-            "redefine refers priority: int = 1",
+            "redefine refers discardStrategy: DiscardStrategy = DiscardStrategy::Oldest",
+            "contains passing_0: EventPassing subsets passings {",
             "redefine refers position: int = 0",
-            "redefine refers rank: int = 0",
-            "redefine refers environmental: bool = environmental_messages",
-            "redefine refers discardsOldest: bool = true",
-        )
-    }
-
-    @Test
-    fun `a queue discarding the incoming message leaves the library default`() {
-        val lines = asynchronousLines()
-
-        assertThat(lines).noneMatch {
-            it.contains("discardsOldest")
-        }
-    }
-
-    @Test
-    fun `an output reaching several queues is dispatched to each and reset by the last dispatch only`() {
-        val lines = oxstsLines(model("OutputToSeveralQueues.gamma"))
-
-        assertThat(lines).containsSequence(
-            "contains dispatch_System_sender_signals_first_to_left_signals: MessageDispatch subsets dispatches {",
-            "redefine refers source: AsynchronousAdapter = _sender",
-            "redefine refers event: Event = _sender.wrapped._signals.interface._first",
-            "redefine refers message: StoredMessage = _left.queue_ReceiverMessageQueue.message_signals_first",
-            "redefine refers resetsSource: bool = false",
+            "redefine contains source: PortEventReference {",
+            "redefine refers port: Port = _signals",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Signals__first",
             "}",
-            "contains dispatch_System_sender_signals_first_to_right_signals: MessageDispatch subsets dispatches {",
-            "redefine refers source: AsynchronousAdapter = _sender",
-            "redefine refers event: Event = _sender.wrapped._signals.interface._first",
-            "redefine refers message: StoredMessage = _right.queue_ReceiverMessageQueue.message_signals_first",
+            "redefine contains target: PortEventReference {",
+            "redefine refers port: Port = _signals",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Signals__second",
+            "}",
+            "}",
+            "contains passing_1: EventPassing subsets passings {",
+            "redefine refers position: int = 1",
+            "redefine contains source: ClockTickReference {",
+            "redefine refers clock: Clock = _ticker",
+            "}",
             "}",
         )
-    }
-
-    @Test
-    fun `an asynchronous statechart is unfolded into Gamma's default adapter`() {
-        val lines = asynchronousLines()
-
         assertThat(lines).containsSequence(
-            "class adapter_Sender : AsynchronousAdapter {",
-            "redefine contains wrapped: _test::_Sender",
-            "refers _signals: Port subsets ports = wrapped._signals",
-            "refers _replies: Port subsets ports = wrapped._replies",
-            "refers environmental_SenderMessageQueue: bool = true",
-            "contains queue_SenderMessageQueue: MessageQueue subsets queues {",
-            "redefine refers capacity: int = 4",
+            "redefine contains trigger: AnyTrigger",
+            "redefine refers controlFunction: ControlFunction = ControlFunction::RunOnce",
         )
     }
 
     @Test
-    fun `a record parameter of a queued message is stored by the record type's stored parameter class`() {
+    fun `an adapter holds its control specifications as written`() {
+        val lines = oxstsLines(model("ResetMessages.gamma"))
+
+        assertThat(lines).containsSequence(
+            "contains control_1: ControlSpecification subsets controlSpecifications {",
+            "redefine contains trigger: MessageTrigger {",
+            "redefine contains reference: PortEventReference {",
+            "redefine refers port: Port = _signals",
+            "redefine refers declaration: EventDeclaration = _test::declaration__Signals__second",
+            "}",
+            "}",
+            "redefine refers controlFunction: ControlFunction = ControlFunction::Reset",
+            "}",
+        )
+    }
+
+    @Test
+    fun `a composite holds its instances, channels and execution list as written`() {
+        val lines = asynchronousLines()
+
+        assertThat(lines).containsSubsequence(
+            "contains _sender: _test::adapter_Sender subsets adapters",
+            "contains _buffered: _test::_Buffered subsets adapters",
+            "contains channel_sender_replies_to_buffered_replies: Channel subsets channels {",
+            "redefine refers inputPort: Port = _sender.wrapped._replies",
+            "redefine refers outputPort: Port = _buffered._replies",
+            "contains execute_0: AsynchronousExecutionStep subsets executionSteps {",
+            "redefine refers adapter: AsynchronousAdapter = _sender",
+        )
+    }
+
+    @Test
+    fun `an asynchronous statechart specializes the library's default adapter with its capacity, if it writes one`() {
         val lines = oxstsLines(
             """
                 package test
-                type Point : record {
-                    x : integer
-                }
-                interface Signals {
-                    in event first(position : Point)
+                @Asynchronous
+                statechart Plain {
                 }
                 @Asynchronous
-                statechart Receiver [
-                    port signals : provides Signals
-                ] {
+                statechart Sized capacity (2) {
                 }
             """.trimIndent(),
         )
 
         assertThat(lines).containsSequence(
-            "class stored_Point : StoredParameter {",
-            "var values: _test::_Point[capacity] := [_test::_Point { _x = 0 }, ...]",
-        )
-        assertThat(lines).containsSequence(
-            "contains _position: _test::stored_Point subsets parameters {",
-            "redefine refers declaration: ParameterDeclaration = wrapped._signals.interface._first._position.declaration",
-            "redefine refers parameter: Parameter = wrapped._signals.interface._first._position",
-        )
-    }
-
-    @Test
-    fun `a composite binds per instance which queues the environment fills, how often it runs and where its outputs go`() {
-        val lines = asynchronousLines()
-
-        assertThat(lines).containsSequence(
-            "contains _sender: _test::adapter_Sender subsets adapters {",
-            "redefine refers environmental_SenderMessageQueue: bool = true",
+            "class adapter_Plain : DefaultAdapter {",
+            "redefine contains wrapped: _test::_Plain",
             "}",
-            "contains _buffered: _test::_Buffered subsets adapters {",
-            "redefine refers scheduleCount: int = 2",
-            "redefine refers environmental_low: bool = false",
-            "redefine refers environmental_high: bool = false",
         )
         assertThat(lines).containsSequence(
-            "contains dispatch_System_sender_replies_done_to_buffered_replies: MessageDispatch subsets dispatches {",
-            "redefine refers source: AsynchronousAdapter = _sender",
-            "redefine refers event: Event = _sender.wrapped._replies.interface._done",
-            "redefine refers message: StoredMessage = _buffered._low.message_replies_done",
-        )
-        assertThat(lines).containsSequence(
-            "contains execute_sender: AsynchronousExecutionStep subsets executionSteps {",
-            "redefine refers adapter: AsynchronousAdapter = _sender",
+            "class adapter_Sized : DefaultAdapter {",
+            "redefine contains wrapped: _test::_Sized",
+            "redefine refers queueCapacity: int = 2",
+            "}",
         )
     }
 

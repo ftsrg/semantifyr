@@ -179,12 +179,14 @@ const LIT_TRACE: ReportTrace = {
   variables: [],
   initial: { state: 0, calls: [] },
   states: [
-    { values: { 'root.lit': false } },
-    { values: { 'root.lit': true } },
+    { values: { 'root.lit': false }, properties: [] },
+    { values: { 'root.lit': true }, properties: [] },
   ],
   steps: [
     { source: 0, target: 1, elapsed: 0, calls: [] },
   ],
+  constants: [],
+  absent: [],
 }
 
 export function reportFor(id: string, seed: ReportSeed): VerificationReport {

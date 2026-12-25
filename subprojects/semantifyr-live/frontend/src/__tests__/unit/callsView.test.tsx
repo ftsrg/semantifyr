@@ -18,8 +18,10 @@ function traceOf(...calls: ReportCall[]): ReportTrace {
   return {
     variables: [],
     initial: { state: 0, calls: [] },
-    states: [{ values: {} }, { values: {} }],
+    states: [{ values: {}, properties: [] }, { values: {}, properties: [] }],
     steps: [{ source: 0, target: 1, elapsed: 0, calls }],
+    constants: [],
+    absent: [],
   }
 }
 

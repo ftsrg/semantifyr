@@ -2,32 +2,34 @@ package semantifyr::gamma::verification
 
 import semantifyr::gamma::components
 import semantifyr::gamma::expressions
-
-class SchedulingConstraint {
-    refers minimumPeriod: int
-    refers maximumPeriod: int
-
-    var timer: clock := 0
-
-    tran waitPeriod() {
-        assume(timer >= minimumPeriod)
-        assume(timer <= maximumPeriod)
-        timer := 0
-    }
-}
+import semantifyr::gamma::traces
 
 class GammaVerificationCase {
     contains component: Component
     contains propertyExpression: Expression
-    contains schedulingConstraint: SchedulingConstraint[0..1]
+
+    refers timeUnitMilliseconds: int = 1
+
+    @Trace
+    @TimeUnit
+    prop timeUnit(): int {
+        return timeUnitMilliseconds
+    }
+
+    // the component runs once in every step of the system
+    @Trace
+    @StepEnd
+    prop endsStep(): bool {
+        return true
+    }
 
     redefine init {
         inline component.init()
     }
 
-    // without a scheduling constraint any time passes between two steps
+    // the constraint of the verified component alone bounds the time between two steps, any time passes without one
     redefine tran {
-        inline for (constraint in schedulingConstraint) {
+        inline for (constraint in component.schedulingConstraint) {
             inline constraint.waitPeriod()
         }
         inline component.expireTimeouts()

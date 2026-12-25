@@ -2,15 +2,17 @@ package semantifyr::gamma::ports
 
 import semantifyr::gamma::events
 import semantifyr::gamma::expressions
+import semantifyr::gamma::traces
 
 class Interface {
-    contains events: Event[0..*]
+    container port: Port[0..1] opposite interface
+    contains events: Event[0..*] opposite interface
     contains inputEvents: Event[0..*] subsets events
     contains outputEvents: Event[0..*] subsets events
 }
 
 class Port {
-    contains interface: Interface[1]
+    contains interface: Interface[1] opposite port
 
     refers inputEvents: Event[0..*]
     refers outputEvents: Event[0..*]
@@ -24,6 +26,7 @@ class Port {
     }
 
     @Trace
+    @RaisedEvent
     tran setOutputEvent(static event: Event) {
         event.isRaised := true
     }
@@ -58,11 +61,13 @@ class Port {
     }
 
     @Trace
+    @ReceivedEvent
     tran raiseInputEvent(static event: Event) {
         event.isRaised := true
     }
 
     @Trace
+    @ReceivedEvent
     tran receiveInputMessage(event: Event) {
     }
 
@@ -80,6 +85,22 @@ class Port {
     }
 }
 
+pred inputEvent(port: Port, declaration: EventDeclaration, event: Event) {
+    Port::inputEvents(port, event)
+    Event::declaration(event, declaration)
+}
+
+pred outputEvent(port: Port, declaration: EventDeclaration, event: Event) {
+    Port::outputEvents(port, event)
+    Event::declaration(event, declaration)
+}
+
+pred precedingInputEvent(event: Event, preceding: Event) {
+    Port::inputEvents(port, event)
+    Port::inputEvents(port, preceding)
+    Event::index(preceding) < Event::index(event)
+}
+
 class RequiredPort : Port {
     // required ports flip the direction
     redefine refers inputEvents: Event[0..*] = interface.outputEvents
@@ -93,9 +114,32 @@ class ProvidedPort : Port {
 
 class IsEventRaisedExpression : Expression {
     refers port: Port
-    refers event: Event
+    refers declaration: EventDeclaration
+
+    derived refers event: Event {
+        port(self, port)
+        IsEventRaisedExpression::declaration(self, declaration)
+        outputEvent(port, declaration, event)
+    }
 
     redefine prop evaluate(): bool {
         return event.isRaised
+    }
+}
+
+class ParameterExpression : Expression {
+    refers port: Port
+    refers declaration: ParameterDeclaration
+
+    derived refers parameter: Parameter {
+        port(self, port)
+        ParameterExpression::declaration(self, declaration)
+        Port::inputEvents(port, event)
+        Event::parameters(event, parameter)
+        Parameter::declaration(parameter, declaration)
+    }
+
+    redefine prop evaluate(): any {
+        return parameter.evaluate()
     }
 }

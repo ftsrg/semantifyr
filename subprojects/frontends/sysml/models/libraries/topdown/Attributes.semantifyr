@@ -1,69 +1,86 @@
 package semantifyr::sysml::attributes
 
 import semantifyr::sysml::expressions
+import semantifyr::sysml::traces
 
 abstract class Attribute {
+    contains value: Expression[0..1]
+    refers isDefault: bool = false
+    refers isInitial: bool = false
+
+    // a value bound with `=` or `default` holds for good
+    refers isDerived: bool = value != nothing && !isInitial
+
     abstract prop evaluate(): any
 
     abstract tran set(value: any)
 }
 
 class IntegerAttribute : Attribute {
-    contains initialValue: Expression[0..1]
+    var currentValue: int := 0
 
-    var value: int := 0
-
-    // an attribute without an initial value starts at any value
+    // an attribute without a value starts at any value
     redefine init {
-        inline if (initialValue != nothing) {
-            value := initialValue.evaluate() as int
+        inline if (isInitial) {
+            currentValue := value.evaluate() as int
         } else {
-            havoc(value)
+            inline if (!isDerived) {
+                havoc(currentValue)
+            }
         }
     }
 
     redefine prop evaluate(): int {
-        return value
+        return if isDerived then value.evaluate() as int else currentValue
     }
 
+    @Trace
+    @AttributeValue
+    prop observedValue(): int[0..1] {
+        return if isDerived then nothing else currentValue
+    }
+
+    // the mapper refuses an assignment to a bound attribute
     redefine tran set(value: int) {
-        self.value := value
+        inline if (isDerived) {
+            assume(false)
+        } else {
+            currentValue := value
+        }
     }
 }
 
 class BooleanAttribute : Attribute {
-    contains initialValue: Expression[0..1]
+    var currentValue: bool := false
 
-    var value: bool := false
-
-    // an attribute without an initial value starts at any value
+    // an attribute without a value starts at any value
     redefine init {
-        inline if (initialValue != nothing) {
-            value := initialValue.evaluate() as bool
+        inline if (isInitial) {
+            currentValue := value.evaluate() as bool
         } else {
-            havoc(value)
+            inline if (!isDerived) {
+                havoc(currentValue)
+            }
         }
     }
 
     redefine prop evaluate(): bool {
-        return value
+        return if isDerived then value.evaluate() as bool else currentValue
     }
 
-    redefine tran set(value: bool) {
-        self.value := value
-    }
-}
-
-class DerivedAttribute : Attribute {
-    contains expression: Expression
-
-    redefine prop evaluate(): any {
-        return expression.evaluate()
+    @Trace
+    @AttributeValue
+    prop observedValue(): bool[0..1] {
+        return if isDerived then nothing else currentValue
     }
 
     // the mapper refuses an assignment to a bound attribute
-    redefine tran set(value: any) {
-        assume(false)
+    redefine tran set(value: bool) {
+        inline if (isDerived) {
+            assume(false)
+        } else {
+            currentValue := value
+        }
     }
 }
 

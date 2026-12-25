@@ -16,8 +16,10 @@ function trace(overrides: Partial<ReportTrace>): ReportTrace {
     return {
         variables: [],
         initial: { state: 0, calls: [] },
-        states: [{ values: {} }],
+        states: [{ values: {}, properties: [] }],
         steps: [],
+        constants: [],
+        absent: [],
         ...overrides,
     };
 }
@@ -25,9 +27,9 @@ function trace(overrides: Partial<ReportTrace>): ReportTrace {
 describe("traceStates", () => {
     const lamp = trace({
         states: [
-            { values: { "root.lamp.on": false, "root.lamp.level": 0 } },
-            { values: { "root.lamp.on": true, "root.lamp.level": 0 } },
-            { values: { "root.lamp.on": true } },
+            { values: { "root.lamp.on": false, "root.lamp.level": 0 }, properties: [] },
+            { values: { "root.lamp.on": true, "root.lamp.level": 0 }, properties: [] },
+            { values: { "root.lamp.on": true }, properties: [] },
         ],
         steps: [
             { source: 0, target: 1, elapsed: 0, calls: [] },
@@ -50,6 +52,32 @@ describe("traceStates", () => {
         expect(traceStates(lamp).steps[1]?.variables).toEqual([{ variable: "root.lamp.on", value: "true", previous: "true", changed: false }]);
     });
 
+    it("lists observed properties as calls beside the variables, constants once at the start, and those without a value apart", () => {
+        const lit = (value: boolean) => {
+            return [{ self: "root.lamp", property: "example::Lamp::lit", value }];
+        };
+        const states = traceStates(trace({
+            states: [
+                { values: { "root.lamp.level": 0 }, properties: lit(false) },
+                { values: { "root.lamp.level": 0 }, properties: lit(true) },
+            ],
+            steps: [{ source: 0, target: 1, elapsed: 0, calls: [] }],
+            constants: [{ self: "root.lamp", property: "example::Lamp::wattage", value: 60 }],
+            absent: [{ self: "root.lamp", property: "example::Lamp::heat" }],
+        }));
+
+        expect(states.start).toEqual([
+            { variable: "root.lamp.level", value: "0" },
+            { variable: "root.lamp.lit()", value: "false" },
+            { variable: "root.lamp.wattage()", value: "60" },
+        ]);
+        expect(states.steps[0]?.variables).toEqual([
+            { variable: "root.lamp.level", value: "0", previous: "0", changed: false },
+            { variable: "root.lamp.lit()", value: "true", previous: "false", changed: true },
+        ]);
+        expect(states.absent).toEqual(["root.lamp.heat()"]);
+    });
+
     it("compares a step back to an earlier state with its own source, claiming no change for a value the source does not hold", () => {
         expect(traceStates(lamp).steps[2]?.variables).toEqual([
             { variable: "root.lamp.on", value: "false", previous: "true", changed: true },
@@ -63,7 +91,7 @@ describe("elapsed time of a step", () => {
     const step = { source: 0, target: 1, calls: [call("root.lamp", "Lamp::toggle")] };
 
     function elapsed(timed: Partial<ReportTrace>): (string | null)[] {
-        const timedTrace = trace({ states: [{ values: {} }, { values: {} }], ...timed });
+        const timedTrace = trace({ states: [{ values: {}, properties: [] }, { values: {}, properties: [] }], ...timed });
         const [state] = traceStates(timedTrace).steps;
         const [calls] = traceCalls(timedTrace).steps;
         if (state === undefined || calls === undefined) {
@@ -81,7 +109,7 @@ describe("elapsed time of a step", () => {
     });
 
     it("is not given for the step init makes", () => {
-        expect(traceCalls(trace({ states: [{ values: {} }, { values: {} }], steps: [{ ...step, elapsed: "3/2" }] })).initialized.elapsed).toBeNull();
+        expect(traceCalls(trace({ states: [{ values: {}, properties: [] }, { values: {}, properties: [] }], steps: [{ ...step, elapsed: "3/2" }] })).initialized.elapsed).toBeNull();
     });
 });
 
@@ -95,7 +123,7 @@ describe("formatReportValue", () => {
 
 describe("traceCalls", () => {
     const calls = trace({
-        states: [{ values: {} }, { values: {} }, { values: {} }],
+        states: [{ values: {}, properties: [] }, { values: {}, properties: [] }, { values: {}, properties: [] }],
         steps: [
             {
                 source: 0,
@@ -142,7 +170,7 @@ describe("traceCalls", () => {
     });
 
     it("has no lifeline and no step when no call was recorded", () => {
-        const result = traceCalls(trace({ states: [{ values: {} }, { values: {} }], steps: [{ source: 0, target: 1, elapsed: 0, calls: [] }] }));
+        const result = traceCalls(trace({ states: [{ values: {}, properties: [] }, { values: {}, properties: [] }], steps: [{ source: 0, target: 1, elapsed: 0, calls: [] }] }));
 
         expect(result.lifelines).toEqual([]);
         expect(result.steps).toEqual([]);
