@@ -35,6 +35,22 @@ data class VerificationCell(
     val backend: String,
 ) : Cell
 
+@Serializable
+data class VariantCell(
+    val library: String,
+    val verification: VerificationCell,
+) : Cell {
+    override val model: String
+        get() {
+            return verification.model
+        }
+
+    override val size: Int?
+        get() {
+            return verification.size
+        }
+}
+
 enum class Outcome {
     Decided,
     Refused,

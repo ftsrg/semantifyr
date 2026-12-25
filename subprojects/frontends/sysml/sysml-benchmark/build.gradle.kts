@@ -65,7 +65,7 @@ tasks.named<Test>("integrationTest") {
 
 tasks.register<JavaExec>("benchmark") {
     group = "benchmark"
-    description = "Runs the benchmark named in --args: ModelBenchmark or FamilyBenchmark."
+    description = "Runs the benchmark named in --args: ModelBenchmark, FamilyBenchmark, or VariantBenchmark."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "hu.bme.mit.semantifyr.benchmark.BenchmarkRunnerKt"
 
@@ -73,6 +73,10 @@ tasks.register<JavaExec>("benchmark") {
     withDirectoryOnPath(artifactsOf("node-directory", ":sysml-wrapper"))
     val launchers = artifactsOf("application-distribution", ":sysml-cli")
     inputs.files(launchers).withPathSensitivity(PathSensitivity.RELATIVE)
+    val languageLaunchers = artifactsOf("application-distribution", ":semantifyr-cli")
+    inputs.files(languageLaunchers).withPathSensitivity(PathSensitivity.RELATIVE)
+    val libraries = files(evaluatedLibraries)
+    inputs.files(libraries).withPathSensitivity(PathSensitivity.RELATIVE)
 
     val outputDirectory = layout.buildDirectory.dir("benchmark")
     val runexec = providers.gradleProperty("runexec")
@@ -81,6 +85,8 @@ tasks.register<JavaExec>("benchmark") {
         listOfNotNull(
             "-Dbenchmark.output=${outputDirectory.get()}",
             "-Dbenchmark.launcher=${launchers.singleFile.resolve("semantifyr-sysml/bin/semantifyr-sysml")}",
+            "-Dbenchmark.languageLauncher=${languageLaunchers.singleFile.resolve("semantifyr/bin/semantifyr")}",
+            "-Dbenchmark.libraries=${libraries.singleFile}",
             settings.orNull?.let {
                 "-Dbenchmark.settings=$it"
             },

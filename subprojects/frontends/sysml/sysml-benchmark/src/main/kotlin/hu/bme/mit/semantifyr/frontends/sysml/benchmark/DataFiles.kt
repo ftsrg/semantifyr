@@ -103,6 +103,18 @@ data class DisagreementRow(
     val verdict: VerificationVerdict,
 )
 
+@Serializable
+data class VariantRow(
+    val model: String,
+    val case: String,
+    val optimization: OptimizationPreset,
+    val backend: String,
+    val library: String,
+    val outcome: Outcome,
+    val verdict: VerificationVerdict?,
+    val seconds: Double?,
+)
+
 fun main(arguments: Array<String>) {
     val directory = Path(arguments.first()).createDirectories()
     val campaign = Campaign(
@@ -116,6 +128,8 @@ fun main(arguments: Array<String>) {
     writeTable(directory.resolve("optimizer-cases.csv"), OptimizerCaseRow.serializer(), campaign.optimizerCaseRows())
     writeTable(directory.resolve("families.csv"), FamilyRow.serializer(), campaign.familyRows())
     writeTable(directory.resolve("disagreements.csv"), DisagreementRow.serializer(), campaign.disagreementRows())
+    writeTable(directory.resolve("variants.csv"), VariantRow.serializer(), campaign.variantRows())
+    writeTable(directory.resolve("library-changes.csv"), LibraryChange.serializer(), campaign.libraryChanges)
 }
 
 private fun <T> writeTable(

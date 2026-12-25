@@ -121,6 +121,10 @@ class Campaign(
         }
     }
 
+    val libraryChanges = runs.flatMap {
+        it.context(LibraryChanges(emptyList())).orEmpty()
+    }.distinct()
+
     private val columns = verifications.filter {
         it.cell.size == null
     }.groupBy {
@@ -297,6 +301,25 @@ class Campaign(
                     verdict = it,
                 )
             }
+        }
+    }
+
+    fun variantRows(): List<VariantRow> {
+        return repetitions.mapNotNull { (cell, repetitions) ->
+            if (cell !is VariantCell) {
+                return@mapNotNull null
+            }
+            val verification = Verification(cell.verification, repetitions)
+            VariantRow(
+                model = cell.model,
+                case = cell.verification.case,
+                optimization = cell.verification.optimization,
+                backend = cell.verification.backend,
+                library = cell.library,
+                outcome = verification.outcome,
+                verdict = verification.verdicts.singleOrNull(),
+                seconds = verification.runSeconds,
+            )
         }
     }
 

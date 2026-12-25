@@ -47,6 +47,15 @@ class LauncherRuns(
 ) {
     private val home = environment.nextDirectory()
 
+    private val launcherEnvironment = listOf(
+        "env",
+        // runexec gives a run an empty home, where Uppaal finds no licence
+        "HOME=${System.getProperty("user.home")}",
+        "JAVA_HOME=${System.getProperty("java.home")}",
+        "SEMANTIFYR_SYSML_OPTS=\"-Duser.home=$home\"",
+        "SEMANTIFYR_OPTS=\"-Duser.home=$home\"",
+    )
+
     fun prepare() {
         run.record(SettingsSource(settings))
         run.record(BackendVersions)
@@ -61,7 +70,7 @@ class LauncherRuns(
         val model = MeasuredModel("parts", SMALLEST_SIZE, file, ModelFamily.cases)
         val cell = cellsOf(model).first()
         val measured = environment.inThisJvm(settings.processTimeLimit) { measurement ->
-            verify(measurement.measured().processes, cell, file)
+            verify(measurement.measured().processes, cell, listOf(launcher, "verify"), file)
         }
         check(measured.failure == null) {
             "the launcher does not run: ${measured.failure?.stackTrace}"
@@ -94,14 +103,51 @@ class LauncherRuns(
         }
     }
 
-    // a case is decided when every repetition decides it, so the first that does not is the last
+    // every library gives its meaning to the same translation
+    fun translate(model: MeasuredModel): Path {
+        val directory = environment.nextDirectory()
+        val translated = directory.resolve("${model.name}.semantifyr")
+        val errors = directory.resolve("launcher.err")
+        val command = launcherEnvironment + listOf(launcher, "compile", "--output", translated.toString(), copyAlone(model.file, directory).toString())
+        val observation = environment.runexec.run(command, directory, directory.resolve("launcher.out"), errors, settings.processTimeLimit)
+        check(observation.exitCode == 0) {
+            "the launcher does not translate ${model.file}: ${errors.readText()}"
+        }
+        return translated
+    }
+
     fun decides(cell: VerificationCell, model: MeasuredModel): Boolean {
+        return decides(cell, nameOf(cell)) { processes ->
+            verify(processes, cell, listOf(launcher, "verify"), copyAlone(model.file, processes.directory))
+        }
+    }
+
+    fun decides(
+        cell: VariantCell,
+        verifyCommand: List<String>,
+        translated: Path,
+    ): Boolean {
+        return decides(cell, "${cell.library}/${nameOf(cell.verification)}") { processes ->
+            verify(processes, cell.verification, verifyCommand, translated)
+        }
+    }
+
+    private fun nameOf(cell: VerificationCell): String {
+        val model = listOfNotNull(cell.model, cell.size).joinToString("-")
+        return "$model/${cell.case}/${cell.optimization.wireName}/${cell.backend}"
+    }
+
+    // a case is decided when every repetition decides it, so the first that does not is the last
+    private fun decides(
+        cell: Cell,
+        name: String,
+        verify: (MeasuredProcesses) -> VerificationResult?,
+    ): Boolean {
         repeat(settings.repetitions) {
             val measured = environment.inThisJvm(settings.processTimeLimit) { measurement ->
-                val processes = measurement.measured().processes
-                verify(processes, cell, copyAlone(model.file, processes.directory))
+                verify(measurement.measured().processes)
             }
-            run.add<Cell>(environment, "$model/${cell.case}/${cell.optimization.wireName}/${cell.backend}", cell, measured)
+            run.add(environment, name, cell, measured)
             if (outcomeOf(run.repetitions.last()) != Outcome.Decided) {
                 return false
             }
@@ -117,12 +163,13 @@ class LauncherRuns(
     private fun verify(
         processes: MeasuredProcesses,
         cell: VerificationCell,
+        verifyCommand: List<String>,
         model: Path,
     ): VerificationResult? {
         home.resolve(".semantifyr").resolve("sysml-cache").toFile().deleteRecursively()
         val artifacts = processes.directory.resolve("artifacts")
         val errors = processes.directory.resolve("launcher.err")
-        val observation = processes.run(commandOf(cell, model, artifacts), processes.directory, processes.directory.resolve("launcher.out"), errors)
+        val observation = processes.run(commandOf(cell, verifyCommand, model, artifacts), processes.directory, processes.directory.resolve("launcher.out"), errors)
         val report = artifacts.walk().firstOrNull {
             it.name == "report.json"
         }?.readText()
@@ -138,6 +185,7 @@ class LauncherRuns(
 
     private fun commandOf(
         cell: VerificationCell,
+        verifyCommand: List<String>,
         model: Path,
         artifacts: Path,
     ): List<String> {
@@ -149,15 +197,8 @@ class LauncherRuns(
         } else {
             settings.thetaExecutor
         }
-        return listOf(
-            "env",
-            // runexec gives a run an empty home, where Uppaal finds no licence
-            "HOME=${System.getProperty("user.home")}",
-            "PATH=${standInsFor(cell.backend, hidden.map { it.binary })}:${System.getenv("PATH")}",
-            "JAVA_HOME=${System.getProperty("java.home")}",
-            "SEMANTIFYR_SYSML_OPTS=\"-Duser.home=$home\"",
-            launcher,
-            "verify",
+        val path = "PATH=${standInsFor(cell.backend, hidden.map { it.binary })}:${System.getenv("PATH")}"
+        return launcherEnvironment + path + verifyCommand + listOf(
             "--case-name",
             "semantifyr::sysml::model::${cell.case}",
             "--optimization",

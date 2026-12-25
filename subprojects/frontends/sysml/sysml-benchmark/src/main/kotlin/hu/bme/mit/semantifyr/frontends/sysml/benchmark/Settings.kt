@@ -17,12 +17,15 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationPreset
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.portfolios.Backends
+import hu.bme.mit.semantifyr.verifier.discovery.CaseManifest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 import kotlin.time.Duration
 
@@ -32,6 +35,7 @@ const val PORTFOLIO = "portfolio"
 data class Settings(
     val manifests: List<String> = emptyList(),
     val largestSizes: Map<ModelFamily, Int> = emptyMap(),
+    val libraries: List<String> = emptyList(),
     val backends: List<String>,
     val optimizations: List<OptimizationPreset>,
     val repetitions: Int,
@@ -48,6 +52,23 @@ data class Settings(
         }
         require(processTimeLimit > caseTimeLimit) {
             "a process gets more time than its case, or no cut case leaves a report"
+        }
+    }
+
+    fun models(): List<MeasuredModel> {
+        return manifests.flatMap { directory ->
+            CaseManifest.load(Path(directory)).models.map {
+                val file = Path(directory).resolve(it.file)
+                MeasuredModel(file.nameWithoutExtension, null, file, it.cases)
+            }
+        }
+    }
+
+    fun checkModelsPresent() {
+        for (model in models()) {
+            check(model.file.isRegularFile()) {
+                "the model ${model.file} is missing"
+            }
         }
     }
 
@@ -79,10 +100,7 @@ data class Settings(
         }
 
         fun given(): Settings {
-            val file = checkNotNull(System.getProperty("benchmark.settings")) {
-                "the settings file is not given"
-            }
-            return load(Path(file))
+            return load(Path(given("settings")))
         }
     }
 }
@@ -111,8 +129,8 @@ object BackendVersions : ContextSource<Map<String, String?>>("backends", MapSeri
     }
 }
 
-fun givenLauncher(): String {
-    return checkNotNull(System.getProperty("benchmark.launcher")) {
-        "the launcher is not given"
+fun given(name: String): String {
+    return checkNotNull(System.getProperty("benchmark.$name")) {
+        "benchmark.$name is not given"
     }
 }

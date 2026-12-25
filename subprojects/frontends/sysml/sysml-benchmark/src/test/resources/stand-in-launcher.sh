@@ -5,6 +5,10 @@
 # SPDX-License-Identifier: EPL-2.0
 #
 
+if [ "$1" = "compile" ]; then
+    exec cp "$4" "$3"
+fi
+
 while [ $# -gt 1 ]; do
     if [ "$1" = "--artifact-directory" ]; then
         artifacts=$2

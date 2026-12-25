@@ -20,8 +20,10 @@ import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import kotlin.io.path.createDirectories
 import kotlin.io.path.name
 import kotlin.io.path.setPosixFilePermissions
+import kotlin.io.path.walk
 import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.seconds
 
@@ -69,6 +71,43 @@ class BenchmarksTest {
             "parts-8/Passing/all/nuxmv",
             "parts-8/Failing/all/nuxmv",
         )
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    fun `a model is translated once and every library verifies its cases`() {
+        directory.resolve("manifest.json").writeText("""{ "models": [ { "file": "doors.sysml", "cases": [ { "name": "Opens", "verdict": "Passed" } ] } ] }""")
+        directory.resolve("doors.sysml").writeText("part def Doors;")
+        val libraries = directory.resolve("libraries")
+        for (library in listOf("default", "window")) {
+            libraries.resolve(library).createDirectories().resolve("Ports.semantifyr").writeText(library)
+        }
+        val launcher = standIn("/stand-in-launcher.sh")
+        val benchmark = VariantBenchmark(settings.copy(manifests = listOf(directory.toString()), libraries = listOf("default", "window")), launcher, launcher, libraries)
+        val environment = BenchmarkEnvironment(Runexec.probe(standIn("/runexec/stand-in.sh")), directory.resolve("benchmark"), null)
+        val run = BenchmarkRun<VerificationResult?>("VariantBenchmark", "2026-12-25T08:00:00Z", mutableMapOf())
+
+        benchmark.measure(environment, run)
+
+        assertThat(run.configurations.keys).containsExactly(
+            "default/doors/Opens/all/nuxmv",
+            "window/doors/Opens/all/nuxmv",
+            "default/doors/Opens/all/spin",
+            "window/doors/Opens/all/spin",
+        )
+        assertThat(run.repetitions).noneMatch {
+            it.failure != null
+        }
+        assertThat(directory.resolve("benchmark").walk().filter { it.name == "doors.semantifyr" }.toList()).hasSize(1)
+    }
+
+    @Test
+    fun `a missing library fails the benchmark before it measures`() {
+        val benchmark = VariantBenchmark(settings.copy(libraries = listOf("window")), "launcher", "launcher", directory)
+
+        assertThatThrownBy {
+            benchmark.setUp()
+        }.hasMessageContaining("the library window is missing")
     }
 
     @Test

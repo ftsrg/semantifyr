@@ -66,7 +66,7 @@ class DataFilesTest {
     }
 
     private fun addRun(
-        cell: VerificationCell,
+        cell: Cell,
         seconds: Double,
         result: VerificationResult?,
         terminationReason: String? = null,
@@ -195,5 +195,27 @@ class DataFilesTest {
             "parts,4,Passing,All,nuxmv,Decided,10,20,40,1.0,1.0,2.0,5.0",
             "parts,8,Passing,All,nuxmv,Cut,10,20,40,,,,",
         )
+    }
+
+    @Test
+    fun `a case has a row for each library, which no other table counts`() {
+        val cell = cell("Opens", OptimizationPreset.All)
+        run.record(LibraryChanges(listOf(LibraryChange("window", 1, 12, 3))))
+        addRun(VariantCell("default", cell), 3.0, result(VerificationVerdict.Failed))
+        addRun(VariantCell("window", cell), 5.0, result(VerificationVerdict.Passed))
+        addRun(VariantCell("interleaved", cell), 61.0, result(VerificationVerdict.Timeout))
+
+        assertThat(dataLines("variants.csv")).containsExactly(
+            "model,case,optimization,backend,library,outcome,verdict,seconds",
+            "doors,Opens,All,nuxmv,default,Decided,Failed,3.0",
+            "doors,Opens,All,nuxmv,window,Decided,Passed,5.0",
+            "doors,Opens,All,nuxmv,interleaved,Cut,,",
+        )
+        assertThat(dataLines("library-changes.csv")).containsExactly(
+            "library,files,addedLines,removedLines",
+            "window,1,12,3",
+        )
+        assertThat(dataLines("models.csv")).hasSize(1)
+        assertThat(dataLines("disagreements.csv")).hasSize(1)
     }
 }

@@ -15,7 +15,7 @@ import kotlin.io.path.writeText
 
 class FamilyBenchmark(
     private val settings: Settings = Settings.given(),
-    private val launcher: String = givenLauncher(),
+    private val launcher: String = given("launcher"),
 ) : Benchmark<VerificationResult?>() {
     override fun setUp() {
         settings.checkBackendsAvailable()
