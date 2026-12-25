@@ -19,9 +19,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.isDivisionByPossibleZero
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.treeSequence
 import hu.bme.mit.semantifyr.compiler.scopes.CompilationScoped
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
-import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.clock.ClockTestAnalysis
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.ConstantExpressionEvaluatorProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.expression.EvaluationFailureException
@@ -58,8 +56,7 @@ sealed interface PropertyObservation {
 @CompilationScoped
 class PropertyObservationRecorder @Inject constructor(
     private val expressionCallInlinerFactory: ExpressionCallInliner.Factory,
-    private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
-    private val builtinAnnotationHandler: BuiltinAnnotationHandler,
+    private val observedPropertiesProvider: ObservedPropertiesProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val compileTimeExpressionEvaluatorProvider: CompileTimeExpressionEvaluatorProvider,
     private val constantExpressionEvaluatorProvider: ConstantExpressionEvaluatorProvider,
@@ -67,7 +64,7 @@ class PropertyObservationRecorder @Inject constructor(
     private val instanceReferenceProvider: InstanceReferenceProvider,
     private val clockTestAnalysis: ClockTestAnalysis,
     private val transitionCallTraceTransformer: TransitionCallTraceTransformer,
-    request: CompilationRequest,
+    private val request: CompilationRequest,
 ) {
 
     private val inlinedOxsts = request.inlinedOxsts
@@ -77,11 +74,14 @@ class PropertyObservationRecorder @Inject constructor(
         localInstanceDomains: Map<String, Set<Instance>>,
         variableCasts: MutableList<VariableCast>,
     ): List<PropertyObservation> {
+        if (!request.instrumenter.observesProperties) {
+            return emptyList()
+        }
         val expressionCallInliner = expressionCallInlinerFactory.create(rootInstance, localInstanceDomains, variableCasts)
         return rootInstance.treeSequence().filter {
             it.parent != null
         }.flatMap { instance ->
-            observedPropertiesOf(instance).map {
+            observedPropertiesProvider.getObservedProperties(instance.domain).map {
                 ObservedInstance(instance, it)
             }
         }.toList().mapIndexed { index, observed ->
@@ -93,12 +93,6 @@ class PropertyObservationRecorder @Inject constructor(
         val instance: Instance,
         val property: PropertyDeclaration,
     )
-
-    private fun observedPropertiesOf(instance: Instance): List<PropertyDeclaration> {
-        return domainMemberCollectionProvider.getMemberCollection(instance.domain).declarations.filterIsInstance<PropertyDeclaration>().filter {
-            it.name != null && it.parameters.isEmpty() && builtinAnnotationHandler.isPropertyTraced(it)
-        }
-    }
 
     // the inliner and the evaluators need the call inside the model, so it is inlined as the recording variable's initializer
     private fun observe(

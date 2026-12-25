@@ -7,9 +7,9 @@
 package hu.bme.mit.semantifyr.coverage.recording
 
 import com.google.inject.Inject
+import hu.bme.mit.semantifyr.compiler.pipeline.inlining.ObservedPropertiesProvider
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTreeCreator
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.eAllOfType
-import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinAnnotationHandler
 import hu.bme.mit.semantifyr.oxsts.lang.library.builtin.BuiltinSymbolResolver
 import hu.bme.mit.semantifyr.oxsts.lang.scoping.domain.DomainMemberCollectionProvider
 import hu.bme.mit.semantifyr.oxsts.lang.semantics.InheritanceHandler
@@ -30,7 +30,7 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 import org.eclipse.emf.ecore.EObject
 
 class StaticReach @Inject constructor(
-    private val builtinAnnotationHandler: BuiltinAnnotationHandler,
+    private val observedPropertiesProvider: ObservedPropertiesProvider,
     private val builtinSymbolResolver: BuiltinSymbolResolver,
     private val domainMemberCollectionProvider: DomainMemberCollectionProvider,
     private val inheritanceHandler: InheritanceHandler,
@@ -145,15 +145,9 @@ class StaticReach @Inject constructor(
                 }.forEach(::reach)
             }
             membersOf(declaration).filter(::holdsOnItsOwn).forEach(::reach)
-            observedPropertiesOf(declaration).forEach(::reach)
+            observedPropertiesProvider.getObservedProperties(declaration).forEach(::reach)
             for (call in calls.toList()) {
                 reachTarget(call, declaration)
-            }
-        }
-
-        private fun observedPropertiesOf(domain: DomainDeclaration): List<PropertyDeclaration> {
-            return domainMemberCollectionProvider.getMemberCollection(domain).declarations.filterIsInstance<PropertyDeclaration>().filter {
-                it.name != null && it.parameters.isEmpty() && builtinAnnotationHandler.isPropertyTraced(it)
             }
         }
 

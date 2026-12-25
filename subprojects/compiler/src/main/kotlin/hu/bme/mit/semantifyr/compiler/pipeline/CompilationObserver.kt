@@ -19,6 +19,10 @@ import hu.bme.mit.semantifyr.oxsts.model.oxsts.PropertyDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.TransitionDeclaration
 
 interface CompilationInstrumenter {
+    val observesProperties: Boolean
+        get() {
+            return true
+        }
 
     fun instantiated(context: InstantiatedCompilationContext, evaluatorProvider: CompileTimeExpressionEvaluatorProvider) {
     }
