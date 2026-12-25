@@ -29,11 +29,11 @@ class ModelFamilyVerdictTest {
 
         private const val SIZE = 4
 
-        // each takes one element out of its model: the connection to a part, a region's effect, a level's effect, a second, or a count
+        // each takes one element out of its model: the interface to a part, a region's effect, a level's effect, a second, or a count
         private fun withoutOneElement(family: ModelFamily): String {
             val model = family.model(SIZE)
             return when (family) {
-                ModelFamily.Parts -> model.replaceFirst("    flow from part2.next to part3.previous;\n", "")
+                ModelFamily.Parts -> model.replaceFirst("    interface part2.next to part3.previous;\n", "")
                 ModelFamily.Regions -> model.replaceFirst(" do action { assign arrived1 := true; }", "")
                 ModelFamily.Depth -> model.replaceFirst("entry action { assign even := not even; }", "")
                 ModelFamily.Time -> model.replaceFirst("after $SIZE [s]", "after ${SIZE - 1} [s]")

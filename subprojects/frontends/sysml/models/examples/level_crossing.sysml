@@ -92,12 +92,12 @@ part def LevelCrossing {
     part barrier : Barrier;
 
     bind trackASensors = trackA.sensors;
-    flow from trackA.controller to controller.trackA;
+    interface trackA.controller to controller.trackA;
 
     bind trackBSensors = trackB.sensors;
-    flow from trackB.controller to controller.trackB;
+    interface trackB.controller to controller.trackB;
 
-    flow from controller.barrier to barrier.controller;
+    interface controller.barrier to barrier.controller;
 }
 
 verification def BarrierDownWhileTrainInCrossing {

@@ -156,13 +156,13 @@ part def LandingGearSystem {
 
     bind handle = controller.handle;
 
-    flow from controller.doors to doors.commands;
+    interface controller.doors to doors.commands;
     bind doorSensors = doors.sensors;
-    flow from doors.reports to controller.doorReports;
+    interface doors.reports to controller.doorReports;
 
-    flow from controller.gear to gear.commands;
+    interface controller.gear to gear.commands;
     bind gearSensors = gear.sensors;
-    flow from gear.reports to controller.gearReports;
+    interface gear.reports to controller.gearReports;
 }
 
 verification def GearCanBeRetracted {

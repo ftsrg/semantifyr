@@ -160,8 +160,8 @@ part def Mission {
 
     bind commandPort = groundStation.commandPort; 
 
-    flow from groundStation.spacecraftCommandPort to spacecraft.commandPort;
-    flow from spacecraft.dataPort to groundStation.dataPort;
+    interface groundStation.spacecraftCommandPort to spacecraft.commandPort;
+    interface spacecraft.dataPort to groundStation.dataPort;
 }
 
 verification def StationBehaviorIdleReachable {

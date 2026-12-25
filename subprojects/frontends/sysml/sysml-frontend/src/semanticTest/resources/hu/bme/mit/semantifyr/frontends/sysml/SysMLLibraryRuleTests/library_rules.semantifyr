@@ -410,3 +410,103 @@ class DerivedAttributeChangesTestCase : VerificationCaseDefinition {
         }
     }
 }
+
+class Sender : Part {
+    contains output: NormalPort subsets ports
+    contains Behaviour: ExhibitedState subsets exhibitState {
+        contains Idle: State subsets states
+        contains Sent: State subsets states
+        contains enterIdle: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains send: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Sent
+            redefine contains action: SendItemAction {
+                redefine refers viaPort: Port = output
+                redefine refers payload: Item = global_Signal
+            }
+        }
+    }
+}
+
+class Receiver : Part {
+    contains input: ConjugatedPort subsets ports
+    contains Behaviour: ExhibitedState subsets exhibitState {
+        contains Idle: State subsets states
+        contains Got: State subsets states
+        contains enterIdle: Transition subsets transitions {
+            redefine refers from: StateNode = start
+            redefine refers to: StateNode = Idle
+        }
+        contains receive: Transition subsets transitions {
+            redefine refers from: StateNode = Idle
+            redefine refers to: StateNode = Got
+            redefine contains acceptAction: AcceptItemAction {
+                redefine refers viaPort: Port = input
+                redefine refers payload: Item = global_Signal
+            }
+        }
+    }
+}
+
+class TwoReceiversModel : Part {
+    contains sender: Sender subsets parts
+    contains first: Receiver subsets parts
+    contains second: Receiver subsets parts
+    contains interface1: Interface subsets interfaces {
+        redefine refers source: Port = sender.output
+        redefine refers target: Port = first.input
+    }
+    contains interface2: Interface subsets interfaces {
+        redefine refers source: Port = second.input
+        redefine refers target: Port = sender.output
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class ItemReachesReceiverAtSecondEndTestCase : VerificationCaseDefinition {
+    contains system: TwoReceiversModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: Eventually subsets requiredConstraints {
+            redefine contains body: IsStateActiveExpression {
+                redefine refers state: AbstractState = system.first.Behaviour.Got
+            }
+        }
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class ItemReachesReceiverAtFirstEndTestCase : VerificationCaseDefinition {
+    contains system: TwoReceiversModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: Eventually subsets requiredConstraints {
+            redefine contains body: IsStateActiveExpression {
+                redefine refers state: AbstractState = system.second.Behaviour.Got
+            }
+        }
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class ItemNeverReachesBothReceiversTestCase : VerificationCaseDefinition {
+    contains system: TwoReceiversModel[1] redefines subject
+    redefine contains objective: Requirement[1] {
+        contains constraint: MustAlways subsets requiredConstraints {
+            redefine contains body: UnaryNotExpression {
+                redefine contains operand: AndOperatorExpression {
+                    redefine contains left: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.first.Behaviour.Got
+                    }
+                    redefine contains right: IsStateActiveExpression {
+                        redefine refers state: AbstractState = system.second.Behaviour.Got
+                    }
+                }
+            }
+        }
+    }
+}

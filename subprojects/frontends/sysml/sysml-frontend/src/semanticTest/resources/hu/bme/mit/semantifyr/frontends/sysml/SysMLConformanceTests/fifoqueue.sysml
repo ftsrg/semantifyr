@@ -55,7 +55,7 @@ part def Consumer {
 part def QueueModel {
     part producer : Producer;
     part consumer : Consumer;
-    flow from producer.output to consumer.input;
+    interface producer.output to consumer.input;
 }
 
 verification def QueuedItemIsAcceptedLaterTestCase {

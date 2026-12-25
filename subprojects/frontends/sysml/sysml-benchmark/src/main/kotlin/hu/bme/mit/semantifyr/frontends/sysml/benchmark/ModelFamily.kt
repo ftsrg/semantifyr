@@ -39,8 +39,8 @@ private fun chainOfParts(size: Int): String {
     val parts = (1..size).joinToString("\n") {
         "    part part$it : Relay;"
     }
-    val connections = (1..<size).joinToString("\n") {
-        "    ${connection("part$it.next", "part${it + 1}.previous")}"
+    val interfaces = (1..<size).joinToString("\n") {
+        "    interface part$it.next to part${it + 1}.previous;"
     }
     val everyPartEmpty = (1..size).joinToString(" and ") {
         "isStateActive(system.part$it.Behaviour.Empty)"
@@ -80,14 +80,10 @@ part def Chain {
 $parts
 
     bind entrance = part1.previous;
-$connections
+$interfaces
 }
 ${verificationCases("Chain", passing = "not ($everyPartEmpty) or system.part1.reached == system.part$size.reached", failing = "not ($fullestChain)")}
 """
-}
-
-private fun connection(source: String, target: String): String {
-    return "flow from $source to $target;"
 }
 
 private fun parallelRegions(size: Int): String {

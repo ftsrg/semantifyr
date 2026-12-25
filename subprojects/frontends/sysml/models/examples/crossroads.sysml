@@ -159,8 +159,8 @@ part def CrossroadSystem {
 
     bind control = controller.control; 
 
-    flow from controller.controlA to trafficLightA.control;
-    flow from controller.controlB to trafficLightB.control;
+    interface controller.controlA to trafficLightA.control;
+    interface controller.controlB to trafficLightB.control;
 }
 
 verification def PoliceCanInterrupt {

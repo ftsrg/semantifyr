@@ -70,7 +70,7 @@ part def Room {
 
     bind button = switch.button;
 
-    flow from switch.output to lamp.input;
+    interface switch.output to lamp.input;
 }
 
 verification def LampLitReachable {

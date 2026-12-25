@@ -29,8 +29,8 @@
                 { "name": "GuardConditionGatesTransitionTestCase", "verdict": "Passed" },
                 { "name": "GuardAccumulatesCounterTestCase", "verdict": "Passed" },
                 { "name": "DoneNotReachableBeforeGuardSatisfiedTestCase", "verdict": "Passed" },
-                { "name": "ItemFlowDeliversToReceiverTestCase", "verdict": "Passed" },
-                { "name": "ReceiverAttributeSetByItemFlowTestCase", "verdict": "Passed" },
+                { "name": "InterfaceDeliversToReceiverTestCase", "verdict": "Passed" },
+                { "name": "ReceiverAttributeSetByDeliveredItemTestCase", "verdict": "Passed" },
                 { "name": "ReceivedFlagAlwaysSetWhenGotIsActiveTestCase", "verdict": "Passed" },
                 { "name": "ThreeLevelDeepInitialStateReachableTestCase", "verdict": "Passed" },
                 { "name": "CrossHierarchyTransitionReachesTwoLevelDeepStateTestCase", "verdict": "Passed" },
@@ -108,7 +108,17 @@
                 { "name": "ConstraintWithoutTemporalOperatorHoldsAlwaysTestCase", "verdict": "Passed" },
                 { "name": "ConstraintWithoutTemporalOperatorFailsLaterViolated", "verdict": "Failed" },
                 { "name": "NegatedConstraintWithoutTemporalOperatorFailsLaterViolated", "verdict": "Failed" },
-                { "name": "SuccessionFlowDeliversAsAFlowTestCase", "verdict": "Passed" }
+                { "name": "ItemFromSecondEndArrivesAtFirstTestCase", "verdict": "Passed" },
+                { "name": "ItemFromSecondEndFollowsItemFromFirstTestCase", "verdict": "Passed" },
+                { "name": "ItemReachesFirstOfTwoReceiversTestCase", "verdict": "Passed" },
+                { "name": "ItemReachesSecondOfTwoReceiversTestCase", "verdict": "Passed" },
+                { "name": "ItemNeverReachesBothReceiversTestCase", "verdict": "Passed" },
+                { "name": "ItemAlwaysReachesOneReceiverTestCase", "verdict": "Passed" },
+                { "name": "ItemReachesInnerReceiverTestCase", "verdict": "Passed" },
+                { "name": "ItemReachesOuterReceiverTestCase", "verdict": "Passed" },
+                { "name": "ItemNeverReachesInnerAndOuterReceiverTestCase", "verdict": "Passed" },
+                { "name": "ItemOverLastInterfaceIsAcceptedTestCase", "verdict": "Passed" },
+                { "name": "ItemOverEarlierInterfaceIsNeverAcceptedTestCase", "verdict": "Passed" }
             ]
         }
     ]

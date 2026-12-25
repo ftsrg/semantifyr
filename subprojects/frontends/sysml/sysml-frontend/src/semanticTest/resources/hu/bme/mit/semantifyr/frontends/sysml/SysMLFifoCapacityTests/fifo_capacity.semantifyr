@@ -143,7 +143,7 @@ class QueueOfThreeModel : Part {
             redefine refers capacity: int = 3
         }
     }
-    contains flow: Flow subsets flows {
+    contains consumerInterface: Interface subsets interfaces {
         redefine refers source: Port = producer.output
         redefine refers target: Port = consumer.input
     }
@@ -161,11 +161,11 @@ class QueueOfOneModel : Part {
             redefine refers capacity: int = 0
         }
     }
-    contains flow: Flow subsets flows {
+    contains consumerInterface: Interface subsets interfaces {
         redefine refers source: Port = producer.output
         redefine refers target: Port = consumer.input
     }
-    contains sinkFlow: Flow subsets flows {
+    contains sinkInterface: Interface subsets interfaces {
         redefine refers source: Port = producer.output
         redefine refers target: Port = sink.input
     }
@@ -178,7 +178,7 @@ class QueueOfNoneModel : Part {
             redefine refers capacity: int = 0
         }
     }
-    contains flow: Flow subsets flows {
+    contains consumerInterface: Interface subsets interfaces {
         redefine refers source: Port = producer.output
         redefine refers target: Port = consumer.input
     }

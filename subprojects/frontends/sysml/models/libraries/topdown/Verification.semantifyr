@@ -48,12 +48,16 @@ class VerificationCaseDefinition {
 
     redefine init {
         inline subject.init()
+        inline subject.deliverItems()
+        inline subject.assumeItemsDelivered()
     }
 
     redefine tran {
         inline subject.havocInputEvents()
         inline subject.sendTimeSignals()
         inline subject.executeMainComponent()
+        inline subject.deliverItems()
+        inline subject.assumeItemsDelivered()
     }
 
     redefine prop {

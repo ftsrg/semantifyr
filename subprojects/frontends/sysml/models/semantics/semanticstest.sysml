@@ -436,14 +436,14 @@ part def ReceiverPartModel {
     }
 }
 
-part def ItemFlowModel {
+part def InterfaceModel {
     part sender : SenderPartModel;
     part receiver : ReceiverPartModel;
-    flow from sender.output to receiver.input;
+    interface sender.output to receiver.input;
 }
 
-verification def ItemFlowDeliversToReceiverTestCase {
-    subject system : ItemFlowModel;
+verification def InterfaceDeliversToReceiverTestCase {
+    subject system : InterfaceModel;
     objective {
         verify requirement {
             require constraint { eventually(isStateActive(system.receiver.Behaviour.Got)) }
@@ -451,8 +451,8 @@ verification def ItemFlowDeliversToReceiverTestCase {
     }
 }
 
-verification def ReceiverAttributeSetByItemFlowTestCase {
-    subject system : ItemFlowModel;
+verification def ReceiverAttributeSetByDeliveredItemTestCase {
+    subject system : InterfaceModel;
     objective {
         verify requirement {
             require constraint { eventually(system.receiver.received == true) }
@@ -461,7 +461,7 @@ verification def ReceiverAttributeSetByItemFlowTestCase {
 }
 
 verification def ReceivedFlagAlwaysSetWhenGotIsActiveTestCase {
-    subject system : ItemFlowModel;
+    subject system : InterfaceModel;
     objective {
         verify requirement {
             require constraint { mustAlways(not (isStateActive(system.receiver.Behaviour.Got) and system.receiver.received == false)) }
@@ -1139,7 +1139,7 @@ part def InitSenderModel {
 part def InitSendModel {
     part sender : InitSenderModel;
     part receiver : ReceiverPartModel;
-    flow from sender.output to receiver.input;
+    interface sender.output to receiver.input;
 }
 
 verification def InitSendArrivesTestCase {
@@ -1166,14 +1166,14 @@ part def LateReceiverModel {
     }
 }
 
-part def LateReceiverFlowModel {
+part def LateReceiverSystemModel {
     part sender : SenderPartModel;
     part receiver : LateReceiverModel;
-    flow from sender.output to receiver.input;
+    interface sender.output to receiver.input;
 }
 
 verification def UnacceptedItemIsDroppedTestCase {
-    subject system : LateReceiverFlowModel;
+    subject system : LateReceiverSystemModel;
     objective {
         verify requirement {
             require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.Got)) }
@@ -1438,7 +1438,7 @@ part def SlotReceiverModel {
 part def LastWinsModel {
     part sender : DoubleSenderModel;
     part receiver : SlotReceiverModel;
-    flow from sender.output to receiver.input;
+    interface sender.output to receiver.input;
 }
 
 verification def LastItemOnOneSlotIsAcceptedTestCase {
@@ -1713,17 +1713,189 @@ verification def NegatedConstraintWithoutTemporalOperatorFailsLaterViolated {
     }
 }
 
-part def SuccessionFlowModel {
-    part sender : SenderPartModel;
-    part receiver : ReceiverPartModel;
-    succession flow from sender.output to receiver.input;
+part def RequesterModel {
+    port server : PortEFOut;
+
+    exhibit state Behaviour {
+        entry; then Idle;
+        state Idle;
+        state Waiting;
+        state Answered;
+        transition first Idle do send new EventE() via server then Waiting;
+        transition first Waiting accept : EventF via server then Answered;
+    }
 }
 
-verification def SuccessionFlowDeliversAsAFlowTestCase {
-    subject system : SuccessionFlowModel;
+part def ResponderModel {
+    port client : ~PortEFOut;
+
+    exhibit state Behaviour {
+        entry; then Idle;
+        state Idle;
+        state Served;
+        transition first Idle accept : EventE via client do send new EventF() via client then Served;
+    }
+}
+
+part def RequestResponseModel {
+    part requester : RequesterModel;
+    part responder : ResponderModel;
+    interface requester.server to responder.client;
+}
+
+verification def ItemFromSecondEndArrivesAtFirstTestCase {
+    subject system : RequestResponseModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.requester.Behaviour.Answered)) }
+        }
+    }
+}
+
+verification def ItemFromSecondEndFollowsItemFromFirstTestCase {
+    subject system : RequestResponseModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not (isStateActive(system.requester.Behaviour.Answered) and isStateActive(system.responder.Behaviour.Idle))) }
+        }
+    }
+}
+
+part def LeavingSenderModel {
+    port output : PortMOut;
+
+    exhibit state Behaviour {
+        entry; then Idle;
+        state Idle;
+        state Sent;
+        state Left;
+        transition first Idle do send new MessageM() via output then Sent;
+        transition first Sent then Left;
+    }
+}
+
+part def TwoReceiversModel {
+    part sender : LeavingSenderModel;
+    part receiverOne : ReceiverPartModel;
+    part receiverTwo : ReceiverPartModel;
+    interface sender.output to receiverOne.input;
+    interface receiverTwo.input to sender.output;
+}
+
+verification def ItemReachesFirstOfTwoReceiversTestCase {
+    subject system : TwoReceiversModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.receiverOne.Behaviour.Got)) }
+        }
+    }
+}
+
+verification def ItemReachesSecondOfTwoReceiversTestCase {
+    subject system : TwoReceiversModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.receiverTwo.Behaviour.Got)) }
+        }
+    }
+}
+
+verification def ItemNeverReachesBothReceiversTestCase {
+    subject system : TwoReceiversModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not (isStateActive(system.receiverOne.Behaviour.Got) and isStateActive(system.receiverTwo.Behaviour.Got))) }
+        }
+    }
+}
+
+verification def ItemAlwaysReachesOneReceiverTestCase {
+    subject system : TwoReceiversModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.sender.Behaviour.Left) or isStateActive(system.receiverOne.Behaviour.Got) or isStateActive(system.receiverTwo.Behaviour.Got)) }
+        }
+    }
+}
+
+part def UnitModel {
+    port output : PortMOut;
+    port input : ~PortMOut;
+    part sender : LeavingSenderModel;
+    part receiver : ReceiverPartModel;
+    bind output = sender.output;
+    bind input = receiver.input;
+    interface sender.output to receiver.input;
+}
+
+part def InnerAndOuterReceiverModel {
+    part unit : UnitModel;
+    part receiver : ReceiverPartModel;
+    interface unit.output to receiver.input;
+}
+
+verification def ItemReachesInnerReceiverTestCase {
+    subject system : InnerAndOuterReceiverModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.unit.receiver.Behaviour.Got)) }
+        }
+    }
+}
+
+verification def ItemReachesOuterReceiverTestCase {
+    subject system : InnerAndOuterReceiverModel;
     objective {
         verify requirement {
             require constraint { eventually(isStateActive(system.receiver.Behaviour.Got)) }
+        }
+    }
+}
+
+verification def ItemNeverReachesInnerAndOuterReceiverTestCase {
+    subject system : InnerAndOuterReceiverModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not (isStateActive(system.unit.receiver.Behaviour.Got) and isStateActive(system.receiver.Behaviour.Got))) }
+        }
+    }
+}
+
+part def EitherItemReceiverModel {
+    port input : ~PortMOut;
+
+    exhibit state Behaviour {
+        entry; then Waiting;
+        state Waiting;
+        state GotE;
+        state GotM;
+        transition first Waiting accept : EventE via input then GotE;
+        transition first Waiting accept : MessageM via input then GotM;
+    }
+}
+
+part def TwoSendersModel {
+    part requester : RequesterModel;
+    part sender : SenderPartModel;
+    part receiver : EitherItemReceiverModel;
+    interface sender.output to receiver.input;
+    interface requester.server to receiver.input;
+}
+
+verification def ItemOverLastInterfaceIsAcceptedTestCase {
+    subject system : TwoSendersModel;
+    objective {
+        verify requirement {
+            require constraint { eventually(isStateActive(system.receiver.Behaviour.GotE)) }
+        }
+    }
+}
+
+verification def ItemOverEarlierInterfaceIsNeverAcceptedTestCase {
+    subject system : TwoSendersModel;
+    objective {
+        verify requirement {
+            require constraint { mustAlways(not isStateActive(system.receiver.Behaviour.GotM)) }
         }
     }
 }

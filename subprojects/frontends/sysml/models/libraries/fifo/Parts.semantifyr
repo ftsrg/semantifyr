@@ -11,7 +11,7 @@ class Part {
     contains ports: Port[0..*]
     contains exhibitState: AbstractState[0..*]
     contains ownedStates: AbstractState[0..*]
-    contains flows: Flow[0..*]
+    contains interfaces: Interface[0..*]
 
     derived refers performedState: AbstractState[0..1] {
         performs(self, performedState)
@@ -50,9 +50,27 @@ class Part {
         }
     }
 
-    tran executeFlows() {
-        inline for (flow in flows) {
-            inline flow.main()
+    // runs once every part has stepped, so that an item sent in a step arrives in the next one
+    tran deliverItems() {
+        inline for (part in parts) {
+            inline part.deliverItems()
+        }
+
+        inline for (interface in interfaces) {
+            inline interface.main()
+        }
+    }
+
+    // drops the runs in which every interface of a port left its item behind
+    tran assumeItemsDelivered() {
+        inline for (part in parts) {
+            inline part.assumeItemsDelivered()
+        }
+
+        inline for (port in ports) {
+            inline if (hasSeveralInterfaces(port)) {
+                assume(!port.hasOutgoing())
+            }
         }
     }
 
@@ -67,8 +85,6 @@ class Part {
         inline for (part in parts) {
             inline part.init()
         }
-
-        inline executeFlows()
     }
 
     redefine tran {
@@ -83,8 +99,6 @@ class Part {
         }
 
         inline executePerformedState()
-
-        inline executeFlows()
     }
 }
 
@@ -96,16 +110,37 @@ pred performs(part: Part, state: AbstractState) {
     !exhibitState(part, _)
 }
 
-class Flow {
+// an item sent through the port at either end arrives at the port at the other end
+class Interface {
     refers source: Port[1]
     refers target: Port[1]
 
     redefine tran {
-        if (source.hasOutgoing()) {
-            inline target.setIncomingItem(source.outgoingItem as Item)
+        inline deliver(source, target)
+        inline deliver(target, source)
+    }
+
+    tran deliver(static sender: Port, static receiver: Port) {
+        if (sender.hasOutgoing()) {
+            choice {
+                inline receiver.setIncomingItem(sender.outgoingItem as Item)
+                inline sender.resetOutgoingItem()
+            } or {
+                // left to another interface of the sender
+                assume(hasSeveralInterfaces(sender))
+            }
         }
     }
 }
 
-// the succession of the flow is not read
-class SuccessionFlow : Flow
+pred connects(interface: Interface, port: Port) {
+    source(interface, port)
+} or {
+    target(interface, port)
+}
+
+pred hasSeveralInterfaces(port: Port) {
+    connects(first, port)
+    connects(second, port)
+    first != second
+}
