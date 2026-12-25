@@ -59,6 +59,11 @@ class Meter {
             reading := 3
         }
     }
+
+    @Trace
+    prop hasRead(): bool {
+        return reading > 0
+    }
 }
 
 class Bulb {

@@ -35,6 +35,7 @@ private const val FUSE = "lamps::library::Fuse"
 private const val PANEL = "lamps::library::Panel"
 private const val SENSOR = "lamps::library::Sensor"
 private const val BULB = "lamps::library::Bulb"
+private const val METER = "lamps::library::Meter"
 private const val OPEN_CONTACT = "lamps::library::OpenContact"
 private const val CLOSED_CONTACT = "lamps::library::ClosedContact"
 
@@ -88,6 +89,13 @@ class CoverageRecordingTest {
         }
         assertThat(coveredBy("ChainCase").values).allSatisfy {
             assertThat(it).contains("$BULB.chain")
+        }
+    }
+
+    @Test
+    suspend fun `a traced property is reached without a call`() {
+        assertThat(coveredBy("MeteringCase").values).allSatisfy {
+            assertThat(it).contains("$METER.hasRead")
         }
     }
 
