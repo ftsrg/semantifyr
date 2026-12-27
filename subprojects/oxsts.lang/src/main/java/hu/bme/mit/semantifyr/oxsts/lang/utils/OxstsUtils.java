@@ -329,6 +329,10 @@ public class OxstsUtils {
                 || definition instanceof FeatureDeclaration feature && isDerivedByPattern(feature);
     }
 
+    public static boolean isReported(PatternDeclaration pattern) {
+        return pattern.isError() || pattern.isWarning();
+    }
+
     public static boolean isClassMember(PatternDefinition definition) {
         return definition.eContainer() instanceof ClassDeclaration;
     }

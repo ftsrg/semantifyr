@@ -745,6 +745,49 @@ public class PatternValidationTest {
     }
 
     @Test
+    void aWarningPredicateTakesNoInputAndIsNotCalledInAClass() {
+        var parsedPackage = validate("""
+                warning pred loose(node: Node, limit: int) "A node is heavy" {
+                    weight(node) > limit
+                }
+
+                class Hub : Graph {
+                    warning pred crowded() "A hub is crowded" {
+                        count { nodes(self, _) } > 3
+                    }
+                }
+
+                pred callsInvariant(hub: Hub) {
+                    Hub::crowded(hub)
+                }
+                """);
+
+        assertOnlyErrorsAre(
+                parsedPackage,
+                OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE + "@" + line(1),
+                OxstsIssueCodes.INVALID_PATTERN_SYMBOL + "@" + line(12));
+    }
+
+    @Test
+    void onlyAnErrorOrAWarningPredicateHasAMessage() {
+        var parsedPackage = validate("""
+                pred silent(node: Node) "A node is heavy" {
+                    weight(node) > 1
+                }
+
+                error pred light(node: Node) "A node weighs nothing" {
+                    weight(node) < 1
+                }
+
+                warning pred heavy(node: Node) "A node is heavy" {
+                    weight(node) > 1
+                }
+                """);
+
+        assertOnlyErrorsAre(parsedPackage, OxstsIssueCodes.UNREPORTED_PATTERN_MESSAGE + "@" + line(1));
+    }
+
+    @Test
     void aClassErrorPredicateIsEvaluatedNotCalled() {
         var parsedPackage = validate("""
                 class Hub : Graph {

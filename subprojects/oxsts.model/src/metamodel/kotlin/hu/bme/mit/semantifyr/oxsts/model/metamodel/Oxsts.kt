@@ -152,6 +152,8 @@ object Oxsts : MetaPackage(
 
     object PatternDeclaration : MetaClass(TopLevelDeclaration, ParametricDeclaration, PatternDefinition) {
         val error by attribute(EBoolean, ONE, default = false)
+        val warning by attribute(EBoolean, ONE, default = false)
+        val message by attribute(EString)
     }
 
     object PatternDefinition : AbstractMetaClass(NamedElement) {

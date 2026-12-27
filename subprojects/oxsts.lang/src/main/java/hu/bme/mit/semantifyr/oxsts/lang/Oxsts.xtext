@@ -128,8 +128,9 @@ TopLevelDeclaration returns Declaration:
         // '}'
     |
         {PatternDeclaration.annotation=current}
-        error?='error'? 'pred' name=Identifier
+        (error?='error' | warning?='warning')? 'pred' name=Identifier
         PatternSignature
+        message=STRING?
         PatternBodies
     )
 ;
@@ -242,8 +243,9 @@ ClassMember returns Declaration:
         )
     |
         {PatternDeclaration.annotation=current}
-        error?='error' 'pred' name=Identifier
+        (error?='error' | warning?='warning') 'pred' name=Identifier
         PatternSignature
+        message=STRING?
         PatternBodies
     )
 ;
@@ -749,6 +751,7 @@ KEYWORD:
     | 'derived'
     | 'pred'
     | 'error'
+    | 'warning'
     | 'count'
     | 'sum'
     | 'min'

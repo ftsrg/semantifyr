@@ -412,6 +412,43 @@ public class ParsedTextFormatterTest {
     }
 
     @Test
+    void messageOfAPredicateStandsBetweenItsParametersAndItsBlock() {
+        assertFormatted("""
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    warning   pred  last( )"A  node is last"{next(self,_)}
+                }
+
+                error pred loop(node: Node)
+                "A node follows itself"
+                {next(node, node)}
+
+                warning  pred   lonely( node : Node )   "A node is alone"   {!next(node,_)}or{node==node}
+                """, """
+                package test
+
+                class Node {
+                    refers next: Node[0..*]
+                    warning pred last() "A  node is last" {
+                        next(self, _)
+                    }
+                }
+
+                error pred loop(node: Node) "A node follows itself" {
+                    next(node, node)
+                }
+
+                warning pred lonely(node: Node) "A node is alone" {
+                    !next(node, _)
+                } or {
+                    node == node
+                }
+                """);
+    }
+
+    @Test
     void formattedPatternStaysAsItIs() {
         assertFormatted("""
                 package test

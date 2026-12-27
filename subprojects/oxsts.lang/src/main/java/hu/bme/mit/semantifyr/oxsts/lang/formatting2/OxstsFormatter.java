@@ -253,10 +253,14 @@ public class OxstsFormatter extends AbstractJavaFormatter {
         formatDeclarationStart(patternDeclaration, document);
 
         document.append(regionFor(patternDeclaration).keyword("error"), this::oneSpace);
+        document.append(regionFor(patternDeclaration).keyword("warning"), this::oneSpace);
         document.append(regionFor(patternDeclaration).keyword("pred"), this::oneSpace);
         document.prepend(regionFor(patternDeclaration).keyword("("), this::noSpace);
         formatCallBrackets(patternDeclaration, document);
         formatCommas(regionFor(patternDeclaration).keywords(","), document);
+        document.prepend(
+                regionFor(patternDeclaration).feature(OxstsPackage.Literals.PATTERN_DECLARATION__MESSAGE),
+                this::oneSpace);
         patternDeclaration.getParameters().forEach(document::format);
 
         formatPatternBodies(patternDeclaration, document);

@@ -85,6 +85,85 @@ public class PatternSyntaxTest {
     }
 
     @Test
+    void anErrorAndAWarningPredicateOfAPackageOrAClassTakeAMessage() {
+        var declarations = parse("""
+                error pred light(node: Node) "A node weighs nothing" {
+                    weight(node) < 1
+                }
+
+                warning pred heavy(node: Node) "A node is heavy" {
+                    weight(node) > 1
+                }
+
+                class Hub {
+                    contains nodes: Node[0..*]
+
+                    error pred crowded() "A hub is crowded" {
+                        count { nodes(self, _) } > 2
+                    }
+
+                    warning pred empty() "A hub is empty" {
+                        !nodes(self, _)
+                    }
+
+                    warning pred single() {
+                        count { nodes(self, _) } == 1
+                    }
+                }
+                """);
+
+        var light = (PatternDeclaration) declarations.get(2);
+        assertThat(light.isError()).isTrue();
+        assertThat(light.isWarning()).isFalse();
+        assertThat(light.getMessage()).isEqualTo("A node weighs nothing");
+        var heavy = (PatternDeclaration) declarations.get(3);
+        assertThat(heavy.isError()).isFalse();
+        assertThat(heavy.isWarning()).isTrue();
+        assertThat(heavy.getMessage()).isEqualTo("A node is heavy");
+        var members = ((ClassDeclaration) declarations.get(4)).getMembers();
+        var crowded = (PatternDeclaration) members.get(1);
+        assertThat(crowded.isError()).isTrue();
+        assertThat(crowded.getMessage()).isEqualTo("A hub is crowded");
+        var empty = (PatternDeclaration) members.get(2);
+        assertThat(empty.isWarning()).isTrue();
+        assertThat(empty.getMessage()).isEqualTo("A hub is empty");
+        var single = (PatternDeclaration) members.get(3);
+        assertThat(single.isWarning()).isTrue();
+        assertThat(single.getMessage()).isNull();
+    }
+
+    @Test
+    void errorAndWarningAreNamesToo() {
+        var declarations = parse("""
+                class Lamp {
+                    refers error: bool = false
+                    refers warning: bool = true
+
+                    error pred error() {
+                        error(self)
+                    }
+
+                    warning pred warning() {
+                        warning(self)
+                    }
+                }
+
+                warning pred warning(warning: Lamp) {
+                    Lamp::warning(warning)
+                }
+                """);
+
+        assertThat(((ClassDeclaration) declarations.get(2)).getMembers())
+                .extracting(member -> {
+                    return member.getName();
+                })
+                .containsExactly("error", "warning", "error", "warning");
+        var warning = (PatternDeclaration) declarations.get(3);
+        assertThat(warning.getName()).isEqualTo("warning");
+        assertThat(warning.getParameters().getFirst().getName()).isEqualTo("warning");
+    }
+
+    @Test
     void aBodyIsBlocksOfLiteralsJoinedByOr() {
         var declarations = parse("""
                 pred linked(source: Node, target: Node) {

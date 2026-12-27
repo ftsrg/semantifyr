@@ -168,6 +168,8 @@ public class OxstsDeclarationRenderer {
         var text = new StringBuilder();
         if (pattern.isError()) {
             text.append("error ");
+        } else if (pattern.isWarning()) {
+            text.append("warning ");
         }
         text.append("pred ").append(pattern.getName());
         text.append("(").append(renderParameters(pattern)).append(")");

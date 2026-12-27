@@ -69,8 +69,8 @@ public class PatternValidator extends ComposedOxstsValidator {
     private static final String SINGLETON_AS_TERM =
             "'_' is no value: it is an argument of a call or an instance compared with '==' or '!='.";
 
-    private static final String ERROR_PREDICATE_CALLED =
-            "'%s' is an error predicate of a class, which is evaluated, not called.";
+    private static final String INVARIANT_CALLED =
+            "'%s' is an invariant of a class, which is evaluated, not called.";
 
     private static final String FEATURES_CACHE_KEY =
             "hu.bme.mit.semantifyr.oxsts.lang.validation.PatternValidator.FEATURES_CACHE_KEY";
@@ -140,7 +140,7 @@ public class PatternValidator extends ComposedOxstsValidator {
         }
         if (symbol instanceof PatternDeclaration pattern && OxstsUtils.isClassMember(pattern)) {
             acceptError(
-                    ERROR_PREDICATE_CALLED.formatted(name),
+                    INVARIANT_CALLED.formatted(name),
                     atom,
                     OxstsPackage.Literals.PATTERN_ATOM__SYMBOL,
                     0,
@@ -281,17 +281,30 @@ public class PatternValidator extends ComposedOxstsValidator {
     }
 
     @Check
-    public void checkErrorPredicateTakesNoInput(PatternDeclaration pattern) {
-        if (!pattern.isError()) {
+    public void checkReportedPredicateTakesNoInput(PatternDeclaration pattern) {
+        if (!OxstsUtils.isReported(pattern)) {
             return;
         }
         for (var input : patternClauseAnalyzer.inputsOf(pattern)) {
             acceptError(
-                    "An error predicate takes no input: bind '%s' in every block.".formatted(input.getName()),
+                    "An error or a warning predicate takes no input: bind '%s' in every block."
+                            .formatted(input.getName()),
                     input,
                     OxstsPackage.Literals.NAMED_ELEMENT__NAME,
                     0,
                     OxstsIssueCodes.UNBOUND_PATTERN_VARIABLE);
+        }
+    }
+
+    @Check
+    public void checkMessage(PatternDeclaration pattern) {
+        if (pattern.getMessage() != null && !OxstsUtils.isReported(pattern)) {
+            acceptError(
+                    "Only an error or a warning predicate has a message.",
+                    pattern,
+                    OxstsPackage.Literals.PATTERN_DECLARATION__MESSAGE,
+                    0,
+                    OxstsIssueCodes.UNREPORTED_PATTERN_MESSAGE);
         }
     }
 
@@ -699,7 +712,7 @@ public class PatternValidator extends ComposedOxstsValidator {
             if (NamingUtil.SELF_VARIABLE_NAME.equals(variable.getName())) {
                 for (var reference : references) {
                     acceptError(
-                            "'self' is the holder in the error predicate of a class or in a derived feature only.",
+                            "'self' is the holder in an invariant of a class or in a derived feature only.",
                             reference,
                             OxstsPackage.Literals.PATTERN_VARIABLE_REFERENCE__VARIABLE,
                             0,
@@ -835,7 +848,7 @@ public class PatternValidator extends ComposedOxstsValidator {
         if (callAnalysis.calledDeclaration(call) instanceof PatternDeclaration pattern
                 && OxstsUtils.isClassMember(pattern)) {
             acceptError(
-                    ERROR_PREDICATE_CALLED.formatted(pattern.getName()),
+                    INVARIANT_CALLED.formatted(pattern.getName()),
                     call,
                     OxstsPackage.Literals.POSTFIX_UNARY_EXPRESSION__PRIMARY,
                     0,
@@ -925,7 +938,7 @@ public class PatternValidator extends ComposedOxstsValidator {
         if (navigation.getMember() instanceof PatternDeclaration pattern
                 && !(navigation.eContainer() instanceof CallSuffixExpression)) {
             acceptError(
-                    ERROR_PREDICATE_CALLED.formatted(pattern.getName()),
+                    INVARIANT_CALLED.formatted(pattern.getName()),
                     navigation,
                     OxstsPackage.Literals.NAVIGATION_SUFFIX_EXPRESSION__MEMBER,
                     0,

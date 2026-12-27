@@ -112,7 +112,7 @@ public class OxstsFormatterTest {
     }
 
     @Test
-    void copiedPatternIsSerializedWithItsClosureTokenAndItsBlocks() {
+    void copiedPatternIsSerializedWithItsClosureTokenItsBlocksAndItsMessage() {
         var parsedPackage = parseHelper.parse("""
             package test
             class Node {
@@ -122,6 +122,9 @@ public class OxstsFormatterTest {
                 next+(source, target)
             } or {
                 next(target, source)
+            }
+            warning pred loop(node: Node) "A node follows itself" {
+                next(node, node)
             }
             """);
         parsedPackage.assertNoResourceErrors();
@@ -140,6 +143,10 @@ public class OxstsFormatterTest {
                 Node::next+(source, target)
             } or {
                 Node::next(target, source)
+            }
+
+            warning pred loop(node: Node) "A node follows itself" {
+                Node::next(node, node)
             }""");
     }
 }
