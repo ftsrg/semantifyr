@@ -8,6 +8,7 @@ import {
     type ReportVerdict,
     type SoundnessDirection,
     type VerificationCaseResult,
+    type VerificationReport,
     VerificationStatus,
     type WitnessValidationResult,
     WitnessValidationStatus,
@@ -35,6 +36,12 @@ export function caseOutcomeOf(result: VerificationCaseResult) {
         message: result.message,
         portfolioId: result.portfolioId,
     };
+}
+
+export function warningLinesOf(report: VerificationReport | null): string[] {
+    return report?.warnings.map((warning) => {
+        return `Warning: ${warning.location}: ${warning.description}`;
+    }) ?? [];
 }
 
 export function soundnessLabel(soundness: SoundnessDirection): string {

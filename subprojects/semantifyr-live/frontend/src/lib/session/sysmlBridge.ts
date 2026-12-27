@@ -8,8 +8,10 @@ import {
   caseOutcomeOf,
   discoverVerificationCases,
   VerificationStatus,
+  type LocatedError,
   type Location,
   type Range,
+  type ReportWarning,
   type VerificationCaseResult,
   type VerificationCaseSpecification,
   type WitnessValidationResult,
@@ -205,22 +207,35 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     })).catch(ignoreClosedClient)
   }
 
+  const relocated = async <T extends LocatedError | ReportWarning>(diagnostics: readonly T[], nameMap: unknown): Promise<T[]> => {
+    const names = diagnostics.flatMap((diagnostic) => {
+      return diagnostic.qualifiedName === null ? [] : [diagnostic.qualifiedName]
+    })
+    const elements = (await executeCommand(workerClient(), 'syside.semantifyr.sysml.elements', { nameMap, names })) as (SysmlElement | null)[]
+    return diagnostics.map((diagnostic) => {
+      const element = diagnostic.qualifiedName === null ? null : elements[names.indexOf(diagnostic.qualifiedName)]
+      return element ? { ...diagnostic, location: `${element.document ?? fileNameOf(options.fileUri)}: ${element.path}` } : diagnostic
+    })
+  }
+
   const relocateErrors = async (result: VerificationCaseResult, nameMap: unknown): Promise<VerificationCaseResult> => {
     if (!result.errors?.length) {
       return result
     }
-    const names = result.errors.flatMap((error) => {
-      return error.qualifiedName === null ? [] : [error.qualifiedName]
-    })
-    const elements = (await executeCommand(workerClient(), 'syside.semantifyr.sysml.elements', { nameMap, names })) as (SysmlElement | null)[]
-    const message = result.errors
+    const message = (await relocated(result.errors, nameMap))
       .map((error) => {
-        const element = error.qualifiedName === null ? null : elements[names.indexOf(error.qualifiedName)]
-        const location = element ? `${element.document ?? fileNameOf(options.fileUri)}: ${element.path}` : error.location
-        return `${location}: ${error.description}`
+        return `${error.location}: ${error.description}`
       })
       .join('\n')
     return { ...result, message }
+  }
+
+  const relocateWarnings = async (result: VerificationCaseResult, nameMap: unknown): Promise<VerificationCaseResult> => {
+    const report = result.report
+    if (!report?.warnings.length) {
+      return result
+    }
+    return { ...result, report: { ...report, warnings: await relocated(report.warnings, nameMap) } }
   }
 
   const liftTrace = async (
@@ -281,7 +296,8 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
       { ...request, uri: SYSML_OXSTS_URI, range: target.location.range },
       token,
     )) as VerificationCaseResult
-    return liftTrace(caseName, await relocateErrors(result, mapping.nameMap), mapping.nameMap)
+    const relocatedResult = await relocateWarnings(await relocateErrors(result, mapping.nameMap), mapping.nameMap)
+    return liftTrace(caseName, relocatedResult, mapping.nameMap)
   }
 
   const validate = async (

@@ -94,6 +94,7 @@ public class CompileInlinedOxstsCommandHandler extends AbstractCommandHandler<Lo
             var compilation = compiler.compile(inlinedOxsts, compilationDirectory);
             var compiledModel = compilation.getFlattenedModelPath();
             LOGGER.info("LSP compile-inlined -> {}", compiledModel);
+            CompilationWarnings.show(compilation, access);
             access.getLanguageClient()
                     .showDocument(new ShowDocumentParams(compiledModel.toUri().toString()));
             return null;

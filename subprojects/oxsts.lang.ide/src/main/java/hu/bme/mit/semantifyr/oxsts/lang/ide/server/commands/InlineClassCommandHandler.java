@@ -107,6 +107,7 @@ public class InlineClassCommandHandler
                     CaseDirectoryNameKt.caseDirectory(outputDirectory, verificationCase));
             var compiledModel = compilation.getFlattenedModelPath();
             LOGGER.info("LSP inline '{}' -> {}", targetQualifiedName, compiledModel);
+            CompilationWarnings.show(compilation, access);
             access.getLanguageClient()
                     .showDocument(new ShowDocumentParams(compiledModel.toUri().toString()));
             return null;

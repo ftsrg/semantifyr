@@ -26,6 +26,7 @@ function reportOf(verdict: ReportVerdict, message: string | null): VerificationR
             },
             message,
         },
+        warnings: [],
         trace: null,
     };
 }

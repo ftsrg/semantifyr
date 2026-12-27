@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import type { ReportTrace, ReportVerdict, SoundnessDirection, VerificationReport } from '@semantifyr/editor-common'
+import type { ReportTrace, ReportVerdict, ReportWarning, SoundnessDirection, VerificationReport } from '@semantifyr/editor-common'
 
 export interface ReportSeed {
   verdict: ReportVerdict
@@ -13,6 +13,7 @@ export interface ReportSeed {
   soundness?: SoundnessDirection
   trace?: ReportTrace | null
   message?: string
+  warnings?: ReportWarning[]
 }
 
 export function reportOf(seed: ReportSeed): VerificationReport {
@@ -28,6 +29,7 @@ export function reportOf(seed: ReportSeed): VerificationReport {
       },
       message: seed.message ?? null,
     },
+    warnings: seed.warnings ?? [],
     trace: seed.trace ?? null,
   }
 }

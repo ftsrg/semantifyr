@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { formatSeconds, isoDurationToMs, verdictOfStatus } from '@semantifyr/editor-common'
+import { formatSeconds, isoDurationToMs, verdictOfStatus, warningLinesOf } from '@semantifyr/editor-common'
 import type { VerdictStatus } from '@semantifyr/editor-common/marks'
 
 import { CASE_MESSAGES, VERDICT_WORDS } from '../../texts'
@@ -73,6 +73,13 @@ function statusOf(status: VerificationCaseState['status']): VerdictStatus {
 }
 
 function messageOf(caseState: VerificationCaseState, status: VerificationCaseState['status']): string | null {
+  const lines = [verdictMessageOf(caseState, status), ...warningLinesOf(caseState.report ?? null)].filter((line) => {
+    return line !== null
+  })
+  return lines.length === 0 ? null : lines.join('\n')
+}
+
+function verdictMessageOf(caseState: VerificationCaseState, status: VerificationCaseState['status']): string | null {
   switch (status) {
     case 'stale':
       return caseState.message === CANCELLED_MESSAGE ? CASE_MESSAGES.cancelled : null

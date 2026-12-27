@@ -56,6 +56,7 @@ function reportOf(verdict: ReportVerdict, trace: ReportTrace | null, message: st
             },
             message,
         },
+        warnings: [],
         trace,
     };
 }

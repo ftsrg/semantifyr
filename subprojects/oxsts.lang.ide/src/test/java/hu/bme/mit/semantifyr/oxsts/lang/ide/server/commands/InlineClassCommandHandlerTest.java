@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic;
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler;
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompilerFactory;
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig;
@@ -28,12 +29,15 @@ import hu.bme.mit.semantifyr.verifier.CaseDirectoryNameKt;
 import hu.bme.mit.semantifyr.verifier.VerificationCase;
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
+import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.ShowDocumentParams;
 import org.eclipse.lsp4j.services.LanguageClient;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -82,6 +86,9 @@ class InlineClassCommandHandlerTest {
     @Mock
     private LanguageClient languageClient;
 
+    @Mock
+    private FlattenedCompilationContext compilation;
+
     @InjectMocks
     private InlineClassCommandHandler handler = new InlineClassCommandHandler() {
         @Override
@@ -102,7 +109,6 @@ class InlineClassCommandHandlerTest {
         var clonedClassDeclaration = mock(ClassDeclaration.class);
         var verificationCase = new VerificationCase(CASE_NAME, clonedClassDeclaration, Set.of());
         var compiler = mock(SemantifyrCompiler.class);
-        var compilation = mock(FlattenedCompilationContext.class);
         when(oxstsQualifiedNameProvider.getFullyQualifiedNameString(classDeclaration))
                 .thenReturn(CASE_NAME);
         when(classDeclaration.eResource()).thenReturn(resource);
@@ -128,6 +134,22 @@ class InlineClassCommandHandlerTest {
 
         verify(semantifyrCompilerFactory)
                 .create(ArtifactConfig.NONE.withEnabled(ArtifactKind.FlattenedModel), OPTIMIZATION);
+        verify(languageClient)
+                .showDocument(new ShowDocumentParams(FLATTENED_MODEL.toUri().toString()));
+    }
+
+    @Test
+    void inliningACaseWithWarningsShowsThemBesideItsFlattenedModel() {
+        when(serverSettings.resolveArtifactConfig()).thenReturn(ArtifactConfig.NONE);
+        var warning = mock(LocatedDiagnostic.class);
+        when(warning.getText()).thenReturn("lights.semantifyr:5: a light is dark (root.light)");
+        when(compilation.getWarnings()).thenReturn(List.of(warning));
+
+        handler.execute(new InlineClassCommandParams(classDeclaration, false), access, progressContext);
+
+        verify(languageClient)
+                .showMessage(
+                        new MessageParams(MessageType.Warning, "lights.semantifyr:5: a light is dark (root.light)"));
         verify(languageClient)
                 .showDocument(new ShowDocumentParams(FLATTENED_MODEL.toUri().toString()));
     }

@@ -255,6 +255,23 @@ describe('verification', () => {
         expect(output!.location?.range).toEqual(safeCase.location.range);
     });
 
+    it.each(['passed', 'failed'] as const)('shows the warnings of a %s verdict at the case and keeps the verdict', async (status) => {
+        await setUp();
+        verify = () => {
+            const verified = result(status);
+            const warnings = [{ description: 'a lamp is dark (root.lamp)', location: 'lamp.semantifyr:5', qualifiedName: 'lamp::Safe::lamp' }];
+            return { ...verified, report: { ...verified.report!, warnings } };
+        };
+
+        const testRun = await run([caseItem('lamp::Safe')]);
+
+        expect(testRun.outcome(caseItem('lamp::Safe'))).toBe(status);
+        expect(testRun.output).toHaveLength(1);
+        const [output] = testRun.output;
+        expect(output!.text).toContain('lamp.semantifyr:5: a lamp is dark (root.lamp)');
+        expect(output!.location?.range).toEqual(safeCase.location.range);
+    });
+
     it.each([null, ''])('shows nothing extra for a passed verdict with the message %j', async (message) => {
         await setUp();
         verify = () => {

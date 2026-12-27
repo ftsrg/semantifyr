@@ -12,7 +12,7 @@ import { clientOf, type FakeClient } from '../helpers/client'
 const fileUri = 'file:///workspace/snippet.sysml'
 const sysmlRange = { start: { line: 4, character: 0 }, end: { line: 9, character: 1 } }
 const oxstsRange = { start: { line: 40, character: 0 }, end: { line: 60, character: 1 } }
-const report = { verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, trace: { steps: [] } } as unknown as VerificationReport
+const report = { verificationCase: 'semantifyr::sysml::model::LampNeverLit', portfolioId: 'smart', result: { verdict: 'Failed', message: null }, warnings: [], trace: { steps: [] } } as unknown as VerificationReport
 const nameMap = { modelHash: 'abc' }
 const sysmlElements: Record<string, { path: string; document?: string }> = {
   'semantifyr::sysml::model::Lamp::behavior': { path: 'Lamp::behavior' },
@@ -180,6 +180,30 @@ describe('sysml bridge', () => {
       },
     ])
     expect(result.message).toBe('snippet.sysml: Lamp::behavior: exhibits two states\nparts/switch.sysml: Switch::state: is stuck\nsnippet.semantifyr:20: has no initial state\nsnippet.semantifyr:24: is unnamed')
+  })
+
+  it('shows each warning of the library on its SysML element and keeps the verdict', async () => {
+    const warned: VerificationCaseResult = {
+      ...failedResult(),
+      report: {
+        ...report,
+        warnings: [
+          { description: 'is idle', location: 'snippet.semantifyr:12', qualifiedName: 'semantifyr::sysml::model::Lamp::behavior' },
+          { description: 'is spare', location: 'snippet.semantifyr:20', qualifiedName: 'semantifyr::sysml::model::Lamp::spare' },
+        ],
+      },
+    }
+    const { run } = verifyRequest(stubWorker(), stubOxsts(warned).client)
+
+    const result = await run()
+
+    expect(result.report?.result.verdict).toBe('Failed')
+    expect(result.report?.warnings.map((warning) => {
+      return `${warning.location}: ${warning.description}`
+    })).toEqual([
+      'snippet.sysml: Lamp::behavior: is idle',
+      'snippet.semantifyr:20: is spare',
+    ])
   })
 
   it('sends the name map of the mapping that was verified, not the current one', async () => {

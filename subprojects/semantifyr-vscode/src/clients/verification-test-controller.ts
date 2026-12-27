@@ -15,6 +15,7 @@ import {
     verifyCase,
     VerificationStatus,
     type VerificationCaseSpecification,
+    warningLinesOf,
     witnessValidationLocation,
 } from "@semantifyr/editor-common";
 import { renderValidation, validatableWitnessMessageContext, witnessMessageContext, type WitnessValidator, type WitnessView } from "../witness.js";
@@ -295,6 +296,10 @@ export class VerificationTestController {
             this.witnesses.record(testItem, result, validator);
             const validation = validator && readVerificationSettings().autoValidate ? await this.witnesses.autoValidate(testItem, token) : undefined;
             const validationLine = validation === undefined ? undefined : `Validation: ${renderValidation(validation)}`;
+
+            for (const line of warningLinesOf(result.report)) {
+                run.appendOutput(`${line}\r\n`, new Location(testItem.uri, range), testItem);
+            }
 
             const outcome = caseOutcomeOf(result);
             switch (outcome.status) {

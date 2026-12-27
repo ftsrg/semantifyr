@@ -105,6 +105,18 @@ describe('a case row', () => {
     expect(caseRowOf(result('a', 'errored'))).toMatchObject({ status: 'error', message: CASE_MESSAGES.error })
   })
 
+  it('shows the warnings of a case beside its verdict and its message', () => {
+    const warnings = [{ description: 'a lamp is dark (root.lamp)', location: 'snippet.semantifyr:5', qualifiedName: null }]
+    const warning = expect.stringContaining('snippet.semantifyr:5: a lamp is dark (root.lamp)')
+    const passed = reportOf({ verdict: 'Passed', backendId: 'theta', seconds: 1, warnings })
+    const errored = reportOf({ verdict: 'Errored', backendId: 'theta', seconds: 1, warnings })
+
+    expect(caseRowOf(result('a', 'passed', { report: passed }))).toMatchObject({ status: 'passed', message: warning })
+    const [message, warned] = caseRowOf(result('a', 'errored', { message: 'broke', report: errored })).message?.split('\n') ?? []
+    expect(message).toBe('broke')
+    expect(warned).toEqual(warning)
+  })
+
   it('marks a result outdated and its validation, but not a case that waits', () => {
     expect(caseRowOf(result('a', 'passed', { outdated: true, witnessValidation: 'valid' }))).toMatchObject({ outdated: true, validation: 'validated' })
     expect(caseRowOf(result('a', 'passed', { validating: true, validationServerState: 'Running' }))).toMatchObject({ validation: 'validating' })

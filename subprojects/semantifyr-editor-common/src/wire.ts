@@ -151,10 +151,17 @@ interface ReportResult {
     message: string | null;
 }
 
+export interface ReportWarning {
+    description: string;
+    location: string;
+    qualifiedName: string | null;
+}
+
 export interface VerificationReport {
     verificationCase: string;
     portfolioId: string;
     result: ReportResult;
+    warnings: ReportWarning[];
     trace: ReportTrace | null;
 }
 
