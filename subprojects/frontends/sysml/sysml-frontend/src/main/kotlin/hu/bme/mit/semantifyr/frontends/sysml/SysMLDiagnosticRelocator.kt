@@ -10,7 +10,7 @@ import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLElement
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
-import org.eclipse.emf.ecore.EObject
+import hu.bme.mit.semantifyr.verifier.ReportWarning
 import java.nio.file.Path
 
 class SysMLDiagnosticRelocator(
@@ -20,28 +20,36 @@ class SysMLDiagnosticRelocator(
 ) {
 
     fun relocate(exception: LocatedDiagnosticException): LocatedDiagnosticException {
-        val qualifiedNames = exception.diagnostics.map {
-            qualifiedNameProvider.getFullyQualifiedNameStringOrNull(it.location)
-        }
-        val names = qualifiedNames.filterNotNull().distinct()
-        val elements = names.zip(elementsOf(names)).toMap()
-        val message = exception.diagnostics.zip(qualifiedNames).joinToString("\n") { (diagnostic, qualifiedName) ->
-            val element = qualifiedName?.let {
-                elements[it]
-            }
-            "${locationTextOf(diagnostic.location, element)}: ${diagnostic.description}"
+        val locations = locationsOf(
+            exception.diagnostics.map {
+                qualifiedNameProvider.getFullyQualifiedNameStringOrNull(it.location)
+            },
+        )
+        val message = exception.diagnostics.zip(locations).joinToString("\n") { (diagnostic, location) ->
+            "${location ?: SourceLocation.positionOf(diagnostic.location)}: ${diagnostic.description}"
         }
         return LocatedDiagnosticException(exception.diagnostics, message)
     }
 
-    private fun locationTextOf(
-        location: EObject,
-        element: SysMLElement?,
-    ): String {
-        if (element == null) {
-            return SourceLocation.positionOf(location)
+    fun relocate(warnings: List<ReportWarning>): List<ReportWarning> {
+        val locations = locationsOf(
+            warnings.map {
+                it.qualifiedName
+            },
+        )
+        return warnings.zip(locations) { warning, location ->
+            warning.copy(location = location ?: warning.location)
         }
-        return "${element.document ?: sourcePath.fileName}: ${element.path}"
+    }
+
+    private fun locationsOf(qualifiedNames: List<String?>): List<String?> {
+        val names = qualifiedNames.filterNotNull().distinct()
+        val elements = names.zip(elementsOf(names)).toMap()
+        return qualifiedNames.map { name ->
+            elements[name]?.let {
+                "${it.document ?: sourcePath.fileName}: ${it.path}"
+            }
+        }
     }
 
 }

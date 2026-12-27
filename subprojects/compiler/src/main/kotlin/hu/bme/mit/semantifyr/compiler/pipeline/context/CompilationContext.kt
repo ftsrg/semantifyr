@@ -6,6 +6,7 @@
 
 package hu.bme.mit.semantifyr.compiler.pipeline.context
 
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.Instance
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationStats
@@ -109,6 +110,7 @@ class FlattenedCompilationContext(
     val flatteningInfo: FlatteningInfo,
     val compilationMetrics: CompilationMetrics = CompilationMetrics(),
     val flattenedModelPath: Path? = null,
+    val warnings: List<LocatedDiagnostic> = emptyList(),
 ) : EvaluableCompilationContext
 
 class ArraySlot(

@@ -84,7 +84,7 @@ class PatternCollector @Inject constructor(
             return false
         }
         return when (definition) {
-            is PatternDeclaration -> definition.isError
+            is PatternDeclaration -> OxstsUtils.isReported(definition)
             is FeatureDeclaration -> OxstsUtils.isDerivedByPattern(definition)
             else -> false
         }

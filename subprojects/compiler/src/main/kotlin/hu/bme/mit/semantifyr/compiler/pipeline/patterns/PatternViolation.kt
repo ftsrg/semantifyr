@@ -18,6 +18,11 @@ sealed interface PatternViolation {
         val match: PatternMatch,
     ) : PatternViolation
 
+    data class WarningPredicate(
+        val definition: PatternDeclaration,
+        val match: PatternMatch,
+    ) : PatternViolation
+
     data class Multiplicity(
         val definition: FeatureDeclaration,
         val holder: Instance,

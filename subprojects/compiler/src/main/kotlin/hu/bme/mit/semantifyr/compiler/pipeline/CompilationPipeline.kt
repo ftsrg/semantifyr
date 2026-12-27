@@ -53,7 +53,7 @@ class CompilationPipeline @Inject constructor(
 
         checkInterrupted()
         logger.debug { "Phase: patterns" }
-        oxstsPatternChecker.check(instantiatedContext)
+        val warnings = oxstsPatternChecker.check(instantiatedContext)
         val inliningStart = markNow()
         val patternsDuration = inliningStart - patternsStart
         logger.debug { "Phase: patterns done in $patternsDuration" }
@@ -94,6 +94,7 @@ class CompilationPipeline @Inject constructor(
             flatteningInfo = flattenedContext.flatteningInfo,
             compilationMetrics = compilationMetrics,
             flattenedModelPath = flattenedModelPath,
+            warnings = warnings,
         )
     }
 

@@ -47,6 +47,7 @@ class SysMLv2FrontendTestHelper {
         timeout: Duration = 2.minutes,
         artifacts: ArtifactConfig = ArtifactConfig.ALL,
         environment: ExecutionEnvironment = ExecutionEnvironment.Empty,
+        additionalLibraryPaths: List<Path> = emptyList(),
     ): SysMLv2Frontend {
         return SysMLv2Frontend.Builder()
             .source(sourcePath)
@@ -58,6 +59,7 @@ class SysMLv2FrontendTestHelper {
             .timeout(timeout)
             .artifacts(artifacts)
             .outputDirectory(outputDirectory)
+            .additionalLibraryPaths(additionalLibraryPaths)
             .build()
     }
 

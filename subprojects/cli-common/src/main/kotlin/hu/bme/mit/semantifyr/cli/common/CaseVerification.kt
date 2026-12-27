@@ -61,6 +61,12 @@ suspend fun SuspendingCliktCommand.verifyCase(
         logger.debug(exception) { "Verifying $caseName failed" }
         return ExitCode.Internal
     }
+    echoWarnings(
+        caseName,
+        outcome.report.warnings.map {
+            it.text
+        },
+    )
     val report = outcome.reportPath.toAbsolutePath().normalize()
     val result = outcome.report.result
     val exitCode = ExitCode.of(result.verdict)
@@ -80,6 +86,15 @@ suspend fun SuspendingCliktCommand.verifyCase(
         }
     }
     return exitCode
+}
+
+fun SuspendingCliktCommand.echoWarnings(
+    caseName: String,
+    warnings: List<String>,
+) {
+    for (warning in warnings) {
+        echo("warning: $caseName: $warning", err = true)
+    }
 }
 
 private fun SuspendingCliktCommand.echoCaseFailure(

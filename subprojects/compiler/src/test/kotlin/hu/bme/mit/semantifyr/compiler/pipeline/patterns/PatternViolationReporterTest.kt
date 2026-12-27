@@ -35,6 +35,19 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
         error pred node(node: Node) {
             Node(node)
         }
+
+        error pred named(node: Node, count: int) "A node is refused" {
+            Node(node)
+            count == 1
+        }
+
+        warning pred lonely(node: Node) {
+            Node(node)
+        }
+
+        warning pred spared(node: Node) "A node is spare" {
+            Node(node)
+        }
     """.trimIndent()
 
     private val modelSource = """
@@ -136,6 +149,42 @@ class PatternViolationReporterTest : PatternEvaluationTestBase() {
         }.description
 
         assertThat(description).isEqualTo("Error predicate 'node' matches (1099511627776)")
+    }
+
+    @Test
+    fun `a match is described by the message of its predicate, or by its name without one, and by its arguments`() {
+        val (library, model) = parsed()
+
+        fun descriptionOf(violation: (Prepared) -> PatternViolation): String {
+            return violationOf(model.classNamed("Case"), violation).description
+        }
+
+        assertThat(
+            descriptionOf {
+                PatternViolation.ErrorPredicate(library.patternNamed("named"), PatternMatch(listOf(instanceAt(it, "root.chain.head"), BigInteger.ONE)))
+            },
+        ).isEqualTo("A node is refused (root.chain.head, 1)")
+        assertThat(
+            descriptionOf {
+                PatternViolation.WarningPredicate(library.patternNamed("lonely"), PatternMatch(listOf(instanceAt(it, "root.chain.head"))))
+            },
+        ).isEqualTo("Warning predicate 'lonely' matches (root.chain.head)")
+        assertThat(
+            descriptionOf {
+                PatternViolation.WarningPredicate(library.patternNamed("spared"), PatternMatch(listOf(instanceAt(it, "root.chain.head"))))
+            },
+        ).isEqualTo("A node is spare (root.chain.head)")
+    }
+
+    @Test
+    fun `a match of a warning predicate is located by its first instance`() {
+        val (library, model) = parsed()
+
+        val location = locationOf(model.classNamed("Case")) {
+            PatternViolation.WarningPredicate(library.patternNamed("lonely"), PatternMatch(listOf(instanceAt(it, "root.chain.head"))))
+        }
+
+        assertThat(location).isSameAs(model.classNamed("Case").featureNamed("chain"))
     }
 
     @Test

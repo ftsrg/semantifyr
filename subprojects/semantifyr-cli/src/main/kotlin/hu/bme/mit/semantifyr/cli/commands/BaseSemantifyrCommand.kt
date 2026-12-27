@@ -16,6 +16,7 @@ import com.github.ajalt.clikt.parameters.types.path
 import hu.bme.mit.semantifyr.cli.common.CommandExit
 import hu.bme.mit.semantifyr.cli.common.ExitCode
 import hu.bme.mit.semantifyr.cli.common.checkInputPath
+import hu.bme.mit.semantifyr.cli.common.echoWarnings
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.context.FlattenedCompilationContext
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
@@ -64,10 +65,17 @@ abstract class BaseSemantifyrCommand(
         case: VerificationCase,
         outputDirectory: Path,
     ): FlattenedCompilationContext {
-        try {
-            return compiler.compile(case.classDeclaration, outputDirectory)
+        val compilation = try {
+            compiler.compile(case.classDeclaration, outputDirectory)
         } catch (exception: Exception) {
             throw CommandExit(ExitCode.Compilation, "Compiling ${case.qualifiedName} failed: ${exception.message ?: exception::class.simpleName}")
         }
+        echoWarnings(
+            case.qualifiedName,
+            compilation.warnings.map {
+                it.text
+            },
+        )
+        return compilation
     }
 }

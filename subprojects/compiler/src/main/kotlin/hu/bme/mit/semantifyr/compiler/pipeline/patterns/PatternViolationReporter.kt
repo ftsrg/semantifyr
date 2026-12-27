@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.compiler.pipeline.utils.pathFromRoot
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.FeatureDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
+import hu.bme.mit.semantifyr.oxsts.model.oxsts.PatternDeclaration
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.naming.QualifiedName
@@ -35,6 +36,7 @@ class PatternViolationReporter @Inject constructor(
         return violations.map {
             val instance = when (it) {
                 is PatternViolation.ErrorPredicate -> firstInstanceOrNull(it.match)
+                is PatternViolation.WarningPredicate -> firstInstanceOrNull(it.match)
                 is PatternViolation.Multiplicity -> it.holder
             }
             val location = instance?.let { located ->
@@ -76,14 +78,22 @@ class PatternViolationReporter @Inject constructor(
 
     private fun descriptionOf(violation: PatternViolation): String {
         return when (violation) {
-            is PatternViolation.ErrorPredicate -> {
-                val arguments = violation.match.arguments.joinToString(", ", "(", ")") {
-                    textOf(it)
-                }
-                "Error predicate '${violation.definition.name}' matches $arguments"
-            }
+            is PatternViolation.ErrorPredicate -> matchDescriptionOf("Error", violation.definition, violation.match)
+            is PatternViolation.WarningPredicate -> matchDescriptionOf("Warning", violation.definition, violation.match)
             is PatternViolation.Multiplicity -> "Derived feature '${violation.definition.name}' of ${textOf(violation.holder)} holds ${violation.count} instance(s), outside its multiplicity [${expressionEvaluationSerializer.serialize(violation.range)}]"
         }
+    }
+
+    private fun matchDescriptionOf(
+        kind: String,
+        definition: PatternDeclaration,
+        match: PatternMatch,
+    ): String {
+        val message = definition.message ?: "$kind predicate '${definition.name}' matches"
+        val arguments = match.arguments.joinToString(", ", "(", ")") {
+            textOf(it)
+        }
+        return "$message $arguments"
     }
 
     private fun textOf(value: Any): String {

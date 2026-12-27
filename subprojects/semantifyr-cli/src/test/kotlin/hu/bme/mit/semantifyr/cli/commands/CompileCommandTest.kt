@@ -25,6 +25,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.toPath
+import kotlin.io.path.writeText
 
 class CompileCommandTest {
 
@@ -37,6 +38,40 @@ class CompileCommandTest {
         assertThat(result.statusCode).describedAs(result.output).isZero()
         assertThat(result.stdout).contains("Compiling $SMOKE_CASE")
         assertThat(target.readText()).contains("CounterReachesThree")
+    }
+
+    @Test
+    suspend fun `a match of a warning predicate goes to standard error and the model is written`(@TempDir directory: Path) {
+        val model = directory.resolve("warned.semantifyr")
+        model.writeText(
+            """
+            package warned
+
+            class Queue {
+                refers capacity: int = 0
+            }
+
+            warning pred closed(queue: Queue) "A queue holds nothing" {
+                capacity(queue) == 0
+            }
+
+            @VerificationCase
+            class Warned {
+                contains queue: Queue
+
+                redefine prop {
+                    return AG true
+                }
+            }
+            """.trimIndent(),
+        )
+        val target = directory.resolve("warned.inlined.semantifyr")
+
+        val result = runCli("compile", "-o", target.toString(), "-d", directory.resolve("artifacts").toString(), model.toString())
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        assertThat(target).exists()
+        assertThat(result.stderr).contains("warned::Warned", "warned.semantifyr:13: A queue holds nothing (root.queue)")
     }
 
     @Test

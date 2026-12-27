@@ -8,11 +8,15 @@ package hu.bme.mit.semantifyr.cli.common
 
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.testing.test
+import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
+import hu.bme.mit.semantifyr.verifier.ReportWarning
 import hu.bme.mit.semantifyr.verifier.VerificationOutcome
+import hu.bme.mit.semantifyr.verifier.fakeVerificationReport
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import kotlin.io.path.Path
 
 class CaseVerificationTest {
 
@@ -59,5 +63,23 @@ class CaseVerificationTest {
         val line = jsonLines<CaseFailureLine>(result.stdout).single()
         assertThat(line.exitCode).isEqualTo(ExitCode.Compilation.code)
         assertThat(line.phase).isEqualTo(CasePhase.Compilation)
+    }
+
+    @Test
+    suspend fun `a warning goes to standard error and keeps the output and the exit code of the verdict`() {
+        val report = fakeVerificationReport(VerificationVerdict.Passed).copy(
+            warnings = listOf(ReportWarning("a queue holds nothing (root.queue)", "model.semantifyr:5", "model::Case::queue")),
+        )
+        val command = VerifyingCommand {
+            VerificationOutcome(report, Path("report.json"), null)
+        }
+
+        val result = command.test(listOf("-q")) {
+            command.execute(it)
+        }
+
+        assertThat(command.exitCode).isEqualTo(ExitCode.Success)
+        assertThat(result.stdout).isEqualTo("PASSED\n")
+        assertThat(result.stderr).contains("model::Case", "model.semantifyr:5: a queue holds nothing (root.queue)")
     }
 }

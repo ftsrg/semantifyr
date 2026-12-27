@@ -113,6 +113,51 @@ class SemantifyrVerifierImplTest {
     }
 
     @Test
+    suspend fun `a match of a warning predicate keeps the verdict and stands in the report`(@TempDir output: Path) {
+        val model = """
+            package semantifyr::verification::simple
+
+            @VerificationCase
+            class Warned {
+                contains queue: Queue
+                var x: int := 0
+
+                redefine tran {
+                    x := 1
+                }
+
+                redefine prop {
+                    return AG x >= 0
+                }
+            }
+
+            class Queue {
+                refers capacity: int = 0
+            }
+
+            warning pred closed(queue: Queue) "A queue holds nothing" {
+                capacity(queue) == 0
+            }
+        """.trimIndent()
+        val portfolio = ScriptedPortfolio { _, _ ->
+            decisiveResult(VerificationVerdict.Passed)
+        }
+        val case = loadFirstCase(model)
+
+        val outcome = build(portfolio, output).verify(case)
+
+        assertThat(outcome.report.result.verdict).isEqualTo(VerificationVerdict.Passed)
+        assertThat(outcome.report.warnings).containsExactly(
+            ReportWarning(
+                description = "A queue holds nothing (root.queue)",
+                location = "simple.semantifyr:5",
+                qualifiedName = "semantifyr::verification::simple::Warned::queue",
+            ),
+        )
+        assertThat(Json.decodeFromString<VerificationReport>(outcome.reportPath.readText()).warnings).isEqualTo(outcome.report.warnings)
+    }
+
+    @Test
     fun `verifier timeout maps to Timeout`(@TempDir output: Path) = runTest {
         val portfolio = ScriptedPortfolio { _, _ ->
             delay(1.hours)

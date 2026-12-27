@@ -12,11 +12,14 @@ import org.eclipse.emf.ecore.EObject
 interface LocatedDiagnostic {
     val location: EObject
     val description: String
+
+    val text: String
+        get() = "${SourceLocation.prefixFor(location)}$description"
 }
 
 class LocatedDiagnosticException(
     val diagnostics: List<LocatedDiagnostic>,
     message: String = diagnostics.joinToString("\n") {
-        "${SourceLocation.prefixFor(it.location)}${it.description}"
+        it.text
     },
 ) : RuntimeException(message)

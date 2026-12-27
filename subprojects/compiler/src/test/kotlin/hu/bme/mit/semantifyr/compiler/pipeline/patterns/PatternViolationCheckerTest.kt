@@ -71,6 +71,49 @@ class PatternViolationCheckerTest : PatternEvaluationTestBase() {
     }
 
     @Test
+    fun `a match of a warning predicate, outside or in a class, is a warning`() {
+        val model = """
+            package patterns::warnings
+
+            class Queue {
+                refers capacity: int = 1
+
+                warning pred closed() {
+                    capacity(self) == 0
+                }
+            }
+
+            warning pred wide(queue: Queue) {
+                capacity(queue) > 1
+            }
+
+            error pred negative(queue: Queue) {
+                capacity(queue) < 0
+            }
+
+            class Case {
+                contains closed: Queue {
+                    redefine refers capacity: int = 0
+                }
+                contains wide: Queue {
+                    redefine refers capacity: int = 2
+                }
+                contains negative: Queue {
+                    redefine refers capacity: int = -1
+                }
+                contains plain: Queue
+            }
+        """.trimIndent()
+        val warnings = parse(model, "warnings.semantifyr")
+
+        assertThat(violationsOf(warnings.classNamed("Case"))).containsExactlyInAnyOrder(
+            listOf("warning", "closed", "root.closed"),
+            listOf("warning", "wide", "root.wide"),
+            listOf("negative", "root.negative"),
+        )
+    }
+
+    @Test
     fun `a derived feature holding more or fewer instances than its multiplicity is a violation of its holder`() {
         val model = """
             package patterns::multiplicity
@@ -110,6 +153,7 @@ class PatternViolationCheckerTest : PatternEvaluationTestBase() {
             prepared.compilationInjector.getInstance(PatternViolationChecker::class.java).check(prepared.context.instanceTree).map {
                 when (it) {
                     is PatternViolation.ErrorPredicate -> listOf(it.definition.name) + argumentsOf(it.match)
+                    is PatternViolation.WarningPredicate -> listOf("warning", it.definition.name) + argumentsOf(it.match)
                     is PatternViolation.Multiplicity -> listOf(it.definition.name, pathOf(it.holder), it.count)
                 }
             }

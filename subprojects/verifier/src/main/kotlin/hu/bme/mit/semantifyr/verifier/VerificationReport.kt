@@ -28,5 +28,6 @@ data class VerificationReport(
     val optimization: OptimizationConfig,
     val timeout: Duration,
     val result: VerificationResult,
+    val warnings: List<ReportWarning> = emptyList(),
     val trace: ReportTrace? = null,
 )

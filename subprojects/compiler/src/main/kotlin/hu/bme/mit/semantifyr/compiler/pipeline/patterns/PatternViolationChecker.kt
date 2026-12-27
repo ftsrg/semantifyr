@@ -24,7 +24,7 @@ class PatternViolationChecker @Inject constructor(
 
     fun check(instanceTree: InstanceTree): List<PatternViolation> {
         val definitions = patternCollector.checkedPatterns(instanceTree)
-        logger.debug { "Checking ${definitions.size} error predicate(s) and derived feature(s)" }
+        logger.debug { "Checking ${definitions.size} error and warning predicate(s) and derived feature(s)" }
         val violations = mutableListOf<PatternViolation>()
         for (definition in definitions) {
             for (holder in patternCollector.holdersOf(definition, instanceTree.rootInstance)) {
@@ -32,7 +32,11 @@ class PatternViolationChecker @Inject constructor(
                 when (definition) {
                     is PatternDeclaration -> {
                         for (match in evaluator.matchesOf(definition)) {
-                            violations += PatternViolation.ErrorPredicate(definition, match)
+                            violations += if (definition.isWarning) {
+                                PatternViolation.WarningPredicate(definition, match)
+                            } else {
+                                PatternViolation.ErrorPredicate(definition, match)
+                            }
                         }
                     }
                     is FeatureDeclaration -> {

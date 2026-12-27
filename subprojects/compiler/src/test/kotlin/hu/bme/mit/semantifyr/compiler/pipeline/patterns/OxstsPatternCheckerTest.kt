@@ -11,7 +11,6 @@ import hu.bme.mit.semantifyr.compiler.pipeline.context.InstantiatedCompilationCo
 import hu.bme.mit.semantifyr.compiler.pipeline.instantiation.InstanceTree
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsFactory
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
@@ -31,28 +30,31 @@ class OxstsPatternCheckerTest {
     private val oxstsPatternChecker = OxstsPatternChecker(refineryModelProvider, patternViolationChecker, patternViolationReporter)
 
     @Test
-    fun `violations end the compilation with their diagnostics`() {
-        val violation = PatternViolation.ErrorPredicate(OxstsFactory.eINSTANCE.createPatternDeclaration(), PatternMatch(emptyList()))
-        val diagnostic = LocatedPatternViolation(violation, OxstsFactory.eINSTANCE.createClassDeclaration(), "")
-        whenever(refineryModelProvider.getModelOrNull(instanceTree)).thenReturn(mock())
-        whenever(patternViolationChecker.check(instanceTree)).thenReturn(listOf(violation))
-        whenever(patternViolationReporter.diagnosticsOf(instanceTree, listOf(violation))).thenReturn(listOf(diagnostic))
+    fun `errors end the compilation with their diagnostics alone`() {
+        val error = located(PatternViolation.ErrorPredicate(OxstsFactory.eINSTANCE.createPatternDeclaration(), PatternMatch(emptyList())))
+        val warning = located(PatternViolation.WarningPredicate(OxstsFactory.eINSTANCE.createPatternDeclaration(), PatternMatch(emptyList())))
+        givenViolations(warning, error)
 
         assertThatThrownBy {
             oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))
         }.isInstanceOfSatisfying(LocatedDiagnosticException::class.java) {
-            assertThat(it.diagnostics).containsExactly(diagnostic)
+            assertThat(it.diagnostics).containsExactly(error)
         }
     }
 
     @Test
-    fun `patterns that hold let the compilation go on`() {
-        whenever(refineryModelProvider.getModelOrNull(instanceTree)).thenReturn(mock())
-        whenever(patternViolationChecker.check(instanceTree)).thenReturn(emptyList())
+    fun `warnings are returned and let the compilation go on`() {
+        val warning = located(PatternViolation.WarningPredicate(OxstsFactory.eINSTANCE.createPatternDeclaration(), PatternMatch(emptyList())))
+        givenViolations(warning)
 
-        assertThatCode {
-            oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))
-        }.doesNotThrowAnyException()
+        assertThat(oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))).containsExactly(warning)
+    }
+
+    @Test
+    fun `patterns that hold let the compilation go on`() {
+        givenViolations()
+
+        assertThat(oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))).isEmpty()
     }
 
     @Test
@@ -62,6 +64,19 @@ class OxstsPatternCheckerTest {
         oxstsPatternChecker.check(InstantiatedCompilationContext(mock(), instanceTree))
 
         verifyNoInteractions(patternViolationChecker, patternViolationReporter)
+    }
+
+    private fun located(violation: PatternViolation): LocatedPatternViolation {
+        return LocatedPatternViolation(violation, OxstsFactory.eINSTANCE.createClassDeclaration(), "")
+    }
+
+    private fun givenViolations(vararg diagnostics: LocatedPatternViolation) {
+        val violations = diagnostics.map {
+            it.violation
+        }
+        whenever(refineryModelProvider.getModelOrNull(instanceTree)).thenReturn(mock())
+        whenever(patternViolationChecker.check(instanceTree)).thenReturn(violations)
+        whenever(patternViolationReporter.diagnosticsOf(instanceTree, violations)).thenReturn(diagnostics.toList())
     }
 
 }

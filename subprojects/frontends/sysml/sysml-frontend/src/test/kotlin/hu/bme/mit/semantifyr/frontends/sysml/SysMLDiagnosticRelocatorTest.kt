@@ -14,6 +14,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.OxstsStandaloneSetup
 import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.oxsts.lang.utils.SourceLocation
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.NamedElement
+import hu.bme.mit.semantifyr.verifier.ReportWarning
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.xtext.EcoreUtil2
@@ -61,14 +62,41 @@ class SysMLDiagnosticRelocatorTest {
             ),
         )
 
-        val relocated = SysMLDiagnosticRelocator(Path.of("model.sysml"), injector.getInstance(OxstsQualifiedNameProvider::class.java)) { names ->
-            names.map {
-                sysmlElements[it]
-            }
-        }.relocate(exception)
+        val relocated = relocator().relocate(exception)
 
         assertThat(relocated.message).isEqualTo("model.sysml: Case::system: first\nparts/machine.sysml: Machine: second\n${SourceLocation.prefixFor(elements.getValue("spare"))}third")
         assertThat(relocated.diagnostics).isEqualTo(exception.diagnostics)
+    }
+
+    @Test
+    fun `each warning is moved to its SysML element, or stays without one`() {
+        val warnings = listOf(
+            ReportWarning("first", "model.semantifyr:6", "semantifyr::sysml::model::Case::system"),
+            ReportWarning("second", "model.semantifyr:3", "semantifyr::sysml::model::Machine"),
+            ReportWarning("third", "model.semantifyr:7", "semantifyr::sysml::model::Case::spare"),
+            ReportWarning("fourth", "model.semantifyr:5", null),
+        )
+
+        val relocated = relocator().relocate(warnings)
+
+        assertThat(
+            relocated.map {
+                it.text
+            },
+        ).containsExactly(
+            "model.sysml: Case::system: first",
+            "parts/machine.sysml: Machine: second",
+            "model.semantifyr:7: third",
+            "model.semantifyr:5: fourth",
+        )
+    }
+
+    private fun relocator(): SysMLDiagnosticRelocator {
+        return SysMLDiagnosticRelocator(Path.of("model.sysml"), injector.getInstance(OxstsQualifiedNameProvider::class.java)) { names ->
+            names.map {
+                sysmlElements[it]
+            }
+        }
     }
 
     private fun elementsByName(): Map<String, NamedElement> {

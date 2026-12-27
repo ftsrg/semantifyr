@@ -15,6 +15,7 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnostic
 import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.SemantifyrCompiler
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
@@ -27,6 +28,7 @@ import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.mdcContextWith
 import hu.bme.mit.semantifyr.logging.warn
+import hu.bme.mit.semantifyr.oxsts.lang.naming.OxstsQualifiedNameProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.caseDirectory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
@@ -81,6 +83,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
     private val verificationArtifactWriter: VerificationArtifactWriter,
     private val verificationCaseDiscoverer: VerificationCaseDiscoverer,
     private val semantifyrLoader: SemantifyrLoader,
+    private val oxstsQualifiedNameProvider: OxstsQualifiedNameProvider,
 ) : SemantifyrVerifier {
 
     private val compiler = SemantifyrCompiler(
@@ -157,7 +160,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
                 ),
                 message = "Timeout (${semantifyrVerifierConfiguration.timeout}) exceeded while compiling.",
             )
-            return writeArtifacts(case, kind, caseDirectory, result, null)
+            return writeArtifacts(case, kind, caseDirectory, result, emptyList(), null)
         }
         return verifyCompilation(compilation, case, kind, caseDirectory, progress, deadline)
     }
@@ -257,7 +260,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
 
         logger.info { "Case '$qualifiedName' -> ${result.verdict} in $totalDuration - ${result.message ?: "no message"}" }
 
-        return writeArtifacts(case, kind, caseDirectory, result, backAnnotation)
+        return writeArtifacts(case, kind, caseDirectory, result, compilation.warnings, backAnnotation)
     }
 
     private fun writeArtifacts(
@@ -265,6 +268,7 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         kind: ReportKind,
         caseDirectory: Path,
         result: VerificationResult,
+        warnings: List<LocatedDiagnostic>,
         backAnnotation: BackAnnotation?,
     ): VerificationOutcome {
         val report = VerificationReport(
@@ -274,6 +278,9 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
             optimization = semantifyrVerifierConfiguration.optimizationConfiguration,
             timeout = semantifyrVerifierConfiguration.timeout,
             result = result,
+            warnings = warnings.map {
+                ReportWarning.of(it, oxstsQualifiedNameProvider)
+            },
             trace = backAnnotation?.reportTrace,
         )
         val reportPath = verificationArtifactWriter.writeReport(caseDirectory, report)
