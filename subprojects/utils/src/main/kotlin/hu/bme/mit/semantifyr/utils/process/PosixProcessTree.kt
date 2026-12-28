@@ -6,6 +6,10 @@
 
 package hu.bme.mit.semantifyr.utils.process
 
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.ValueLayout.JAVA_INT
+import java.lang.invoke.MethodHandle
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -17,9 +21,12 @@ class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Un
     // a second caller waits for the first, since a dead root no longer leads to what is still ending
     @Synchronized
     override fun destroy() {
-        val tree = withDescendants(listOf(process.toHandle()))
+        val tree = stopTree()
         tree.forEach {
             it.destroy()
+        }
+        tree.forEach {
+            kill.invokeWithArguments(it.pid().toInt(), SIGCONT)
         }
         if (!awaitExit(tree, treeExitTimeout)) {
             val remaining = withDescendants(
@@ -31,6 +38,23 @@ class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Un
                 it.destroyForcibly()
             }
             awaitExit(remaining, treeExitTimeout)
+        }
+    }
+
+    // a stopped process starts no child that the listing of its descendants would miss
+    private fun stopTree(): Set<ProcessHandle> {
+        val stopped = linkedSetOf<ProcessHandle>()
+        while (true) {
+            val running = withDescendants(listOf(process.toHandle())).filter {
+                it.isAlive && it !in stopped
+            }
+            if (running.isEmpty()) {
+                return stopped
+            }
+            running.forEach {
+                kill.invokeWithArguments(it.pid().toInt(), SIGSTOP)
+            }
+            stopped += running
         }
     }
 
@@ -62,5 +86,22 @@ class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Un
 
     private companion object {
         val treeExitTimeout = 2.seconds
+
+        val isMac = System.getProperty("os.name").lowercase().contains("mac")
+        val SIGSTOP = if (isMac) {
+            17
+        } else {
+            19
+        }
+        val SIGCONT = if (isMac) {
+            19
+        } else {
+            18
+        }
+
+        val kill: MethodHandle = Linker.nativeLinker().downcallHandle(
+            Linker.nativeLinker().defaultLookup().find("kill").orElseThrow(),
+            FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT),
+        )
     }
 }

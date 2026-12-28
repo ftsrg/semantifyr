@@ -131,6 +131,28 @@ class ContainedProcessTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS, disabledReason = "the scripts are shell scripts")
+    fun `destroy lets no descendant escape that starts at the same moment`() {
+        val workingDirectory = temporaryDirectory.resolve("work").apply {
+            mkdirs()
+        }
+        val script = script("starting.sh", "while true; do (sleep 0.005; kill -0 \$\$ || touch escaped.txt) & wait; done")
+
+        repeat(50) {
+            val contained = ContainedProcess.start(listOf(script)) {
+                directory(workingDirectory)
+                redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                redirectError(ProcessBuilder.Redirect.DISCARD)
+            }
+            Thread.sleep(20L + it % 10)
+            contained.destroy()
+        }
+
+        Thread.sleep(200)
+        assertThat(workingDirectory.resolve("escaped.txt")).doesNotExist()
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS, disabledReason = "the scripts are shell scripts")
     fun `destroy ends a descendant spawned after the destroy began`() {
         val marker = marker()
         val workingDirectory = temporaryDirectory.resolve("work").apply {
