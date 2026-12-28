@@ -69,8 +69,7 @@ public class PatternValidator extends ComposedOxstsValidator {
     private static final String SINGLETON_AS_TERM =
             "'_' is no value: it is an argument of a call or an instance compared with '==' or '!='.";
 
-    private static final String INVARIANT_CALLED =
-            "'%s' is an invariant of a class, which is evaluated, not called.";
+    private static final String INVARIANT_CALLED = "'%s' is an invariant of a class, which is evaluated, not called.";
 
     private static final String FEATURES_CACHE_KEY =
             "hu.bme.mit.semantifyr.oxsts.lang.validation.PatternValidator.FEATURES_CACHE_KEY";
