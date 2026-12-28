@@ -206,6 +206,23 @@ describe('sysml bridge', () => {
     ])
   })
 
+  it('keeps the verdict and the place of a warning whose SysML element cannot be looked up', async () => {
+    const warnings = [{ description: 'is idle', location: 'snippet.semantifyr:12', qualifiedName: 'semantifyr::sysml::model::Lamp::behavior' }]
+    const worker = stubWorker()
+    const stubbed = worker.sendRequest
+    worker.sendRequest = (method, params) => {
+      return (params as Command).command === 'syside.semantifyr.sysml.elements'
+        ? Promise.reject(new Error('the name map cannot be read'))
+        : stubbed(method, params)
+    }
+    const { run } = verifyRequest(worker, stubOxsts({ ...failedResult(), report: { ...report, warnings } }).client)
+
+    const result = await run()
+
+    expect(result.report?.result.verdict).toBe('Failed')
+    expect(result.report?.warnings).toEqual(warnings)
+  })
+
   it('sends the name map of the mapping that was verified, not the current one', async () => {
     const worker = stubWorker()
     const stubbed = worker.sendRequest

@@ -103,10 +103,13 @@ class SysMLv2Frontend private constructor(
     ): SysMLv2VerificationResult {
         val verifier = buildVerifier(sysmlConfiguration.outputDirectory)
         logger.info { "Verifying SysMLv2 case '${case.qualifiedName}' (variant=${variant.name})" }
-        val outcome = try {
-            withRelocatedWarnings(verifier.verify(case, progress))
+        val verified = try {
+            verifier.verify(case, progress)
         } catch (exception: LocatedDiagnosticException) {
             throw relocator().relocate(exception)
+        }
+        val outcome = withContext(Dispatchers.IO) {
+            withRelocatedWarnings(case, verified)
         }
         logger.info { "SysMLv2 case '${case.qualifiedName}' -> ${outcome.report.result.verdict}" }
         if (outcome.report.trace == null) {
@@ -118,12 +121,18 @@ class SysMLv2Frontend private constructor(
         return SysMLv2VerificationResult(outcome, tracePath)
     }
 
-    private fun withRelocatedWarnings(outcome: VerificationOutcome): VerificationOutcome {
+    private fun withRelocatedWarnings(case: VerificationCase, outcome: VerificationOutcome): VerificationOutcome {
         val report = outcome.report
         if (report.warnings.isEmpty()) {
             return outcome
         }
-        return VerificationOutcome(report.copy(warnings = relocator().relocate(report.warnings)), outcome.reportPath, outcome.witness)
+        val warnings = try {
+            relocator().relocate(report.warnings)
+        } catch (exception: Exception) {
+            logger.warn(exception) { "The warnings of case ${case.qualifiedName} are not moved to their SysML elements" }
+            return outcome
+        }
+        return VerificationOutcome(report.copy(warnings = warnings), outcome.reportPath, outcome.witness)
     }
 
     private fun relocator(): SysMLDiagnosticRelocator {

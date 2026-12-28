@@ -16,6 +16,7 @@ import hu.bme.mit.semantifyr.cli.common.execute
 import hu.bme.mit.semantifyr.cli.common.fakePortfolio
 import hu.bme.mit.semantifyr.cli.common.jsonLines
 import hu.bme.mit.semantifyr.frontends.sysml.wrapper.SysMLv2Compiler
+import hu.bme.mit.semantifyr.frontends.sysml.wrapper.nameMapPath
 import hu.bme.mit.semantifyr.verifier.SemantifyrVerifierFactory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
@@ -97,6 +98,43 @@ class SysMLVerifyCommandTest {
         assertThat(Path(lines.first().report))
             .isEqualTo(artifacts.resolve("room.semantifyr.sysml.model.TrueReachable").resolve("report.json").toAbsolutePath().normalize())
             .exists()
+    }
+
+    @Test
+    suspend fun `a warning whose SysML element cannot be looked up keeps the verdict and its place in the transformed model`(@TempDir directory: Path) {
+        val model = directory.resolve("room.sysml").createFile()
+        whenever(compiler.compile(any(), any())).thenAnswer {
+            it.getArgument<Path>(1).createParentDirectories().apply {
+                nameMapPath(this).createFile()
+                writeText(
+                    """
+                    package semantifyr::sysml::model
+
+                    warning pred idle(machine: Machine) "A machine is idle" {
+                        Machine(machine)
+                    }
+
+                    class Machine
+
+                    @VerificationCase
+                    class Warned {
+                        contains machine: Machine
+
+                        redefine prop {
+                            return AG true
+                        }
+                    }
+                    """.trimIndent(),
+                )
+            }
+        }
+        whenever(compiler.elements(any(), any())).thenThrow(IllegalStateException("the name map cannot be read"))
+
+        val result = verifyTransformed(fakePortfolio("fixed"), "-q", "-d", directory.resolve("artifacts").toString(), model.toString())
+
+        assertThat(result.statusCode).describedAs(result.output).isZero()
+        assertThat(result.stdout).isEqualTo("PASSED\n")
+        assertThat(result.stderr).contains("room.semantifyr:11: A machine is idle (root.machine)")
     }
 
     @Test

@@ -235,7 +235,11 @@ export function createSysmlBridge(options: SysmlBridgeOptions): SysmlBridge {
     if (!report?.warnings.length) {
       return result
     }
-    return { ...result, report: { ...report, warnings: await relocated(report.warnings, nameMap) } }
+    try {
+      return { ...result, report: { ...report, warnings: await relocated(report.warnings, nameMap) } }
+    } catch {
+      return result
+    }
   }
 
   const liftTrace = async (
