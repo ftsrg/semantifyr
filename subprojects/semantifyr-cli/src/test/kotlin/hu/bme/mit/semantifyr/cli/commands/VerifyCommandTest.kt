@@ -21,15 +21,23 @@ import hu.bme.mit.semantifyr.cli.runCli
 import hu.bme.mit.semantifyr.cli.smokeModel
 import hu.bme.mit.semantifyr.cli.testModels
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.SlowEndingTool
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext
+import hu.bme.mit.semantifyr.verifier.RacingPortfolio
 import hu.bme.mit.semantifyr.verifier.VerificationReport
-import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
+import hu.bme.mit.semantifyr.verifier.fakeMetadata
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
+import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioTask
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -324,6 +332,46 @@ class VerifyCommandTest {
         assertThat(result.stdout).isEmpty()
         assertThat(result.stderr).contains("Artifact directory").contains("cannot be written")
         assertThat(backend.invocations.get()).isZero()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "Passed, 0",
+        "Failed, 5",
+    )
+    suspend fun `the command ends only once every tool it started is gone`(
+        verdict: VerificationVerdict,
+        exitCode: Int,
+        @TempDir artifacts: Path,
+    ) = coroutineScope {
+        val tool = SlowEndingTool()
+        val losing = FakeBackend("losing") {
+            tool.run()
+        }
+        val answering = FakeBackend("answering") {
+            tool.started.await()
+            BackendVerificationResult(verdict = verdict, metadata = fakeMetadata("answering"))
+        }
+        val portfolio = RacingPortfolio(
+            listOf(
+                PortfolioTask(losing, FakeConfig("losing"), "losing"),
+                PortfolioTask(answering, FakeConfig("answering"), "answering"),
+            ),
+        )
+        val command = async(Dispatchers.IO) {
+            runCli("verify", "-d", artifacts.toString(), smokeModel.toString(), portfolio = portfolio)
+        }
+        tool.started.await()
+
+        val endedBeforeTheTool = withTimeoutOrNull(2.seconds) {
+            command.join()
+        }
+        tool.released.complete(Unit)
+
+        assertThat(command.await().statusCode).isEqualTo(exitCode)
+        assertThat(endedBeforeTheTool).isNull()
+        assertThat(tool.hasEnded).isTrue
+        Unit
     }
 
     private object UnavailablePortfolio : VerificationPortfolio() {

@@ -14,7 +14,9 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationMetadata
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.executor.AbandonedException
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.executor.ExecutorKey
 import hu.bme.mit.semantifyr.logging.info
@@ -226,7 +228,7 @@ private class CaseRun(
 
     fun decide(result: BackendVerificationResult) {
         if (decided.compareAndSet(null, result)) {
-            work.cancel()
+            work.cancel(AbandonedException())
         }
     }
 

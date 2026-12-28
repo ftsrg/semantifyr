@@ -13,7 +13,9 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.UnlimitedCapabilityChecker
 import hu.bme.mit.semantifyr.backend.VerificationBackend
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.LimitedConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.FakeExecutorKey
 import hu.bme.mit.semantifyr.verifier.ProgressContext

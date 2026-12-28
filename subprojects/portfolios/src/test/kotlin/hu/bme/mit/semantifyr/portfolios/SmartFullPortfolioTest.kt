@@ -12,8 +12,8 @@ import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.backends.uppaal.verification.UppaalConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.LimitedConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.ProgressContext
-import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

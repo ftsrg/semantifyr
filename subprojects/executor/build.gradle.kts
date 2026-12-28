@@ -20,4 +20,8 @@ dependencies {
     implementation(libs.docker.java.transport)
     implementation(libs.docker.java.transport.httpclient5)
     implementation(libs.commons.io)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    testFixturesImplementation(libs.kotlinx.coroutines.core)
 }

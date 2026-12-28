@@ -27,23 +27,27 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.executor.ExecutorKey
+import hu.bme.mit.semantifyr.executor.SlowEndingTool
 import hu.bme.mit.semantifyr.oxsts.lang.tests.InjectWithOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.OxstsModelPackage
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.VariableDeclaration
 import hu.bme.mit.semantifyr.verifier.caseDirectoryName
-import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioLeg
 import hu.bme.mit.semantifyr.verifier.portfolio.PortfolioTask
 import hu.bme.mit.semantifyr.verifier.portfolio.SingleBackendPortfolio
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.emf.common.util.URI
@@ -51,6 +55,7 @@ import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.xtext.serializer.ISerializer
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.doAnswer
@@ -58,6 +63,7 @@ import org.mockito.kotlin.mock
 import org.slf4j.MDC
 import java.nio.file.Path
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.io.path.createFile
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -374,6 +380,42 @@ class SemantifyrVerifierImplTest {
     }
 
     @Test
+    @Timeout(60)
+    suspend fun `verifying a case again leaves its directory alone until the tools of the last answer have ended`(@TempDir output: Path) = coroutineScope {
+        val tool = SlowEndingTool()
+        val losing = FakeBackend("losing") {
+            tool.run()
+        }
+        val answering = FakeBackend("answering") {
+            tool.started.await()
+            decisiveResult(VerificationVerdict.Passed, "answering")
+        }
+        val portfolio = RacingPortfolio(
+            listOf(
+                PortfolioTask(losing, FakeConfig("losing"), "losing"),
+                PortfolioTask(answering, FakeConfig("answering"), "answering"),
+            ),
+        )
+        val verifier = build(portfolio, output)
+
+        val outcome = verifier.verify(loadFirstCase())
+        val firstRun = outcome.reportPath.resolveSibling("first-run").createFile()
+        val again = launch {
+            verifier.verify(loadFirstCase())
+        }
+        withTimeoutOrNull(500.milliseconds) {
+            again.join()
+        }
+        val wasLeftAlone = firstRun.exists()
+        tool.released.complete(Unit)
+        again.join()
+
+        assertThat(wasLeftAlone).isTrue
+        assertThat(firstRun).doesNotExist()
+        Unit
+    }
+
+    @Test
     suspend fun `a decided witness that cannot be read back fails the case with a report`(@TempDir output: Path) {
         val portfolio = ScriptedPortfolio { _, _ ->
             decisiveResult(VerificationVerdict.Failed).copy(inlinedWitness = brokenWitness())
@@ -602,31 +644,6 @@ class SemantifyrVerifierImplTest {
                 Thread.sleep(Long.MAX_VALUE)
                 error("the read-back was not interrupted")
             }
-        }
-    }
-
-    private class RacingPortfolio(
-        private val tasks: List<PortfolioTask<*>>,
-    ) : VerificationPortfolio() {
-        override val id: String = "racing"
-        override val displayName: String = "racing"
-        override val description: String = "test-only"
-        override val legs = tasks.map {
-            it.leg
-        }
-
-        override suspend fun verify(
-            parentInjector: Injector,
-            request: BackendVerificationRequest,
-            gate: ConcurrencyGate,
-            environment: ExecutionEnvironment,
-            progress: ProgressContext,
-            readBack: suspend (BackendVerificationResult) -> BackendVerificationResult,
-        ): BackendVerificationResult {
-            val outcome = firstDecisive(startCase(parentInjector, request, gate, environment, progress, readBack)) {
-                legs(tasks)
-            }
-            return outcome.toBackendVerificationResult(Clock.System.now())
         }
     }
 

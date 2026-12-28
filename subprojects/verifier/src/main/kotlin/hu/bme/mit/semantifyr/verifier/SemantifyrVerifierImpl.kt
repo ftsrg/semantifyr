@@ -30,7 +30,6 @@ import hu.bme.mit.semantifyr.logging.warn
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.InlinedOxsts
 import hu.bme.mit.semantifyr.verifier.caseDirectory
 import hu.bme.mit.semantifyr.verifier.discovery.VerificationCaseDiscoverer
-import hu.bme.mit.semantifyr.verifier.portfolio.LimitedConcurrencyGate
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio
 import hu.bme.mit.semantifyr.verifier.witness.ClassWitnessBackAnnotator
 import hu.bme.mit.semantifyr.verifier.witness.ClassWitnessTransformer
@@ -68,7 +67,6 @@ class SemantifyrVerifierConfiguration(
     val outputDirectory: Path,
     val environment: ExecutionEnvironment,
     val timeout: Duration,
-    val maxConcurrency: Int,
     val optimizationConfiguration: OptimizationConfig,
 )
 
@@ -90,10 +88,6 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
     )
 
     private val logger by loggerFactory()
-
-    private val gate = LimitedConcurrencyGate(
-        semantifyrVerifierConfiguration.maxConcurrency,
-    )
 
     override suspend fun verify(verificationCase: VerificationCase, progressContext: ProgressContext): VerificationOutcome {
         return withContext(mdcContextWith("case" to verificationCase.qualifiedName)) {
@@ -338,8 +332,10 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         )
 
         val (result, duration) = measureTimedValue {
-            semantifyrVerifierConfiguration.portfolio.verify(semantifyrVerifierConfiguration.injector, request, gate, semantifyrVerifierConfiguration.environment, progress) {
-                witnessReadBack.readBack(it)
+            semantifyrVerifierConfiguration.environment.runningTools.withGate(caseDirectory) { gate ->
+                semantifyrVerifierConfiguration.portfolio.verify(semantifyrVerifierConfiguration.injector, request, gate, semantifyrVerifierConfiguration.environment, progress) {
+                    witnessReadBack.readBack(it)
+                }
             }
         }
         return BackendOutcomeWithDuration(result, duration)
@@ -428,8 +424,9 @@ class SemantifyrVerifierImpl @AssistedInject constructor(
         return caseDirectory(semantifyrVerifierConfiguration.outputDirectory, case)
     }
 
-    private fun prepareDirectory(directory: Path): Path {
+    private suspend fun prepareDirectory(directory: Path): Path {
         if (directory.toFile().exists()) {
+            semantifyrVerifierConfiguration.environment.runningTools.awaitEnding(directory)
             directory.toFile().deleteRecursively()
         }
         directory.createDirectories()

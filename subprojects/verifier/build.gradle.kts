@@ -22,6 +22,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.opentest4j)
 
+    testFixturesApi(testFixtures(project(":executor")))
     testFixturesApi(libs.junit.params)
     testFixturesImplementation(project(":logging"))
     testFixturesImplementation(testFixtures(project(":backend")))

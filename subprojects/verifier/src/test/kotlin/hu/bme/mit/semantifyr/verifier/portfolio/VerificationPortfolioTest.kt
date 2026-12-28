@@ -12,7 +12,10 @@ import hu.bme.mit.semantifyr.backend.BackendVerificationResult
 import hu.bme.mit.semantifyr.backend.SoundnessDirection
 import hu.bme.mit.semantifyr.backend.VerificationVerdict
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.LimitedConcurrencyGate
+import hu.bme.mit.semantifyr.executor.SlowEndingTool
 import hu.bme.mit.semantifyr.verifier.FakeBackend
 import hu.bme.mit.semantifyr.verifier.FakeConfig
 import hu.bme.mit.semantifyr.verifier.ProgressContext
@@ -34,6 +37,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -916,6 +920,47 @@ class VerificationPortfolioTest {
                 }
             }
         }
+    }
+
+    @Test
+    suspend fun `the answer comes while the tool of a losing leg still ends and holds its slot`() = coroutineScope {
+        val gate = LimitedConcurrencyGate(2)
+        val tool = SlowEndingTool()
+        val losing = FakeBackend("losing") {
+            tool.run()
+        }
+        val answering = FakeBackend("answering") {
+            tool.started.await()
+            fakeResult("answering", VerificationVerdict.Passed)
+        }
+
+        val race = async {
+            portfolio.runFirstDecisive(gate) {
+                enqueue(losing)
+                enqueue(answering)
+            }
+        }
+        val answered = withTimeoutOrNull(10.seconds) {
+            race.await()
+        }
+        val both = launch {
+            gate.withPermit {
+                gate.withPermit {
+                }
+            }
+        }
+        val bothSlots = withTimeoutOrNull(100.milliseconds) {
+            both.join()
+        }
+        val toolHadEnded = tool.hasEnded
+        tool.released.complete(Unit)
+        both.join()
+
+        assertThat(answered).describedAs("the answer waited for the tool").isNotNull
+        assertThat(answered!!.orFail("expected an answer").metadata.backendId).isEqualTo("answering")
+        assertThat(answered.runs.first().end).isEqualTo(LegEnd.Cut)
+        assertThat(toolHadEnded).isFalse
+        assertThat(bothSlots).describedAs("the slot of the ending tool was free").isNull()
     }
 
     @Test

@@ -13,12 +13,16 @@ import com.github.dockerjava.api.model.WaitResponse
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.output.NullOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 
 abstract class DockerBasedBackendExecutor(
     protected val image: String,
@@ -50,25 +54,33 @@ abstract class DockerBasedBackendExecutor(
     }
 
     protected suspend fun runContainer(
-        container: CreateContainerResponse,
         logFile: File? = null,
         errorFile: File? = null,
+        create: () -> CreateContainerResponse,
     ): WaitResponse {
         prepareOutputFiles(logFile, errorFile)
-        return DockerContainerTracker.tracking(dockerClient, container.id) {
+        return runTool {
+            val container = DockerContainerTracker.create(dockerClient, create)
             try {
-                startAndWait(container)
-            } finally {
+                val response = startAndWait(container)
+                saveContainerLogs(container, logFile, errorFile)
+                response
+            } catch (cancellation: CancellationException) {
                 withContext(NonCancellable) {
                     killContainer(container)
-                    saveContainerLogs(container, logFile, errorFile)
-                    destroyContainer(container)
+                    if (cancellation !is AbandonedException) {
+                        saveContainerLogs(container, logFile, errorFile)
+                    }
                 }
+                throw cancellation
+            } finally {
+                destroyContainer(container)
             }
         }
     }
 
     private suspend fun startAndWait(container: CreateContainerResponse): WaitResponse {
+        currentCoroutineContext().ensureActive()
         dockerClient.startContainerCmd(container.id).exec()
         return runAsync(Dispatchers.IO) {
             dockerClient.waitContainerCmd(container.id).exec(it)
@@ -87,6 +99,7 @@ abstract class DockerBasedBackendExecutor(
     private fun destroyContainer(container: CreateContainerResponse) {
         try {
             dockerClient.removeContainerCmd(container.id).withForce(true).exec()
+            DockerContainerTracker.untrack(dockerClient, container.id)
         } catch (throwable: Throwable) {
             logger.debug(throwable) { "Best-effort remove of Docker container ${container.id} failed." }
         }
@@ -97,24 +110,26 @@ abstract class DockerBasedBackendExecutor(
         logFile: File?,
         errorFile: File?,
     ) {
-        val logStream = logFile?.let {
-            FileOutputStream(it, true)
-        } ?: NullOutputStream.INSTANCE
-
-        val errorStream = errorFile?.let {
-            FileOutputStream(it, true)
-        } ?: NullOutputStream.INSTANCE
-
         try {
-            dockerClient.logContainerCmd(container.id)
-                .withStdOut(true)
-                .withStdErr(true)
-                .withTailAll()
-                .exec(StreamLoggerCallback(logStream, errorStream))
-                .await()
+            StreamLoggerCallback(appendingStream(logFile), appendingStream(errorFile)).use {
+                dockerClient.logContainerCmd(container.id)
+                    .withStdOut(true)
+                    .withStdErr(true)
+                    .withTailAll()
+                    .exec(it)
+                    .await()
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (throwable: Throwable) {
             logger.debug(throwable) { "Failed to stream logs for Docker container ${container.id}." }
         }
+    }
+
+    private fun appendingStream(file: File?): OutputStream {
+        return file?.let {
+            FileOutputStream(it, true)
+        } ?: NullOutputStream.INSTANCE
     }
 
     private fun splitImageReference(reference: String): ImageReference {

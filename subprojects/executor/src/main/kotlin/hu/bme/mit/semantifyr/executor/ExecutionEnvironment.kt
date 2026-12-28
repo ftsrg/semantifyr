@@ -24,7 +24,9 @@ class ExecutorKey<out T : BackendExecutor>(
 
 class ExecutionEnvironment private constructor(
     private val factories: Map<ExecutorKey<*>, ExecutorFactory<BackendExecutor>>,
-) {
+) : AutoCloseable {
+
+    val runningTools = RunningTools()
 
     private val executors = ConcurrentHashMap<ExecutorKey<*>, BackendExecutor>()
 
@@ -58,6 +60,10 @@ class ExecutionEnvironment private constructor(
             return AvailabilityReport.Unavailable(report.reason, key.unavailableHints)
         }
         return report
+    }
+
+    override fun close() {
+        runningTools.close()
     }
 
     class Builder {

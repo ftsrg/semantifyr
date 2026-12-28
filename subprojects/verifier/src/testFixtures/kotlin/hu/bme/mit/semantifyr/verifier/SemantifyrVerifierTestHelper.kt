@@ -236,7 +236,12 @@ class SemantifyrVerifierTestHelper @Inject constructor(
         optimization: OptimizationConfig? = null,
     ): VerificationOutcome {
         val verifier = buildVerifier(verificationPortfolio, timeout, outputDirectory, environment, artifacts, optimization)
-        return verifier.verify(case)
+        try {
+            return verifier.verify(case)
+        } finally {
+            // a test may delete its directory as soon as it has the answer
+            environment.runningTools.awaitEnding(outputDirectory)
+        }
     }
 
     fun runVerificationCaseBlocking(

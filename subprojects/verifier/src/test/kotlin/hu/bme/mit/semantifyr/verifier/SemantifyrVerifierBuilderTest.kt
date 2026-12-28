@@ -46,11 +46,4 @@ class SemantifyrVerifierBuilderTest {
                 .build()
         }.hasMessageContaining(".outputDirectory(...)")
     }
-
-    @Test
-    fun `maxConcurrency must be at least one`() {
-        assertThatThrownBy {
-            SemantifyrVerifier.Builder().maxConcurrency(0)
-        }.hasMessageContaining("maxConcurrency must be >= 1")
-    }
 }

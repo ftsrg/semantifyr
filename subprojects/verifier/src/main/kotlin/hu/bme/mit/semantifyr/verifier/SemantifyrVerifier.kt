@@ -31,7 +31,6 @@ interface SemantifyrVerifier {
         private var outputDirectory: Path? = null
         private var environment = ExecutionEnvironment.Empty
         private var timeout = DEFAULT_TIMEOUT
-        private var maxConcurrency = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
         private var optimization = DEFAULT_OPTIMIZATION
 
         fun injector(injector: Injector): Builder {
@@ -69,12 +68,6 @@ interface SemantifyrVerifier {
             return timeout(timeout.toKotlinDuration())
         }
 
-        fun maxConcurrency(limit: Int): Builder {
-            require(limit >= 1) { "maxConcurrency must be >= 1" }
-            this.maxConcurrency = limit
-            return this
-        }
-
         fun optimization(configuration: OptimizationConfig): Builder {
             this.optimization = configuration
             return this
@@ -103,7 +96,6 @@ interface SemantifyrVerifier {
                 outputDirectory = resolvedOutputDirectory,
                 environment = environment,
                 timeout = timeout,
-                maxConcurrency = maxConcurrency,
                 optimizationConfiguration = optimization,
             )
 

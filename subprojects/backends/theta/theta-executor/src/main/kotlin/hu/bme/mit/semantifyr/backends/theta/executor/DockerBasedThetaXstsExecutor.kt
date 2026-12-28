@@ -35,11 +35,12 @@ class DockerBasedThetaXstsExecutor(
     val entrypoint = listOf("java") + javaOptions + listOf("-jar", "/theta-xsts-cli.jar")
 
     override suspend fun execute(thetaExecutionSpecification: ThetaExecutionSpecification): ThetaExecutionResult {
-        val container = createContainer(thetaExecutionSpecification)
         logger.info { "Starting Docker container for image $image in ${thetaExecutionSpecification.workingDirectory.absolutePath}" }
-        logger.debug { "Docker container id ${container.id}, command: ${thetaExecutionSpecification.command.joinToString(" ")}" }
-
-        val result = runContainer(container, thetaExecutionSpecification.logFile, thetaExecutionSpecification.errorFile)
+        val result = runContainer(thetaExecutionSpecification.logFile, thetaExecutionSpecification.errorFile) {
+            createContainer(thetaExecutionSpecification).also {
+                logger.debug { "Docker container id ${it.id}, command: ${thetaExecutionSpecification.command.joinToString(" ")}" }
+            }
+        }
 
         logger.info { "Docker container exited with status ${result.statusCode}" }
         return ThetaExecutionResult(result.statusCode)

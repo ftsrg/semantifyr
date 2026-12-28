@@ -9,6 +9,7 @@ package hu.bme.mit.semantifyr.backend
 import hu.bme.mit.semantifyr.backend.witness.InlinedWitness
 import hu.bme.mit.semantifyr.backend.witness.WitnessFailedException
 import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.runTool
 import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
@@ -46,7 +47,9 @@ abstract class VerificationContext<TArtifacts, TRawVerdict>(
                 return notSupported(metadata, unsupported)
             }
             val soundness = capabilityChecker.soundness(configuredSoundness, request.inlinedOxsts)
-            executor.prepare()
+            runTool {
+                executor.prepare()
+            }
             runVerification(metadata, soundness)
         } catch (c: CancellationException) {
             logger.debug { "[$backendId] cancelled" }

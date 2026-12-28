@@ -21,9 +21,9 @@ import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.utils.OxstsFactory
 import hu.bme.mit.semantifyr.executor.AvailabilityReport
 import hu.bme.mit.semantifyr.executor.BackendExecutor
+import hu.bme.mit.semantifyr.executor.ConcurrencyGate
 import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
 import hu.bme.mit.semantifyr.executor.ExecutorKey
-import hu.bme.mit.semantifyr.verifier.portfolio.ConcurrencyGate
 import kotlinx.coroutines.delay
 import java.nio.file.Paths
 import java.util.concurrent.atomic.AtomicInteger

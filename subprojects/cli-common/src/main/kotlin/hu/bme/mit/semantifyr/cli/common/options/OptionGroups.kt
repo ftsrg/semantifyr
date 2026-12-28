@@ -6,6 +6,8 @@
 
 package hu.bme.mit.semantifyr.cli.common.options
 
+import com.github.ajalt.clikt.core.Context
+import com.github.ajalt.clikt.core.registerCloseable
 import com.github.ajalt.clikt.parameters.groups.OptionGroup
 import com.github.ajalt.clikt.parameters.options.convert
 import com.github.ajalt.clikt.parameters.options.default
@@ -189,6 +191,12 @@ class BackendOptionGroup(
                 ThetaXstsExecutor.of(thetaExecutor, thetaDockerImage)
             }
             .build()
+    }
+
+    // the environment is closed when the command ends, however it ends
+    override fun postValidate(context: Context) {
+        super.postValidate(context)
+        context.registerCloseable(resolved)
     }
 
     fun checkAvailable() {

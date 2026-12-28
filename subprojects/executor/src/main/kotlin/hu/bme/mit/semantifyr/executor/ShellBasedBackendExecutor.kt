@@ -11,12 +11,7 @@ import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.utils.process.ContainedProcess
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -63,7 +58,7 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
         workingDirectory: File,
         logFile: File? = null,
         errorFile: File? = null,
-    ): Int = coroutineScope {
+    ): Int {
         logger.info { "Starting $binaryName in ${workingDirectory.absolutePath}" }
         logger.debug { "$binaryName command: ${arguments.joinToString(" ")}" }
 
@@ -78,35 +73,30 @@ abstract class ShellBasedBackendExecutor : BackendExecutor {
             ProcessBuilder.Redirect.to(it)
         } ?: ProcessBuilder.Redirect.DISCARD
 
-        currentCoroutineContext().ensureActive()
-
-        val contained = ContainedProcess.start(listOf(binaryName) + arguments) {
-            directory(workingDirectory)
-            redirectOutput(logRedirect)
-            redirectError(errorRedirect)
-        }
-        val process = contained.process
-
-        logger.debug { "$binaryName process started (pid ${process.pid()})" }
-
-        ShellProcessTracker.tracking(contained) {
+        val exitCode = runTool {
+            val contained = ShellProcessTracker.start {
+                ContainedProcess.start(listOf(binaryName) + arguments) {
+                    directory(workingDirectory)
+                    redirectOutput(logRedirect)
+                    redirectError(errorRedirect)
+                }
+            }
+            val process = contained.process
+            logger.debug { "$binaryName process started (pid ${process.pid()})" }
             try {
                 runInterruptible(Dispatchers.IO) {
                     process.waitFor()
                 }
             } finally {
-                withContext(NonCancellable) {
-                    if (process.isAlive) {
-                        logger.info { "Destroying $binaryName (pid ${process.pid()}) on cancellation" }
-                    }
-                    contained.destroy()
+                if (process.isAlive) {
+                    logger.info { "Destroying $binaryName (pid ${process.pid()}) on cancellation" }
                 }
+                contained.destroy()
+                ShellProcessTracker.untrack(contained)
             }
         }
-
-        val exitCode = process.exitValue()
         logger.info { "$binaryName exited with code $exitCode" }
-        exitCode
+        return exitCode
     }
 
 }

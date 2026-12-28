@@ -7,15 +7,22 @@
 package hu.bme.mit.semantifyr.executor
 
 import com.github.dockerjava.api.DockerClient
+import com.github.dockerjava.api.command.CreateContainerResponse
+import com.github.dockerjava.api.exception.ConflictException
+import com.github.dockerjava.api.exception.NotFoundException
+import hu.bme.mit.semantifyr.logging.debug
 import hu.bme.mit.semantifyr.logging.info
 import hu.bme.mit.semantifyr.logging.loggerFactory
 import hu.bme.mit.semantifyr.logging.warn
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
 
 object DockerContainerTracker {
 
     private val logger by loggerFactory()
     private val containers = ConcurrentHashMap<DockerClient, MutableSet<String>>()
+    private val creation = ReentrantReadWriteLock()
 
     init {
         Runtime.getRuntime().addShutdownHook(
@@ -23,26 +30,17 @@ object DockerContainerTracker {
         )
     }
 
-    inline fun <T> tracking(
+    fun create(
         client: DockerClient,
-        containerId: String,
-        block: () -> T,
-    ): T {
-        try {
-            track(client, containerId)
-            return block()
-        } finally {
-            untrack(client, containerId)
+        create: () -> CreateContainerResponse,
+    ): CreateContainerResponse {
+        return creation.read {
+            create().also {
+                containers.computeIfAbsent(client) {
+                    ConcurrentHashMap.newKeySet()
+                }.add(it.id)
+            }
         }
-    }
-
-    fun track(
-        client: DockerClient,
-        containerId: String,
-    ) {
-        containers.computeIfAbsent(client) {
-            ConcurrentHashMap.newKeySet()
-        }.add(containerId)
     }
 
     fun untrack(
@@ -53,6 +51,8 @@ object DockerContainerTracker {
     }
 
     private fun killAll() {
+        // never released, so that nothing is created until the program has ended
+        creation.writeLock().lock()
         val snapshot = containers.mapValues {
             it.value.toList()
         }
@@ -68,10 +68,14 @@ object DockerContainerTracker {
                 try {
                     client.killContainerCmd(id).exec()
                 } catch (throwable: Throwable) {
-                    logger.warn(throwable) { "Error killing container." }
+                    logger.debug(throwable) { "Kill of Docker container $id failed (likely already exited)." }
                 }
                 try {
                     client.removeContainerCmd(id).withForce(true).exec()
+                } catch (_: NotFoundException) {
+                    logger.debug { "Docker container $id is already removed." }
+                } catch (_: ConflictException) {
+                    logger.debug { "Docker container $id is already being removed." }
                 } catch (throwable: Throwable) {
                     logger.warn(throwable) { "Error removing container." }
                 }
