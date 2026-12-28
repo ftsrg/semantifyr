@@ -659,14 +659,9 @@ class GammaToOxstsSerializer(
                 serialize(portBinding)
             }
 
-            val instanceFeature = if (GammaUtils.isAsynchronous(component)) {
-                "adapters"
-            } else {
-                "components"
-            }
             for (instance in component.components) {
                 val name = nameMap.declareTyped(component, instance, markName(instance.name), instance.component)
-                appendLine("contains $name: ${componentClassName(instance.component)} subsets $instanceFeature")
+                appendLine("contains $name: ${componentClassName(instance.component)} subsets components")
             }
 
             for (channel in component.channels) {
@@ -674,22 +669,18 @@ class GammaToOxstsSerializer(
             }
 
             if (component is CascadeComponentDeclaration) {
-                serializeExecutionList(component.executionList, "ExecutionStep", "component: Component")
+                serialize(component.executionList)
             }
             if (component is ScheduledAsynchronousCompositeComponentDeclaration) {
-                serializeExecutionList(component.executionList, "AsynchronousExecutionStep", "adapter: AsynchronousAdapter")
+                serialize(component.executionList)
             }
         }
     }
 
-    private fun IndentingStringBuilder.serializeExecutionList(
-        executionList: List<ComponentInstance>,
-        stepClass: String,
-        instanceFeature: String,
-    ) {
+    private fun IndentingStringBuilder.serialize(executionList: List<ComponentInstance>) {
         for ((position, instance) in executionList.withIndex()) {
-            appendIndent("contains $EXECUTION_STEP$position: $stepClass subsets executionSteps") {
-                appendLine("redefine refers $instanceFeature = ${markName(instance.name)}")
+            appendIndent("contains $EXECUTION_STEP$position: ExecutionStep subsets executionSteps") {
+                appendLine("redefine refers component: Component = ${markName(instance.name)}")
             }
         }
     }
@@ -1001,10 +992,9 @@ class GammaToOxstsSerializer(
         appendIndent("contains $name: RaiseEventAction subsets $subsets") {
             appendLine("redefine refers port: Port = ${memberReference(action.port)}")
             appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(action.event)}")
-            for ((index, argument) in action.arguments.withIndex()) {
-                val parameter = action.event.parameters[index]
-                appendIndent("contains argument_${parameter.name}: Argument subsets arguments") {
-                    appendLine("redefine refers declaration: ParameterDeclaration = ${declarationReference(parameter)}")
+            for ((position, argument) in action.arguments.withIndex()) {
+                appendIndent("contains $ARGUMENT$position: Argument subsets arguments") {
+                    appendLine("redefine refers position: int = $position")
                     serialize(argument, "expression")
                 }
             }
@@ -1359,6 +1349,7 @@ class GammaToOxstsSerializer(
         private const val VARIABLE_CLASS = "variable"
         private const val ACCESS_CLASS = "access"
         private const val EXECUTION_STEP = "execute_"
+        private const val ARGUMENT = "argument_"
         private const val WRAPPED_FEATURE = "wrapped"
         private const val ADAPTER_CLASS = "adapter_"
         private const val INITIAL_STATE = "initial_"

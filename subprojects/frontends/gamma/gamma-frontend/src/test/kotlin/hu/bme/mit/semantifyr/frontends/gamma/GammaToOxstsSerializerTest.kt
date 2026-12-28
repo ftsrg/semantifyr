@@ -953,15 +953,15 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a raise with arguments contains one argument per parameter of the raised event`() {
+    fun `a raise contains its arguments with their positions`() {
         val lines = oxstsLines(parameterStatechart)
 
         assertThat(lines).containsSequence(
             "contains raise_measure_reading: RaiseEventAction subsets actions {",
             "redefine refers port: Port = _measure",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__reading",
-            "contains argument_value: Argument subsets arguments {",
-            "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__reading__value",
+            "contains argument_0: Argument subsets arguments {",
+            "redefine refers position: int = 0",
             "redefine contains expression: PlusOperatorExpression {",
         )
     }
@@ -1406,13 +1406,13 @@ class GammaToOxstsSerializerTest {
         val lines = asynchronousLines()
 
         assertThat(lines).containsSubsequence(
-            "contains _sender: _test::adapter_Sender subsets adapters",
-            "contains _buffered: _test::_Buffered subsets adapters",
+            "contains _sender: _test::adapter_Sender subsets components",
+            "contains _buffered: _test::_Buffered subsets components",
             "contains channel_sender_replies_to_buffered_replies: Channel subsets channels {",
             "redefine refers inputPort: Port = _sender.wrapped._replies",
             "redefine refers outputPort: Port = _buffered._replies",
-            "contains execute_0: AsynchronousExecutionStep subsets executionSteps {",
-            "redefine refers adapter: AsynchronousAdapter = _sender",
+            "contains execute_0: ExecutionStep subsets executionSteps {",
+            "redefine refers component: Component = _sender",
         )
     }
 
@@ -1478,40 +1478,6 @@ class GammaToOxstsSerializerTest {
         fun unmappedConstructs(): Stream<Arguments> {
             return Stream.of(
                 Arguments.of(
-                    "a transition to the history node 'History' of a top-level region",
-                    """
-                        package test
-                        interface Control {
-                            in event start
-                        }
-                        statechart Machine [
-                            port control : provides Control
-                        ] {
-                            region Main {
-                                initial MainInitial
-                                shallow history History
-                                state Idle
-                            }
-                            transition from MainInitial to Idle
-                            transition from Idle to History when control.start
-                        }
-                    """.trimIndent(),
-                ),
-                Arguments.of(
-                    "an initial transition with a trigger or guard",
-                    """
-                        package test
-                        statechart Machine {
-                            var count : integer
-                            region Main {
-                                initial MainInitial
-                                state Idle
-                            }
-                            transition from MainInitial to Idle [count = 0]
-                        }
-                    """.trimIndent(),
-                ),
-                Arguments.of(
                     "an anonymous record type",
                     """
                         package test
@@ -1542,10 +1508,6 @@ class GammaToOxstsSerializerTest {
                     """.trimIndent(),
                 ),
                 Arguments.of(
-                    "the asynchronous composite 'Inner' inside the asynchronous composite 'Outer'",
-                    model("NestedAsynchronousComposite.gamma"),
-                ),
-                Arguments.of(
                     "the value of timeout 'delay' other than a constant",
                     """
                         package test
@@ -1561,10 +1523,6 @@ class GammaToOxstsSerializerTest {
                             transition from MainInitial to Idle
                         }
                     """.trimIndent(),
-                ),
-                Arguments.of(
-                    "the queue 'messages' of 'Ticking' storing messages of the environment and clock ticks",
-                    model("EnvironmentAndClockQueue.gamma"),
                 ),
             )
         }
@@ -1588,28 +1546,6 @@ class GammaToOxstsSerializerTest {
                             queue messages (priority = 1, capacity = 1) {
                                 signals.any
                             }
-                        }
-                    """.trimIndent(),
-                ),
-                Arguments.of(
-                    "a transition from 'Right' to the history node 'History' from an orthogonal region of its parent state",
-                    model("HistoryFromOrthogonalRegion.gamma"),
-                ),
-                Arguments.of(
-                    "a channel from the instance 'machine' to itself",
-                    """
-                        package test
-                        interface Control {
-                            in event start
-                        }
-                        statechart Machine [
-                            port input : provides Control,
-                            port output : requires Control
-                        ] {
-                        }
-                        sync System {
-                            component machine : Machine
-                            channel [ machine.input ] -o)- [ machine.output ]
                         }
                     """.trimIndent(),
                 ),

@@ -143,6 +143,14 @@ abstract class CompositeComponent : Component {
     }
 }
 
+error pred channelToItsOwnInstance(channel: Channel) "This channel connects an instance to itself" {
+    inputPort(channel, input)
+    outputPort(channel, output)
+    siblings(channel, component)
+    Component::ports(component, input)
+    Component::ports(component, output)
+}
+
 pred connects(channel: Channel, port: Port, otherPort: Port) {
     Channel::inputPort(channel, port)
     Channel::outputPort(channel, otherPort)

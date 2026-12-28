@@ -404,7 +404,9 @@ abstract class AsynchronousAdapter : Component {
     contains controlSpecifications: ControlSpecification[0..*]
     contains clocks: Clock[0..*]
 
-    derived refers executionSteps: AsynchronousExecutionStep[0..*] opposite adapter
+    derived refers executionSteps: ExecutionStep[0..*] {
+        ExecutionStep::component(executionSteps, self)
+    }
 
     redefine init {
         inline wrapped.init()
@@ -531,14 +533,42 @@ pred carries(channel: Channel, event: Event, receiver: Event) {
     stores(_, receiver)
 }
 
+error pred nestedAsynchronousComposite(composite: AsynchronousComposite) "This asynchronous composite stands inside another" {
+    AsynchronousComposite(outer)
+    CompositeComponent::components(outer, composite)
+}
+
+pred storesOfTheEnvironment(adapter: AsynchronousAdapter, queue: MessageQueue) {
+    AsynchronousAdapter::queues(adapter, queue)
+    stores(queue, message)
+    comesFromTheEnvironment(message)
+}
+
+pred storesAClock(queue: MessageQueue) {
+    stores(queue, clock)
+    Clock(clock)
+}
+
+error pred environmentAndClockTicks(adapter: AsynchronousAdapter, queue: MessageQueue) "A queue of this component stores messages of the environment and clock ticks" {
+    storesOfTheEnvironment(adapter, queue)
+    storesAClock(queue)
+}
+
+error pred environmentAndOtherComponents(adapter: AsynchronousAdapter, queue: MessageQueue) "A queue of this component stores messages of the environment and of other components" {
+    storesOfTheEnvironment(adapter, queue)
+    storesAnother(queue)
+    !storesAClock(queue)
+}
+
 pred leavesTheSystem(event: Event) {
     systemPort(port)
     raises(port, event)
 }
 
-abstract class AsynchronousComposite : Component {
-    contains adapters: AsynchronousAdapter[0..*]
-    contains channels: Channel[0..*]
+abstract class AsynchronousComposite : CompositeComponent {
+    derived refers adapters: AsynchronousAdapter[0..*] {
+        components(self, adapters)
+    }
 
     redefine init {
         inline for (adapter in adapters) {
@@ -553,12 +583,6 @@ abstract class AsynchronousComposite : Component {
     tran tickClocks() {
         inline for (adapter in adapters) {
             inline adapter.tickClocks()
-        }
-    }
-
-    redefine tran expireTimeouts() {
-        inline for (adapter in adapters) {
-            inline adapter.expireTimeouts()
         }
     }
 
@@ -613,22 +637,18 @@ class AsynchronousCompositeComponent : AsynchronousComposite {
     }
 }
 
-class AsynchronousExecutionStep {
-    refers adapter: AsynchronousAdapter[1] opposite executionSteps
-}
-
 pred scheduledByAList(adapter: AsynchronousAdapter) {
-    AsynchronousComposite::adapters(composite, adapter)
+    CompositeComponent::components(composite, adapter)
     ScheduledAsynchronousCompositeComponent::executionSteps(composite, _)
 }
 
 class ScheduledAsynchronousCompositeComponent : AsynchronousComposite {
-    contains executionSteps: AsynchronousExecutionStep[0..*]
+    contains executionSteps: ExecutionStep[0..*]
 
     redefine tran schedule() {
         inline tickClocks()
         inline for (step in executionSteps) {
-            inline turn(step.adapter)
+            inline turn(step.component as AsynchronousAdapter)
         } else {
             inline for (adapter in adapters) {
                 inline turn(adapter)

@@ -7,6 +7,7 @@
 package hu.bme.mit.semantifyr.frontends.gamma.lang.ide.server.commands;
 
 import com.google.inject.Inject;
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationResult;
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer;
 import hu.bme.mit.semantifyr.frontends.gamma.lang.gamma.VerificationCaseDeclaration;
@@ -99,6 +100,10 @@ public class VerifyGammaCaseCommandHandler
                         return VerificationCaseResult.cancelled(
                                 VerificationStatus.CANCELLED_MESSAGE,
                                 setup.portfolio().getId());
+                    } catch (LocatedDiagnosticException e) {
+                        LOGGER.info("LSP verify '{}' refused: {}", gammaCase.getQualifiedName(), e.getMessage());
+                        return VerificationCaseResult.errored(
+                                e.getMessage(), setup.portfolio().getId());
                     } catch (Exception e) {
                         LOGGER.error(
                                 "LSP verify '{}' threw {}",

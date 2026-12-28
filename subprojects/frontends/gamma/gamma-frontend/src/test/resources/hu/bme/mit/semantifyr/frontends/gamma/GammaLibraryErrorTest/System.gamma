@@ -1,0 +1,56 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package system
+
+interface Control {
+    in event start
+    out event done
+}
+
+statechart Worker [
+    port control : provides Control,
+    port next : requires Control
+] {
+}
+
+@Asynchronous
+statechart Listener [
+    port control : provides Control,
+    port direct : provides Control
+] {
+}
+
+adapter Buffered of component worker : Worker {
+    clock ticker (rate = 1 s)
+    when any / run
+    queue ticks (priority = 1, capacity = 1) {
+        ticker
+    }
+    queue commands (priority = 2, capacity = 1) {
+        control.any
+    }
+    queue answers (priority = 3, capacity = 1) {
+        next.any
+    }
+}
+
+async System [
+    port control : provides Control
+] {
+    component buffered : Buffered
+    component listener : Listener
+    bind control -> buffered.control
+    channel [ listener.control ] -o)- [ buffered.next ]
+}
+
+verification case SystemRuns of System {
+    EF true
+}
+
+verification case BufferedRuns of Buffered {
+    EF true
+}

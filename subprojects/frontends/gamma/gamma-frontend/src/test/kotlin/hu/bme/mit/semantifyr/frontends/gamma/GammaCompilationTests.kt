@@ -108,18 +108,19 @@ class GammaCompilationTests {
             portfolio = SingleBackendPortfolio(backend, FakeConfig()),
             outputDirectory = temporaryDirectory.resolve("artifacts"),
         )
-        val model = temporaryDirectory.resolve("Guarded.gamma")
+        val model = temporaryDirectory.resolve("Initialized.gamma")
         model.writeText(
             """
-            package guarded
+            package initialized
 
             statechart Machine {
-                var count : integer
+                var limit : integer
+                var count : integer := limit
                 region Main {
                     initial MainInitial
                     state Idle
                 }
-                transition from MainInitial to Idle [count = 0]
+                transition from MainInitial to Idle
             }
 
             verification case IdleReachable of Machine {
@@ -133,7 +134,7 @@ class GammaCompilationTests {
             frontend.verify(gammaVerificationCase)
         }
 
-        assertThat(exception).hasMessageContaining("an initial transition with a trigger or guard")
+        assertThat(exception).hasMessageContaining("the non-literal initial value of variable 'count'")
         assertThat(backend.invocations.get()).isZero()
     }
 

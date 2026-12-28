@@ -76,10 +76,19 @@ class GammaNameMap {
         root: EObject,
         names: List<String>,
     ): List<EObject>? {
+        return resolvePrefix(root, names).takeIf {
+            it.size == names.size
+        }
+    }
+
+    fun resolvePrefix(
+        root: EObject,
+        names: List<String>,
+    ): List<EObject> {
         val elements = mutableListOf<EObject>()
         var current = root
         for (name in names) {
-            current = members[types[current] ?: current]?.get(name) ?: return null
+            current = members[types[current] ?: current]?.get(name) ?: break
             elements += current
         }
         return elements

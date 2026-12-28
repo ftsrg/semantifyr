@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.frontends.gamma
 
 import com.google.inject.Inject
 import com.google.inject.Injector
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException
 import hu.bme.mit.semantifyr.compiler.pipeline.artifact.ArtifactConfig
 import hu.bme.mit.semantifyr.compiler.pipeline.optimization.OptimizationConfig
 import hu.bme.mit.semantifyr.compiler.reader.SemantifyrLoader
@@ -121,7 +122,18 @@ class GammaFrontend @Inject private constructor(
         val verificationDirectory = caseDirectory(gammaVerificationCase).resolve("verification")
         val semantifyrVerifier = buildVerifier(verificationDirectory)
 
-        val outcome = semantifyrVerifier.verify(compiledCase.verificationCase, progress)
+        val relocator = GammaDiagnosticRelocator(gammaVerificationCase.declaration, compiledCase.model.nameMap)
+        val verified = try {
+            semantifyrVerifier.verify(compiledCase.verificationCase, progress)
+        } catch (exception: LocatedDiagnosticException) {
+            throw relocator.relocate(exception)
+        }
+        val report = verified.report.copy(
+            warnings = verified.report.warnings.map {
+                relocator.relocate(it)
+            },
+        )
+        val outcome = VerificationOutcome(report, verified.reportPath, verified.witness)
         val witness = outcome.report.trace?.let {
             writeGammaTrace(gammaVerificationCase, it, compiledCase.model, outcome.reportPath.resolveSibling(GAMMA_TRACE_FILE_NAME))
         }

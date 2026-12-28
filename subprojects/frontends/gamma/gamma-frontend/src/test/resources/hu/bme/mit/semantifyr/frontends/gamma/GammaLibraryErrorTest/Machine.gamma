@@ -1,0 +1,46 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package machine
+
+interface Control {
+    in event start
+    out event done(count : integer)
+}
+
+statechart Machine [
+    port control : provides Control
+] {
+    var count : integer := 0
+    region Main {
+        initial MainInitial
+        shallow history MainHistory
+        state Idle
+        state Working {
+            region Progress {
+                initial ProgressInitial
+                shallow history ProgressHistory
+                state First
+                state Second
+            }
+            region Supervision {
+                initial SupervisionInitial
+                state Watching
+            }
+        }
+    }
+    transition from MainInitial to Idle
+    transition from MainHistory to Idle
+    transition from ProgressInitial to First
+    transition from ProgressHistory to Second
+    transition from SupervisionInitial to Watching
+    transition from Idle to Working when control.start / raise control.done(count);
+    transition from Idle to ProgressHistory when control.start
+}
+
+verification case WorkingReachable of Machine {
+    EF state Main.Working
+}

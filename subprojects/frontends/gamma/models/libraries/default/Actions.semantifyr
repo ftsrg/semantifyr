@@ -22,9 +22,7 @@ class RaiseEventAction : Action {
     contains arguments: Argument[0..*] opposite action
 
     derived refers event: Event[1] {
-        port(self, port)
-        RaiseEventAction::declaration(self, declaration)
-        outputEvent(port, declaration, event)
+        raisesEvent(self, event)
     }
 
     redefine tran {
@@ -37,17 +35,27 @@ class RaiseEventAction : Action {
 
 class Argument {
     container action: RaiseEventAction[1] opposite arguments
-    refers declaration: ParameterDeclaration[1]
+    refers position: int
     contains expression: Expression[1]
 
-    derived refers parameter: Parameter[1] {
+    // the arguments of a raise are its event's parameters in their order
+    derived refers parameter: Parameter[0..1] {
         action(self, action)
-        Argument::declaration(self, declaration)
-        RaiseEventAction::port(action, port)
-        raises(port, event)
+        raisesEvent(action, event)
         Event::parameters(event, parameter)
-        Parameter::declaration(parameter, declaration)
+        Parameter::index(parameter) == Argument::position(self)
     }
+}
+
+pred raisesEvent(action: RaiseEventAction, event: Event) {
+    RaiseEventAction::port(action, port)
+    RaiseEventAction::declaration(action, declaration)
+    outputEvent(port, declaration, event)
+}
+
+error pred mismatchedArguments(action: RaiseEventAction) "This raise needs one argument for each parameter of its event" {
+    raisesEvent(action, event)
+    count { RaiseEventAction::arguments(action, _) } != count { Event::parameters(event, _) }
 }
 
 class SetTimeoutAction : Action {

@@ -109,7 +109,7 @@ class Region {
     contains nodes: StateNode[0..*] opposite parentRegion
     contains initialStates: InitialState[0..*] subsets nodes
     contains states: State[0..*] subsets nodes
-    contains shallowHistory: ShallowHistory[0..1] subsets nodes
+    contains shallowHistory: ShallowHistory[0..*] subsets nodes
     container parentStatechart: Statechart[0..1] opposite regions
     container parentState: State[0..1] opposite regions
 
@@ -509,6 +509,72 @@ class ShallowHistory : TransitionTarget {
             inline parentState.parentRegion.activateOrthogonalRegions()
         }
     }
+}
+
+error pred conditionalInitialTransition(transition: Transition) "This initial transition has a trigger or a guard" {
+    Transition::from(transition, node)
+    InitialState(node)
+    trigger(transition, _)
+} or {
+    Transition::from(transition, node)
+    InitialState(node)
+    guard(transition, _)
+}
+
+error pred initialTransitionToAHistoryNode(transition: Transition) "This initial transition leads to a history node" {
+    Transition::from(transition, node)
+    InitialState(node)
+    Transition::to(transition, history)
+    ShallowHistory(history)
+}
+
+error pred transitionToAnInitialNode(transition: Transition) "This transition leads to an initial node" {
+    Transition::to(transition, node)
+    InitialState(node)
+}
+
+error pred severalHistoryNodes(region: Region) "This region has more than one history node" {
+    count { shallowHistory(region, _) } > 1
+}
+
+error pred historyWithoutOneTransition(history: ShallowHistory) "This history node needs exactly one transition, to a state of its region" {
+    count { Transition::from(_, history) } != 1
+} or {
+    Transition::from(transition, history)
+    Transition::to(transition, target)
+    StateNode::parentRegion(history, region)
+    !states(region, target)
+}
+
+error pred conditionalHistoryTransition(transition: Transition) "This transition of a history node has a trigger, a guard, or an action" {
+    Transition::from(transition, history)
+    ShallowHistory(history)
+    trigger(transition, _)
+} or {
+    Transition::from(transition, history)
+    ShallowHistory(history)
+    guard(transition, _)
+} or {
+    Transition::from(transition, history)
+    ShallowHistory(history)
+    Transition::actions(transition, _)
+}
+
+error pred transitionToATopLevelHistoryNode(transition: Transition) "This transition leads to the history node of a top-level region" {
+    Transition::to(transition, history)
+    ShallowHistory(history)
+    StateNode::parentRegion(history, region)
+    !Region::parentState(region, _)
+}
+
+error pred transitionToAnOrthogonalHistoryNode(transition: Transition) "This transition leads to a history node from a region orthogonal to the node's own" {
+    Transition::to(transition, history)
+    ShallowHistory(history)
+    StateNode::parentRegion(history, region)
+    Region::parentState(region, state)
+    Transition::from(transition, source)
+    Anything::children+(state, source)
+    !Anything::children+(region, source)
 }
 
 class IsStateActiveExpression : Expression {

@@ -310,23 +310,23 @@ class TwoQueuesAdapter : SinkAdapter {
 }
 
 class FilledSystem : ScheduledAsynchronousCompositeComponent {
-    contains filled: TwoQueuesAdapter subsets adapters
-    contains other: TwoQueuesAdapter subsets adapters
+    contains filled: TwoQueuesAdapter subsets components
+    contains other: TwoQueuesAdapter subsets components
     refers input: Port subsets ports = filled.wrapped.input
 }
 
 class SystemRunningTheAdapterTwice : FilledSystem {
-    contains former: AsynchronousExecutionStep subsets executionSteps {
-        redefine refers adapter: AsynchronousAdapter = filled
+    contains former: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = filled
     }
-    contains latter: AsynchronousExecutionStep subsets executionSteps {
-        redefine refers adapter: AsynchronousAdapter = filled
+    contains latter: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = filled
     }
 }
 
 class SystemRunningAnotherAdapter : FilledSystem {
-    contains only: AsynchronousExecutionStep subsets executionSteps {
-        redefine refers adapter: AsynchronousAdapter = other
+    contains only: ExecutionStep subsets executionSteps {
+        redefine refers component: Component = other
     }
 }
 
