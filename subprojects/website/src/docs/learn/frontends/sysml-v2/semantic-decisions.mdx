@@ -71,7 +71,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 ### A Part's Plain State {#plain-state}
 
 - **Standard**: fixed. A part performs only its exhibited states (SysML 7.18.1).
-- **Semantifyr**: a part performs its exhibited state, whether owned, referenced (`exhibit s;`), or typed by a definition. A part that exhibits no state, by its own definition or an inherited one, performs its plain `state`. A plain state beside an exhibited one is not performed, so it is never active. A part with two exhibited states, or with two plain ones and none exhibited, does not compile.
+- **Semantifyr**: a part performs its exhibited state, whether owned, typed by a definition, or named by `exhibit s;`, its own or an inherited one. A part that exhibits no state, by its own definition or an inherited one, performs its plain `state`. A plain state beside an exhibited one is not performed, so it is never active. A part with two exhibited states, or with two plain ones and none exhibited, does not compile.
 - **Other interpretation**: the standard's, a plain state never performed.
 - **Kind**: deviation, in the library.
 
@@ -93,7 +93,7 @@ A verification case runs the verified part in steps, each after a wait in which 
 
 Where the standard fixes the order of a firing, Semantifyr follows it. The source's exit action runs before the effect (SysML 7.18.3, 8.4.14.3), and the effect before the target's entry action (SysML 7.18.3). A transition leaves and enters the states below the closest common owning state of its source and target, whichever state declares it (SysML 7.18.1, 7.18.3, KerML 9.2.11), the exit actions bottom-up and the entry actions top-down (KerML 9.2.11). A transition from a state to itself exits it, runs the effect, and enters it again, restarting its timers (SysML 7.18.3). A non-parallel state has one active substate (SysML 8.4.14.2), and a region's entry and exit actions run when the region is activated and left (SysML 7.18.1, 7.18.2); a parallel state that is not active runs no exit action when its parent is left (SysML 7.18.1).
 
-The initial transitions of a state are its transitions from `start` or from its entry action: one whose `first` names either, and every transition without `first` between the entry action and the next state usage, as in `entry; if c then A; if not c then B;`, of which the initial descent takes one whose guard holds (SysML 7.18.2, 7.18.3). The first of them alone is not read as initial, with the next leaving the state. A transition without `first` has as its source the closest state usage or entry action of its state before it, every other member in between skipped (SysML 7.18.3), and not the state whose body holds it.
+The initial transitions of a state are its transitions from `start` or from its entry action: one whose `first` names either, and every transition without `first` between the entry action and the next state usage, as in `entry; if c then A; if not c then B;`, of which the initial descent takes one whose guard holds (SysML 7.18.2, 7.18.3). The first of them alone is not read as initial, with the next leaving the state. A transition without `first` has as its source the closest state usage or entry action of its state before it, every other member in between skipped (SysML 7.18.3), and not the state whose body holds it. The library finds the source and the initial transitions from what the frontend passes on: the source a transition names, and its place among the members of its state.
 
 ### Entry Actions and Observation {#entry-observation}
 
@@ -298,7 +298,7 @@ An expression is a pure, instantaneous evaluation on the part's state in the ste
 - **Standard**: constrained. A value given with `=` holds for the whole life of its part, and one given with `:=` at its start only; `default` gives either of them where an instance gets no other value (SysML 7.13.4, KerML 8.4.4.11).
 - **Semantifyr**: `= e`, `default e`, and `default = e` make an attribute equal to `e` in every state, so an assignment to it is refused. `:= e` and `default := e` give its value at initialization, which assignments change.
 - **Other interpretation**: `default e` as an initial value.
-- **Kind**: abstraction, in the library; the refusal of the assignment is in the frontend.
+- **Kind**: abstraction, in the library.
 
 ### Integer Division {#integer-division}
 
@@ -309,7 +309,7 @@ An expression is a pure, instantaneous evaluation on the part's state in the ste
 
 ## Verification
 
-A requirement holds when its required constraint holds whenever its assumed ones do (SysML 7.21.1), and a verification case checks the requirement its objective verifies, or the objective's own `require constraint` when it verifies none (SysML 7.24.1).
+A requirement holds when its required constraint holds whenever its assumed ones do (SysML 7.21.1), and a verification case checks the requirement its objective verifies, or the objective's own `require constraint` when it verifies none (SysML 7.24.1). The subject of an objective is the subject of its case, and the subject of a verified requirement is the subject of the objective, under the name the requirement gives it (SysML 7.24.2). The library makes them so.
 
 ### Temporal Operators {#temporal-operators}
 

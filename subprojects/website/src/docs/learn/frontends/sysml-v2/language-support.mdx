@@ -7,7 +7,7 @@ description: Which SysML v2 constructs the frontend supports and how it reads th
 
 # SysML v2 Language Support
 
-The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It reports a construct it does not support on the construct, and then transforms nothing of the model. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
+The SysML v2 frontend supports the part of the language that describes behaviour at the level of states: parts that exchange items over ports, each with one exhibited state machine, attributes of type Integer and Boolean, and verification cases over a part. It reports a construct it does not support on the construct, and then transforms nothing of the model. What it transforms, the semantic library may still refuse: a verification of the model then fails with an error that names the SysML element, and only where the element is in the subject or the objective of the case. [Semantic Decisions](semantic-decisions.mdx) gives the meaning of every supported construct.
 
 ## Structure
 
@@ -18,8 +18,9 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 ## State Machines
 
 - **Supported:** one exhibited state per part, typed by a state definition or not, or a plain `state` where the part exhibits none ([A Part's Plain State](semantic-decisions.mdx#plain-state)), with nested and parallel states, transitions with a trigger, a guard, and an effect, entry and exit actions, and transitions to `done`.
-- **Not supported:** a composite state without an initial transition, a transition declared in a parallel state, a trigger on an initial transition, and a transition to or from an action, a decision, or `terminate`. A part with two exhibited states, or with two plain states and none exhibited, is transformed, and its compilation fails with the library's error on the part's usage.
-- **Planned:** `exhibit s;` of a state the part inherits, do actions, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
+- **Not supported:** a transition to or from an action, a decision, or `terminate`, and `exhibit s;` of a state of another part.
+- **Refused by the library:** a composite state without an initial transition, an initial transition with a trigger or with the guard `false`, a transition without `first` that no state or entry action precedes, a transition declared in a parallel state, and a part with two exhibited states, or with two plain states and none exhibited. Two regions of a parallel state that assign one attribute draw a warning ([Regions in One Step](semantic-decisions.mdx#region-step)).
+- **Planned:** do actions, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
 
 ## Actions
 
@@ -42,10 +43,12 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 
 - **Supported:** attributes of type Integer and Boolean in part definitions, with `= e`, `:= e`, `default`, or no value; Integer and Boolean literals; and the operators `+ - * / == != < <= > >= and or not`.
 - **Not supported:** attributes of other types, such as String, Natural, and quantities, attributes outside part definitions, a reference to another part's attribute outside a verification case or a requirement, the operators `xor`, `implies`, `if ? else`, `??`, and `===`, and calculations of the user's own.
+- **Refused by the library:** an assignment to an attribute with a value given by `=`, `default`, or `default =` ([Attribute Values](semantic-decisions.mdx#attribute-values)).
 - **Planned:** attributes and literals of type Real, enumerations, attributes with a multiplicity `[n]`, and the operators `%`, `**`, and `^`.
 
 ## Verification
 
 - **Supported:** verification case definitions whose subject is typed by a part definition and whose objective verifies one requirement or holds its own `require constraint`, over `mustAlways`, `eventually`, and `isStateActive` ([Writing a Verification Case](verifying.md#writing-a-verification-case)).
-- **Not supported:** `assume constraint`, a verification case without an objective, and an objective with both its own `require` and a `verify`.
-- **Planned:** a second `verify` in a case, a second `require constraint` in a requirement, and temporal operators below the root of a constraint.
+- **Not supported:** `assume constraint`.
+- **Refused by the library:** a verification case or a requirement that requires nothing, and an objective with both its own `require` and a `verify`.
+- **Planned:** a second `verify` in a case, a second `require constraint` in a requirement, and temporal operators below the root of a constraint. The library refuses them until then.
