@@ -6,6 +6,7 @@
 
 package semantifyr::gamma::events
 
+import semantifyr::gamma::actions
 import semantifyr::gamma::asynchronous
 import semantifyr::gamma::ports
 
@@ -234,28 +235,40 @@ class BooleanParameter : Parameter {
 }
 
 class Timeout {
-    refers value: int = 0
+    derived refers settings: SetTimeoutAction[0..*] {
+        SetTimeoutAction::timeout(settings, self)
+    }
 
     var clock: clock := 0
-    var expired: bool := true
+    // the setting that ran last, none once its value has passed
+    var running: settings[0..1] := nothing
 
-    tran set() {
+    // the last setting of a value stands for all of that value, so which of them ran makes no further states
+    tran set(static setting: SetTimeoutAction) {
+        var last: settings[0..1] := nothing
+        inline for (other in settings) {
+            inline if (other.value == setting.value) {
+                last := other
+            }
+        }
         clock := 0
-        expired := false
+        running := last
     }
 
     tran expire() {
-        if (!expired) {
-            choice {
-                assume(clock >= value)
-                expired := true
-            } or {
-                assume(clock <= value)
+        inline for (setting in settings) {
+            if (running == setting) {
+                choice {
+                    assume(clock >= setting.value)
+                    running := nothing
+                } or {
+                    assume(clock <= setting.value)
+                }
             }
         }
     }
 
     prop isUp(): bool {
-        return expired
+        return running == nothing
     }
 }

@@ -365,26 +365,17 @@ class GammaToOxstsSerializerTest {
         val lines = oxstsLines(model("TimeValues.gamma"))
 
         assertThat(lines).containsSequence(
-            "contains _short: Timeout subsets timeouts {",
+            "redefine refers timeout: Timeout = _short",
             "redefine refers value: int = 3",
             "}",
-            "contains _long: Timeout subsets timeouts {",
+            "contains entry_set_long: SetTimeoutAction subsets entryActions {",
+            "redefine refers timeout: Timeout = _long",
             "redefine refers value: int = 4",
             "}",
         )
         assertThat(lines).containsSequence(
             "contains _ticker: Clock subsets clocks {",
             "redefine refers rate: int = 6",
-            "}",
-        )
-    }
-
-    @Test
-    fun `a timeout never set keeps the library's value, being up until it is first set`() {
-        val lines = statechartLines("")
-
-        assertThat(lines).containsSequence(
-            "contains _delay: Timeout subsets timeouts {",
             "}",
         )
     }
@@ -585,12 +576,18 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a set timeout action refers to the timeout only, the value being the timeout's`() {
-        val lines = statechartLines("transition from Idle to Busy / set delay := 2 s;")
+    fun `each setting of a timeout refers to it and holds the value it sets`() {
+        val lines = statechartLines("transition from Idle to Busy / set delay := 2 s; set delay := 5 s;")
 
+        assertThat(lines).contains("contains _delay: Timeout subsets timeouts")
         assertThat(lines).containsSequence(
             "contains set_delay: SetTimeoutAction subsets actions {",
             "redefine refers timeout: Timeout = _delay",
+            "redefine refers value: int = 2",
+            "}",
+            "contains set_delay_2: SetTimeoutAction subsets actions {",
+            "redefine refers timeout: Timeout = _delay",
+            "redefine refers value: int = 5",
             "}",
         )
     }

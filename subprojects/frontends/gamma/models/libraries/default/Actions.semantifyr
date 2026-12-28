@@ -52,9 +52,10 @@ class Argument {
 
 class SetTimeoutAction : Action {
     refers timeout: Timeout[1]
+    refers value: int
 
     redefine tran {
-        inline timeout.set()
+        inline timeout.set(self)
     }
 }
 

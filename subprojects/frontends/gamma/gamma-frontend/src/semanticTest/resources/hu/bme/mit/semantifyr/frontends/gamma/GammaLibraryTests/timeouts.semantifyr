@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::gamma::fixture::timeouts
+
+import semantifyr::gamma::actions
+import semantifyr::gamma::components
+import semantifyr::gamma::events
+
+// Gamma lets a timeout be set to one value only
+abstract class SetTwice {
+    contains delay: Timeout
+    contains shorter: SetTimeoutAction {
+        redefine refers timeout: Timeout = delay
+        redefine refers value: int = 1
+    }
+    contains longer: SetTimeoutAction {
+        redefine refers timeout: Timeout = delay
+        redefine refers value: int = 3
+    }
+    contains second: SchedulingConstraint {
+        redefine refers minimumPeriod: int = 1
+        redefine refers maximumPeriod: int = 1
+    }
+
+    var steps: int := 0
+
+    redefine tran {
+        inline second.waitPeriod()
+        inline delay.expire()
+        if (steps < 4) {
+            steps := steps + 1
+        }
+    }
+}
+
+abstract class SetToTheLongerLast : SetTwice {
+    redefine init {
+        inline shorter.main()
+        inline longer.main()
+    }
+}
+
+abstract class SetToTheShorterLast : SetTwice {
+    redefine init {
+        inline longer.main()
+        inline shorter.main()
+    }
+}
+
+@VerificationCase
+@Tag("expect-fail")
+class ATimeoutSetToALongerValueUpAfterTheShorterUnreachableTestCase : SetToTheLongerLast {
+    redefine prop {
+        return EF (delay.isUp() && steps == 2)
+    }
+}
+
+@VerificationCase
+@Tag("expect-pass")
+class ATimeoutSetToAShorterValueIsUpBeforeTheLongerTestCase : SetToTheShorterLast {
+    redefine prop {
+        return AG (delay.isUp() || steps < 2)
+    }
+}

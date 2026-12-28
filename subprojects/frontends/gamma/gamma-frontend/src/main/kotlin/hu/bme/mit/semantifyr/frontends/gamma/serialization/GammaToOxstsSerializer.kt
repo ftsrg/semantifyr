@@ -843,16 +843,7 @@ class GammaToOxstsSerializer(
 
     private fun IndentingStringBuilder.serialize(timeout: TimeoutDeclaration) {
         val name = nameMap.declare(timeout.eContainer(), timeout, markName(timeout.name))
-        // the validator lets a timeout be set to one value only, so its first setting gives the value and the unit
-        val setting = EcoreUtil2.getAllContentsOfType(timeout.eContainer(), SetTimeoutAction::class.java).firstOrNull {
-            it.timeout == timeout
-        }
-        appendIndent("contains $name: Timeout subsets timeouts") {
-            if (setting != null) {
-                val value = GammaUtils.evaluateInteger(setting.value) ?: error("The value of timeout '${timeout.name}' is not a constant")
-                appendLine("redefine refers value: int = ${GammaTime.inUnit(value, setting.unit, timeUnitMilliseconds)}")
-            }
-        }
+        appendLine("contains $name: Timeout subsets timeouts")
     }
 
     private fun IndentingStringBuilder.serialize(region: Region) {
@@ -1034,8 +1025,10 @@ class GammaToOxstsSerializer(
         subsets: String,
     ) {
         val name = nameMap.declareGenerated(action.eContainer(), action, deriveName(action, subsets))
+        val value = GammaUtils.evaluateInteger(action.value) ?: error("The value of timeout '${action.timeout.name}' is not a constant")
         appendIndent("contains $name: SetTimeoutAction subsets $subsets") {
             appendLine("redefine refers timeout: Timeout = ${memberReference(action.timeout)}")
+            appendLine("redefine refers value: int = ${GammaTime.inUnit(value, action.unit, timeUnitMilliseconds)}")
         }
     }
 

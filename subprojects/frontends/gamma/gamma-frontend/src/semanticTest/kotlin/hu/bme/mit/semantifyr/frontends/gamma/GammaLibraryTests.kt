@@ -22,27 +22,28 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
 
-class GammaQueueTests {
+class GammaLibraryTests {
     companion object {
         private val injector = OxstsStandaloneSetup().createInjectorAndDoEMFRegistration()
         private val loader = injector.getInstance(SemantifyrLoader::class.java)
         private val discoverer = injector.getInstance(VerificationCaseDiscoverer::class.java)
         private val verifierTestHelper = injector.getInstance(SemantifyrVerifierTestHelper::class.java)
-        private val artifactRoot = GammaFrontendTestHelper.testArtifactRoot(GammaQueueTests::class.java)
-        private val fixture = Path("src", "semanticTest", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "gamma", "GammaQueueTests", "queue.semantifyr")
+        private val artifactRoot = GammaFrontendTestHelper.testArtifactRoot(GammaLibraryTests::class.java)
+        private val fixtures = Path("src", "semanticTest", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "gamma", "GammaLibraryTests")
 
         private val context by lazy {
             val extractionDirectory = artifactRoot.resolve("library").createDirectories()
-            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), GammaQueueTests::class.java.classLoader, "default", extractionDirectory)
+            val library = ClasspathBasedOxstsLibrary(injector.getInstance(FileExtensionProvider::class.java), injector.getInstance(ResourceUriProvider::class.java), GammaLibraryTests::class.java.classLoader, "default", extractionDirectory)
             loader.startContext()
                 .loadLibraryPaths(listOf(library.extractedLibraryPath))
-                .loadModelPaths(listOf(fixture))
+                .loadModelPaths(fixtures.listDirectoryEntries().sorted())
                 .buildAndResolve()
         }
 
         @JvmStatic
-        fun `The Library Queue Keeps Its Meaning`(): List<Arguments> {
+        fun `The Library Keeps Its Meaning`(): List<Arguments> {
             return discoverer.discover(context).map {
                 Arguments.of(Named.of(it.qualifiedName.substringAfterLast("::"), it))
             }
@@ -51,7 +52,7 @@ class GammaQueueTests {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource
-    suspend fun `The Library Queue Keeps Its Meaning`(case: VerificationCase) {
+    suspend fun `The Library Keeps Its Meaning`(case: VerificationCase) {
         verifierTestHelper.checkTestModel(
             context = context,
             case = case,
