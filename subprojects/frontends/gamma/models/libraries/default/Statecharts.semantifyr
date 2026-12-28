@@ -50,7 +50,6 @@ class TransitionScheduler {
 class Statechart : Component {
     contains regions: Region[0..*] opposite parentStatechart
     contains transitions: Transition[0..*] opposite statechart
-    contains entryTransitions: EntryTransition[0..*]
     contains variables: Variable[0..*]
 
     refers regionSchedule: RegionSchedule = RegionSchedule::TopDown
@@ -107,9 +106,10 @@ class Statechart : Component {
 }
 
 class Region {
-    contains initialStates: InitialState[0..*]
-    contains states: State[0..*] opposite parentRegion
-    contains shallowHistory: ShallowHistory[0..1] opposite parentRegion
+    contains nodes: StateNode[0..*] opposite parentRegion
+    contains initialStates: InitialState[0..*] subsets nodes
+    contains states: State[0..*] subsets nodes
+    contains shallowHistory: ShallowHistory[0..1] subsets nodes
     container parentStatechart: Statechart[0..1] opposite regions
     container parentState: State[0..1] opposite regions
 
@@ -117,10 +117,14 @@ class Region {
         Anything::children+(statechart, self)
     }
 
-    derived refers transitions: Transition[0..*] opposite parentRegion
-    derived refers initialTransitions: EntryTransition[0..*] {
+    // the node a transition leaves tells when it runs
+    derived refers transitions: Transition[0..*] {
+        states(self, state)
+        Transition::from(transitions, state)
+    }
+    derived refers initialTransitions: Transition[0..*] {
         initialStates(self, initialState)
-        EntryTransition::from(initialTransitions, initialState)
+        Transition::from(initialTransitions, initialState)
     }
 
     @Control
@@ -146,7 +150,7 @@ class Region {
 
     tran activateRecursive() {
         inline for (transition in initialTransitions) {
-            inline transition.main()
+            inline transition.enterTarget()
         } else {
             inline for (history in shallowHistory) {
                 inline history.enterRegion()
@@ -254,7 +258,7 @@ class Region {
 }
 
 abstract class StateNode {
-    derived refers entryTransitions: EntryTransition[0..*] opposite from
+    container parentRegion: Region[1] opposite nodes
 }
 
 class InitialState : StateNode
@@ -266,7 +270,6 @@ abstract class TransitionTarget : StateNode {
 }
 
 class State : TransitionTarget {
-    container parentRegion: Region[1] opposite states
     contains regions: Region[0..*] opposite parentState
 
     refers parentState: State[0..1] = parentRegion.parentState // as pattern parentState
@@ -342,7 +345,7 @@ class State : TransitionTarget {
     }
 
     redefine tran receive(static transition: Transition) {
-        inline transition.fireBetween(transition.from, self, self)
+        inline transition.fireBetween(transition.from as State, self, self)
     }
 
     redefine tran enterFrom(static top: State) {
@@ -388,61 +391,28 @@ class Guard {
     }
 }
 
-abstract class AbstractTransition {
-    abstract prop isEnabled(): bool
-
-    abstract tran fire()
-
-    redefine tran {
-        assume(isEnabled())
-        inline fire()
-    }
-}
-
-class EntryTransition : AbstractTransition {
-    refers from: StateNode[1] opposite entryTransitions
-    refers to: State[1]
-
-    contains actions: Action[0..*]
-
-    redefine prop isEnabled(): bool {
-        return true
-    }
-
-    redefine tran fire() {
-        inline for (action in actions) {
-            inline action.main()
-        }
-        inline to.enter()
-    }
-}
-
-class Transition : AbstractTransition {
+class Transition {
     container statechart: Statechart[1] opposite transitions
-    refers from: State[1]
-    refers to: TransitionTarget[1]
+    refers from: StateNode[1]
+    refers to: StateNode[1]
     refers priority: int = 0
 
     // a priority is compared among the transitions that leave the states of one region
-    refers parentRegion: Region[1] opposite transitions = from.parentRegion
+    refers parentRegion: Region[1] = from.parentRegion
 
-    contains trigger: Trigger[1]
-    contains guard: Guard[1] { // default guard is true
-        redefine contains expression: LiteralBooleanExpression {
-            redefine refers value: bool = true
-        }
-    }
-
+    contains trigger: Trigger[0..1]
+    contains guard: Guard[0..1]
     contains actions: Action[0..*]
 
     var guardAtStepStart: bool := false
 
+    // a transition without a guard is open
     prop isTriggeredAndOpen(): bool {
-        return trigger.isTriggered() && guard.isOpen()
+        return trigger.isTriggered() && (if (guard == nothing) then true else guard.isOpen())
     }
 
-    redefine prop isEnabled(): bool {
-        return from.isActive() && (if (statechart.guardEvaluation == GuardEvaluation::BeginningOfStep) then guardAtStepStart else isTriggeredAndOpen())
+    prop isEnabled(): bool {
+        return (from as State).isActive() && (if (statechart.guardEvaluation == GuardEvaluation::BeginningOfStep) then guardAtStepStart else isTriggeredAndOpen())
     }
 
     tran saveGuard() {
@@ -457,19 +427,32 @@ class Transition : AbstractTransition {
         }
     }
 
+    redefine tran {
+        assume(isEnabled())
+        inline fire()
+    }
+
     @Trace
     @FiredTransition
-    redefine tran fire() {
-        inline to.receive(self)
+    tran fire() {
+        inline (to as TransitionTarget).receive(self)
+    }
+
+    // the transition of an initial node or a history node runs when its region is entered
+    tran enterTarget() {
+        inline for (action in actions) {
+            inline action.main()
+        }
+        inline (to as State).enter()
     }
 
     tran fireBetween(static sourceAncestor: State, static targetAncestor: State, static targetStart: State) {
         inline if (sourceAncestor.parentRegion == targetAncestor.parentRegion) {
-            inline from.exitUpTo(sourceAncestor)
+            inline (from as State).exitUpTo(sourceAncestor)
             inline for (action in actions) {
                 inline action.main()
             }
-            inline to.enterFrom(targetAncestor)
+            inline (to as TransitionTarget).enterFrom(targetAncestor)
         } else {
             inline if (targetAncestor.parentState != nothing) {
                 inline fireBetween(sourceAncestor, targetAncestor.parentState as State, targetStart)
@@ -481,8 +464,11 @@ class Transition : AbstractTransition {
 }
 
 class ShallowHistory : TransitionTarget {
-    container parentRegion: Region[1] opposite shallowHistory
     refers parentState: State[0..1] = parentRegion.parentState
+
+    derived refers transitions: Transition[0..*] {
+        Transition::from(transitions, self)
+    }
 
     @Control
     var lastState: State[0..1] := nothing
@@ -493,8 +479,8 @@ class ShallowHistory : TransitionTarget {
 
     tran enterRegion() {
         if (lastState == nothing) {
-            inline for (transition in entryTransitions) {
-                inline transition.main()
+            inline for (transition in transitions) {
+                inline transition.enterTarget()
             }
         } else {
             inline for (state in parentRegion.states) {
@@ -506,7 +492,7 @@ class ShallowHistory : TransitionTarget {
     }
 
     redefine tran receive(static transition: Transition) {
-        inline transition.fireBetween(transition.from, parentState as State, parentState as State)
+        inline transition.fireBetween(transition.from as State, parentState as State, parentState as State)
     }
 
     redefine tran enterFrom(static top: State) {

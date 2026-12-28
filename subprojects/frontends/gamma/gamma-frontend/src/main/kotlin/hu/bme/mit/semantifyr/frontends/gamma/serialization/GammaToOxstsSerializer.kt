@@ -899,25 +899,6 @@ class GammaToOxstsSerializer(
     }
 
     private fun IndentingStringBuilder.serialize(statechart: StatechartDeclaration, transition: Transition) {
-        if (transition.from is State) {
-            serializeStateTransition(statechart, transition)
-        } else {
-            serializeEntryTransition(statechart, transition)
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeEntryTransition(statechart: StatechartDeclaration, transition: Transition) {
-        val name = nameMap.declareGenerated(statechart, transition, "entry_to_${transition.to.name}")
-        appendIndent("contains $name: EntryTransition subsets entryTransitions") {
-            appendLine("redefine refers from: StateNode = ${statePath(transition.from)}")
-            appendLine("redefine refers to: State = ${statePath(transition.to)}")
-            for (action in transition.actions) {
-                serialize(action, "actions")
-            }
-        }
-    }
-
-    private fun IndentingStringBuilder.serializeStateTransition(statechart: StatechartDeclaration, transition: Transition) {
         val derivedName = if (transition.name != null) {
             markName(transition.name)
         } else {
@@ -925,8 +906,8 @@ class GammaToOxstsSerializer(
         }
         val name = nameMap.declareGenerated(statechart, transition, derivedName)
         appendIndent("contains $name: Transition subsets transitions") {
-            appendLine("redefine refers from: State = ${statePath(transition.from)}")
-            appendLine("redefine refers to: TransitionTarget = ${statePath(transition.to)}")
+            appendLine("redefine refers from: StateNode = ${statePath(transition.from)}")
+            appendLine("redefine refers to: StateNode = ${statePath(transition.to)}")
             appendLine("redefine refers priority: int = ${transition.priority}")
 
             if (transition.guard != null) {

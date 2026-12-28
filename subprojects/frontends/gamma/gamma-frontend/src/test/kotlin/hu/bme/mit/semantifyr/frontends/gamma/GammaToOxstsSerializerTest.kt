@@ -165,9 +165,10 @@ class GammaToOxstsSerializerTest {
             "contains _class: State subsets states {",
             "}",
             "}",
-            "contains entry_to_class: EntryTransition subsets entryTransitions {",
+            "contains transition_regions_to_class: Transition subsets transitions {",
             "redefine refers from: StateNode = _main.initial_regions",
-            "redefine refers to: State = _main._class",
+            "redefine refers to: StateNode = _main._class",
+            "redefine refers priority: int = 0",
         )
     }
 
@@ -400,9 +401,10 @@ class GammaToOxstsSerializerTest {
             "contains _Busy: State subsets states {",
             "}",
             "}",
-            "contains entry_to_Idle: EntryTransition subsets entryTransitions {",
+            "contains transition_MainInitial_to_Idle: Transition subsets transitions {",
             "redefine refers from: StateNode = _Main.initial_MainInitial",
-            "redefine refers to: State = _Main._Idle",
+            "redefine refers to: StateNode = _Main._Idle",
+            "redefine refers priority: int = 0",
             "}",
         )
     }
@@ -507,8 +509,8 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "contains transition_Idle_to_Busy: Transition subsets transitions {",
-            "redefine refers from: State = _Main._Idle",
-            "redefine refers to: TransitionTarget = _Main._Busy",
+            "redefine refers from: StateNode = _Main._Idle",
+            "redefine refers to: StateNode = _Main._Busy",
             "redefine refers priority: int = 0",
             "}",
         )
@@ -521,11 +523,11 @@ class GammaToOxstsSerializerTest {
         assertThat(lines).containsSubsequence(
             "class _Machine : Statechart {",
             "contains transition_Outside_to_Second: Transition subsets transitions {",
-            "redefine refers from: State = _Main._Outside",
-            "redefine refers to: TransitionTarget = _Main._Parent._Left._Second",
+            "redefine refers from: StateNode = _Main._Outside",
+            "redefine refers to: StateNode = _Main._Parent._Left._Second",
             "contains transition_First_to_Outside: Transition subsets transitions {",
-            "redefine refers from: State = _Main._Parent._Left._First",
-            "redefine refers to: TransitionTarget = _Main._Outside",
+            "redefine refers from: StateNode = _Main._Parent._Left._First",
+            "redefine refers to: StateNode = _Main._Outside",
         )
     }
 
@@ -827,9 +829,10 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).contains("contains _History: ShallowHistory subsets shallowHistory")
         assertThat(lines).containsSequence(
-            "contains entry_to_Second: EntryTransition subsets entryTransitions {",
+            "contains transition_History_to_Second: Transition subsets transitions {",
             "redefine refers from: StateNode = _Main._Working._Progress._History",
-            "redefine refers to: State = _Main._Working._Progress._Second",
+            "redefine refers to: StateNode = _Main._Working._Progress._Second",
+            "redefine refers priority: int = 0",
             "}",
         )
     }
@@ -840,8 +843,8 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "contains transition_Paused_to_History: Transition subsets transitions {",
-            "redefine refers from: State = _Main._Paused",
-            "redefine refers to: TransitionTarget = _Main._Working._Progress._History",
+            "redefine refers from: StateNode = _Main._Paused",
+            "redefine refers to: StateNode = _Main._Working._Progress._History",
         )
     }
 
