@@ -90,7 +90,7 @@ abstract class Port {
     }
 }
 
-error pred negativeCapacity(port: Port) {
+error pred negativeCapacity(port: Port) "The capacity of this port is negative" {
     capacity(port) < 0
 }
 

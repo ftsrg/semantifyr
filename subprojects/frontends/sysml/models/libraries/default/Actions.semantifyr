@@ -69,14 +69,12 @@ pred rankedAbove(composite: CompositeAction, rank: int) {
     count { precedes+(_, action) } > rank
 }
 
-// no order of whole actions keeps these successions
-error pred cyclicSuccessions(composite: CompositeAction) {
+error pred cyclicSuccessions(composite: CompositeAction) "The successions of this composite action allow no order that runs each action whole" {
     Anything::children(composite, occurrence)
     precedes+(occurrence, occurrence)
 }
 
-// a succession orders two members of one composite action, never an action and what it contains
-error pred unorderedSuccession(succession: Succession) {
+error pred unorderedSuccession(succession: Succession) "A succession orders two separate actions, never an action and one inside it" {
     Succession(succession)
     !ordered(succession, _, _)
 }

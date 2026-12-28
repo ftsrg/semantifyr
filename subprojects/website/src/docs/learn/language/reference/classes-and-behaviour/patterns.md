@@ -2,7 +2,7 @@
 title: Patterns
 slug: /learn/language/reference/patterns
 sidebar_position: 9
-description: The patterns of the Semantifyr Language, predicates over the instances of a model, with error predicates, class invariants, features derived by a pattern, and pattern calls.
+description: The patterns of the Semantifyr Language, predicates over the instances of a model, with error and warning predicates, class invariants, features derived by a pattern, and pattern calls.
 ---
 
 # Patterns
@@ -80,7 +80,7 @@ pred crowded(queue: Queue) {
 }
 ```
 
-A data parameter that a block leaves unbound is an input: every call gives it a bound value, and an error predicate has none. `above` takes its `limit` from its callers:
+A data parameter that a block leaves unbound is an input: every call gives it a bound value, and an error or a warning predicate has none. `above` takes its `limit` from its callers:
 
 ```oxsts
 class Queue {
@@ -104,23 +104,39 @@ A feature that is unbound or bound to `nothing` has no value, and a term over it
 
 ## Error Predicates
 
-`error pred` declares a pattern that refuses every model it matches in:
+`error pred` declares a pattern that refuses every model it matches in. A string after its parameters is the message its matches are reported with:
 
 ```oxsts
 class Port {
   refers capacity: int = 1
 }
 
-error pred negativeCapacity(port: Port) {
+error pred negativeCapacity(port: Port) "The capacity of this port is negative" {
   capacity(port) < 0
 }
 ```
 
-A compilation evaluates the error predicates of its case's package, of the packages it imports, transitively, and of the packages declaring the class of an instance. Each match is a compile error naming the match, located on the nearest declaration of the case's package above the match's first instance argument, or on the case's class when it has none. An editor checks the patterns themselves, and reports a match after a compile or verify command.
+A compilation evaluates the error predicates of its case's package, of the packages it imports, transitively, and of the packages declaring the class of an instance. Each match is a compile error with the message, followed by the arguments of the match, as in `The capacity of this port is negative (root.system.input)`. Without a message it names the predicate. The error is located on the nearest declaration of the case's package above the match's first instance argument, or on the case's class when it has none. An editor checks the patterns themselves, and reports a match after a compile or verify command.
+
+## Warning Predicates
+
+`warning pred` declares a pattern whose matches are warnings. It is written, evaluated, and located as an error predicate is, and the model still compiles and keeps its verdict:
+
+```oxsts
+class Port {
+  refers capacity: int = 1
+}
+
+warning pred closedPort(port: Port) "This port holds no message" {
+  capacity(port) == 0
+}
+```
+
+A model that an error predicate refuses reports its errors only.
 
 ## Class Invariants
 
-An `error pred` declared in a class is an invariant of its instances. `self` is the instance, and the features of the class are in scope:
+An `error pred` or a `warning pred` declared in a class is an invariant of its instances. `self` is the instance, and the features of the class are in scope:
 
 ```oxsts
 class Message
@@ -129,7 +145,7 @@ class Queue {
   refers capacity: int = 1
   contains messages: Message[0..*]
 
-  error pred overfull() {
+  error pred overfull() "This queue holds more messages than its capacity" {
     count { messages(self, _) } > capacity(self)
   }
 }
