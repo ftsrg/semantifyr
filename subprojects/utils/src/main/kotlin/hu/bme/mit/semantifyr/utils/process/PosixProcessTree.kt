@@ -14,6 +14,8 @@ class PosixProcessTree(command: List<String>, configure: ProcessBuilder.() -> Un
 
     override val process: Process = ProcessBuilder(command).apply(configure).start()
 
+    // a second caller waits for the first, since a dead root no longer leads to what is still ending
+    @Synchronized
     override fun destroy() {
         val tree = withDescendants(listOf(process.toHandle()))
         tree.forEach {

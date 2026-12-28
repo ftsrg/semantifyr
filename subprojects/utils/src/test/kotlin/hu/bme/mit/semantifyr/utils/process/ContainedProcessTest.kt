@@ -13,6 +13,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -91,6 +92,36 @@ class ContainedProcessTest {
             contained.destroy()
 
             assertThat(liveProcessesWithArgument(marker)).isEmpty()
+        } finally {
+            liveProcessesWithArgument(marker).forEach {
+                it.destroyForcibly()
+            }
+        }
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS, disabledReason = "the scripts are shell scripts")
+    fun `a second destroy returns only once the first has ended the descendants`() {
+        val marker = marker()
+        val contained = ContainedProcess.start(listOf(script("stubborn.sh", "sh -c \"trap '' TERM; sleep \$1\""), marker)) {
+            redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            redirectError(ProcessBuilder.Redirect.DISCARD)
+        }
+        try {
+            awaitTrue("the descendant runs") {
+                liveProcessesWithArgument(marker).size > 1
+            }
+            val first = thread {
+                contained.destroy()
+            }
+            awaitTrue("the script is gone") {
+                !contained.process.isAlive
+            }
+
+            contained.destroy()
+
+            assertThat(liveProcessesWithArgument(marker)).isEmpty()
+            first.join()
         } finally {
             liveProcessesWithArgument(marker).forEach {
                 it.destroyForcibly()
