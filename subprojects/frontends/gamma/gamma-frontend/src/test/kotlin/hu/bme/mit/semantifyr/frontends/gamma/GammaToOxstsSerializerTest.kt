@@ -215,7 +215,7 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `an interface contains its events of their direction, each with its position and a global declaration of its own`() {
+    fun `an interface contains its events, each with its direction, its position and a global declaration of its own`() {
         val lines = oxstsLines(
             """
                 package test
@@ -232,12 +232,14 @@ class GammaToOxstsSerializerTest {
         )
         assertThat(lines).containsSequence(
             "class _Control : Interface {",
-            "contains _start: Event subsets inputEvents {",
+            "contains _start: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Control__start",
+            "redefine refers direction: EventDirection = EventDirection::In",
             "redefine refers index: int = 0",
             "}",
-            "contains _done: Event subsets outputEvents {",
+            "contains _done: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Control__done",
+            "redefine refers direction: EventDirection = EventDirection::Out",
             "redefine refers index: int = 1",
             "}",
             "}",
@@ -892,8 +894,9 @@ class GammaToOxstsSerializerTest {
             "global containment declaration__Measurements__sample__valid: ParameterDeclaration",
         )
         assertThat(lines).containsSequence(
-            "contains _sample: Event subsets inputEvents {",
+            "contains _sample: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__sample",
+            "redefine refers direction: EventDirection = EventDirection::In",
             "redefine refers index: int = 0",
             "contains _value: IntegerParameter subsets parameters {",
             "redefine refers declaration: ParameterDeclaration = _test::declaration__Measurements__sample__value",
@@ -906,8 +909,9 @@ class GammaToOxstsSerializerTest {
             "}",
         )
         assertThat(lines).containsSubsequence(
-            "contains _moved: Event subsets inputEvents {",
+            "contains _moved: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__moved",
+            "redefine refers direction: EventDirection = EventDirection::In",
             "contains _position: _test::parameter_Point subsets parameters {",
         )
     }
@@ -917,8 +921,9 @@ class GammaToOxstsSerializerTest {
         val lines = oxstsLines(parameterStatechart)
 
         assertThat(lines).containsSubsequence(
-            "contains _level: Event subsets inputEvents {",
+            "contains _level: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Measurements__level",
+            "redefine refers direction: EventDirection = EventDirection::In",
             "redefine refers persistent: bool = true",
             "contains _value: IntegerParameter subsets parameters {",
         )
@@ -982,13 +987,12 @@ class GammaToOxstsSerializerTest {
     }
 
     @Test
-    fun `a record type has a parameter class holding the record and its queued ones`() {
+    fun `a record type has a value class holding the record and a parameter class holding its queued ones`() {
         val lines = oxstsLines(recordStatechart)
 
         assertThat(lines).containsSequence(
-            "class parameter_Point : Parameter {",
+            "class value_Point : ArgumentValue {",
             "var value: _test::_Point := _test::_Point { _x = 0 }",
-            "var queued: _test::_Point[slots] := [_test::_Point { _x = 0 }, ...]",
             "",
             "redefine prop evaluate(): _test::_Point {",
             "return value",
@@ -1005,6 +1009,14 @@ class GammaToOxstsSerializerTest {
             "redefine tran havoc() {",
             "havoc(value)",
             "}",
+            "}",
+        )
+        assertThat(lines).containsSequence(
+            "class parameter_Point : Parameter {",
+            "redefine contains received: _test::value_Point",
+            "redefine contains raised: _test::value_Point",
+            "",
+            "var queued: _test::_Point[slots] := [_test::_Point { _x = 0 }, ...]",
             "",
             "redefine prop head(): _test::_Point {",
             "return queued[0]",
@@ -1184,8 +1196,9 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSequence(
             "class _Reply : _test::_Greeting {",
-            "contains _welcome: Event subsets outputEvents {",
+            "contains _welcome: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Reply__welcome",
+            "redefine refers direction: EventDirection = EventDirection::Out",
             "redefine refers index: int = 1",
             "}",
             "}",
@@ -1211,29 +1224,29 @@ class GammaToOxstsSerializerTest {
 
         assertThat(lines).containsSubsequence(
             "class _Conversation : Interface {",
-            "contains _hello: Event subsets inputEvents {",
+            "contains _hello: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Greeting__hello",
-            "contains _bye: Event subsets inputEvents {",
+            "redefine refers direction: EventDirection = EventDirection::In",
+            "contains _bye: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Farewell__bye",
-            "contains _welcome: Event subsets outputEvents {",
+            "redefine refers direction: EventDirection = EventDirection::In",
+            "contains _welcome: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Conversation__welcome",
+            "redefine refers direction: EventDirection = EventDirection::Out",
         )
     }
 
     private val inoutStatechart = model("InoutEvents.gamma")
 
     @Test
-    fun `an inout event is an input and an output event of one global declaration`() {
+    fun `an inout event is one event with its direction`() {
         val lines = oxstsLines(inoutStatechart)
 
         assertThat(lines).containsSequence(
             "class _Duplex : Interface {",
-            "contains input_ping: Event subsets inputEvents {",
+            "contains _ping: Event subsets events {",
             "redefine refers declaration: EventDeclaration = _test::declaration__Duplex__ping",
-            "redefine refers index: int = 0",
-            "}",
-            "contains output_ping: Event subsets outputEvents {",
-            "redefine refers declaration: EventDeclaration = _test::declaration__Duplex__ping",
+            "redefine refers direction: EventDirection = EventDirection::InOut",
             "redefine refers index: int = 0",
             "}",
             "}",

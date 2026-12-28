@@ -37,7 +37,7 @@ pred refersTo(reference: MessageReference, message: Message) {
     inputEvent(port, declaration, message)
 } or {
     AnyPortEventReference::port(reference, port)
-    Port::inputEvents(port, message)
+    receives(port, message)
 } or {
     ClockTickReference::clock(reference, message)
 }
@@ -63,7 +63,7 @@ pred stores(queue: MessageQueue, message: Message) {
     DefaultAdapter::queue(adapter, queue)
     AsynchronousAdapter::wrapped(adapter, component)
     Component::ports(component, port)
-    Port::inputEvents(port, message)
+    receives(port, message)
 }
 
 // where several passings of a queue name an event, the first one delivers it
@@ -87,7 +87,7 @@ pred passesOn(event: Event, target: Event) {
     delivers(passing, event)
     EventPassing::target(passing, reference)
     AnyPortEventReference::port(reference, port)
-    Port::inputEvents(port, target)
+    receives(port, target)
     count { precedingInputEvent(event, _) } == count { precedingInputEvent(target, _) }
 } or {
     DefaultAdapter::queue(_, queue)
@@ -101,7 +101,7 @@ pred reachesWrapped(event: Event, target: Event) {
     AsynchronousAdapter::queues(adapter, queue)
     AsynchronousAdapter::wrapped(adapter, component)
     Component::ports(component, port)
-    Port::inputEvents(port, target)
+    receives(port, target)
 }
 
 enum ControlFunction {
@@ -385,7 +385,7 @@ pred served(queue: MessageQueue, rank: int) {
 
 pred comesFromTheEnvironment(message: Message) {
     systemPort(port)
-    Port::inputEvents(port, message)
+    receives(port, message)
 }
 
 pred storesAnother(queue: MessageQueue) {
@@ -525,7 +525,7 @@ class DefaultAdapter : AsynchronousAdapter {
 
 pred carries(channel: Channel, event: Event, receiver: Event) {
     connects(channel, port, receivingPort)
-    Port::outputEvents(port, event)
+    raises(port, event)
     Event::declaration(event, declaration)
     inputEvent(receivingPort, declaration, receiver)
     stores(_, receiver)
@@ -533,7 +533,7 @@ pred carries(channel: Channel, event: Event, receiver: Event) {
 
 pred leavesTheSystem(event: Event) {
     systemPort(port)
-    Port::outputEvents(port, event)
+    raises(port, event)
 }
 
 abstract class AsynchronousComposite : Component {
@@ -589,7 +589,7 @@ abstract class AsynchronousComposite : Component {
             }
         }
         inline if (!leavesTheSystem(event)) {
-            inline event.reset()
+            inline event.resetRaised()
         }
     }
 

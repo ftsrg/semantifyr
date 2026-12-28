@@ -29,7 +29,7 @@ class RaiseEventAction : Action {
 
     redefine tran {
         inline for (argument in arguments) {
-            inline argument.parameter.set(argument.expression.evaluate())
+            inline argument.parameter.raised.set(argument.expression.evaluate())
         }
         inline port.setOutputEvent(event)
     }
@@ -44,7 +44,7 @@ class Argument {
         action(self, action)
         Argument::declaration(self, declaration)
         RaiseEventAction::port(action, port)
-        Port::outputEvents(port, event)
+        raises(port, event)
         Event::parameters(event, parameter)
         Parameter::declaration(parameter, declaration)
     }

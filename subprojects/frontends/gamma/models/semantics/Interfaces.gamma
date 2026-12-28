@@ -22,6 +22,10 @@ interface Duplex {
     inout event ping
 }
 
+interface Exchange {
+    inout event offer(value : integer)
+}
+
 statechart Host [
     port guests : provides Reply
 ] {
@@ -98,6 +102,72 @@ sync Call [
     channel [ caller.line ] -o)- [ callee.line ]
 }
 
+statechart Buyer [
+    port control : provides Control,
+    port market : provides Exchange
+] {
+    var answer : integer := 0
+
+    region Main {
+        initial MainInitial
+        state Idle
+        state Offering
+        state Answered
+    }
+
+    transition from MainInitial to Idle
+    transition from Idle to Offering when control.start / raise market.offer(1);
+    transition from Offering to Answered when market.offer / answer := market.offer::value;
+}
+
+statechart Seller [
+    port market : requires Exchange
+] {
+    region Main {
+        initial MainInitial
+        state Waiting
+        state Replied
+    }
+
+    transition from MainInitial to Waiting
+    transition from Waiting to Replied when market.offer / raise market.offer(market.offer::value + 1);
+}
+
+sync Trade [
+    port control : provides Control
+] {
+    component buyer : Buyer
+    component seller : Seller
+    bind control -> buyer.control
+    channel [ buyer.market ] -o)- [ seller.market ]
+}
+
+adapter QueuedBuyer of component buyer : Buyer {
+    when any / run
+    queue commands (priority = 1, capacity = 1) {
+        control.any
+    }
+    queue offers (priority = 2, capacity = 1) {
+        market.any
+    }
+}
+
+adapter QueuedSeller of component seller : Seller {
+    when any / run
+    queue offers (priority = 1, capacity = 1) {
+        market.any
+    }
+}
+
+scheduled-async QueuedTrade [
+    port control : provides Control
+] {
+    component queuedBuyer : QueuedBuyer
+    component queuedSeller : QueuedSeller
+    bind control -> queuedBuyer.control
+    channel [ queuedBuyer.market ] -o)- [ queuedSeller.market ]
+}
+
 verification case InheritedEventCrossesTheChannel of Visit {
     EF state host.Main.Greeted
 }
@@ -114,8 +184,24 @@ verification case InoutEventArrivingFromItsOwnEndUnreachable of Call {
     EF (state caller.Main.Answered and state callee.Main.Waiting)
 }
 
-verification case ProvidedPortRaisesTheOutputHalf of Call {
+verification case ProvidedPortRaisesAnInoutEvent of Call {
     EF raise caller.line.ping
+}
+
+verification case InoutEventBringsTheArgumentOfTheOtherEnd of Trade {
+    EF (state buyer.Main.Answered and variable buyer.answer = 2)
+}
+
+verification case InoutEventBringingAnArgumentOfItsOwnEndUnreachable of Trade {
+    EF (state buyer.Main.Answered and not variable buyer.answer = 2)
+}
+
+verification case QueuedInoutEventBringsTheArgumentOfTheOtherEnd of QueuedTrade {
+    EF (state queuedBuyer -> buyer.Main.Answered and variable queuedBuyer -> buyer.answer = 2)
+}
+
+verification case QueuedInoutEventBringingAnArgumentOfItsOwnEndUnreachable of QueuedTrade {
+    EF (state queuedBuyer -> buyer.Main.Answered and not variable queuedBuyer -> buyer.answer = 2)
 }
 
 verification case OwnEventWithoutTheInheritedOneUnreachable of Visit {

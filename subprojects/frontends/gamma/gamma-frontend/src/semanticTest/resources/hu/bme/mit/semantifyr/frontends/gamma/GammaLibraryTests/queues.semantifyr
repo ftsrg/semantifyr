@@ -17,15 +17,17 @@ global containment valueDeclaration: ParameterDeclaration
 global containment copiedValueDeclaration: ParameterDeclaration
 
 class NumberedInterface : Interface {
-    contains numbered: Event subsets inputEvents {
+    contains numbered: Event subsets events {
         redefine refers declaration: EventDeclaration = numberedDeclaration
+        redefine refers direction: EventDirection = EventDirection::In
         redefine refers index: int = 0
         contains value: IntegerParameter subsets parameters {
             redefine refers declaration: ParameterDeclaration = valueDeclaration
         }
     }
-    contains copied: Event subsets inputEvents {
+    contains copied: Event subsets events {
         redefine refers declaration: EventDeclaration = copiedDeclaration
+        redefine refers direction: EventDirection = EventDirection::In
         redefine refers index: int = 1
         contains value: IntegerParameter subsets parameters {
             redefine refers declaration: ParameterDeclaration = copiedValueDeclaration
@@ -79,7 +81,8 @@ abstract class QueueHarness {
 
     refers queue: MessageQueue = adapter.queue
     refers destination: Event = adapter.wrapped.input.interface.numbered
-    refers receivedValue: IntegerParameter = adapter.wrapped.input.interface.numbered.value
+    refers parameter: IntegerParameter = adapter.wrapped.input.interface.numbered.value
+    refers receivedValue: IntegerValue = adapter.wrapped.input.interface.numbered.value.received
 
     var sent: int := 0
     var received: int := 0
@@ -91,16 +94,16 @@ abstract class QueueHarness {
             if (sent < 5) {
                 inline queue.dropOldestWhenFull()
                 if (!queue.isFull()) {
-                    origin.value.value := sent
+                    origin.value.raised.value := sent
                     inline queue.enqueue(destination, origin)
                     sent := sent + 1
                 }
             }
         } or {
             if (!queue.isEmpty()) {
-                inline destination.reset()
+                inline destination.resetReceived()
                 inline queue.receive()
-                inOrder := inOrder && destination.isRaised && (receivedValue.value == received || (queue.discardStrategy == DiscardStrategy::Oldest && receivedValue.value > lastValue))
+                inOrder := inOrder && destination.isReceived && (receivedValue.value == received || (queue.discardStrategy == DiscardStrategy::Oldest && receivedValue.value > lastValue))
                 lastValue := receivedValue.value
                 received := received + 1
             }
@@ -224,7 +227,7 @@ class DroppingQueueOfOneDropsTheOldestTestCase : DroppingQueueOfOne {
 @Tag("expect-fail")
 class DroppingQueueOfOneKeepingTheOldestUnreachableTestCase : DroppingQueueOfOne {
     redefine prop {
-        return EF (sent == 2 && received == 0 && receivedValue.queued[0] == 0)
+        return EF (sent == 2 && received == 0 && parameter.queued[0] == 0)
     }
 }
 
@@ -267,7 +270,7 @@ abstract class TwoPassingsHarness {
 @Tag("expect-pass")
 class TheFirstPassingDeliversAnEventTestCase : TwoPassingsHarness {
     redefine prop {
-        return EF adapter.copied.isRaised
+        return EF adapter.copied.isReceived
     }
 }
 
@@ -275,7 +278,7 @@ class TheFirstPassingDeliversAnEventTestCase : TwoPassingsHarness {
 @Tag("expect-fail")
 class ALaterPassingDeliveringAnEventUnreachableTestCase : TwoPassingsHarness {
     redefine prop {
-        return EF adapter.numbered.isRaised
+        return EF adapter.numbered.isReceived
     }
 }
 

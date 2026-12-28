@@ -19,11 +19,19 @@ abstract class Message {
 
 class EventDeclaration
 
+enum EventDirection {
+    In,
+    Out,
+    InOut,
+}
+
+// what a port receives of an event is apart from what it raises, so an inout event raised on a port does not arrive at it
 class Event : Message {
     container interface: Interface[0..1] opposite events
     contains parameters: Parameter[0..*] opposite event
 
     refers declaration: EventDeclaration
+    refers direction: EventDirection
     refers index: int = 0
     refers persistent: bool = false
 
@@ -34,35 +42,48 @@ class Event : Message {
         carries(_, self, receivers)
     }
 
+    var isReceived: bool := false
     var isRaised: bool := false
 
-    tran reset() {
+    tran resetReceived() {
+        isReceived := false
+        inline if (!persistent) {
+            inline for (parameter in parameters) {
+                inline parameter.received.reset()
+            }
+        }
+    }
+
+    tran resetRaised() {
         isRaised := false
         inline if (!persistent) {
             inline for (parameter in parameters) {
-                inline parameter.reset()
+                inline parameter.raised.reset()
             }
         }
     }
 
     tran restore() {
+        isReceived := false
         isRaised := false
         inline for (parameter in parameters) {
-            inline parameter.reset()
+            inline parameter.received.reset()
+            inline parameter.raised.reset()
         }
     }
 
-    tran havocParameters() {
+    tran havocArguments() {
         inline for (parameter in parameters) {
-            inline parameter.havoc()
+            inline parameter.received.havoc()
         }
     }
 
-    tran copyParametersFrom(static source: Event) {
+    tran receiveFrom(static source: Event) {
+        isReceived := true
         inline for (parameter in parameters) {
             inline for (sourceParameter in source.parameters) {
                 inline if (parameter.declaration == sourceParameter.declaration) {
-                    inline parameter.set(sourceParameter.evaluate())
+                    inline parameter.received.set(sourceParameter.raised.evaluate())
                 }
             }
         }
@@ -72,7 +93,7 @@ class Event : Message {
         inline for (parameter in parameters) {
             inline for (raisedParameter in raised.parameters) {
                 inline if (parameter.declaration == raisedParameter.declaration) {
-                    inline parameter.store(slot, raisedParameter.evaluate())
+                    inline parameter.store(slot, raisedParameter.raised.evaluate())
                 }
             }
         }
@@ -86,11 +107,11 @@ class Event : Message {
 
     tran deliver() {
         inline for (target in wrappedEvent) {
-            target.isRaised := true
+            target.isReceived := true
             inline for (parameter in parameters) {
                 inline for (targetParameter in target.parameters) {
                     inline if (parameter.index == targetParameter.index) {
-                        inline targetParameter.set(parameter.head())
+                        inline targetParameter.received.set(parameter.head())
                     }
                 }
             }
@@ -110,15 +131,7 @@ class Event : Message {
     }
 }
 
-class ParameterDeclaration
-
-abstract class Parameter {
-    container event: Event[1] opposite parameters
-
-    refers declaration: ParameterDeclaration
-    refers index: int = 0
-    refers slots: int = if event.queue == nothing then 0 else event.queue.capacity
-
+abstract class ArgumentValue {
     abstract prop evaluate(): any
 
     abstract tran set(value: any)
@@ -126,21 +139,10 @@ abstract class Parameter {
     abstract tran reset()
 
     abstract tran havoc()
-
-    abstract prop head(): any
-
-    abstract tran store(slot: int, value: any)
-
-    abstract tran storeArbitrary(slot: int)
-
-    abstract tran shift()
-
-    abstract tran clear()
 }
 
-class IntegerParameter : Parameter {
+class IntegerValue : ArgumentValue {
     var value: int := 0
-    var queued: int[slots] := [0, ...]
 
     redefine prop evaluate(): int {
         return value
@@ -157,6 +159,55 @@ class IntegerParameter : Parameter {
     redefine tran havoc() {
         havoc(value)
     }
+}
+
+class BooleanValue : ArgumentValue {
+    var value: bool := false
+
+    redefine prop evaluate(): bool {
+        return value
+    }
+
+    redefine tran set(value: bool) {
+        self.value := value
+    }
+
+    redefine tran reset() {
+        value := false
+    }
+
+    redefine tran havoc() {
+        havoc(value)
+    }
+}
+
+class ParameterDeclaration
+
+abstract class Parameter {
+    container event: Event[1] opposite parameters
+    contains received: ArgumentValue[1]
+    contains raised: ArgumentValue[1]
+
+    refers declaration: ParameterDeclaration
+    refers index: int = 0
+    refers slots: int = if event.queue == nothing then 0 else event.queue.capacity
+
+    abstract prop head(): any
+
+    abstract tran store(slot: int, value: any)
+
+    abstract tran storeArbitrary(slot: int)
+
+    abstract tran shift()
+
+    abstract tran clear()
+}
+
+class IntegerParameter : Parameter {
+    redefine contains received: IntegerValue
+    redefine contains raised: IntegerValue
+
+    var queued: int[slots] := [0, ...]
 
     redefine prop head(): int {
         return queued[0]
@@ -187,24 +238,10 @@ class IntegerParameter : Parameter {
 }
 
 class BooleanParameter : Parameter {
-    var value: bool := false
+    redefine contains received: BooleanValue
+    redefine contains raised: BooleanValue
+
     var queued: bool[slots] := [false, ...]
-
-    redefine prop evaluate(): bool {
-        return value
-    }
-
-    redefine tran set(value: bool) {
-        self.value := value
-    }
-
-    redefine tran reset() {
-        value := false
-    }
-
-    redefine tran havoc() {
-        havoc(value)
-    }
 
     redefine prop head(): bool {
         return queued[0]

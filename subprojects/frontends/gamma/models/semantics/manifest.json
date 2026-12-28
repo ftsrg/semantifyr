@@ -161,7 +161,11 @@
                 { "name": "OwnEventAnswersTheInheritedOne", "verdict": "Passed" },
                 { "name": "InoutEventCrossesTheChannelInBothDirections", "verdict": "Passed" },
                 { "name": "InoutEventArrivingFromItsOwnEndUnreachable", "verdict": "Failed" },
-                { "name": "ProvidedPortRaisesTheOutputHalf", "verdict": "Passed" },
+                { "name": "ProvidedPortRaisesAnInoutEvent", "verdict": "Passed" },
+                { "name": "InoutEventBringsTheArgumentOfTheOtherEnd", "verdict": "Passed" },
+                { "name": "InoutEventBringingAnArgumentOfItsOwnEndUnreachable", "verdict": "Failed" },
+                { "name": "QueuedInoutEventBringsTheArgumentOfTheOtherEnd", "verdict": "Passed" },
+                { "name": "QueuedInoutEventBringingAnArgumentOfItsOwnEndUnreachable", "verdict": "Failed" },
                 { "name": "OwnEventWithoutTheInheritedOneUnreachable", "verdict": "Failed" }
             ]
         },

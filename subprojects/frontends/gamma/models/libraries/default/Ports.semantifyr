@@ -7,22 +7,20 @@ import semantifyr::gamma::traces
 class Interface {
     container port: Port[0..1] opposite interface
     contains events: Event[0..*] opposite interface
-    contains inputEvents: Event[0..*] subsets events
-    contains outputEvents: Event[0..*] subsets events
 }
 
 class Port {
     contains interface: Interface[1] opposite port
 
-    refers inputEvents: Event[0..*]
-    refers outputEvents: Event[0..*]
-
-    prop hasInputEvent(event: Event): bool {
-        return event.isRaised
+    derived refers inputEvents: Event[0..*] {
+        receives(self, inputEvents)
+    }
+    derived refers outputEvents: Event[0..*] {
+        raises(self, outputEvents)
     }
 
-    tran setInputEvent(static event: Event) {
-        event.isRaised := true
+    prop hasInputEvent(event: Event): bool {
+        return event.isReceived
     }
 
     @Trace
@@ -33,13 +31,13 @@ class Port {
 
     tran resetInputEvents() {
         inline for (event in inputEvents) {
-            inline event.reset()
+            inline event.resetReceived()
         }
     }
 
     tran resetOutputEvents() {
         inline for (event in outputEvents) {
-            inline event.reset()
+            inline event.resetRaised()
         }
     }
 
@@ -52,10 +50,10 @@ class Port {
     tran havocInputEvents() {
         inline for (event in inputEvents) {
             choice {
-                inline event.reset()
+                inline event.resetReceived()
             } or {
                 inline raiseInputEvent(event)
-                inline event.havocParameters()
+                inline event.havocArguments()
             }
         }
     }
@@ -63,7 +61,7 @@ class Port {
     @Trace
     @ReceivedEvent
     tran raiseInputEvent(static event: Event) {
-        event.isRaised := true
+        event.isReceived := true
     }
 
     @Trace
@@ -76,8 +74,7 @@ class Port {
             inline for (targetEvent in target.inputEvents) {
                 inline if (event.declaration == targetEvent.declaration) {
                     if (event.isRaised) {
-                        inline target.setInputEvent(targetEvent)
-                        inline targetEvent.copyParametersFrom(event)
+                        inline targetEvent.receiveFrom(event)
                     }
                 }
             }
@@ -85,32 +82,50 @@ class Port {
     }
 }
 
+// a required port flips the direction of the events of its interface
+pred receives(port: Port, event: Event) {
+    ProvidedPort(port)
+    Interface::port(interface, port)
+    Interface::events(interface, event)
+    Event::direction(event) != EventDirection::Out
+} or {
+    RequiredPort(port)
+    Interface::port(interface, port)
+    Interface::events(interface, event)
+    Event::direction(event) != EventDirection::In
+}
+
+pred raises(port: Port, event: Event) {
+    ProvidedPort(port)
+    Interface::port(interface, port)
+    Interface::events(interface, event)
+    Event::direction(event) != EventDirection::In
+} or {
+    RequiredPort(port)
+    Interface::port(interface, port)
+    Interface::events(interface, event)
+    Event::direction(event) != EventDirection::Out
+}
+
 pred inputEvent(port: Port, declaration: EventDeclaration, event: Event) {
-    Port::inputEvents(port, event)
+    receives(port, event)
     Event::declaration(event, declaration)
 }
 
 pred outputEvent(port: Port, declaration: EventDeclaration, event: Event) {
-    Port::outputEvents(port, event)
+    raises(port, event)
     Event::declaration(event, declaration)
 }
 
 pred precedingInputEvent(event: Event, preceding: Event) {
-    Port::inputEvents(port, event)
-    Port::inputEvents(port, preceding)
+    receives(port, event)
+    receives(port, preceding)
     Event::index(preceding) < Event::index(event)
 }
 
-class RequiredPort : Port {
-    // required ports flip the direction
-    redefine refers inputEvents: Event[0..*] = interface.outputEvents
-    redefine refers outputEvents: Event[0..*] = interface.inputEvents
-}
+class RequiredPort : Port
 
-class ProvidedPort : Port {
-    redefine refers inputEvents: Event[0..*] = interface.inputEvents
-    redefine refers outputEvents: Event[0..*] = interface.outputEvents
-}
+class ProvidedPort : Port
 
 class IsEventRaisedExpression : Expression {
     refers port: Port
@@ -134,12 +149,12 @@ class ParameterExpression : Expression {
     derived refers parameter: Parameter {
         port(self, port)
         ParameterExpression::declaration(self, declaration)
-        Port::inputEvents(port, event)
+        receives(port, event)
         Event::parameters(event, parameter)
         Parameter::declaration(parameter, declaration)
     }
 
     redefine prop evaluate(): any {
-        return parameter.evaluate()
+        return parameter.received.evaluate()
     }
 }

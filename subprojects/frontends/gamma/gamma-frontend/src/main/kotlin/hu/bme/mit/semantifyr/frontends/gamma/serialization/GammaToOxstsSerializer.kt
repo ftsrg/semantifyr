@@ -152,9 +152,8 @@ class GammaToOxstsSerializer(
             }
         }
 
-        appendIndent("class $PARAMETER_CLASS$recordName : Parameter") {
+        appendIndent("class $VALUE_CLASS$recordName : ArgumentValue") {
             appendLine("var value: $qualifiedRecord := ${defaultValue(recordType)}")
-            appendLine("var queued: $qualifiedRecord[slots] := [${defaultValue(recordType)}, ...]")
             appendLine()
             appendIndent("redefine prop evaluate(): $qualifiedRecord") {
                 appendLine("return value")
@@ -171,6 +170,13 @@ class GammaToOxstsSerializer(
             appendIndent("redefine tran havoc()") {
                 appendLine("havoc(value)")
             }
+        }
+
+        appendIndent("class $PARAMETER_CLASS$recordName : Parameter") {
+            appendLine("redefine contains received: ${recordClassName(VALUE_CLASS, typeDeclaration)}")
+            appendLine("redefine contains raised: ${recordClassName(VALUE_CLASS, typeDeclaration)}")
+            appendLine()
+            appendLine("var queued: $qualifiedRecord[slots] := [${defaultValue(recordType)}, ...]")
             appendLine()
             appendIndent("redefine prop head(): $qualifiedRecord") {
                 appendLine("return queued[0]")
@@ -385,7 +391,7 @@ class GammaToOxstsSerializer(
         appendIndent("class ${markName(interfaceDeclaration.name)} : $superclass") {
             for ((index, event) in events.withIndex()) {
                 if (parent != null && event !in interfaceDeclaration.events) {
-                    declareEvent(interfaceDeclaration, event)
+                    nameMap.declare(interfaceDeclaration, event, markName(event.name))
                 } else {
                     serialize(interfaceDeclaration, event, index)
                 }
@@ -393,25 +399,11 @@ class GammaToOxstsSerializer(
         }
     }
 
-    private fun declareEvent(interfaceDeclaration: InterfaceDeclaration, event: EventDeclaration) {
-        for (half in eventHalves(event)) {
-            nameMap.declare(interfaceDeclaration, event, half.name)
-        }
-    }
-
-    private class EventHalf(
-        val name: String,
-        val subsets: String,
-    )
-
-    private fun eventHalves(event: EventDeclaration): List<EventHalf> {
-        return when (event.direction) {
-            EventDirection.IN -> listOf(EventHalf(markName(event.name), "inputEvents"))
-            EventDirection.OUT -> listOf(EventHalf(markName(event.name), "outputEvents"))
-            EventDirection.INOUT -> listOf(
-                EventHalf("$INPUT_HALF${markName(event.name)}", "inputEvents"),
-                EventHalf("$OUTPUT_HALF${markName(event.name)}", "outputEvents"),
-            )
+    private fun getEventDirection(direction: EventDirection): String {
+        return when (direction) {
+            EventDirection.IN -> "In"
+            EventDirection.OUT -> "Out"
+            EventDirection.INOUT -> "InOut"
         }
     }
 
@@ -450,17 +442,16 @@ class GammaToOxstsSerializer(
         event: EventDeclaration,
         index: Int,
     ) {
-        for (half in eventHalves(event)) {
-            val name = nameMap.declare(interfaceDeclaration, event, half.name)
-            appendIndent("contains $name: Event subsets ${half.subsets}") {
-                appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(event)}")
-                appendLine("redefine refers index: int = $index")
-                if (event.persistency == Persistency.PERSISTENT) {
-                    appendLine("redefine refers persistent: bool = true")
-                }
-                for ((parameterIndex, parameter) in event.parameters.withIndex()) {
-                    serialize(event, parameter, parameterIndex)
-                }
+        val name = nameMap.declare(interfaceDeclaration, event, markName(event.name))
+        appendIndent("contains $name: Event subsets events") {
+            appendLine("redefine refers declaration: EventDeclaration = ${declarationReference(event)}")
+            appendLine("redefine refers direction: EventDirection = EventDirection::${getEventDirection(event.direction)}")
+            appendLine("redefine refers index: int = $index")
+            if (event.persistency == Persistency.PERSISTENT) {
+                appendLine("redefine refers persistent: bool = true")
+            }
+            for ((parameterIndex, parameter) in event.parameters.withIndex()) {
+                serialize(event, parameter, parameterIndex)
             }
         }
     }
@@ -1363,12 +1354,11 @@ class GammaToOxstsSerializer(
     companion object {
         private const val CASE_COMPONENT = "component"
         private const val SCHEDULING_CONSTRAINT = "scheduling"
+        private const val VALUE_CLASS = "value"
         private const val PARAMETER_CLASS = "parameter"
         private const val VARIABLE_CLASS = "variable"
         private const val ACCESS_CLASS = "access"
         private const val EXECUTION_STEP = "execute_"
-        private const val INPUT_HALF = "input"
-        private const val OUTPUT_HALF = "output"
         private const val WRAPPED_FEATURE = "wrapped"
         private const val ADAPTER_CLASS = "adapter_"
         private const val INITIAL_STATE = "initial_"
