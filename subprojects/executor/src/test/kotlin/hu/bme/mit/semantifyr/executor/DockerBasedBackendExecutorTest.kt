@@ -8,10 +8,10 @@ package hu.bme.mit.semantifyr.executor
 
 import com.github.dockerjava.api.DockerClient
 import com.github.dockerjava.api.command.CreateContainerResponse
+import com.github.dockerjava.api.command.KillContainerCmd
 import com.github.dockerjava.api.command.LogContainerCmd
 import com.github.dockerjava.api.command.RemoveContainerCmd
 import com.github.dockerjava.api.command.StartContainerCmd
-import com.github.dockerjava.api.command.StopContainerCmd
 import com.github.dockerjava.api.command.WaitContainerCmd
 import com.github.dockerjava.api.model.WaitResponse
 import kotlinx.coroutines.CompletableDeferred
@@ -71,7 +71,7 @@ class DockerBasedBackendExecutorTest {
     }
 
     @Test
-    suspend fun `a cancelled run stops and removes its container`() {
+    suspend fun `a cancelled run kills and removes its container`() {
         val waiting = CompletableDeferred<Unit>()
         val waitCommand = mock<WaitContainerCmd> {
             on { exec(any<DeferredResultCallback<WaitResponse>>()) } doAnswer {
@@ -86,12 +86,12 @@ class DockerBasedBackendExecutorTest {
                 }
             }
         }
-        val stopCommand = mock<StopContainerCmd>()
+        val killCommand = mock<KillContainerCmd>()
         val removeCommand = mock<RemoveContainerCmd>(defaultAnswer = RETURNS_SELF)
         val client = mock<DockerClient> {
             on { startContainerCmd("container") } doReturn mock<StartContainerCmd>()
             on { waitContainerCmd("container") } doReturn waitCommand
-            on { stopContainerCmd("container") } doReturn stopCommand
+            on { killContainerCmd("container") } doReturn killCommand
             on { logContainerCmd("container") } doReturn logCommand
             on { removeContainerCmd("container") } doReturn removeCommand
         }
@@ -119,7 +119,7 @@ class DockerBasedBackendExecutorTest {
             run.cancelAndJoin()
         }
 
-        verify(stopCommand).exec()
+        verify(killCommand).exec()
         verify(removeCommand).withForce(true)
         verify(removeCommand).exec()
     }

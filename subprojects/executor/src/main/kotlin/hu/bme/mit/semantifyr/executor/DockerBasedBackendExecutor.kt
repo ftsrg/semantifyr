@@ -60,7 +60,7 @@ abstract class DockerBasedBackendExecutor(
                 startAndWait(container)
             } finally {
                 withContext(NonCancellable) {
-                    stopContainer(container)
+                    killContainer(container)
                     saveContainerLogs(container, logFile, errorFile)
                     destroyContainer(container)
                 }
@@ -75,12 +75,12 @@ abstract class DockerBasedBackendExecutor(
         }
     }
 
-    private fun stopContainer(container: CreateContainerResponse) {
+    private fun killContainer(container: CreateContainerResponse) {
         try {
-            dockerClient.stopContainerCmd(container.id).exec()
-            logger.debug { "Stopped Docker container ${container.id}" }
+            dockerClient.killContainerCmd(container.id).exec()
+            logger.debug { "Killed Docker container ${container.id}" }
         } catch (throwable: Throwable) {
-            logger.debug(throwable) { "Stop of Docker container ${container.id} failed (likely already exited)." }
+            logger.debug(throwable) { "Kill of Docker container ${container.id} failed (likely already exited)." }
         }
     }
 

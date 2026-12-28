@@ -61,14 +61,14 @@ object DockerContainerTracker {
             return
         }
 
-        logger.info { "Shutdown: stopping and removing $total still-running container(s)" }
+        logger.info { "Shutdown: killing and removing $total still-running container(s)" }
 
         for ((client, ids) in snapshot) {
             for (id in ids) {
                 try {
-                    client.stopContainerCmd(id).exec()
+                    client.killContainerCmd(id).exec()
                 } catch (throwable: Throwable) {
-                    logger.warn(throwable) { "Error stopping container." }
+                    logger.warn(throwable) { "Error killing container." }
                 }
                 try {
                     client.removeContainerCmd(id).withForce(true).exec()
