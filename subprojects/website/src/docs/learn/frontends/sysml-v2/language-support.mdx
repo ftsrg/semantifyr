@@ -19,7 +19,7 @@ The SysML v2 frontend supports the part of the language that describes behaviour
 
 - **Supported:** one exhibited state per part, typed by a state definition or not, or a plain `state` where the part exhibits none ([A Part's Plain State](semantic-decisions.mdx#plain-state)), with nested and parallel states, transitions with a trigger, a guard, and an effect, entry and exit actions, and transitions to `done`.
 - **Not supported:** a transition to or from an action, a decision, or `terminate`, and `exhibit s;` of a state of another part.
-- **Refused by the library:** a composite state without an initial transition, an initial transition with a trigger or with the guard `false`, a transition without `first` that no state or entry action precedes, a transition declared in a parallel state, and a part with two exhibited states, or with two plain states and none exhibited. Two regions of a parallel state that assign one attribute draw a warning ([Regions in One Step](semantic-decisions.mdx#region-step)).
+- **Refused by the library:** a composite state without an initial transition, an initial transition with a trigger or with the guard `false`, a transition without `first` that no state or entry action precedes, a transition declared in a parallel state, and a part with two exhibited states, or with two plain states and none exhibited. Two regions of a nested parallel state that assign one attribute draw a warning ([Regions in One Step](semantic-decisions.mdx#region-step)).
 - **Planned:** do actions, and an effect on a transition without `first` in a state's body. Until then, write `transition first <state> do ... then X;`.
 
 ## Actions

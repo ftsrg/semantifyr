@@ -147,7 +147,7 @@ The initial transitions of a state are its transitions from `start` or from its 
 ### Regions in One Step {#region-step}
 
 - **Standard**: open. The substates of a parallel state are performed concurrently (SysML 7.18.1, 7.18.2).
-- **Semantifyr**: every region of a parallel state reacts in the same step with at most one transition. The regions of one part read and write the part's attributes in textual order, each seeing the writes of the previous one, and two regions assigning one attribute draw a warning.
+- **Semantifyr**: every region of a parallel state reacts in the same step with at most one transition. The regions of one part read and write the part's attributes in textual order, each seeing the writes of the previous one, and two regions of a nested parallel state assigning one attribute draw a warning.
 - **Other interpretation**: the regions in another order, or each reading the values the step started with.
 - **Kind**: abstraction, in the library.
 

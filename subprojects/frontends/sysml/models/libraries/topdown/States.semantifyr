@@ -546,7 +546,9 @@ pred assigns(region: AbstractState, attribute: Attribute) {
     AssignmentAction::attribute(assignment, attribute)
 }
 
+// a parallel state that a part exhibits is not checked
 warning pred regionsAssignOne(state: ParallelState, attribute: Attribute) "Two regions of this parallel state assign one attribute, and within a step they run in textual order" {
+    states(_, state)
     states(state, first)
     states(state, second)
     first != second
