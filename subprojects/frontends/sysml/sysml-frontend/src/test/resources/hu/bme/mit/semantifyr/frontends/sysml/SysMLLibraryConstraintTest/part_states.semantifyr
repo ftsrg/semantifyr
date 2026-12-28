@@ -6,6 +6,7 @@
 
 package semantifyr::sysml::fixture
 
+import semantifyr::sysml::actions
 import semantifyr::sysml::expressions
 import semantifyr::sysml::states
 import semantifyr::sysml::parts
@@ -15,14 +16,14 @@ class TwoStateMachine : Part {
     contains Behaviour: ExhibitedState subsets exhibitState {
         contains Running: State subsets states
         contains enterRunning: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Running
         }
     }
     contains Monitor: ExhibitedState subsets exhibitState {
         contains Watching: State subsets states
         contains enterWatching: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Watching
         }
     }

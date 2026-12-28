@@ -16,7 +16,7 @@ annotation ActiveState
 @Target(DeclarationKind::Property)
 annotation AttributeValue
 
-// a transition fires
+// a transition fires, its argument the state it leaves
 @Target(DeclarationKind::Transition)
 annotation TransitionFiring
 

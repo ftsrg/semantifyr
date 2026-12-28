@@ -12,7 +12,10 @@ import semantifyr::sysml::ports
 import semantifyr::sysml::items
 import semantifyr::sysml::traces
 
-abstract class Occurrence
+abstract class Occurrence {
+    // the place among the members of the owner, where the model's order of declaration matters
+    refers memberPosition: int[0..1]
+}
 
 // the instant an action starts or is done
 class ActionSnapshot : Occurrence
@@ -100,6 +103,11 @@ class AssignmentAction : Action {
     redefine tran {
         inline attribute.set(expression.evaluate())
     }
+}
+
+error pred assignmentToBound(assignment: AssignmentAction, attribute: Attribute) "An attribute bound with = or default cannot be assigned" {
+    AssignmentAction::attribute(assignment, attribute)
+    isDerived(attribute)
 }
 
 class CompositeAction : Action {

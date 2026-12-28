@@ -1,0 +1,90 @@
+/*
+ * SPDX-FileCopyrightText: 2026 The Semantifyr Authors
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package semantifyr::sysml::fixture
+
+import semantifyr::sysml::actions
+import semantifyr::sysml::expressions
+import semantifyr::sysml::states
+import semantifyr::sysml::triggers
+
+class AlwaysTrue : LiteralBooleanExpression {
+    redefine refers value: bool = true
+}
+
+@VerificationCase
+class TransitionWithoutSourceCase {
+    contains behaviour: ExhibitedState {
+        redefine contains entryAction: Action {
+            redefine refers memberPosition: int = 1
+        }
+        contains Idle: State subsets states {
+            redefine refers memberPosition: int = 3
+        }
+        contains before: Transition subsets transitions {
+            redefine refers memberPosition: int = 0
+            redefine refers to: StateNode = Idle
+        }
+        contains after: Transition subsets transitions {
+            redefine refers memberPosition: int = 2
+            redefine refers to: StateNode = Idle
+        }
+    }
+}
+
+@VerificationCase
+class InitialTriggerCase {
+    contains behaviour: ExhibitedState {
+        contains Idle: State subsets states
+        contains enter: Transition subsets transitions {
+            redefine refers first: Occurrence = start
+            redefine refers to: StateNode = Idle
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: AlwaysTrue
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TransitionInParallelCase {
+    contains behaviour: ExhibitedParallelState {
+        contains Left: State subsets states
+        contains Right: State subsets states
+        contains cross: Transition subsets transitions {
+            redefine refers first: Occurrence = start
+            redefine refers to: StateNode = Right
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: AlwaysTrue
+            }
+        }
+    }
+}
+
+@VerificationCase
+class TransitionsOfAStateCase {
+    contains behaviour: ExhibitedState {
+        redefine contains entryAction: Action {
+            redefine refers memberPosition: int = 0
+        }
+        contains Idle: ParallelState subsets states {
+            redefine refers memberPosition: int = 2
+            contains Left: State subsets states
+            contains Right: State subsets states
+        }
+        contains enter: Transition subsets transitions {
+            redefine refers memberPosition: int = 1
+            redefine refers to: StateNode = Idle
+        }
+        contains stay: Transition subsets transitions {
+            redefine refers memberPosition: int = 3
+            redefine refers to: StateNode = Idle
+            redefine contains acceptAction: AcceptWhenAction {
+                redefine contains expression: AlwaysTrue
+            }
+        }
+    }
+}

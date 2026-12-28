@@ -40,11 +40,11 @@ class Producer : Part {
         contains SentMiddle: State subsets states
         contains SentNewest: State subsets states
         contains enterIdle: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Idle
         }
         contains sendOldest: Transition subsets transitions {
-            redefine refers from: StateNode = Idle
+            redefine refers first: Occurrence = Idle
             redefine refers to: StateNode = SentOldest
             redefine contains action: SendItemAction {
                 redefine refers viaPort: Port = output
@@ -52,7 +52,7 @@ class Producer : Part {
             }
         }
         contains sendMiddle: Transition subsets transitions {
-            redefine refers from: StateNode = SentOldest
+            redefine refers first: Occurrence = SentOldest
             redefine refers to: StateNode = SentMiddle
             redefine contains action: SendItemAction {
                 redefine refers viaPort: Port = output
@@ -60,7 +60,7 @@ class Producer : Part {
             }
         }
         contains sendNewest: Transition subsets transitions {
-            redefine refers from: StateNode = SentMiddle
+            redefine refers first: Occurrence = SentMiddle
             redefine refers to: StateNode = SentNewest
             redefine contains action: SendItemAction {
                 redefine refers viaPort: Port = output
@@ -82,23 +82,23 @@ class Consumer : Part {
         contains GotNewest: State subsets states
         contains OutOfOrder: State subsets states
         contains enterIdle: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Idle
         }
         contains waitFirst: Transition subsets transitions {
-            redefine refers from: StateNode = Idle
+            redefine refers first: Occurrence = Idle
             redefine refers to: StateNode = FirstWait
         }
         contains waitSecond: Transition subsets transitions {
-            redefine refers from: StateNode = FirstWait
+            redefine refers first: Occurrence = FirstWait
             redefine refers to: StateNode = SecondWait
         }
         contains getReady: Transition subsets transitions {
-            redefine refers from: StateNode = SecondWait
+            redefine refers first: Occurrence = SecondWait
             redefine refers to: StateNode = Ready
         }
         contains acceptOldest: Transition subsets transitions {
-            redefine refers from: StateNode = Ready
+            redefine refers first: Occurrence = Ready
             redefine refers to: StateNode = GotOldest
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input
@@ -106,7 +106,7 @@ class Consumer : Part {
             }
         }
         contains acceptMiddleFirst: Transition subsets transitions {
-            redefine refers from: StateNode = Ready
+            redefine refers first: Occurrence = Ready
             redefine refers to: StateNode = OutOfOrder
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input
@@ -114,7 +114,7 @@ class Consumer : Part {
             }
         }
         contains acceptMiddle: Transition subsets transitions {
-            redefine refers from: StateNode = GotOldest
+            redefine refers first: Occurrence = GotOldest
             redefine refers to: StateNode = GotMiddle
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input
@@ -122,7 +122,7 @@ class Consumer : Part {
             }
         }
         contains acceptNewest: Transition subsets transitions {
-            redefine refers from: StateNode = GotMiddle
+            redefine refers first: Occurrence = GotMiddle
             redefine refers to: StateNode = GotNewest
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input

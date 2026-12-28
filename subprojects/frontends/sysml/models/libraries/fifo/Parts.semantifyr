@@ -11,6 +11,7 @@ class Part {
     contains ports: Port[0..*]
     contains exhibitState: AbstractState[0..*]
     contains ownedStates: AbstractState[0..*]
+    contains exhibits: ExhibitReference[0..*]
     contains flows: Flow[0..*]
 
     derived refers performedState: AbstractState[0..1] {
@@ -90,10 +91,22 @@ class Part {
 
 // a part performs its exhibited state, and its plain state when it exhibits none
 pred performs(part: Part, state: AbstractState) {
-    exhibitState(part, state)
+    exhibited(part, state)
 } or {
     ownedStates(part, state)
-    !exhibitState(part, _)
+    !exhibited(part, _)
+}
+
+pred exhibited(part: Part, state: AbstractState) {
+    exhibitState(part, state)
+} or {
+    exhibits(part, exhibit)
+    ExhibitReference::state(exhibit, state)
+}
+
+// an `exhibit s;`, which declares no state and names one of the part's
+class ExhibitReference {
+    refers state: AbstractState
 }
 
 class Flow {

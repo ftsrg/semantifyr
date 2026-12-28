@@ -1,13 +1,16 @@
 package semantifyr::sysml::states
 
 import semantifyr::sysml::actions
+import semantifyr::sysml::attributes
 import semantifyr::sysml::triggers
 import semantifyr::sysml::expressions
 import semantifyr::sysml::traces
 
-abstract class StateNode {
+abstract class StateNode : Occurrence {
     derived refers incomingTransitions: Transition[0..*] opposite to
-    derived refers outgoingTransitions: Transition[0..*] opposite from
+    derived refers outgoingTransitions: Transition[0..*] {
+        leaves(outgoingTransitions, self)
+    }
 
     abstract prop isActive(): bool
 
@@ -21,6 +24,11 @@ abstract class StateNode {
 abstract class AbstractState : StateNode {
     container enclosingState: AbstractState[0..1] opposite states
     contains states: AbstractState[0..*] opposite enclosingState
+
+    contains start: EntryState[1]
+    contains done: DoneState[1] opposite owner
+
+    contains transitions: Transition[0..*] opposite parentState
 
     contains entryAction: Action[1]
     contains exitAction: Action[1]
@@ -49,6 +57,9 @@ abstract class AbstractState : StateNode {
 
     abstract tran setActiveState(state: AbstractState[0..1])
 
+    tran complete() {
+    }
+
     redefine tran performOutgoing(static transition: Transition) {
         inline transition.to.findCommonState(transition, enclosingState)
     }
@@ -67,11 +78,6 @@ abstract class AbstractState : StateNode {
 }
 
 class State : AbstractState {
-    contains start: EntryState[1]
-    contains done: DoneState[1] opposite owner
-
-    contains transitions: Transition[0..*] opposite parentState
-
     var activeState: states[0..1] := nothing
 
     redefine prop isInnerStateActive(state: AbstractState): bool {
@@ -92,7 +98,7 @@ class State : AbstractState {
     }
     tran fireLocalTransitions() {
         inline for choice (transition in transitions) {
-            inline transition.fire()
+            inline transition.fire(transition.from)
         } else {
             assume(false)
         }
@@ -199,9 +205,6 @@ class State : AbstractState {
             inline enclosingState?.setActiveState(nothing)
         }
     }
-
-    tran complete() {
-    }
 }
 
 class ExhibitedState : State {
@@ -224,10 +227,15 @@ class ExhibitedState : State {
     }
 }
 
-class Transition {
-    container parentState: State[1] opposite transitions
+class Transition : Occurrence {
+    container parentState: AbstractState[1] opposite transitions
 
-    refers from: StateNode[1] opposite outgoingTransitions
+    // the state, the entry action, or the `start` that `first` names
+    refers first: Occurrence[0..1]
+
+    derived refers from: StateNode[0..1] {
+        leaves(self, from)
+    }
     refers to: StateNode[1] opposite incomingTransitions
 
     contains action: Action
@@ -240,28 +248,28 @@ class Transition {
 
     @Trace
     @TransitionFiring
-    tran fire() {
+    tran fire(static source: StateNode[0..1]) {
         assume(isEnabled())
         inline acceptAction.consume()
         inline performTransition()
     }
 
     prop isEnabled(): bool {
-        return acceptAction.isTriggered() && from.isActive() && guard.isOpen()
+        return acceptAction.isTriggered() && from?.isActive() && guard.isOpen()
     }
 
     tran performTransition() {
-        inline from.performOutgoing(self)
+        inline from?.performOutgoing(self)
     }
 
     tran performWithin(static commonState: StateNode) {
-        inline from.exit(commonState)
+        inline from?.exit(commonState)
         inline action.main()
         inline to.enter(commonState)
     }
 
     tran sendTimeSignal() {
-        if (from.isActive()) {
+        if (from?.isActive()) {
             inline acceptAction.sendTimeSignal()
         }
     }
@@ -427,7 +435,7 @@ class EntryState : StateNode {
 }
 
 class DoneState : StateNode {
-    container owner: State[1] opposite done
+    container owner: AbstractState[1] opposite done
 
     redefine prop isActive(): bool {
         return false
@@ -462,4 +470,85 @@ class IsStateActiveExpression : Expression {
     redefine prop evaluate(): bool {
         return state.isActive()
     }
+}
+
+pred sourceCandidate(state: AbstractState, occurrence: Occurrence) {
+    states(state, occurrence)
+} or {
+    entryAction(state, occurrence)
+}
+
+pred precededBy(transition: Transition, occurrence: Occurrence, place: int) {
+    transitions(state, transition)
+    sourceCandidate(state, occurrence)
+    memberPosition(occurrence, place)
+    place < memberPosition(transition)
+}
+
+// without `first`, the source is the closest state or entry action before the transition
+pred source(transition: Transition, occurrence: Occurrence) {
+    first(transition, occurrence)
+} or {
+    !first(transition, _)
+    precededBy(transition, occurrence, place)
+    place == max { precededBy(transition, _, other) -> other }
+}
+
+// a transition from the entry action leaves `start`, as an initial transition does
+pred leaves(transition: Transition, node: StateNode) {
+    source(transition, occurrence)
+    StateNode(node)
+    node == occurrence
+} or {
+    source(transition, occurrence)
+    entryAction(state, occurrence)
+    AbstractState::start(state, node)
+}
+
+pred initial(state: State, transition: Transition) {
+    AbstractState::start(state, node)
+    leaves(transition, node)
+}
+
+error pred compositeWithoutInitial(state: State) "This composite state has no initial transition" {
+    states(state, _)
+    !initial(state, _)
+}
+
+error pred transitionWithoutSource(transition: Transition) "No state or entry action precedes this transition without first" {
+    State(state)
+    transitions(state, transition)
+    !source(transition, _)
+}
+
+error pred initialTrigger(transition: Transition) "An initial transition cannot have a trigger" {
+    initial(_, transition)
+    acceptAction(transition, trigger)
+    TriggerAcceptAction(trigger)
+}
+
+error pred initialGuardClosed(transition: Transition) "This initial transition can never be taken, since its guard is false" {
+    initial(_, transition)
+    guard(transition, guard)
+    Guard::expression(guard, expression)
+    LiteralBooleanExpression(expression)
+    !LiteralBooleanExpression::value(expression)
+}
+
+error pred transitionInParallel(transition: Transition) "A parallel state cannot have transitions between its regions" {
+    ParallelState(state)
+    transitions(state, transition)
+}
+
+pred assigns(region: AbstractState, attribute: Attribute) {
+    Anything::children+(region, assignment)
+    AssignmentAction::attribute(assignment, attribute)
+}
+
+warning pred regionsAssignOne(state: ParallelState, attribute: Attribute) "Two regions of this parallel state assign one attribute, and within a step they run in textual order" {
+    states(state, first)
+    states(state, second)
+    first != second
+    assigns(first, attribute)
+    assigns(second, attribute)
 }

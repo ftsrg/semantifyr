@@ -35,7 +35,10 @@ abstract class AcceptAction {
     }
 }
 
-class AcceptItemAction : AcceptAction {
+// a transition without a trigger holds an accept action that is none of these
+abstract class TriggerAcceptAction : AcceptAction
+
+class AcceptItemAction : TriggerAcceptAction {
     refers viaPort: Port
     refers payload: Item
 
@@ -52,7 +55,7 @@ class AcceptItemAction : AcceptAction {
     }
 }
 
-class AcceptTimeoutAction : AcceptAction {
+class AcceptTimeoutAction : TriggerAcceptAction {
     refers afterTime: int = 1
 
     var waited: clock := 0
@@ -80,7 +83,7 @@ class AcceptTimeoutAction : AcceptAction {
     }
 }
 
-class AcceptWhenAction : AcceptAction {
+class AcceptWhenAction : TriggerAcceptAction {
     contains expression: Expression
 
     redefine prop isTriggered(): bool {

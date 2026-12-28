@@ -20,6 +20,7 @@ import hu.bme.mit.semantifyr.oxsts.lang.library.ClasspathBasedOxstsLibrary
 import hu.bme.mit.semantifyr.oxsts.lang.utils.ResourceUriProvider
 import hu.bme.mit.semantifyr.oxsts.model.oxsts.ClassDeclaration
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatCode
 import org.eclipse.xtext.EcoreUtil2
 import org.eclipse.xtext.resource.FileExtensionProvider
 import org.junit.jupiter.api.Test
@@ -39,6 +40,9 @@ class SysMLLibraryConstraintTest {
     private val partStatesFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "part_states.semantifyr")
     private val successionsFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "successions.semantifyr")
     private val portCapacityFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "port_capacity.semantifyr")
+
+    // SysIDE refuses these models before they are mapped
+    private val transitionsFixture = Path("src", "test", "resources", "hu", "bme", "mit", "semantifyr", "frontends", "sysml", "SysMLLibraryConstraintTest", "transitions.semantifyr")
 
     @TempDir
     lateinit var temporaryDirectory: Path
@@ -77,6 +81,33 @@ class SysMLLibraryConstraintTest {
 
         assertThat(violation.definition.name).isEqualTo("unorderedSuccession")
         assertThat(pathsOf(violation.match.arguments)).containsExactly("root.action.inside")
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "TransitionWithoutSourceCase, transitionWithoutSource, before",
+        "InitialTriggerCase, initialTrigger, enter",
+        "TransitionInParallelCase, transitionInParallel, cross",
+    )
+    fun `a transition its state cannot have is one compile error in every variant`(
+        caseName: String,
+        predicate: String,
+        transition: String,
+    ) {
+        for (variant in SysMLv2Variant.entries) {
+            val violation = violationOf(variant, caseName, transitionsFixture) as PatternViolation.ErrorPredicate
+
+            assertThat(violation.definition.name).describedAs(variant.name).isEqualTo(predicate)
+            assertThat(pathsOf(violation.match.arguments)).describedAs(variant.name).containsExactly("root.behaviour.$transition")
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(SysMLv2Variant::class)
+    fun `an initial transition and a transition with a trigger compile`(variant: SysMLv2Variant) {
+        assertThatCode {
+            compile(variant, "TransitionsOfAStateCase", transitionsFixture)
+        }.doesNotThrowAnyException()
     }
 
     @Test

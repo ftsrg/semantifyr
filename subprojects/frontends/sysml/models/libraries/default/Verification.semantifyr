@@ -6,9 +6,13 @@ import semantifyr::sysml::expressions
 import semantifyr::sysml::traces
 
 class Constraint {
+    container objective: Requirement[0..1] opposite verifiedRequirements
+
+    // a verified requirement is about the subject of the objective that verifies it
+    refers subject: Part = objective?.subject
+
     contains requiredConstraints: Expression[0..*]
 
-    // the mapper emits at most one required constraint
     refers requiredConstraint: Expression[0..1] = requiredConstraints
 
     prop holds(): bool {
@@ -17,7 +21,12 @@ class Constraint {
 }
 
 class Requirement : Constraint {
-    contains verifiedRequirements: Constraint[0..*]
+    container verification: VerificationCaseDefinition[0..1] opposite objective
+
+    // the objective is about the subject of its case
+    redefine refers subject: Part = verification?.subject
+
+    contains verifiedRequirements: Constraint[0..*] opposite objective
 
     refers verifiedRequirement: Constraint[0..1] = verifiedRequirements
 
@@ -29,7 +38,7 @@ class Requirement : Constraint {
 
 class VerificationCaseDefinition {
     contains subject: Part
-    contains objective: Requirement
+    contains objective: Requirement opposite verification
 
     // the duration of one unit of the model's times, which the mapper computes from every `after`
     refers timeUnit: string = "1 [s]"
@@ -59,4 +68,45 @@ class VerificationCaseDefinition {
     redefine prop {
         return objective.holds()
     }
+}
+
+pred constrained(requirement: Constraint) {
+    requiredConstraints(requirement, _)
+} or {
+    verifiedRequirements(requirement, _)
+}
+
+error pred nothingRequired(requirement: Constraint) "This objective or requirement has no required constraint" {
+    Constraint(requirement)
+    !constrained(requirement)
+}
+
+error pred severalRequiredConstraints(requirement: Constraint) "This requirement has more than one required constraint" {
+    count { requiredConstraints(requirement, _) } > 1
+}
+
+error pred severalVerifiedRequirements(objective: Requirement) "This objective verifies more than one requirement" {
+    count { verifiedRequirements(objective, _) } > 1
+}
+
+error pred verifiedAndRequired(objective: Requirement) "This objective verifies a requirement and has a required constraint of its own" {
+    verifiedRequirements(objective, _)
+    requiredConstraints(objective, _)
+}
+
+pred negates(negation: Expression, operand: Expression) {
+    UnaryNotExpression(negation)
+    UnaryOperatorExpression::operand(negation, operand)
+}
+
+pred rootOfConstraint(expression: Expression) {
+    requiredConstraints(_, expression)
+} or {
+    requiredConstraints(_, constraint)
+    negates+(constraint, expression)
+}
+
+error pred temporalBelowRoot(expression: TemporalOperatorExpression) "mustAlways and eventually stand only at the root of a constraint" {
+    TemporalOperatorExpression(expression)
+    !rootOfConstraint(expression)
 }

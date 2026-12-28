@@ -107,7 +107,7 @@ class SysMLLibraryVariantTest {
         private val PLAIN_STATE_BRANCH = """
             | or {
             |    ownedStates(part, state)
-            |    !exhibitState(part, _)
+            |    !exhibited(part, _)
             |}
         """.trimMargin()
     }

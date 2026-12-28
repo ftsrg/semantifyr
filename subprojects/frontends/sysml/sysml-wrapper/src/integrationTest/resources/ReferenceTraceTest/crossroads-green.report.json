@@ -19,62 +19,62 @@
     "result": {
         "metadata": {
             "backendId": "theta:cegar-pred-cart",
-            "startedAt": "2026-12-24T15:24:35.651241905Z"
+            "startedAt": "2026-12-28T00:59:47.072309245Z"
         },
         "verdict": "Failed",
         "soundness": "Exact",
         "isTrusted": true,
         "metrics": {
-            "totalDuration": "PT1.532981234S",
+            "totalDuration": "PT4.860620604S",
             "backend": {
-                "preparationDuration": "PT0.381578558S",
-                "verificationDuration": "PT1.026976086S",
-                "backAnnotationDuration": "PT0.066748211S"
+                "preparationDuration": "PT0.855854212S",
+                "verificationDuration": "PT3.314476023S",
+                "backAnnotationDuration": "PT0.355712715S"
             },
             "verifier": {
-                "compilationDuration": "PT3.101845480S",
+                "compilationDuration": "PT7.101653804S",
                 "compilation": {
-                    "createDuration": "PT0.057043692S",
-                    "instantiationDuration": "PT0.050968407S",
-                    "patternsDuration": "PT0.602046928S",
-                    "inliningDuration": "PT1.782090787S",
-                    "flatteningDuration": "PT0.609695666S",
+                    "createDuration": "PT0.128700367S",
+                    "instantiationDuration": "PT0.106242596S",
+                    "patternsDuration": "PT2.117259339S",
+                    "inliningDuration": "PT3.728264332S",
+                    "flatteningDuration": "PT1.021187170S",
                     "inliningOptimization": {
-                        "duration": "PT0.147369133S",
+                        "duration": "PT0.354496942S",
                         "passes": [
                             {
                                 "name": "OperationCallInlining",
-                                "duration": "PT0.064198532S",
+                                "duration": "PT0.151284536S",
                                 "runs": 2261,
                                 "firings": 381
                             },
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.039416876S",
+                                "duration": "PT0.101535741S",
                                 "runs": 5,
                                 "firings": 4
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.022561254S",
+                                "duration": "PT0.060623744S",
                                 "runs": 5,
                                 "firings": 3
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.010721508S",
+                                "duration": "PT0.019911048S",
                                 "runs": 5,
                                 "firings": 1
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.010114401S",
+                                "duration": "PT0.020399964S",
                                 "runs": 5,
                                 "firings": 2
                             },
                             {
                                 "name": "PropertyExpressionNormalization",
-                                "duration": "PT0.000018450S",
+                                "duration": "PT0.000036951S",
                                 "runs": 1,
                                 "firings": 0
                             }
@@ -82,59 +82,59 @@
                         "analyses": []
                     },
                     "flatteningOptimization": {
-                        "duration": "PT0.351263450S",
+                        "duration": "PT0.531699549S",
                         "passes": [
                             {
                                 "name": "ExpressionSimplificationPass",
-                                "duration": "PT0.006442920S",
+                                "duration": "PT0.009943425S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "OperationFlatteningPass",
-                                "duration": "PT0.001606403S",
+                                "duration": "PT0.001562660S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "RedundantOperationRemovalPass",
-                                "duration": "PT0.002120609S",
+                                "duration": "PT0.001481391S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "AssumeFalsePropagationPass",
-                                "duration": "PT0.002067037S",
+                                "duration": "PT0.003492717S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "ConstantVariableSubstitutionPass",
-                                "duration": "PT0.062142990S",
+                                "duration": "PT0.071342917S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "CopyPropagationPass",
-                                "duration": "PT0.132467953S",
+                                "duration": "PT0.167984981S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "DeadStoreEliminationPass",
-                                "duration": "PT0.064511323S",
+                                "duration": "PT0.108946471S",
                                 "runs": 3,
                                 "firings": 1
                             },
                             {
                                 "name": "DeadCodeRemovalPass",
-                                "duration": "PT0.048346608S",
+                                "duration": "PT0.092731843S",
                                 "runs": 3,
                                 "firings": 0
                             },
                             {
                                 "name": "VariableLivenessPass",
-                                "duration": "PT0.031169611S",
+                                "duration": "PT0.073721509S",
                                 "runs": 3,
                                 "firings": 1
                             }
@@ -142,22 +142,22 @@
                         "analyses": [
                             {
                                 "name": "ConstantValueAnalysis",
-                                "duration": "PT0.023014579S",
+                                "duration": "PT0.020080929S",
                                 "computations": 2
                             },
                             {
                                 "name": "ReachingDefinitionsAnalysis",
-                                "duration": "PT0.189526252S",
+                                "duration": "PT0.264509576S",
                                 "computations": 3
                             },
                             {
                                 "name": "ConeOfInfluenceAnalysis",
-                                "duration": "PT0.043490672S",
+                                "duration": "PT0.088557787S",
                                 "computations": 2
                             },
                             {
                                 "name": "LivenessAnalysis",
-                                "duration": "PT0.022813805S",
+                                "duration": "PT0.052049498S",
                                 "computations": 2
                             }
                         ]
@@ -165,7 +165,7 @@
                     "inputSize": {
                         "variables": 0,
                         "operations": 0,
-                        "expressions": 146
+                        "expressions": 487
                     },
                     "inlinedSize": {
                         "variables": 76,
@@ -178,12 +178,13 @@
                         "expressions": 1883
                     }
                 },
-                "backAnnotationDuration": "PT0.016264034S",
-                "portfolioDuration": "PT1.526698247S"
+                "backAnnotationDuration": "PT0.131928998S",
+                "portfolioDuration": "PT4.849044169S"
             }
         },
         "message": null
     },
+    "warnings": [],
     "trace": {
         "transitions": [
             {
@@ -218,7 +219,15 @@
             },
             {
                 "transition": "semantifyr::sysml::states::Transition::fire",
-                "parameters": [],
+                "parameters": [
+                    {
+                        "parameter": "source",
+                        "type": {
+                            "kind": "class",
+                            "name": "semantifyr::sysml::states::StateNode"
+                        }
+                    }
+                ],
                 "annotations": [
                     {
                         "annotation": "semantifyr::sysml::traces::TransitionFiring",
@@ -357,14 +366,6 @@
                 "slot": null
             },
             {
-                "variable": "root.system.controller.Behaviour.Operating.transition1.acceptAction.signalSent",
-                "type": {
-                    "kind": "datatype",
-                    "name": "semantifyr::bool"
-                },
-                "slot": null
-            },
-            {
                 "variable": "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent",
                 "type": {
                     "kind": "datatype",
@@ -405,7 +406,7 @@
                 "slot": null
             },
             {
-                "variable": "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.signalSent",
+                "variable": "root.system.controller.Behaviour.Operating.transition7.acceptAction.signalSent",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::bool"
@@ -421,7 +422,7 @@
                 "slot": null
             },
             {
-                "variable": "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.signalSent",
+                "variable": "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.signalSent",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::bool"
@@ -437,10 +438,10 @@
                 "slot": null
             },
             {
-                "variable": "root.system.controller.Behaviour.Operating.transition1.acceptAction.waited",
+                "variable": "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.signalSent",
                 "type": {
                     "kind": "datatype",
-                    "name": "semantifyr::clock"
+                    "name": "semantifyr::bool"
                 },
                 "slot": null
             },
@@ -485,7 +486,7 @@
                 "slot": null
             },
             {
-                "variable": "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.waited",
+                "variable": "root.system.controller.Behaviour.Operating.transition7.acceptAction.waited",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::clock"
@@ -501,7 +502,7 @@
                 "slot": null
             },
             {
-                "variable": "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.waited",
+                "variable": "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.waited",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::clock"
@@ -510,6 +511,14 @@
             },
             {
                 "variable": "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited",
+                "type": {
+                    "kind": "datatype",
+                    "name": "semantifyr::clock"
+                },
+                "slot": null
+            },
+            {
+                "variable": "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.waited",
                 "type": {
                     "kind": "datatype",
                     "name": "semantifyr::clock"
@@ -609,26 +618,26 @@
                     "root.system.trafficLightA.Behaviour.Interrupted.activeState": null,
                     "root.system.trafficLightB.Behaviour.Normal.activeState": "root.system.trafficLightB.Behaviour.Normal.Yellow",
                     "root.system.trafficLightB.Behaviour.Interrupted.activeState": null,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.signalSent": false,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.signalSent": false,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
                     "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.waited": 0,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.waited": 0,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.waited": 0,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.waited": 0,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.waited": 0,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.waited": 0,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 0
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.waited": 0,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 0,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.waited": 0
                 },
                 "properties": [
                     {
@@ -776,26 +785,26 @@
                     "root.system.trafficLightA.Behaviour.Interrupted.activeState": null,
                     "root.system.trafficLightB.Behaviour.Normal.activeState": "root.system.trafficLightB.Behaviour.Normal.Yellow",
                     "root.system.trafficLightB.Behaviour.Interrupted.activeState": null,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.signalSent": true,
-                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent": true,
                     "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.signalSent": false,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.signalSent": false,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
                     "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.waited": 1,
-                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 0,
-                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 1,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 1,
+                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 1,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.waited": 1,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.waited": 1,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.waited": 1,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.waited": 1,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.waited": 1,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.waited": 1,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 1
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.waited": 1,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 1,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.waited": 1
                 },
                 "properties": [
                     {
@@ -943,26 +952,26 @@
                     "root.system.trafficLightA.Behaviour.Interrupted.activeState": null,
                     "root.system.trafficLightB.Behaviour.Normal.activeState": "root.system.trafficLightB.Behaviour.Normal.Red",
                     "root.system.trafficLightB.Behaviour.Interrupted.activeState": null,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.signalSent": true,
                     "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent": true,
-                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": true,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.signalSent": false,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.signalSent": false,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
                     "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.waited": 3,
-                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 2,
-                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 0,
-                    "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 3,
+                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 2,
+                    "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.waited": 3,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.waited": 3,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.waited": 3,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.waited": 3,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.waited": 3,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.waited": 3,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 3
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.waited": 3
                 },
                 "properties": [
                     {
@@ -1110,26 +1119,26 @@
                     "root.system.trafficLightA.Behaviour.Interrupted.activeState": null,
                     "root.system.trafficLightB.Behaviour.Normal.activeState": "root.system.trafficLightB.Behaviour.Normal.Red",
                     "root.system.trafficLightB.Behaviour.Interrupted.activeState": null,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.signalSent": true,
                     "root.system.controller.Behaviour.Operating.transition2.acceptAction.signalSent": true,
-                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.signalSent": true,
                     "root.system.controller.Behaviour.Operating.transition4.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.signalSent": false,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.signalSent": false,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.signalSent": false,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.signalSent": false,
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
                     "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.signalSent": false,
-                    "root.system.controller.Behaviour.Operating.transition1.acceptAction.waited": 3,
-                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 2,
-                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 0,
-                    "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.signalSent": false,
+                    "root.system.controller.Behaviour.Operating.transition2.acceptAction.waited": 3,
+                    "root.system.controller.Behaviour.Operating.transition3.acceptAction.waited": 2,
+                    "root.system.controller.Behaviour.Operating.transition4.acceptAction.waited": 0,
                     "root.system.controller.Behaviour.Operating.transition5.acceptAction.waited": 3,
                     "root.system.controller.Behaviour.Operating.transition6.acceptAction.waited": 3,
-                    "root.system.trafficLightA.Behaviour.Interrupted.transition1.acceptAction.waited": 3,
+                    "root.system.controller.Behaviour.Operating.transition7.acceptAction.waited": 3,
                     "root.system.trafficLightA.Behaviour.Interrupted.transition2.acceptAction.waited": 3,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition1.acceptAction.waited": 3,
-                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 3
+                    "root.system.trafficLightA.Behaviour.Interrupted.transition3.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition2.acceptAction.waited": 3,
+                    "root.system.trafficLightB.Behaviour.Interrupted.transition3.acceptAction.waited": 3
                 },
                 "properties": [
                     {
@@ -1267,18 +1276,20 @@
                 "elapsed": 1,
                 "calls": [
                     {
-                        "self": "root.system.controller.Behaviour.Operating.transition1",
+                        "self": "root.system.controller.Behaviour.Operating.transition2",
                         "transition": "semantifyr::sysml::states::Transition::fire",
-                        "arguments": {},
+                        "arguments": {
+                            "source": "root.system.controller.Behaviour.Operating.BothYellow"
+                        },
                         "calls": [
                             {
-                                "self": "root.system.controller.Behaviour.Operating.transition1.action.send1",
+                                "self": "root.system.controller.Behaviour.Operating.transition2.action.send1",
                                 "transition": "semantifyr::sysml::actions::SendItemAction::send",
                                 "arguments": {},
                                 "calls": []
                             },
                             {
-                                "self": "root.system.controller.Behaviour.Operating.transition1.action.send2",
+                                "self": "root.system.controller.Behaviour.Operating.transition2.action.send2",
                                 "transition": "semantifyr::sysml::actions::SendItemAction::send",
                                 "arguments": {},
                                 "calls": []
@@ -1299,12 +1310,14 @@
                 "elapsed": 2,
                 "calls": [
                     {
-                        "self": "root.system.controller.Behaviour.Operating.transition2",
+                        "self": "root.system.controller.Behaviour.Operating.transition3",
                         "transition": "semantifyr::sysml::states::Transition::fire",
-                        "arguments": {},
+                        "arguments": {
+                            "source": "root.system.controller.Behaviour.Operating.BothRed"
+                        },
                         "calls": [
                             {
-                                "self": "root.system.controller.Behaviour.Operating.transition2.action.send1",
+                                "self": "root.system.controller.Behaviour.Operating.transition3.action.send1",
                                 "transition": "semantifyr::sysml::actions::SendItemAction::send",
                                 "arguments": {},
                                 "calls": []
@@ -1318,9 +1331,11 @@
                         ]
                     },
                     {
-                        "self": "root.system.trafficLightA.Behaviour.Normal.transition1",
+                        "self": "root.system.trafficLightA.Behaviour.Normal.transition2",
                         "transition": "semantifyr::sysml::states::Transition::fire",
-                        "arguments": {},
+                        "arguments": {
+                            "source": "root.system.trafficLightA.Behaviour.Normal.Yellow"
+                        },
                         "calls": [
                             {
                                 "self": "root.system.trafficLightA.Behaviour.Normal.Red",
@@ -1338,9 +1353,11 @@
                         ]
                     },
                     {
-                        "self": "root.system.trafficLightB.Behaviour.Normal.transition1",
+                        "self": "root.system.trafficLightB.Behaviour.Normal.transition2",
                         "transition": "semantifyr::sysml::states::Transition::fire",
-                        "arguments": {},
+                        "arguments": {
+                            "source": "root.system.trafficLightB.Behaviour.Normal.Yellow"
+                        },
                         "calls": [
                             {
                                 "self": "root.system.trafficLightB.Behaviour.Normal.Red",
@@ -1365,9 +1382,11 @@
                 "elapsed": 0,
                 "calls": [
                     {
-                        "self": "root.system.trafficLightA.Behaviour.Normal.transition2",
+                        "self": "root.system.trafficLightA.Behaviour.Normal.transition3",
                         "transition": "semantifyr::sysml::states::Transition::fire",
-                        "arguments": {},
+                        "arguments": {
+                            "source": "root.system.trafficLightA.Behaviour.Normal.Red"
+                        },
                         "calls": [
                             {
                                 "self": "root.system.trafficLightA.Behaviour.Normal.Green",

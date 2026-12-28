@@ -67,11 +67,11 @@ class ExhibitedMachine : Part {
             }
         }
         contains enterRunning: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Running
         }
         contains finish: Transition subsets transitions {
-            redefine refers from: StateNode = Running
+            redefine refers first: Occurrence = Running
             redefine refers to: StateNode = done
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input
@@ -216,7 +216,7 @@ class RegionEntryMachine : Part {
                     }
                 }
                 contains enterInitial: Transition subsets transitions {
-                    redefine refers from: StateNode = start
+                    redefine refers first: Occurrence = start
                     redefine refers to: StateNode = Initial
                 }
             }
@@ -232,17 +232,17 @@ class RegionEntryMachine : Part {
                     }
                 }
                 contains enterSibling: Transition subsets transitions {
-                    redefine refers from: StateNode = start
+                    redefine refers first: Occurrence = start
                     redefine refers to: StateNode = Sibling
                 }
             }
         }
         contains enterIdle: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Idle
         }
         contains enterTarget: Transition subsets transitions {
-            redefine refers from: StateNode = Idle
+            redefine refers first: Occurrence = Idle
             redefine refers to: StateNode = Running.Left.Target
             redefine contains acceptAction: AcceptItemAction {
                 redefine refers viaPort: Port = input
@@ -339,11 +339,11 @@ class DerivedMachine : Part {
     contains Behaviour: ExhibitedState subsets exhibitState {
         contains Counting: State subsets states
         contains enterCounting: Transition subsets transitions {
-            redefine refers from: StateNode = start
+            redefine refers first: Occurrence = start
             redefine refers to: StateNode = Counting
         }
         contains increment: Transition subsets transitions {
-            redefine refers from: StateNode = Counting
+            redefine refers first: Occurrence = Counting
             redefine refers to: StateNode = Counting
             redefine contains guard: Guard {
                 redefine contains expression: LessThanOperatorExpression {

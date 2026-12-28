@@ -40,13 +40,8 @@ class IntegerAttribute : Attribute {
         return if isDerived then nothing else currentValue
     }
 
-    // the mapper refuses an assignment to a bound attribute
     redefine tran set(value: int) {
-        inline if (isDerived) {
-            assume(false)
-        } else {
-            currentValue := value
-        }
+        currentValue := value
     }
 }
 
@@ -74,13 +69,8 @@ class BooleanAttribute : Attribute {
         return if isDerived then nothing else currentValue
     }
 
-    // the mapper refuses an assignment to a bound attribute
     redefine tran set(value: bool) {
-        inline if (isDerived) {
-            assume(false)
-        } else {
-            currentValue := value
-        }
+        currentValue := value
     }
 }
 
