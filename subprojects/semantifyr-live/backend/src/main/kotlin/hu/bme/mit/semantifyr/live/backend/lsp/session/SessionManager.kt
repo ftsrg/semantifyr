@@ -8,6 +8,7 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 
 import com.google.inject.Inject
 import com.google.inject.Singleton
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.WorkspaceLayout
@@ -30,6 +31,7 @@ import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -50,6 +52,7 @@ class SessionManager @Inject constructor(
     private val backendConfig: BackendConfig,
     private val languageServiceRegistry: LanguageServiceRegistry,
     private val registry: MeterRegistry,
+    private val serverSettings: ServerSettings,
 ) : AutoCloseable {
 
     private val logger by loggerFactory()
@@ -247,8 +250,11 @@ class SessionManager @Inject constructor(
         sessionDocumentManager.loadLibraryDirectory(libraryDir)
     }
 
-    private fun cleanupSessionDirectory(sessionContext: SessionContext) {
+    private suspend fun cleanupSessionDirectory(sessionContext: SessionContext) {
         val directory = sessionContext.workingDirectoryPath
+        withContext(NonCancellable) {
+            serverSettings.resolveExecutionEnvironment().runningTools.awaitEnding(directory)
+        }
         if (!directory.toFile().deleteRecursively()) {
             logger.warn { "Failed to clean up session directory $directory" }
         }

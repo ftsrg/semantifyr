@@ -9,6 +9,10 @@ package hu.bme.mit.semantifyr.live.backend.lsp.session
 import com.google.inject.AbstractModule
 import com.google.inject.Guice
 import com.google.inject.Injector
+import hu.bme.mit.semantifyr.executor.ExecutionEnvironment
+import hu.bme.mit.semantifyr.executor.SlowEndingTool
+import hu.bme.mit.semantifyr.executor.abandon
+import hu.bme.mit.semantifyr.lang.ide.server.ServerSettings
 import hu.bme.mit.semantifyr.live.backend.BackendConfig
 import hu.bme.mit.semantifyr.live.backend.Flavor
 import hu.bme.mit.semantifyr.live.backend.SessionManagerConfig
@@ -32,6 +36,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.eclipse.lsp4j.jsonrpc.Endpoint
 import org.junit.jupiter.api.Test
@@ -42,6 +47,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class SessionManagerTest {
@@ -50,6 +56,8 @@ class SessionManagerTest {
     lateinit var rootWorkDirectory: Path
 
     private val meterRegistry = SimpleMeterRegistry()
+
+    private val executionEnvironment = ExecutionEnvironment.builder().build()
 
     private val connected = Channel<Unit>(Channel.UNLIMITED)
 
@@ -110,7 +118,10 @@ class SessionManagerTest {
                 rootWorkDirectory = rootWorkDirectory.toString(),
             ),
         )
-        return SessionManager(config, languageServiceRegistry, meterRegistry)
+        val serverSettings = mock<ServerSettings> {
+            on { resolveExecutionEnvironment() } doReturn executionEnvironment
+        }
+        return SessionManager(config, languageServiceRegistry, meterRegistry, serverSettings)
     }
 
     private fun start(manager: SessionManager, client: Client): Deferred<Unit> {
@@ -140,6 +151,30 @@ class SessionManagerTest {
             assertThat(manager.getSessionInfos()).isEmpty()
             assertThat(manager.activeSessionsCount).isEqualTo(0)
             assertThat(Files.exists(workingDirectory)).isFalse()
+        }
+    }
+
+    @Test
+    suspend fun `the directory of an ended session is removed only once the tools ending in it are gone`() {
+        val manager = sessionManager()
+        val client = Client(answersClose = false)
+        val tool = SlowEndingTool()
+        withTimeout(10.seconds) {
+            val session = start(manager, client)
+            connected.receive()
+            val workingDirectory = Path.of(manager.getSessionInfos().single().workingDirectory)
+            executionEnvironment.runningTools.abandon(tool, workingDirectory.resolve("case"))
+
+            client.incoming.close()
+            val ended = withTimeoutOrNull(200.milliseconds) {
+                session.await()
+            }
+
+            assertThat(ended).isNull()
+            assertThat(workingDirectory).exists()
+            tool.released.complete(Unit)
+            session.await()
+            assertThat(workingDirectory).doesNotExist()
         }
     }
 
