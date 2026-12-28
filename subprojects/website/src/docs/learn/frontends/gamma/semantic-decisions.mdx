@@ -15,7 +15,7 @@ Each decision names its location:
 - the frontend: the transformation of the Gamma model makes it, and the library cannot change it;
 - the language: the [Semantifyr Language](../../language/reference/index.md) fixes it.
 
-The frontend writes every construct into the Semantifyr model as the Gamma model has it, in its order, and makes the few decisions named here.
+The frontend writes every construct into the Semantifyr model as the Gamma model has it, in its order, and makes the few decisions named here. What it can write down it leaves for the library to [judge](#refused-models).
 
 ## The Step
 
@@ -56,13 +56,9 @@ A statechart, a synchronous composite and a cascade composite may hold one sched
 
 ### Timeouts
 
-A timeout is a clock with a flag that says whether it has expired. A timeout that was never set has expired from the start. Setting a timeout starts its clock from zero and clears the flag, and a timeout trigger reads the flag alone. When a step starts, a timeout that has not expired stays while its clock is below its value, expires once the clock is above it, and does either one exactly at it, as a cycle of Gamma's analysis over dense time sees it. So a timeout of 500 ms has expired in the first step that comes more than half a second after it was set, may have in one that comes exactly then, and stays expired until it is set again.
+A timeout is a clock that waits for the value of the `set` that ran last. A timeout that was never set has expired from the start. Setting a timeout starts its clock from zero, and a timeout trigger reads only whether the timeout has expired. When a step starts, a timeout that has not expired stays while its clock is below the value, expires once the clock is above it, and does either one exactly at it, as a cycle of Gamma's analysis over dense time sees it. So a timeout of 500 ms has expired in the first step that comes more than half a second after it was set, may have in one that comes exactly then, and stays expired until it is set again. The validator lets a timeout be set to one value only, as Gamma's does.
 
 **Location**: the library.
-
-Every `set` of a timeout has the same value, so the value is written on the timeout, not on its settings.
-
-**Location**: the frontend, since the Semantifyr Language compares a clock with a value known at compile time only.
 
 ## Events
 
@@ -72,11 +68,15 @@ An output event raised in a step stays raised until the next step starts, so a c
 
 ### `inout` Events
 
-A port receives an `inout` event apart from raising it: what a component raises on its own port does not reach its own triggers. A required port receives what a provided one raises, and the other way around.
+An event holds what a port receives apart from what it raises, its arguments included. So an `inout` event that a component raises on its own port does not reach its own triggers. A required port receives what a provided one raises, and the other way around.
 
-**Location**: the library decides which event a port receives and which it raises; the frontend writes the event as an input and an output of its interface, since the parameters of each have to be declared.
+**Location**: the library.
 
 ## Transitions
+
+The node a transition leaves decides when it runs: the transition of an initial node when its region is entered, the transition of a history node when its region is entered through the node and has no last state to restore, and the transition of a state when it is triggered.
+
+**Location**: the library.
 
 A priority is compared among the transitions that leave the states of one region, wherever they lead, and blocks none that leaves a state of another region.
 
@@ -127,6 +127,20 @@ An adapter clears the wrapped component's output events when it runs the compone
 Every record type of a model gets its own classes for a variable, a parameter with its queued values, and the access to a field, each written as the library writes those of an integer.
 
 **Location**: the frontend, since a class of the Semantifyr Language is written for one data type.
+
+## Refused Models
+
+The library refuses a model it gives no meaning to, when a case that contains the fault is verified, and the frontend reports it with the file and line of the Gamma element:
+
+- an initial transition with a trigger or a guard, or to a history node, and a transition to an initial node;
+- a region with more than one history node, a history node without exactly one transition, to a state of its region, and a trigger, a guard, or an action on that transition;
+- a transition to the history node of a top-level region, or to one from a region orthogonal to the node's own;
+- a `raise` without one argument for each parameter of its event;
+- a channel that connects an instance to itself;
+- an asynchronous composite inside another;
+- a queue that holds messages of the environment together with clock ticks or with messages of other components.
+
+**Location**: the library. A construct the frontend cannot write into the Semantifyr model it refuses itself, for every case of the package, as [Language Support](language-support.mdx) says.
 
 ## What a Verdict Covers
 
