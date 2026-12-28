@@ -98,6 +98,8 @@ A queue holds the events its event passings name, `any` standing for every input
 
 A message reaches the wrapped component as the event its passing names as its target, or as the event itself without one. From `any` event of a port to `any` event of another, the ports pair their input events in the order of their declaration, those an interface inherits before its own, and an event's arguments go to the target's parameters in order. When two passings of one queue name the same event, the first one counts, where Gamma refuses the model. A message of a port of the adapter itself, passed on to no port of the wrapped component, raises nothing there.
 
+**Location**: the library, except the place of the inherited events, which the frontend gives when it numbers the events of an interface.
+
 ### Turns
 
 An asynchronous composite gives one of its adapters a turn in a step, any one of them; a scheduled asynchronous composite gives a turn to every entry of its execution list, in its order; an adapter that is the case's component has one turn in a step. In its turn an adapter takes one message from its queues, the first of the queue with the highest priority among those that hold one, and of queues of equal priority from the one declared first.
