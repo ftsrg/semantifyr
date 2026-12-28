@@ -511,14 +511,16 @@ class ShallowHistory : TransitionTarget {
     }
 }
 
+pred conditional(transition: Transition) {
+    trigger(transition, _)
+} or {
+    guard(transition, _)
+}
+
 error pred conditionalInitialTransition(transition: Transition) "This initial transition has a trigger or a guard" {
     Transition::from(transition, node)
     InitialState(node)
-    trigger(transition, _)
-} or {
-    Transition::from(transition, node)
-    InitialState(node)
-    guard(transition, _)
+    conditional(transition)
 }
 
 error pred initialTransitionToAHistoryNode(transition: Transition) "This initial transition leads to a history node" {
@@ -549,11 +551,7 @@ error pred historyWithoutOneTransition(history: ShallowHistory) "This history no
 error pred conditionalHistoryTransition(transition: Transition) "This transition of a history node has a trigger, a guard, or an action" {
     Transition::from(transition, history)
     ShallowHistory(history)
-    trigger(transition, _)
-} or {
-    Transition::from(transition, history)
-    ShallowHistory(history)
-    guard(transition, _)
+    conditional(transition)
 } or {
     Transition::from(transition, history)
     ShallowHistory(history)

@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import hu.bme.mit.semantifyr.compiler.LocatedDiagnosticException;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaFrontend;
 import hu.bme.mit.semantifyr.frontends.gamma.GammaVerificationCase;
 import hu.bme.mit.semantifyr.frontends.gamma.discovery.GammaVerificationCaseDiscoverer;
@@ -21,6 +22,7 @@ import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationCaseResult;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.VerificationStatus;
 import hu.bme.mit.semantifyr.lang.ide.server.wire.WitnessValidationResult;
 import hu.bme.mit.semantifyr.verifier.portfolio.VerificationPortfolio;
+import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.function.Supplier;
 import org.eclipse.xtext.ide.server.ILanguageServerAccess;
@@ -31,7 +33,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class GammaCommandHandlerCancellationTest {
+class GammaCommandHandlerTest {
 
     private static final String CASE_NAME = "example.Lights";
 
@@ -71,8 +73,7 @@ class GammaCommandHandlerCancellationTest {
         when(gammaFrontendFactory.create(setup)).thenReturn(frontend);
     }
 
-    @Test
-    void aVerificationCancelledWhileTheFrontendRunsIsAnsweredCancelled() {
+    private VerifyGammaCaseCommandHandler verifyHandler() {
         var handler = new VerifyGammaCaseCommandHandler() {
             @Override
             protected <T> T performBackgroundWork(Supplier<T> work) {
@@ -82,14 +83,29 @@ class GammaCommandHandlerCancellationTest {
         handler.gammaDiscoverer = gammaDiscoverer;
         handler.serverSettings = serverSettings;
         handler.gammaFrontendFactory = gammaFrontendFactory;
+        return handler;
+    }
 
+    @Test
+    void aVerificationCancelledWhileTheFrontendRunsIsAnsweredCancelled() {
         when(frontend.verify(any(), any(), null)).thenThrow(new CancellationException());
 
-        var result =
-                handler.execute(new VerifyGammaCommandParams(caseDeclaration, PORTFOLIO_ID), access, progressContext);
+        var result = verifyHandler()
+                .execute(new VerifyGammaCommandParams(caseDeclaration, PORTFOLIO_ID), access, progressContext);
 
         assertThat(result)
                 .isEqualTo(VerificationCaseResult.cancelled(VerificationStatus.CANCELLED_MESSAGE, PORTFOLIO_ID));
+    }
+
+    @Test
+    void aCaseTheLibraryRefusesIsAnsweredWithTheMessageAlone() {
+        var message = "Lights.gamma:7: This channel connects an instance to itself";
+        when(frontend.verify(any(), any(), null)).thenThrow(new LocatedDiagnosticException(List.of(), message));
+
+        var result = verifyHandler()
+                .execute(new VerifyGammaCommandParams(caseDeclaration, PORTFOLIO_ID), access, progressContext);
+
+        assertThat(result).isEqualTo(VerificationCaseResult.errored(message, PORTFOLIO_ID));
     }
 
     @Test
