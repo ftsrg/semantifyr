@@ -48,6 +48,17 @@ export interface WitnessValidationLocation extends VerificationCaseLocation {
     witnessUri?: string;
 }
 
+// the server leaves out the fields that are null
+const EMPTY_RESULT: VerificationCaseResult = {
+    status: null,
+    message: null,
+    portfolioId: null,
+    report: null,
+    witnessUri: null,
+    traceUri: null,
+    errors: null,
+};
+
 interface VerifyCaseOptions {
     portfolio?: string;
     token?: CancellationToken;
@@ -59,7 +70,8 @@ export async function verifyCase(
     location: VerificationCaseLocation,
     options: VerifyCaseOptions = {},
 ): Promise<VerificationCaseResult | null> {
-    return await executeLocationCommand(client, verificationCommand, location, options) as VerificationCaseResult | null;
+    const result = await executeLocationCommand(client, verificationCommand, location, options) as Partial<VerificationCaseResult> | null;
+    return result === null ? null : { ...EMPTY_RESULT, ...result };
 }
 
 export async function validateWitness(

@@ -6,6 +6,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { type CancellationToken, type LspClient, validateWitness, verifyCase, witnessValidationLocation } from "../client.ts";
+import { caseOutcomeOf } from "../witness.ts";
 
 const caseLocation = {
     uri: "file:///workspace/crossroads.gamma",
@@ -67,6 +68,16 @@ describe("verifyCase", () => {
             "workspace/executeCommand",
             { command: "gamma.case.verify", arguments: [caseLocation] },
         ]]);
+    });
+
+    it("reads the fields the server leaves out of a refused case as null, so that its message is shown", async () => {
+        const message = "lamp.semantifyr:5: a lamp is dark (root.lamp)";
+        const { client } = recordingClient({ status: "errored", message, portfolioId: "smart", errors: [] });
+
+        const result = await verifyCase(client, "oxsts.case.verify", caseLocation);
+
+        expect(result).toEqual({ status: "errored", message, portfolioId: "smart", report: null, witnessUri: null, traceUri: null, errors: [] });
+        expect(caseOutcomeOf(result!)).toEqual({ status: "errored", message, portfolioId: "smart" });
     });
 });
 
